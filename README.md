@@ -19,6 +19,7 @@
 - [Installation](#installation)
 - [Usage](#usage)
   - [Open & Close](#open--close)
+  - [Register a Clock](#register-a-clock)
   - [Write](#write)
   - [Query](#query)
   - [Table Management](#table-management)
@@ -80,6 +81,32 @@ defer db.Close()
 ```
 
 `Open` creates or opens a database at the given path. The `default` table is auto-created on first use. `Close()` flushes all buffered data and releases resources.
+
+### Register a Clock
+
+The system clock is used by default. Register a custom implementation of
+`Now() time.Time` with `tsdb.RegisterClock`, or wrap a function with `tsdb.ClockFunc`:
+
+```go
+// Example application clock. The callback must support concurrent calls.
+tsdb.RegisterClock(tsdb.ClockFunc(func() time.Time {
+    return time.Now().Add(2 * time.Hour)
+}))
+
+// Generate timestamps using the same clock as the engine.
+written, err := db.Write("", "sensor_temp", tsdb.Now().UnixNano(), variant.New(25.6))
+
+// Restore the system clock.
+tsdb.RegisterClock(nil)
+```
+
+Registration is process-wide and applies to all databases, including those already
+open. The source can be replaced safely at runtime. It controls write timestamp
+validation, query expiration bounds, expired-data cleanup, WAL/segment file names,
+and omitted Line Protocol timestamps in the server. File names remain unique and
+increasing when the clock is frozen or moves backwards. Background flush/cleanup
+intervals, query timeouts and server uptime use system timers. Explicit point
+timestamps are preserved as supplied.
 
 ### Write
 

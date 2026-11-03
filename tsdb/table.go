@@ -43,8 +43,8 @@ type ssTable struct {
 	asyncErr        atomic.Value   // stores error from async flush
 
 	// Query guards (Config.QueryTimeout / Config.MaxQueryPoints).
-	queryTimeout    time.Duration
-	maxQueryPoints  int64
+	queryTimeout   time.Duration
+	maxQueryPoints int64
 }
 
 func mewSSTable(tableInfo TableInfo, dirPath string, maxSegmentSize, maxSegmentTimeInterval,
@@ -110,7 +110,7 @@ func (s *ssTable) Write(tag string, timestamp int64, value variant.Variant) (boo
 	if s.walFile == nil || s.batcher == nil {
 		return false, ErrorWALCacheIsNil
 	}
-	if err := s.validateWrite(timestamp, value, time.Now().UnixNano()); err != nil {
+	if err := s.validateWrite(timestamp, value, Now().UnixNano()); err != nil {
 		return false, err
 	}
 	if err := s.batcher.add(tag, timestamp, value); err != nil {
@@ -125,7 +125,7 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	if s.walFile == nil || s.batcher == nil {
 		return 0, ErrorWALCacheIsNil
 	}
-	now := time.Now().UnixNano()
+	now := Now().UnixNano()
 	for _, p := range points {
 		if err := s.validateWrite(p.Timestamp, p.Value, now); err != nil {
 			return 0, err
@@ -353,7 +353,7 @@ func (s *ssTable) flushAndCleanup() error {
 	}
 	// Inline cleanup only when the background cleanup loop is not running.
 	if !s.asyncCleanup && s.expirationMinuteTime != 0 {
-		s.fragmentation.Remove(time.Now().UnixNano() - s.expirationMinuteTime)
+		s.fragmentation.Remove(Now().UnixNano() - s.expirationMinuteTime)
 	}
 	return nil
 }
@@ -453,7 +453,7 @@ func (s *ssTable) runCleanupLoop() {
 func (s *ssTable) cleanupExpired() {
 	s.flushMute.Lock()
 	defer s.flushMute.Unlock()
-	s.fragmentation.Remove(time.Now().UnixNano() - s.expirationMinuteTime)
+	s.fragmentation.Remove(Now().UnixNano() - s.expirationMinuteTime)
 }
 
 func (s *ssTable) setAsyncErr(err error) {

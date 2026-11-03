@@ -374,8 +374,9 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 	tableName = db.resolveTableName(tableName)
 	// Clamp query range to the expiration time window.
 	if db.ExpirationMinuteTime != 0 {
-		startTime = max(startTime, time.Now().Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, time.Now().Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		now := Now()
+		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
 	}
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {
@@ -391,8 +392,9 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
 	if db.ExpirationMinuteTime != 0 {
-		startTime = max(startTime, time.Now().Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, time.Now().Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		now := Now()
+		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
 	}
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {
@@ -410,8 +412,9 @@ func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime in
 func (db *DB) QueryIter(ctx context.Context, tableName string, tag string, startTime int64, endTime int64, cond any, opts *QueryOptions) (PointIter, error) {
 	tableName = db.resolveTableName(tableName)
 	if db.ExpirationMinuteTime != 0 {
-		startTime = max(startTime, time.Now().Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, time.Now().Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		now := Now()
+		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
+		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
 	}
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {

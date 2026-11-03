@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 	"unsafe"
 
 	"github.com/mababaNiubi/variant"
@@ -279,13 +278,12 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 		return nil, err
 	}
 	if len(tms) == 0 {
-		n := time.Now().UnixNano()
-		tms = []int64{n}
-		createF, err := os.Create(filepath.Join(filePath, strconv.FormatInt(n, 10)+".wal"))
+		createF, n, err := createTimestampFile(filePath, ".wal", Now().UnixNano())
 		if err != nil {
 			return nil, err
 		}
 		_ = createF.Close()
+		tms = []int64{n}
 	}
 	walFiles := make([]walFileEnty, len(tms))
 	tagMaxTimestamp := make(map[tagCode]int64)
@@ -739,23 +737,18 @@ func (ws *walFile) SetLastPoint(key tagCode, ts int64, value variant.Variant) {
 }
 
 func (ws *walFile) addWalFile() error {
-	tm := time.Now().UnixNano()
-	// Ensure unique filename: on Windows rapid successive calls
-	// may get the same timestamp. Increment until unused.
-	var fileName string
-	for {
-		fileName = filepath.Join(ws.filePath, strconv.FormatInt(tm, 10)+".wal")
-		if _, err := os.Stat(fileName); os.IsNotExist(err) {
-			break
-		}
-		tm++
+	lastName := filepath.Base(ws.walFiles[len(ws.walFiles)-1].fileName)
+	lastTimestamp, err := strconv.ParseInt(strings.TrimSuffix(lastName, ".wal"), 10, 64)
+	if err != nil {
+		return err
 	}
-	file, err := os.OpenFile(fileName, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
+	file, _, err := createTimestampFile(ws.filePath, ".wal", lastTimestamp+1)
 	if err != nil {
 		return err
 	}
 	err = ws.writeFile.Close()
 	if err != nil {
+		file.Close()
 		return err
 	}
 	readBuffer := ws.spareReadBuffer
@@ -765,7 +758,7 @@ func (ws *walFile) addWalFile() error {
 		ws.spareReadBuffer = nil
 	}
 	ws.walFiles = append(ws.walFiles, walFileEnty{
-		fileName:   fileName,
+		fileName:   file.Name(),
 		length:     0,
 		readBuffer: readBuffer,
 	})

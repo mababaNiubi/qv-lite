@@ -514,7 +514,7 @@ func qv_free_string(s *C.char) {
 
 //export qv_version
 func qv_version() *C.char {
-	return C.CString("qv-lite 1.2.0")
+	return C.CString("qv-lite 1.3.1")
 }
 
 func main() {}

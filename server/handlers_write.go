@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 
 	"github.com/mababaNiubi/qv-lite/tsdb"
 )
@@ -61,7 +60,7 @@ func (s *Server) handleBatch(w http.ResponseWriter, r *http.Request) {
 // handleWriteLine 提供 InfluxDB Line Protocol 兼容的文本写入通道。流式处理：
 // 边读边逐行解析，攒满一批立即入库，无需等待整个 body。
 func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
-	nowNS := time.Now().UnixNano()
+	nowNS := tsdb.Now().UnixNano()
 	g := s.newStreamIngestor()
 	// 预分配整批缓冲：Line 流通常是单表连续流，避免 pending 切片从
 	// 1024 起步的 1.25x 扩容链（扩容总拷贝 ≈ 最终容量 5 倍，占该路径

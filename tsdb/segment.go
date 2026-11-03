@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 )
 
 var segmentHeaderSize = int64(binary.Size(SegmentHeader{}))
@@ -205,14 +204,12 @@ func (s *fileSegmentList) OpenTransaction() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.activeIdx < 0 {
-		timestamp := time.Now().UnixNano()
-		path := filepath.Join(s.tableFragmentationFilePath, fmt.Sprintf("%v%s", timestamp, dataSuffix))
-		f, err := os.Create(path)
+		f, timestamp, err := createTimestampFile(s.tableFragmentationFilePath, dataSuffix, Now().UnixNano())
 		if err != nil {
 			return err
 		}
 		f.Close()
-		fs := newFileSegment(path, timestamp, s.compressor, newFileIndex(5), s.readerCache)
+		fs := newFileSegment(f.Name(), timestamp, s.compressor, newFileIndex(5), s.readerCache)
 		s.segments = append(s.segments, fs)
 		s.activeIdx = len(s.segments) - 1
 	}
@@ -253,14 +250,13 @@ func (s *fileSegmentList) AddTransactionSegment() error {
 			return err
 		}
 	}
-	timestamp := time.Now().UnixNano()
-	path := filepath.Join(s.tableFragmentationFilePath, fmt.Sprintf("%v%s", timestamp, dataSuffix))
-	f, err := os.Create(path)
+	minTimestamp := s.segments[s.activeIdx].GetMinTms() + 1
+	f, timestamp, err := createTimestampFile(s.tableFragmentationFilePath, dataSuffix, minTimestamp)
 	if err != nil {
 		return err
 	}
 	f.Close()
-	fs := newFileSegment(path, timestamp, s.compressor, newFileIndex(5), s.readerCache)
+	fs := newFileSegment(f.Name(), timestamp, s.compressor, newFileIndex(5), s.readerCache)
 	s.segments = append(s.segments, fs)
 	s.activeIdx = len(s.segments) - 1
 	return fs.OpenWriter()

@@ -19,6 +19,7 @@
 - [安装](#安装)
 - [使用方法](#使用方法)
   - [打开与关闭](#打开与关闭)
+  - [注册时钟](#注册时钟)
   - [写入](#写入)
   - [查询](#查询)
   - [表管理](#表管理)
@@ -80,6 +81,29 @@ defer db.Close()
 ```
 
 `Open` 在给定路径创建或打开数据库。`default` 表在首次使用时自动创建。`Close()` 会刷新所有缓冲数据并释放资源。
+
+### 注册时钟
+
+默认使用系统时钟，无需额外配置。可以通过 `tsdb.RegisterClock` 注册实现了
+`Now() time.Time` 的自定义时钟，也可以用 `tsdb.ClockFunc` 包装函数：
+
+```go
+// 示例：使用业务时钟。回调需要支持并发调用。
+tsdb.RegisterClock(tsdb.ClockFunc(func() time.Time {
+    return time.Now().Add(2 * time.Hour)
+}))
+
+// 使用与引擎一致的时钟生成写入时间戳。
+written, err := db.Write("", "sensor_temp", tsdb.Now().UnixNano(), variant.New(25.6))
+
+// 恢复系统时钟。
+tsdb.RegisterClock(nil)
+```
+
+注册是进程级的，对所有数据库实例生效（包括已打开的实例），可在运行中安全替换。
+自定义时钟用于写入时间校验、查询过期范围、过期数据清理、WAL/段文件命名及
+服务端 Line Protocol 缺省时间戳。固定时间或时钟回拨时，文件名仍保持唯一且递增。
+后台刷新/清理周期、查询超时和服务运行时长仍使用系统计时器。显式传入的写入时间戳保持原值。
 
 ### 写入
 

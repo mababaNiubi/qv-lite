@@ -1,0 +1,4 @@
+=== RUN   TestTimeScratchExchange
+    time_scratch_experiment_test.go:226: read verified 80 timestamp blocks plus WAL tails for all five types
+--- PASS: TestTimeScratchExchange (0.40s)
+PASS

@@ -1,0 +1,54 @@
+File: write-bottleneck.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-bottleneck.test.exe2026-11-05 12:10:17.2343169 +0800 CST
+Type: cpu
+Time: 2026-11-05 12:11:05 CST
+Duration: 2.33s, Total samples = 4.08s (174.78%)
+Showing nodes accounting for 1.70s, 41.67% of 4.08s total
+Dropped 174 nodes (cum <= 0.02s)
+Showing top 45 nodes out of 171
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      1.44s 35.29%  runtime.systemstack
+     0.02s  0.49%  0.49%      1.36s 33.33%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache
+         0     0%  0.49%      1.18s 28.92%  runtime.gcBgMarkWorker
+         0     0%  0.49%      1.18s 28.92%  runtime.gcBgMarkWorker.func2
+     0.02s  0.49%  0.98%      1.18s 28.92%  runtime.gcDrain
+         0     0%  0.98%      1.04s 25.49%  testing.tRunner
+         0     0%  0.98%      1.03s 25.25%  github.com/mababaNiubi/qv-lite/tsdb.TestProductionWriteMatrix.func1
+         0     0%  0.98%      1.03s 25.25%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario
+     0.03s  0.74%  1.72%      0.93s 22.79%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).glowWrite
+         0     0%  1.72%      0.87s 21.32%  runtime.gcDrainMarkWorkerIdle (inline)
+         0     0%  1.72%      0.79s 19.36%  github.com/mababaNiubi/qv-lite/tsdb.matrixSealAndDrain
+     0.02s  0.49%  2.21%      0.78s 19.12%  runtime.scanSpan
+     0.49s 12.01% 14.22%      0.74s 18.14%  runtime.tryDeferToSpanScan
+         0     0% 14.22%      0.59s 14.46%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushAndCleanup
+         0     0% 14.22%      0.59s 14.46%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).maybeFlush.func1
+     0.02s  0.49% 14.71%      0.54s 13.24%  github.com/mababaNiubi/qv-lite/tsdb.(*BlockFile).Write
+         0     0% 14.71%      0.54s 13.24%  github.com/mababaNiubi/qv-lite/tsdb.(*fileWriter).Write
+         0     0% 14.71%      0.48s 11.76%  github.com/mababaNiubi/qv-lite/tsdb.(*BlockFile).flushBlock
+         0     0% 14.71%      0.41s 10.05%  github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+         0     0% 14.71%      0.41s 10.05%  github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+         0     0% 14.71%      0.41s 10.05%  github.com/mababaNiubi/qv-lite/tsdb.ZstdCompressor.Encode
+         0     0% 14.71%      0.38s  9.31%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).WriteBatch
+         0     0% 14.71%      0.38s  9.31%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).WriteBatch
+         0     0% 14.71%      0.38s  9.31%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).addBatch
+     0.14s  3.43% 18.14%      0.38s  9.31%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).appendPoint
+     0.38s  9.31% 27.45%      0.38s  9.31%  runtime.cgocall
+     0.05s  1.23% 28.68%      0.38s  9.31%  runtime.scanObject
+         0     0% 28.68%      0.38s  9.31%  syscall.SyscallN
+         0     0% 28.68%      0.38s  9.31%  syscall.syscalln
+         0     0% 28.68%      0.34s  8.33%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).runWorker
+     0.01s  0.25% 28.92%      0.34s  8.33%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario.func3
+         0     0% 28.92%      0.33s  8.09%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).forEachCompleteFile
+     0.01s  0.25% 29.17%      0.33s  8.09%  github.com/mababaNiubi/qv-lite/tsdb.(*walReadBuffer).forEach (inline)
+     0.02s  0.49% 29.66%      0.32s  7.84%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache.func5
+         0     0% 29.66%      0.32s  7.84%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache.func6
+         0     0% 29.66%      0.32s  7.84%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).forEachCompleteFile.func2 (inline)
+         0     0% 29.66%      0.31s  7.60%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).commitRawWriteBatch
+         0     0% 29.66%      0.31s  7.60%  runtime.gcDrainMarkWorkerDedicated (inline)
+         0     0% 29.66%      0.29s  7.11%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).Write
+     0.24s  5.88% 35.54%      0.26s  6.37%  github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+     0.02s  0.49% 36.03%      0.24s  5.88%  runtime.mallocgc
+     0.02s  0.49% 36.52%      0.23s  5.64%  runtime.schedule
+     0.21s  5.15% 41.67%      0.21s  5.15%  runtime.spanClass.sizeclass (inline)
+         0     0% 41.67%      0.20s  4.90%  runtime.mcall
+         0     0% 41.67%      0.19s  4.66%  runtime.findRunnable

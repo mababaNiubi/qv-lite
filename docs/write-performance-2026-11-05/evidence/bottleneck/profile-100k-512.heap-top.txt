@@ -1,0 +1,40 @@
+File: write-bottleneck.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-bottleneck.test.exe2026-11-05 12:10:17.2343169 +0800 CST
+Type: inuse_space
+Time: 2026-11-05 12:11:05 CST
+Showing nodes accounting for 541.39MB, 98.56% of 549.30MB total
+Dropped 22 nodes (cum <= 2.75MB)
+Showing top 32 nodes out of 59
+      flat  flat%   sum%        cum   cum%
+  224.90MB 40.94% 40.94%   224.90MB 40.94%  github.com/jwilder/encoding/simple8b.NewEncoder (inline)
+   86.53MB 15.75% 56.70%    86.53MB 15.75%  github.com/mababaNiubi/qv-lite/tsdb.NewAdaptColumnEncoder (inline)
+   53.52MB  9.74% 66.44%   278.42MB 50.69%  github.com/mababaNiubi/qv-lite/tsdb.NewTimeEncoder (inline)
+   42.60MB  7.75% 74.19%    59.60MB 10.85%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).appendPoint
+   42.46MB  7.73% 81.92%    42.46MB  7.73%  github.com/mababaNiubi/qv-lite/tsdb.(*FileIndex).appendBlock
+   21.94MB  3.99% 85.92%    21.94MB  3.99%  github.com/mababaNiubi/qv-lite/tsdb.(*walReadBuffer).appendValue
+      17MB  3.10% 89.01%       17MB  3.10%  github.com/mababaNiubi/qv-lite/tsdb.(*ingestSeries).bufferFor (inline)
+       8MB  1.46% 90.47%        8MB  1.46%  github.com/mababaNiubi/qv-lite/tsdb.newSSColumn (inline)
+       6MB  1.09% 91.56%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.NewFloatEncoder
+       6MB  1.09% 92.66%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*BitWriter).append
+       6MB  1.09% 93.75%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).storeTagState
+    5.50MB  1.00% 94.75%     5.50MB  1.00%  internal/sync.newIndirectNode[go.shape.interface {},go.shape.interface {}] (inline)
+       5MB  0.91% 95.66%        5MB  0.91%  internal/sync.newEntryNode[go.shape.interface {},go.shape.interface {}] (inline)
+    4.50MB  0.82% 96.48%     4.50MB  0.82%  github.com/mababaNiubi/qv-lite/tsdb.(*TimeEncoder).encodeRLE
+    4.50MB  0.82% 97.30%     4.50MB  0.82%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).encodeNonStruct
+    2.50MB  0.46% 97.75%       13MB  2.37%  github.com/mababaNiubi/qv-lite/container.(*SyncMap[go.shape.string,go.shape.uint32]).Store (inline)
+    1.61MB  0.29% 98.05%   451.46MB 82.19%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario
+    1.09MB   0.2% 98.24%    22.74MB  4.14%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).CreateColumn
+    1.09MB   0.2% 98.44%   378.04MB 68.82%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache.func5
+    0.64MB  0.12% 98.56%    13.65MB  2.48%  github.com/mababaNiubi/qv-lite/tsdb.(*Meta).addTag
+         0     0% 98.56%     4.50MB  0.82%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).Bytes
+         0     0% 98.56%       12MB  2.18%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).Write
+         0     0% 98.56%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).findColumnEncoder
+         0     0% 98.56%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).takeNonStructEncoder
+         0     0% 98.56%       12MB  2.18%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).writeNonStruct
+         0     0% 98.56%       12MB  2.18%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).writeStruct
+         0     0% 98.56%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*BitWriter).WriteByte
+         0     0% 98.56%     2.89MB  0.53%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).CreateTable
+         0     0% 98.56%    59.60MB 10.85%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).WriteBatch
+         0     0% 98.56%     4.50MB  0.82%  github.com/mababaNiubi/qv-lite/tsdb.(*TimeEncoder).Bytes
+         0     0% 98.56%        6MB  1.09%  github.com/mababaNiubi/qv-lite/tsdb.(*ZFloatEncoder).Write
+         0     0% 98.56%   376.95MB 68.62%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).Write

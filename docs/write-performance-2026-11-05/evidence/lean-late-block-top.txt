@@ -1,0 +1,20 @@
+File: write-lean.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-lean.test.exe2026-11-05 11:31:47.4302908 +0800 CST
+Type: delay
+Time: 2026-11-05 11:42:16 CST
+Showing nodes accounting for 8.25s, 100% of 8.25s total
+Dropped 22 nodes (cum <= 0.04s)
+Showing top 12 nodes out of 35
+      flat  flat%   sum%        cum   cum%
+     2.99s 36.25% 36.25%      2.99s 36.25%  runtime.chanrecv1
+     2.11s 25.63% 61.88%      2.11s 25.63%  runtime.selectgo
+     1.23s 14.93% 76.82%      1.23s 14.93%  sync.(*WaitGroup).Wait
+     0.57s  6.87% 83.69%      0.57s  6.87%  runtime.chansend1
+     0.51s  6.13% 89.81%      0.51s  6.13%  sync.(*Mutex).Lock (inline)
+     0.44s  5.29% 95.10%      0.44s  5.29%  sync.(*Cond).Wait
+     0.40s  4.90%   100%      0.40s  4.90%  runtime.chanrecv2
+         0     0%   100%      0.44s  5.29%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).WriteBatch
+         0     0%   100%      0.44s  5.29%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).WriteBatch
+         0     0%   100%      0.47s  5.65%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).commitRawWriteBatch
+         0     0%   100%      0.47s  5.65%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushBlocking
+         0     0%   100%      0.06s  0.75%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).Flush

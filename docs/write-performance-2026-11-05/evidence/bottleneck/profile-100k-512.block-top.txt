@@ -1,0 +1,33 @@
+File: write-bottleneck.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-bottleneck.test.exe2026-11-05 12:10:17.2343169 +0800 CST
+Type: delay
+Time: 2026-11-05 12:11:05 CST
+Showing nodes accounting for 37.86s, 99.80% of 37.93s total
+Dropped 33 nodes (cum <= 0.19s)
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%     20.44s 53.87%  testing.tRunner
+    16.12s 42.50% 42.50%     16.12s 42.50%  runtime.chanrecv1
+         0     0% 42.50%     16.04s 42.27%  testing.(*T).Run
+         0     0% 42.50%     12.42s 32.74%  testing.(*T).Run.gowrap1
+    10.98s 28.93% 71.43%     10.98s 28.93%  runtime.selectgo
+         0     0% 71.43%      8.07s 21.27%  main.main
+         0     0% 71.43%      8.07s 21.27%  runtime.main
+         0     0% 71.43%      8.07s 21.27%  testing.(*M).Run
+         0     0% 71.43%      8.02s 21.14%  testing.runTests
+         0     0% 71.43%      8.02s 21.14%  testing.runTests.func1
+         0     0% 71.43%      8.02s 21.14%  github.com/mababaNiubi/qv-lite/tsdb.TestProductionWriteMatrix
+         0     0% 71.43%      6.45s 17.00%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).runTrigger
+         0     0% 71.43%      6.45s 17.00%  github.com/mababaNiubi/qv-lite/tsdb.newTableBatcher.gowrap1
+         0     0% 71.43%      6.11s 16.11%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).runWorker
+         0     0% 71.43%      6.11s 16.11%  github.com/mababaNiubi/qv-lite/tsdb.newTableBatcher.gowrap2
+     5.88s 15.49% 86.92%      5.88s 15.49%  runtime.chanrecv2
+         0     0% 86.92%      4.87s 12.84%  github.com/mababaNiubi/qv-lite/tsdb.matrixSampleHeap
+         0     0% 86.92%      4.87s 12.84%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario.gowrap1
+         0     0% 86.92%      4.40s 11.60%  github.com/mababaNiubi/qv-lite/tsdb.TestProductionWriteMatrix.func1
+         0     0% 86.92%      4.40s 11.60%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario
+     4.28s 11.29% 98.21%      4.28s 11.29%  sync.(*WaitGroup).Wait
+         0     0% 98.21%      1.66s  4.38%  github.com/mababaNiubi/qv-lite/tsdb.matrixSealAndDrain
+         0     0% 98.21%      0.37s  0.97%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).freezeAndEnqueue
+     0.33s  0.86% 99.07%      0.33s  0.86%  runtime.chansend1
+     0.28s  0.73% 99.80%      0.28s  0.73%  sync.(*Mutex).Lock (inline)
+         0     0% 99.80%      0.24s  0.62%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).recycleBatch

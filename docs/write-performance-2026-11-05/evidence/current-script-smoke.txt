@@ -1,0 +1,6 @@
+=== RUN   TestProductionWriteMatrix
+=== RUN   TestProductionWriteMatrix/tags10000
+    production_write_bench_test.go:60: MATRIX_JSON {"accept_ms":0.7667,"accept_points_s":5342376.41841659,"allocated_bytes_per_point":654.173828125,"batch":256,"disk_bytes":264145,"gc_cycles":0,"gc_pause_ms":0,"gomaxprocs":8,"points":4096,"queue":2,"read_count":0,"read_p95_ms":0,"retained_engine_delta_bytes":23740256,"retained_heap_bytes":24343528,"round":1,"sampled_peak_heap_bytes":25519584,"sampled_peak_heap_inuse_bytes":26836992,"sampled_peak_heap_sys_bytes":33292288,"scenario":"tags10000","segment_drained_ms":12.7052,"segment_drained_points_s":322387.683783018,"tags_per_round":4096,"wal_file_bytes":8388608,"wal_file_limit":2,"wal_visible_ms":1.3723,"wal_visible_points_s":2984770.0940027693,"write_batch_count":16,"write_batch_p95_ms":0.7667,"writers":1}
+--- PASS: TestProductionWriteMatrix (0.08s)
+    --- PASS: TestProductionWriteMatrix/tags10000 (0.08s)
+PASS

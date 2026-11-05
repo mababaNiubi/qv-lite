@@ -1,0 +1,4 @@
+=== RUN   TestTableBatcherSparseGenerationMemory
+    write_batcher_memory_test.go:207: tags=100000 rounds=8 secondary_descriptor_bytes=48000000 live_heap_delta=75823232 alloc_delta=86397360
+--- PASS: TestTableBatcherSparseGenerationMemory (0.20s)
+PASS

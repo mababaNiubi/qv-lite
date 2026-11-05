@@ -1,0 +1,54 @@
+File: write-bottleneck.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-bottleneck.test.exe2026-11-05 12:10:17.2343169 +0800 CST
+Type: cpu
+Time: 2026-11-05 12:10:57 CST
+Duration: 8.02s, Total samples = 43.55s (542.95%)
+Showing nodes accounting for 26.04s, 59.79% of 43.55s total
+Dropped 407 nodes (cum <= 0.22s)
+Showing top 45 nodes out of 135
+      flat  flat%   sum%        cum   cum%
+     0.01s 0.023% 0.023%     31.83s 73.09%  runtime.systemstack
+         0     0% 0.023%     29.93s 68.73%  runtime.gcBgMarkWorker.func2
+     0.42s  0.96%  0.99%     29.92s 68.70%  runtime.gcDrain
+     0.01s 0.023%  1.01%     29.87s 68.59%  runtime.gcBgMarkWorker
+     1.70s  3.90%  4.91%     22.21s 51.00%  runtime.scanSpan
+         0     0%  4.91%     20.98s 48.17%  runtime.gcDrainMarkWorkerIdle (inline)
+    11.56s 26.54% 31.46%     18.04s 41.42%  runtime.tryDeferToSpanScan
+         0     0% 31.46%      8.94s 20.53%  runtime.gcDrainMarkWorkerDedicated (inline)
+     0.97s  2.23% 33.69%         7s 16.07%  runtime.scanObject
+     0.43s  0.99% 34.67%      4.96s 11.39%  runtime.sweepone
+         0     0% 34.67%      4.70s 10.79%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache
+     4.68s 10.75% 45.42%      4.68s 10.75%  runtime.spanClass.sizeclass (inline)
+         0     0% 45.42%      4.37s 10.03%  internal/runtime/gc/scan.ScanSpanPacked (inline)
+     0.10s  0.23% 45.65%      4.37s 10.03%  internal/runtime/gc/scan.ScanSpanPackedAVX512
+     0.05s  0.11% 45.76%      4.06s  9.32%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).glowWrite
+     3.78s  8.68% 54.44%      3.83s  8.79%  internal/runtime/gc/scan.scanSpanPackedAVX512
+     0.06s  0.14% 54.58%      3.69s  8.47%  runtime.mallocgc
+         0     0% 54.58%      3.09s  7.10%  runtime.(*mcache).nextFree
+     0.01s 0.023% 54.60%      3.09s  7.10%  runtime.(*mcache).refill
+         0     0% 54.60%      3.08s  7.07%  runtime.(*mcentral).cacheSpan
+     0.09s  0.21% 54.81%      3.03s  6.96%  runtime.deductSweepCredit
+     1.26s  2.89% 57.70%      3.03s  6.96%  runtime.scanObjectsSmall
+         0     0% 57.70%      2.77s  6.36%  testing.tRunner
+         0     0% 57.70%      2.74s  6.29%  github.com/mababaNiubi/qv-lite/tsdb.TestProductionWriteMatrix.func1
+         0     0% 57.70%      2.74s  6.29%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario
+     0.50s  1.15% 58.85%      2.48s  5.69%  runtime.(*sweepLocked).sweep
+         0     0% 58.85%      2.37s  5.44%  github.com/mababaNiubi/qv-lite/tsdb.matrixSealAndDrain
+     0.02s 0.046% 58.90%      2.33s  5.35%  github.com/mababaNiubi/qv-lite/tsdb.(*fileWriter).Write
+         0     0% 58.90%      2.33s  5.35%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushAndCleanup
+         0     0% 58.90%      2.33s  5.35%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).maybeFlush.func1
+         0     0% 58.90%      2.31s  5.30%  github.com/mababaNiubi/qv-lite/tsdb.(*BlockFile).Write
+     0.06s  0.14% 59.04%      2.17s  4.98%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario.func3
+     0.01s 0.023% 59.06%      2.02s  4.64%  github.com/mababaNiubi/qv-lite/tsdb.(*BlockFile).flushBlock
+         0     0% 59.06%      1.98s  4.55%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).WriteBatch
+     0.01s 0.023% 59.08%      1.98s  4.55%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).WriteBatch
+         0     0% 59.08%      1.96s  4.50%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).addBatch
+     0.26s   0.6% 59.68%      1.96s  4.50%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).appendPoint
+         0     0% 59.68%      1.83s  4.20%  github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+         0     0% 59.68%      1.83s  4.20%  github.com/mababaNiubi/qv-lite/tsdb.ZstdCompressor.Encode
+     0.01s 0.023% 59.70%      1.82s  4.18%  github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+     0.01s 0.023% 59.72%      1.74s  4.00%  runtime.bgsweep
+         0     0% 59.72%      1.71s  3.93%  runtime.mallocgcSmallScanNoHeader
+     0.02s 0.046% 59.77%      1.62s  3.72%  runtime.growslice
+     0.01s 0.023% 59.79%      1.46s  3.35%  runtime.mallocgcSmallNoscan
+         0     0% 59.79%      1.45s  3.33%  runtime.mcall

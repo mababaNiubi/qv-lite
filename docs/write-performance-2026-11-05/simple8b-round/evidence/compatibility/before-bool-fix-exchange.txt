@@ -1,0 +1,4 @@
+=== RUN   TestTimeScratchExchange
+    time_scratch_experiment_test.go:178: bool/singleton point 1 did not round trip
+--- FAIL: TestTimeScratchExchange (0.19s)
+FAIL

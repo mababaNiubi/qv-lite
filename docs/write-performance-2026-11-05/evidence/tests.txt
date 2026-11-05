@@ -1,0 +1,6 @@
+?   	github.com/mababaNiubi/qv-lite/container	[no test files]
+?   	github.com/mababaNiubi/qv-lite/plugin	[no test files]
+ok  	github.com/mababaNiubi/qv-lite/server	3.425s
+ok  	github.com/mababaNiubi/qv-lite/server/client	2.766s
+?   	github.com/mababaNiubi/qv-lite/server/cmd	[no test files]
+ok  	github.com/mababaNiubi/qv-lite/tsdb	82.640s

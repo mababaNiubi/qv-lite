@@ -1,0 +1,5 @@
+--- FAIL: TestBooleanDecoderReusedAcrossBlocks (0.00s)
+    segment_compression_bool_test.go:20: decoded 0 values, expected 1
+FAIL
+FAIL	github.com/mababaNiubi/qv-lite/tsdb	1.172s
+FAIL

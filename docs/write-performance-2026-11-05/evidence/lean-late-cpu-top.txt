@@ -1,0 +1,27 @@
+File: write-lean.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-lean.test.exe2026-11-05 11:31:47.4302908 +0800 CST
+Type: cpu
+Time: 2026-11-05 11:42:14 CST
+Duration: 1.48s, Total samples = 2780ms (187.60%)
+Showing nodes accounting for 1870ms, 67.27% of 2780ms total
+Dropped 106 nodes (cum <= 13.90ms)
+Showing top 18 nodes out of 173
+      flat  flat%   sum%        cum   cum%
+     350ms 12.59% 12.59%      500ms 17.99%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).appendPoint
+     230ms  8.27% 20.86%      230ms  8.27%  runtime.cgocall
+     160ms  5.76% 26.62%      370ms 13.31%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).WriteRuns
+     160ms  5.76% 32.37%      160ms  5.76%  runtime.memmove
+     140ms  5.04% 37.41%      140ms  5.04%  github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+     130ms  4.68% 42.09%      130ms  4.68%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).prepareRawWriteBatch
+     100ms  3.60% 45.68%      110ms  3.96%  runtime.tryDeferToSpanScan
+      90ms  3.24% 48.92%      270ms  9.71%  github.com/mababaNiubi/qv-lite/tsdb.(*ZFloatEncoder).Write
+      90ms  3.24% 52.16%      290ms 10.43%  internal/reflectlite.Swapper.func9
+      60ms  2.16% 54.32%       60ms  2.16%  internal/sync.(*Mutex).Lock (inline)
+      60ms  2.16% 56.47%       80ms  2.88%  runtime.typePointers.next
+      50ms  1.80% 58.27%      110ms  3.96%  github.com/mababaNiubi/qv-lite/tsdb.(*BitWriter).WriteBits
+      50ms  1.80% 60.07%       60ms  2.16%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).storeTagState
+      40ms  1.44% 61.51%       90ms  3.24%  github.com/klauspost/compress/zstd.(*blockEnc).encode
+      40ms  1.44% 62.95%      320ms 11.51%  github.com/mababaNiubi/qv-lite/tsdb.(*AdaptColumnEncoder).writeNonStruct
+      40ms  1.44% 64.39%       40ms  1.44%  github.com/mababaNiubi/qv-lite/tsdb.(*BitWriter).append
+      40ms  1.44% 65.83%       50ms  1.80%  github.com/mababaNiubi/qv-lite/tsdb.round
+      40ms  1.44% 67.27%      570ms 20.50%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario.func3

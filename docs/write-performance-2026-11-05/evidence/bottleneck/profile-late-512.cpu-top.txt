@@ -1,0 +1,54 @@
+File: write-bottleneck.test.exe
+Build ID: C:\Users\Administrator\GolandProjects\qv-lite\bin\write-bottleneck.test.exe2026-11-05 12:10:17.2343169 +0800 CST
+Type: cpu
+Time: 2026-11-05 12:11:08 CST
+Duration: 1.93s, Total samples = 2.57s (133.26%)
+Showing nodes accounting for 1.53s, 59.53% of 2.57s total
+Dropped 132 nodes (cum <= 0.01s)
+Showing top 45 nodes out of 140
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      1.58s 61.48%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache
+         0     0%     0%      1.16s 45.14%  sort.SliceStable
+         0     0%     0%      1.16s 45.14%  sort.stable_func
+     0.04s  1.56%  1.56%      1.14s 44.36%  sort.symMerge_func
+         0     0%  1.56%         1s 38.91%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushAndCleanup
+         0     0%  1.56%         1s 38.91%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).maybeFlush.func1
+     0.02s  0.78%  2.33%      0.99s 38.52%  sort.rotate_func
+     0.10s  3.89%  6.23%      0.97s 37.74%  sort.swapRange_func (inline)
+     0.20s  7.78% 14.01%      0.92s 35.80%  internal/reflectlite.Swapper.func9
+     0.10s  3.89% 17.90%      0.71s 27.63%  internal/reflectlite.typedmemmove
+         0     0% 17.90%      0.64s 24.90%  testing.tRunner
+         0     0% 17.90%      0.63s 24.51%  github.com/mababaNiubi/qv-lite/tsdb.TestProductionWriteMatrix.func1
+     0.01s  0.39% 18.29%      0.63s 24.51%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario
+         0     0% 18.29%      0.61s 23.74%  reflect.typedmemmove (inline)
+     0.23s  8.95% 27.24%      0.61s 23.74%  runtime.typedmemmove
+         0     0% 27.24%      0.59s 22.96%  github.com/mababaNiubi/qv-lite/tsdb.matrixSealAndDrain
+     0.43s 16.73% 43.97%      0.43s 16.73%  runtime.memmove
+         0     0% 43.97%      0.38s 14.79%  runtime.systemstack
+         0     0% 43.97%      0.25s  9.73%  runtime.gcBgMarkWorker.func2
+         0     0% 43.97%      0.25s  9.73%  runtime.gcDrain
+         0     0% 43.97%      0.24s  9.34%  runtime.gcBgMarkWorker
+     0.18s  7.00% 50.97%      0.20s  7.78%  runtime.cgocall
+         0     0% 50.97%      0.20s  7.78%  syscall.SyscallN
+         0     0% 50.97%      0.20s  7.78%  syscall.syscalln
+     0.02s  0.78% 51.75%      0.19s  7.39%  github.com/mababaNiubi/qv-lite/tsdb.runWriteMatrixScenario.func3
+         0     0% 51.75%      0.17s  6.61%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).commitRawWriteBatch
+         0     0% 51.75%      0.17s  6.61%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).runWorker
+         0     0% 51.75%      0.17s  6.61%  runtime.gcDrainMarkWorkerIdle (inline)
+         0     0% 51.75%      0.16s  6.23%  github.com/mababaNiubi/qv-lite/tsdb.(*DB).WriteBatch
+         0     0% 51.75%      0.16s  6.23%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).WriteBatch
+         0     0% 51.75%      0.16s  6.23%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).addBatch
+         0     0% 51.75%      0.15s  5.84%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).glowWrite
+     0.07s  2.72% 54.47%      0.15s  5.84%  github.com/mababaNiubi/qv-lite/tsdb.(*tableBatcher).appendPoint
+         0     0% 54.47%      0.15s  5.84%  runtime.findRunnable
+         0     0% 54.47%      0.15s  5.84%  runtime.schedule
+     0.02s  0.78% 55.25%      0.14s  5.45%  github.com/mababaNiubi/qv-lite/tsdb.(*walFile).WriteRuns
+     0.02s  0.78% 56.03%      0.14s  5.45%  runtime.scanSpan
+         0     0% 56.03%      0.12s  4.67%  github.com/mababaNiubi/qv-lite/tsdb.(*BlockFile).Write
+         0     0% 56.03%      0.12s  4.67%  github.com/mababaNiubi/qv-lite/tsdb.(*fileWriter).Write
+     0.01s  0.39% 56.42%      0.12s  4.67%  github.com/mababaNiubi/qv-lite/tsdb.(*ssColumn).Write
+         0     0% 56.42%      0.12s  4.67%  github.com/mababaNiubi/qv-lite/tsdb.(*ssTable).flushCache.func5
+         0     0% 56.42%      0.12s  4.67%  runtime.goschedImpl
+     0.08s  3.11% 59.53%      0.12s  4.67%  runtime.tryDeferToSpanScan
+         0     0% 59.53%      0.11s  4.28%  runtime.lock (inline)
+         0     0% 59.53%      0.11s  4.28%  runtime.lock2

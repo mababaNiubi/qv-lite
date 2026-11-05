@@ -1,0 +1,12 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "37342E0FE0D54F210D26DCC3EA5AF9773C2CA30913E7C13B9275AAC71FB1C081",
+    "Path": "C:\\Users\\Administrator\\GolandProjects\\qv-lite\\bin\\simple8b-round\\baseline.test.exe"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "5CDAE5F21AB6D2DBF38E9C4D4B3F4CC5329013E07A9DFDBE8CB20566D4CA603D",
+    "Path": "C:\\Users\\Administrator\\GolandProjects\\qv-lite\\bin\\simple8b-round\\shared.test.exe"
+  }
+]

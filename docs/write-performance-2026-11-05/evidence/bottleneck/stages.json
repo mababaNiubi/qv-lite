@@ -1,0 +1,190 @@
+{
+  "warm512": {
+    "wallMs": 2184.9,
+    "feed_columns": {
+      "ms": 132.94,
+      "calls": 2
+    },
+    "finish_touched_columns": {
+      "ms": 1437.69,
+      "calls": 2
+    },
+    "late_collect": {
+      "ms": 0,
+      "calls": 0
+    },
+    "late_sort": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_write_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "prepare": {
+      "ms": 94.96,
+      "calls": 134.33333333333334
+    },
+    "query_write_lock_wait": {
+      "ms": 0,
+      "calls": 2
+    },
+    "segment_commit": {
+      "ms": 25.94,
+      "calls": 2
+    },
+    "wal_full_wait_and_drain": {
+      "ms": 0,
+      "calls": 0
+    },
+    "wal_write_attempt": {
+      "ms": 308.12,
+      "calls": 134.33333333333334
+    }
+  },
+  "warm1536": {
+    "wallMs": 661,
+    "feed_columns": {
+      "ms": 98.73,
+      "calls": 2
+    },
+    "finish_touched_columns": {
+      "ms": 420.82,
+      "calls": 2
+    },
+    "late_collect": {
+      "ms": 0,
+      "calls": 0
+    },
+    "late_sort": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_write_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "prepare": {
+      "ms": 20.49,
+      "calls": 138
+    },
+    "query_write_lock_wait": {
+      "ms": 0,
+      "calls": 2
+    },
+    "segment_commit": {
+      "ms": 15.38,
+      "calls": 2
+    },
+    "wal_full_wait_and_drain": {
+      "ms": 0,
+      "calls": 0
+    },
+    "wal_write_attempt": {
+      "ms": 68.89,
+      "calls": 138
+    }
+  },
+  "new512": {
+    "wallMs": 2284.1,
+    "feed_columns": {
+      "ms": 800.59,
+      "calls": 1
+    },
+    "finish_touched_columns": {
+      "ms": 797.17,
+      "calls": 1
+    },
+    "late_collect": {
+      "ms": 0,
+      "calls": 0
+    },
+    "late_sort": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_sync": {
+      "ms": 86.21,
+      "calls": 17.666666666666668
+    },
+    "meta_write_sync": {
+      "ms": 92.92,
+      "calls": 17.666666666666668
+    },
+    "prepare": {
+      "ms": 460.65,
+      "calls": 17.666666666666668
+    },
+    "query_write_lock_wait": {
+      "ms": 0,
+      "calls": 1
+    },
+    "segment_commit": {
+      "ms": 12.13,
+      "calls": 1
+    },
+    "wal_full_wait_and_drain": {
+      "ms": 0,
+      "calls": 0
+    },
+    "wal_write_attempt": {
+      "ms": 77.51,
+      "calls": 17.666666666666668
+    }
+  },
+  "late512": {
+    "wallMs": 602.5,
+    "feed_columns": {
+      "ms": 38.02,
+      "calls": 2
+    },
+    "finish_touched_columns": {
+      "ms": 49.12,
+      "calls": 2
+    },
+    "late_collect": {
+      "ms": 35.96,
+      "calls": 2
+    },
+    "late_sort": {
+      "ms": 416.08,
+      "calls": 2
+    },
+    "meta_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "meta_write_sync": {
+      "ms": 0,
+      "calls": 0
+    },
+    "prepare": {
+      "ms": 15.16,
+      "calls": 148
+    },
+    "query_write_lock_wait": {
+      "ms": 0,
+      "calls": 2
+    },
+    "segment_commit": {
+      "ms": 15.76,
+      "calls": 2
+    },
+    "wal_full_wait_and_drain": {
+      "ms": 0,
+      "calls": 0
+    },
+    "wal_write_attempt": {
+      "ms": 50.62,
+      "calls": 148
+    }
+  }
+}

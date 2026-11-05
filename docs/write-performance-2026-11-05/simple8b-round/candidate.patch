@@ -1,0 +1,137 @@
+diff --git a/tsdb/column.go b/tsdb/column.go
+index 620b4dc..ac3aeb2 100644
+--- a/tsdb/column.go
++++ b/tsdb/column.go
+@@ -45,7 +45,7 @@ func newSSColumn(index tagCode, tableInfo *TableInfo, maxSize int64, maxSegmentT
+ // flush makes sparse high-cardinality workloads retain memory they never use.
+ func (s *ssColumn) ensureCompressors() {
+ 	s.encoderOnce.Do(func() {
+-		s.tmsCompressor = NewTimeEncoder(columnEncoderInitCap)
++		s.tmsCompressor = newColumnTimeEncoder(columnEncoderInitCap)
+ 		tableInfo := s.tableInfo
+ 		switch tableInfo.Type {
+ 		case ColumnTypeUnknown:
+@@ -136,7 +136,7 @@ func (s *ssColumn) glowWrite(fileSegments *fileSegmentList) (bool, error) {
+ 	s.maxTms = 0
+ 	// If data exceeds the limit, flush the segment to disk.
+ 	// Compress data.
+-	compressedTimeData, err := s.tmsCompressor.Bytes()
++	compressedTimeData, err := s.tmsCompressor.bytesWithScratch(&fileSegments.timeScratch)
+ 	if err != nil || len(compressedTimeData) <= 1 {
+ 		return false, err
+ 	}
+diff --git a/tsdb/segment.go b/tsdb/segment.go
+index 792cad3..ec01c29 100644
+--- a/tsdb/segment.go
++++ b/tsdb/segment.go
+@@ -166,6 +166,7 @@ func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point
+ // ─── Segment list (array-based, time-sorted) ────────────────────────
+ 
+ type fileSegmentList struct {
++	timeScratch                timePackScratch // used only inside this table's serialized flush
+ 	segments                   []FileSegment
+ 	activeIdx                  int // Index of the latest (currently writing) segment, -1 if empty.
+ 	openStartWriterSegmentIdx  int // Segment index at the start of the current transaction.
+diff --git a/tsdb/segment_compression_timestamp.go b/tsdb/segment_compression_timestamp.go
+index 95287ff..e2f6bc9 100644
+--- a/tsdb/segment_compression_timestamp.go
++++ b/tsdb/segment_compression_timestamp.go
+@@ -75,11 +75,35 @@ type TimeEncoder struct {
+ 	minTime int64
+ }
+ 
++// One workspace belongs to a table's serialized segment flush. An unusually
++// large block uses a temporary encoder so it cannot enlarge the retained one.
++type timePackScratch struct {
++	packed *simple8b.Encoder
++}
++
++func (s *timePackScratch) forDeltas(n int) *simple8b.Encoder {
++	const maxRetainedDeltas = 32 << 10
++	if n > maxRetainedDeltas {
++		return simple8b.NewEncoder()
++	}
++	if s.packed == nil {
++		s.packed = simple8b.NewEncoder()
++	} else {
++		s.packed.Reset()
++	}
++	return s.packed
++}
++
+ // NewTimeEncoder returns a TimeEncoder with an initial buffer ready to hold sz bytes.
+ func NewTimeEncoder(batchSize ...int) *TimeEncoder {
++	e := newColumnTimeEncoder(batchSize...)
++	e.enc = simple8b.NewEncoder()
++	return e
++}
++
++func newColumnTimeEncoder(batchSize ...int) *TimeEncoder {
+ 	return &TimeEncoder{
+ 		ts:      make([]uint64, 0, encoderCap(batchSize...)),
+-		enc:     simple8b.NewEncoder(),
+ 		minTime: math.MaxInt64,
+ 	}
+ }
+@@ -96,7 +120,9 @@ func (e *TimeEncoder) GetMinTime() int64 {
+ func (e *TimeEncoder) Reset() {
+ 	e.ts = e.ts[:0]
+ 	e.bytes = e.bytes[:0]
+-	e.enc.Reset()
++	if e.enc != nil {
++		e.enc.Reset()
++	}
+ 	e.minTime = math.MaxInt64
+ }
+ 
+@@ -143,6 +169,10 @@ func (e *TimeEncoder) reduce() (max, divisor uint64, rle bool, deltas []uint64)
+ 
+ // Bytes returns the encoded bytes of all written times.
+ func (e *TimeEncoder) Bytes() ([]byte, error) {
++	return e.bytesWithScratch(nil)
++}
++
++func (e *TimeEncoder) bytesWithScratch(scratch *timePackScratch) ([]byte, error) {
+ 	if len(e.ts) == 0 {
+ 		return e.bytes[:0], nil
+ 	}
+@@ -161,27 +191,34 @@ func (e *TimeEncoder) Bytes() ([]byte, error) {
+ 		return e.encodeRaw()
+ 	}
+ 
+-	return e.encodePacked(div, dts)
++	enc := e.enc
++	if scratch != nil {
++		enc = scratch.forDeltas(len(dts) - 1)
++	} else if enc == nil {
++		e.enc = simple8b.NewEncoder()
++		enc = e.enc
++	}
++	return e.encodePacked(div, dts, enc)
+ }
+ 
+-func (e *TimeEncoder) encodePacked(div uint64, dts []uint64) ([]byte, error) {
++func (e *TimeEncoder) encodePacked(div uint64, dts []uint64, enc *simple8b.Encoder) ([]byte, error) {
+ 	// Only apply the divisor if it's greater than 1 since division is expensive.
+ 	if div > 1 {
+ 		for _, v := range dts[1:] {
+-			if err := e.enc.Write(v / div); err != nil {
++			if err := enc.Write(v / div); err != nil {
+ 				return nil, err
+ 			}
+ 		}
+ 	} else {
+ 		for _, v := range dts[1:] {
+-			if err := e.enc.Write(v); err != nil {
++			if err := enc.Write(v); err != nil {
+ 				return nil, err
+ 			}
+ 		}
+ 	}
+ 
+ 	// The compressed deltas
+-	deltas, err := e.enc.Bytes()
++	deltas, err := enc.Bytes()
+ 	if err != nil {
+ 		return nil, err
+ 	}

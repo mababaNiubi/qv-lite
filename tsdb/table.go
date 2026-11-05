@@ -121,6 +121,8 @@ func (s *ssTable) Write(tag string, timestamp int64, value variant.Variant) (boo
 
 // WriteBatch validates and appends multiple raw-tag points to the sharded
 // table buffer. Tag resolution and WAL I/O happen on the background worker.
+// The returned count is the accepted prefix, including when an asynchronous
+// failure interrupts a large batch. It does not promise WAL persistence.
 func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	if s.walFile == nil || s.batcher == nil {
 		return 0, ErrorWALCacheIsNil
@@ -131,10 +133,7 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 			return 0, err
 		}
 	}
-	if err := s.batcher.addBatch(points); err != nil {
-		return 0, err
-	}
-	return len(points), nil
+	return s.batcher.addBatch(points)
 }
 
 func (s *ssTable) validateWrite(timestamp int64, value variant.Variant, now int64) error {

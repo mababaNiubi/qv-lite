@@ -170,23 +170,34 @@ func (b *tableBatcher) add(tag string, timestamp int64, value variant.Variant) e
 	return b.waitIfOverloaded(active)
 }
 
-// addBatch uses the same point-level append path so ordering, reference
-// tracking and backpressure semantics stay identical to add. It signals only
-// once after the caller's batch, reducing channel traffic for large batches.
-func (b *tableBatcher) addBatch(points []TagPoint) error {
+// addBatch uses the same point-level append path so ordering and reference
+// tracking stay identical to add. Check backpressure at bounded intervals:
+// otherwise one large caller batch can grow the active buffers without limit
+// while the worker is stalled. Ordinary batches still signal just once.
+// On failure, the returned count identifies the prefix already accepted into
+// the ingest buffers; acceptance does not imply successful WAL persistence.
+func (b *tableBatcher) addBatch(points []TagPoint) (int, error) {
+	total := len(points)
 	if len(points) == 0 {
-		return nil
+		return 0, nil
 	}
 	if err := b.terminalError(); err != nil {
-		return err
+		return 0, err
 	}
-	var active int64
-	for i := range points {
-		point := &points[i]
-		active = b.appendPoint(point.Tag, point.Timestamp, point.Value)
+	for len(points) > 0 {
+		count := min(len(points), int(b.maxBatchSize))
+		var active int64
+		for i := range points[:count] {
+			point := &points[i]
+			active = b.appendPoint(point.Tag, point.Timestamp, point.Value)
+		}
+		b.maybeSignal(active)
+		if err := b.waitIfOverloaded(active); err != nil {
+			return total - len(points) + count, err
+		}
+		points = points[count:]
 	}
-	b.maybeSignal(active)
-	return b.waitIfOverloaded(active)
+	return total, nil
 }
 
 // appendPoint is the only per-point mutation path. Keep work here bounded:

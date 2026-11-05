@@ -359,6 +359,8 @@ func (db *DB) Write(tableName string, tag string, timestamp int64, value variant
 // WriteBatch appends multiple raw-tag points to the table's sharded ingest
 // buffer. Tag mapping, sorting and WAL I/O are handled asynchronously. An empty
 // tableName writes to the default table.
+// The count is the accepted prefix, not a persisted-point count. A storage or
+// close error can return a nonzero count when it interrupts a large batch.
 func (db *DB) WriteBatch(tableName string, points []TagPoint) (int, error) {
 	if len(points) == 0 {
 		return 0, nil

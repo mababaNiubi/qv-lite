@@ -5,6 +5,22 @@ import (
 	"testing"
 )
 
+func TestBooleanDecoderReusedAcrossBlocks(t *testing.T) {
+	var decoder BooleanDecoder
+	for _, values := range [][]bool{{true}, {false}, {true, false, true}, {false, false}} {
+		enc := NewBooleanEncoder()
+		for _, value := range values {
+			enc.Write(variant.NewBool(value))
+		}
+		wire, err := enc.Bytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		decoder.SetBytes(wire)
+		assertDecodeBooleans(t, &decoder, values)
+	}
+}
+
 func TestBooleanEncoder_SingleTrue(t *testing.T) {
 	enc := NewBooleanEncoder()
 	enc.Write(variant.NewBool(true))

@@ -130,6 +130,8 @@ type BooleanDecoder struct {
 }
 
 func (e *BooleanDecoder) SetBytes(b []byte) {
+	// PointDiskPack reuses this decoder for independent segment blocks.
+	*e = BooleanDecoder{}
 	if len(b) == 0 {
 		return
 	}

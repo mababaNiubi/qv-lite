@@ -12,6 +12,11 @@ import (
 // 不随请求总点数增长而积压。
 const streamBatchSize = 50_000
 
+// initialTableCapHint 是新表（非首表）的初始容量。历史上这里预分配 1024，
+// 而 flush 又为每张出现过的表保留一块 streamBatchSize 容量的池缓冲，导致
+// "单请求 × 表数" 的内存放大；现在表项用完即删、新表从很小起步按需扩容。
+const initialTableCapHint = 16
+
 // pointBatchPool 复用 StreamIngestor 的累积缓冲与 PipelinedWriter 的入队
 // 缓冲。flush 时缓冲所有权直接移交给 ingest（流水线模式由写入器写完 clear
 // 后归还；直写模式由 ingest 立即归还），避免入队时的整批 memcpy。池条目
@@ -90,7 +95,7 @@ func (g *StreamIngestor) pendingSlice(table string) []tsdb.TagPoint {
 	}
 	pts, ok := g.pending[table]
 	if !ok {
-		capHint := 1024
+		capHint := initialTableCapHint
 		if g.firstHint > 0 && len(g.pending) == 0 {
 			capHint = g.firstHint // 首个表按已知请求规模预分配
 		}
@@ -113,9 +118,10 @@ func (g *StreamIngestor) Finish() (int, error) {
 
 // flush 把当前各表累积的点统一入库（逐表调用 ingest）。各表写入互不影响，
 // 顺序无关；map 遍历顺序随机不影响正确性。
-// ingest 契约：调用方把缓冲所有权交给 ingest，返回后本表不再复用该缓冲——
-// 流水线模式写入器异步消费并归还 pool，直写模式 ingest 立即归还。flush 随后
-// 从池取新缓冲继续累积，稳态零分配、无整批拷贝。
+//
+// 缓冲所有权移交给 ingest，表项随即从 map 删除：不再为"这张表可能还会写"
+// 预先取一块池缓冲。单请求内存只与"当前正在累积的点"成正比，而不是与
+// "出现过多少张表 × 批容量"成正比。
 func (g *StreamIngestor) flush() error {
 	if g.pendingN == 0 {
 		return nil
@@ -123,8 +129,12 @@ func (g *StreamIngestor) flush() error {
 	// 先把活动表写回 map，确保遍历覆盖最后还在累积的表。
 	if g.lastValid {
 		g.pending[g.lastTable] = g.lastPts
+		g.lastValid = false
+		g.lastPts = nil
+		g.lastTable = ""
 	}
 	for table, pts := range g.pending {
+		delete(g.pending, table)
 		if len(pts) == 0 {
 			continue
 		}
@@ -134,15 +144,7 @@ func (g *StreamIngestor) flush() error {
 		}
 		g.written += n
 		g.pendingN -= len(pts)
-		// 所有权已移交：从池取新缓冲续写，决不复用刚交给 ingest 的数组。
-		seen := pointBatchPool.Get().([]tsdb.TagPoint)
-		g.pending[table] = seen
-		if g.lastValid && table == g.lastTable {
-			g.lastPts = seen
-		}
 	}
-	// 迭代结束：所有表都已写回新缓冲，清空活动表标记。
-	g.lastValid = false
 	return nil
 }
 

@@ -45,7 +45,9 @@ func newSSColumn(index tagCode, tableInfo *TableInfo, maxSize int64, maxSegmentT
 // flush makes sparse high-cardinality workloads retain memory they never use.
 func (s *ssColumn) ensureCompressors() {
 	s.encoderOnce.Do(func() {
-		s.tmsCompressor = NewTimeEncoder(columnEncoderInitCap)
+		// The time encoder is created without its simple8b workspace; it is
+		// allocated on the first block that actually needs packed deltas.
+		s.tmsCompressor = newColumnTimeEncoder(columnEncoderInitCap)
 		tableInfo := s.tableInfo
 		switch tableInfo.Type {
 		case ColumnTypeUnknown:

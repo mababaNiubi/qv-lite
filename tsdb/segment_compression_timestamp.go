@@ -76,10 +76,22 @@ type TimeEncoder struct {
 }
 
 // NewTimeEncoder returns a TimeEncoder with an initial buffer ready to hold sz bytes.
+// It eagerly creates the simple8b encoder so standalone callers (external users and
+// tests) keep the historical cost model. Column encoders use newColumnTimeEncoder,
+// which defers that ~2KB allocation until the first packed block is encoded; most
+// high-cardinality tags only ever produce singleton/RLE blocks and never need it.
 func NewTimeEncoder(batchSize ...int) *TimeEncoder {
+	e := newColumnTimeEncoder(batchSize...)
+	e.enc = simple8b.NewEncoder()
+	return e
+}
+
+// newColumnTimeEncoder builds a per-column time encoder without the simple8b
+// workspace. The encoder is created on demand by Bytes when a block actually needs
+// packed deltas.
+func newColumnTimeEncoder(batchSize ...int) *TimeEncoder {
 	return &TimeEncoder{
 		ts:      make([]uint64, 0, encoderCap(batchSize...)),
-		enc:     simple8b.NewEncoder(),
 		minTime: math.MaxInt64,
 	}
 }
@@ -96,7 +108,10 @@ func (e *TimeEncoder) GetMinTime() int64 {
 func (e *TimeEncoder) Reset() {
 	e.ts = e.ts[:0]
 	e.bytes = e.bytes[:0]
-	e.enc.Reset()
+	// A lazily-created encoder stays lazy: Reset must not allocate one.
+	if e.enc != nil {
+		e.enc.Reset()
+	}
 	e.minTime = math.MaxInt64
 }
 
@@ -161,7 +176,35 @@ func (e *TimeEncoder) Bytes() ([]byte, error) {
 		return e.encodeRaw()
 	}
 
+	// A single timestamp needs no packed deltas: the frame is header + first value.
+	// Skipping simple8b here keeps singleton blocks (the common high-cardinality
+	// shape) free of both the workspace allocation and its encode/decode calls.
+	if len(dts) == 1 {
+		return e.encodePackedSingle(div, dts[0])
+	}
+
+	// Lazily create the shared workspace on the first block that actually packs.
+	if e.enc == nil {
+		e.enc = simple8b.NewEncoder()
+	}
 	return e.encodePacked(div, dts)
+}
+
+// encodePackedSingle writes the 9-byte packed frame for a single timestamp.
+// It is byte-identical to encodePacked with an empty delta list.
+func (e *TimeEncoder) encodePackedSingle(div, first uint64) ([]byte, error) {
+	const sz = 9
+	if cap(e.bytes) < sz {
+		e.bytes = make([]byte, sz)
+	}
+	b := e.bytes[:sz]
+	// 4 high bits used for the encoding type
+	b[0] = byte(timeCompressedPackedSimple) << 4
+	// 4 low bits are the log10 divisor
+	b[0] |= byte(math.Log10(float64(div)))
+	// The first (and only) value
+	binary.BigEndian.PutUint64(b[1:9], first)
+	return b, nil
 }
 
 func (e *TimeEncoder) encodePacked(div uint64, dts []uint64) ([]byte, error) {

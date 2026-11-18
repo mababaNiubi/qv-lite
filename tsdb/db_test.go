@@ -59,6 +59,8 @@ func TestDB_WriteAndQuery(t *testing.T) {
 		Path:           tempDir(t),
 		WalConfig:      WalConfig{MaxFileSize: 64 * 1024 * 1024},
 		MaxStorageTime: 24 * 60 * 60 * 365,
+		// 本用例故意物化 864 万点，必须显式关闭默认结果上限。
+		MaxQueryPoints: -1,
 	}, context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -181,6 +183,8 @@ func TestDB_StructTableWrite(t *testing.T) {
 		Path:           tempDir(t),
 		WalConfig:      WalConfig{MaxFileSize: 64 * 1024 * 1024},
 		MaxStorageTime: 24 * 60 * 60 * 365,
+		// 本用例故意物化 864 万结构体点，必须显式关闭默认结果上限。
+		MaxQueryPoints: -1,
 	}, context.Background())
 	if err != nil {
 		t.Fatal(err)

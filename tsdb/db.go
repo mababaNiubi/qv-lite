@@ -123,16 +123,23 @@ type Config struct {
 	TagCacheSlots int `json:"tag_cache_slots"`
 
 	// QueryTimeout 是单次查询（物化 Query/QueryAll/QueryWindow 与流式
-	// QueryIter）的最长执行时间。默认 0 不限制。超时返回
+	// QueryIter）的最长执行时间。默认 60s；传负值表示不限制。超时返回
 	// context.DeadlineExceeded（物化路径）或迭代器的 ctx 错误。
 	// 检查粒度为每 4096 点一次，超时响应延迟 ≤ 一个检查周期。
 	QueryTimeout time.Duration `json:"query_timeout"`
 
 	// MaxQueryPoints 是单次物化查询（Query/QueryAll/QueryWindow）允许返回的
-	// 最大点数。默认 0 不限制。超过即返回 ErrorQueryResultLimitExceeded——
-	// 用于防止大结果查询无限分配内存（1M 点 ≈ 40MB）。
+	// 最大点数。默认 1_000_000（1M 点 ≈ 40MB）；传负值表示不限制。
+	// 超过即返回 ErrorQueryResultLimitExceeded——防止大结果查询无限分配内存。
 	MaxQueryPoints int64 `json:"max_query_points"`
 }
+
+const (
+	// defaultMaxQueryPoints 是物化查询的默认结果上限（1M 点 ≈ 40MB）。
+	defaultMaxQueryPoints = 1_000_000
+	// defaultQueryTimeout 是单次查询的默认超时。
+	defaultQueryTimeout = 60 * time.Second
+)
 
 const DefaultTableName = "default"
 
@@ -180,6 +187,20 @@ func Open(config Config, ctx context.Context) (*DB, error) {
 	}
 	if config.TagCacheSlots <= 0 {
 		config.TagCacheSlots = defaultTagCacheSlots
+	}
+	// 查询护栏默认开启：0 表示"用默认值"，负值表示"不限制"。显式的 0 在历史上
+	// 等同无限，这个默认值变化是有意的——大结果查询此前没有任何硬闸门。
+	switch {
+	case config.MaxQueryPoints == 0:
+		config.MaxQueryPoints = defaultMaxQueryPoints
+	case config.MaxQueryPoints < 0:
+		config.MaxQueryPoints = 0 // 0 在内部表示不限制
+	}
+	switch {
+	case config.QueryTimeout == 0:
+		config.QueryTimeout = defaultQueryTimeout
+	case config.QueryTimeout < 0:
+		config.QueryTimeout = 0
 	}
 	// StringKeyCache 索引用 &(len-1), 槽数必须是 2 的幂。
 	config.TagCacheSlots = nextPowerOfTwo(config.TagCacheSlots)

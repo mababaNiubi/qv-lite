@@ -120,15 +120,42 @@ func TestMaxQueryPoints(t *testing.T) {
 	}
 }
 
-// TestMaxQueryPointsUnlimited verifies the default (0) has no limit and no
-// per-point overhead path regression.
+// TestMaxQueryPointsUnlimited verifies an explicit negative value disables the
+// limit (0 now means "use the default cap").
 func TestMaxQueryPointsUnlimited(t *testing.T) {
-	db, base := openGuardDB(t, 0, 0, 1000)
+	db, base := openGuardDB(t, -1, -1, 1000)
 	pts, err := db.QueryAll("g", "cpu", base-1, base+2000, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(pts) != 1000 {
 		t.Fatalf("points = %d, want 1000", len(pts))
+	}
+}
+
+// 默认护栏：0 用默认值，负值表示不限制。
+func TestQueryGuardDefaults(t *testing.T) {
+	db, err := Open(Config{Path: tempDir(t)}, context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if db.MaxQueryPoints != defaultMaxQueryPoints {
+		t.Fatalf("MaxQueryPoints = %d, want %d", db.MaxQueryPoints, defaultMaxQueryPoints)
+	}
+	if db.QueryTimeout != defaultQueryTimeout {
+		t.Fatalf("QueryTimeout = %v, want %v", db.QueryTimeout, defaultQueryTimeout)
+	}
+
+	unlimited, err := Open(Config{Path: tempDir(t), MaxQueryPoints: -1, QueryTimeout: -1}, context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlimited.Close()
+	if unlimited.MaxQueryPoints != 0 {
+		t.Fatalf("MaxQueryPoints(-1) = %d, want 0 (unlimited)", unlimited.MaxQueryPoints)
+	}
+	if unlimited.QueryTimeout != 0 {
+		t.Fatalf("QueryTimeout(-1) = %v, want 0 (unlimited)", unlimited.QueryTimeout)
 	}
 }

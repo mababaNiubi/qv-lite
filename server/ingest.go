@@ -17,6 +17,14 @@ const streamBatchSize = 50_000
 // "单请求 × 表数" 的内存放大；现在表项用完即删、新表从很小起步按需扩容。
 const initialTableCapHint = 16
 
+// 请求内字符串驻留的硬上限。驻留表只在单个请求生命周期内存在；没有上限时，
+// 一个含数百万不同 tag 的请求会把每个键都留到请求结束（约 3-4 倍 body）。
+// 达到任一上限后停止驻留：后续字符串改为普通拷贝，正确性不变，只是不再去重。
+const (
+	internMaxEntries = 1 << 16
+	internMaxBytes   = 4 << 20
+)
+
 // pointBatchPool 复用 StreamIngestor 的累积缓冲与 PipelinedWriter 的入队
 // 缓冲。flush 时缓冲所有权直接移交给 ingest（流水线模式由写入器写完 clear
 // 后归还；直写模式由 ingest 立即归还），避免入队时的整批 memcpy。池条目
@@ -49,6 +57,10 @@ type StreamIngestor struct {
 	written   int                        // 已入库点数（响应）
 
 	internMap map[string]string // 请求内字符串驻留：内容相同的 tag/表名只保留一份
+	// internBytesUsed/internFull 给驻留表设硬上限：超限后本请求不再驻留，避免
+	// 单个高基数请求把整张键表留到请求结束。
+	internBytesUsed int
+	internFull      bool
 
 	// 上次命中缓存：连续同 tag/同表（二进制/单表流最常见的形态）时免哈希查找。
 	lastKey   string // intern/internBytes 上次命中的规范键（真实字符串，非复用缓冲视图）
@@ -148,6 +160,25 @@ func (g *StreamIngestor) flush() error {
 	return nil
 }
 
+// reserveIntern reports whether a new key of n bytes may enter the interning
+// table, accounting its bytes when it may. Once either budget is exhausted the
+// request stops interning permanently, so retention is hard-bounded; callers
+// still copy the bytes, they just lose deduplication.
+func (g *StreamIngestor) reserveIntern(n int) bool {
+	if g.internFull {
+		return false
+	}
+	if g.internMap == nil {
+		g.internMap = make(map[string]string, 16)
+	}
+	if len(g.internMap) >= internMaxEntries || g.internBytesUsed+n > internMaxBytes {
+		g.internFull = true
+		return false
+	}
+	g.internBytesUsed += n
+	return true
+}
+
 // intern 返回 s 的请求内规范副本：内容相同的 tag/表名只保留一份字符串，
 // 大幅降低堆上重复字符串对象数量与 GC 标记扫描压力（时序流式写入中，
 // 同一个请求的 tag/表名高度重复）。连续相同输入走 lastKey 快路径，免哈希。
@@ -162,8 +193,9 @@ func (g *StreamIngestor) intern(s string) string {
 		g.lastKey, g.lastVal = s, v
 		return v
 	}
-	if g.internMap == nil {
-		g.internMap = make(map[string]string, 16)
+	if !g.reserveIntern(len(s)) {
+		// 驻留表已满：s 是调用方持有的独立字符串，可直接返回（不做替换）。
+		return s
 	}
 	g.internMap[s] = s
 	g.lastKey, g.lastVal = s, s
@@ -186,10 +218,11 @@ func (g *StreamIngestor) internBytes(b []byte) string {
 		g.lastKey, g.lastVal = v, v
 		return v
 	}
-	if g.internMap == nil {
-		g.internMap = make(map[string]string, 16)
-	}
 	s := string(b)
+	if !g.reserveIntern(len(s)) {
+		// 驻留表已满：仍然返回独立副本，绝不返回指向调用方读缓冲的视图。
+		return s
+	}
 	g.internMap[s] = s
 	g.lastKey, g.lastVal = s, s
 	return s

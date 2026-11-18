@@ -283,7 +283,19 @@ func (b *tableBatcher) waitIfOverloaded(observed int64) error {
 // no points are active, freezeAndEnqueue returns last so Flush still waits for a
 // batch that was already queued but not yet committed.
 func (b *tableBatcher) Flush() error {
-	target := b.freezeAndEnqueue()
+	return b.flush(false)
+}
+
+// FlushVisible is the query-path barrier: it publishes the currently accepted
+// points to the WAL (so they become visible) but does not ask the worker to
+// start a segment encode. Query-only periods therefore never drive segment
+// flushes; the next write/trigger batch will.
+func (b *tableBatcher) FlushVisible() error {
+	return b.flush(true)
+}
+
+func (b *tableBatcher) flush(visibilityOnly bool) error {
+	target := b.freezeAndEnqueue(visibilityOnly)
 	if target != nil {
 		<-target.done
 		if target.err != nil {
@@ -303,7 +315,7 @@ func (b *tableBatcher) Close() error {
 	b.notifyWaiters()
 	close(b.stopTrigger)
 	<-b.triggerDone
-	target := b.freezeAndEnqueue()
+	target := b.freezeAndEnqueue(false)
 	if target != nil {
 		<-target.done
 	}
@@ -357,9 +369,9 @@ func (b *tableBatcher) runTrigger() {
 		case <-b.stopTrigger:
 			return
 		case <-b.signal:
-			b.freezeAndEnqueue()
+			b.freezeAndEnqueue(false)
 		case <-ticker.C:
-			b.freezeAndEnqueue()
+			b.freezeAndEnqueue(false)
 		}
 	}
 }
@@ -437,7 +449,11 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 // serializes concurrent threshold, timer and explicit Flush triggers so queue
 // order remains WAL order. The queue send may block and is the normal bounded
 // backpressure mechanism when storage is slower than ingestion.
-func (b *tableBatcher) freezeAndEnqueue() *frozenWriteBatch {
+//
+// visibilityOnly marks a query-path barrier: the worker still commits the batch
+// to the WAL, but skips the segment-flush trigger so a polling query cannot
+// drive one encode per query.
+func (b *tableBatcher) freezeAndEnqueue(visibilityOnly bool) *frozenWriteBatch {
 	b.freezeMu.Lock()
 	defer b.freezeMu.Unlock()
 
@@ -449,8 +465,9 @@ func (b *tableBatcher) freezeAndEnqueue() *frozenWriteBatch {
 	}
 
 	batch := &frozenWriteBatch{
-		shards: make([]ingestBuffer, len(b.shards)),
-		done:   make(chan struct{}),
+		shards:         make([]ingestBuffer, len(b.shards)),
+		done:           make(chan struct{}),
+		visibilityOnly: visibilityOnly,
 	}
 	for i := range b.shards {
 		shard := &b.shards[i]

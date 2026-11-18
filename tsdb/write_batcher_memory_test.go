@@ -196,7 +196,7 @@ func TestTableBatcherGenerationOwnershipAfterSparseReuse(t *testing.T) {
 	b.initializeShards(64)
 	b.spaceCond = sync.NewCond(&b.waitMu)
 	freeze := func() *frozenWriteBatch {
-		batch := b.freezeAndEnqueue()
+		batch := b.freezeAndEnqueue(false)
 		<-b.queue
 		return batch
 	}
@@ -265,7 +265,7 @@ func TestTableBatcherSparseGenerationMemory(t *testing.T) {
 		for _, tag := range tags {
 			b.appendPoint(tag, int64(round+1), variant.NewInt(round))
 		}
-		batch := b.freezeAndEnqueue()
+		batch := b.freezeAndEnqueue(false)
 		if queued := <-b.queue; queued != batch {
 			t.Fatal("unexpected queued generation")
 		}

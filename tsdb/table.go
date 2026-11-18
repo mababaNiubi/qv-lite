@@ -171,7 +171,9 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 	if err != nil {
 		return results, err
 	}
-	if s.walFile.NeedFlush() {
+	// 查询可见性屏障只保证 WAL 可见；段编码留给后续写入批或定时触发，
+	// 避免轮询型查询把写管线拖入"每次查询刷一段"的放大路径。
+	if !batch.visibilityOnly && s.walFile.NeedFlush() {
 		if err = s.maybeFlush(); err != nil {
 			return results, err
 		}
@@ -501,7 +503,7 @@ func (s *ssTable) CreateColumn(tag string) (tagCode, error) {
 
 func (s *ssTable) Query(tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
 	if s.batcher != nil {
-		if err := s.batcher.Flush(); err != nil {
+		if err := s.batcher.FlushVisible(); err != nil {
 			return nil, err
 		}
 	}
@@ -554,7 +556,7 @@ func (s *ssTable) resultLimitFn(fn func(Point) bool) (func(Point) bool, func() e
 // opts controls limit/offset; nil means unbounded.
 func (s *ssTable) QueryIter(ctx context.Context, tag string, startTime int64, endTime int64, cond any, opts *QueryOptions) (PointIter, error) {
 	if s.batcher != nil {
-		if err := s.batcher.Flush(); err != nil {
+		if err := s.batcher.FlushVisible(); err != nil {
 			return nil, err
 		}
 	}
@@ -568,7 +570,7 @@ func (s *ssTable) QueryIter(ctx context.Context, tag string, startTime int64, en
 // QueryLatest returns the most recent data point for the specified tag.
 func (s *ssTable) QueryLatest(tag string) (*Point, error) {
 	if s.batcher != nil {
-		if err := s.batcher.Flush(); err != nil {
+		if err := s.batcher.FlushVisible(); err != nil {
 			return nil, err
 		}
 	}
@@ -602,7 +604,7 @@ func isNumericType(v variant.Variant) bool {
 // boundary correctly and no full result set is ever materialized.
 func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
 	if s.batcher != nil {
-		if err := s.batcher.Flush(); err != nil {
+		if err := s.batcher.FlushVisible(); err != nil {
 			return nil, err
 		}
 	}

@@ -101,6 +101,10 @@ type frozenWriteBatch struct {
 	count  int
 	done   chan struct{}
 	err    error
+	// visibilityOnly 标记该批由查询可见性屏障触发：提交到 WAL 后不主动触发
+	// 段编码。查询只需要 WAL 可见，段编码会在后续写入批或定时触发时完成，
+	// 这样轮询型查询就不会把写管线拖进"每次查询刷一段"的放大路径。
+	visibilityOnly bool
 }
 
 func newIngestBuffer(id int) ingestBuffer {

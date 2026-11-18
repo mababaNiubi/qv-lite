@@ -154,14 +154,17 @@ func TestQueryIter_SpansDiskAndWAL(t *testing.T) {
 }
 
 // TestQueryIter_ContextCancel verifies cancellation stops iteration early and
-// surfaces the context error.
+// surfaces the context error. The guard is documented as "checked every 4096
+// points", so the range must exceed one window: querying a fully-in-WAL result
+// no longer crosses a disk→WAL boundary (queries no longer force a segment
+// flush), and a 200-point range would legitimately finish before the next check.
 func TestQueryIter_ContextCancel(t *testing.T) {
 	db, base := openQueryTestDB(t, ColumnTypeInt)
-	writeRange(t, db, "it", "cpu", base, 200)
+	writeRange(t, db, "it", "cpu", base, 5000)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	it, err := db.QueryIter(ctx, "it", "cpu", base-1, base+300, nil, nil)
+	it, err := db.QueryIter(ctx, "it", "cpu", base-1, base+6000, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +189,9 @@ func TestQueryIter_ContextCancel(t *testing.T) {
 	}
 	if !gotCancel {
 		t.Fatal("expected context cancellation error from Next")
+	}
+	if n >= 5000 {
+		t.Fatalf("iteration was not stopped early: read %d points", n)
 	}
 }
 

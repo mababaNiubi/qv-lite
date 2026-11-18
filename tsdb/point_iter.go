@@ -643,6 +643,15 @@ func (d *diskPointIter) nextSegment() bool {
 	return false
 }
 
+// scanWholeSegment reports whether a sequential segment scan beats indexed
+// random access. Both conditions must hold: the matching blocks are a majority
+// of the segment AND numerous enough that per-block index seeks dominate. The
+// previous `||` form degenerated to a full segment scan whenever more than 100
+// blocks matched, even if they were 0.1% of a large segment.
+func scanWholeSegment(matching, total int) bool {
+	return matching > total/2 && matching > 100
+}
+
 // bindSegment 为当前段选定读取模式（索引随机访问 vs 顺序扫描）并把每查询
 // reader 绑定到该段文件。返回 false 表示该段与查询范围无交集（调用方继续找
 // 下一段）。
@@ -656,8 +665,9 @@ func (d *diskPointIter) bindSegment(fs FileSegment) bool {
 		if len(matching) == 0 {
 			return false
 		}
-		// 命中块占大多数（或超过阈值）→ 顺序扫描更划算；否则按索引随机访问。
-		if len(matching) > len(idx.Blocks)/2 || len(matching) > 100 {
+		// 命中块占大多数**且**数量够多时，顺序扫描比按索引随机访问更划算；
+		// 其余情况一律走索引，避免"少量命中 + 大段"被整段读取。
+		if scanWholeSegment(len(matching), len(idx.Blocks)) {
 			d.scanning = true
 		} else {
 			d.scanning = false

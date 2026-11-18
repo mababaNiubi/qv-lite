@@ -61,7 +61,7 @@
 |---|---|---|
 | `go test ./...` | **全绿** | 45.9s（基线 82.6s；机器负载不同，不作性能判据） |
 | `go test -race ./tsdb ./server ./container` | **全绿**（P0-1/2/4/6） | 267.9s |
-| `go test -race ./tsdb ./server ./container`（含共享工作区） | 见本次提交后的复跑 | — |
+| `go test -race ./tsdb ./server ./container`（含共享工作区，最终态） | **全绿** | 223.3s |
 
 新增用例：
 

@@ -138,7 +138,9 @@ func (s *ssColumn) glowWrite(fileSegments *fileSegmentList) (bool, error) {
 	s.maxTms = 0
 	// If data exceeds the limit, flush the segment to disk.
 	// Compress data.
-	compressedTimeData, err := s.tmsCompressor.Bytes()
+	// 时间编码借用表级刷段路径的共享 simple8b 工作区：列本身不保留编码器，
+	// 输出已复制进列自己的 bytes 切片，下一 tag 复用工作区不会影响本列结果。
+	compressedTimeData, err := s.tmsCompressor.bytesWithScratch(&fileSegments.timeScratch)
 	if err != nil || len(compressedTimeData) <= 1 {
 		return false, err
 	}

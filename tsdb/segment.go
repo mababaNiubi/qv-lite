@@ -166,6 +166,10 @@ func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point
 // ─── Segment list (array-based, time-sorted) ────────────────────────
 
 type fileSegmentList struct {
+	// timeScratch is the simple8b workspace lent to every column encoder during
+	// this table's serialized flush. flushCache runs under flushMute, so there is
+	// exactly one user at a time; encoders copy their output before returning.
+	timeScratch                timePackScratch
 	segments                   []FileSegment
 	activeIdx                  int // Index of the latest (currently writing) segment, -1 if empty.
 	openStartWriterSegmentIdx  int // Segment index at the start of the current transaction.

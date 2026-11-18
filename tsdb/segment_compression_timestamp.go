@@ -96,6 +96,34 @@ func newColumnTimeEncoder(batchSize ...int) *TimeEncoder {
 	}
 }
 
+// timePackScratch is one simple8b workspace lent to every time encoder that packs
+// deltas during a table's serialized segment flush. Without it, every warmed tag
+// keeps its own ~2KB encoder even when it only ever writes singleton/RLE blocks,
+// which dominates the live heap at high cardinality (measured ~225MB at 100k tags).
+//
+// Ownership: the workspace belongs to the segment list (one per table) and is used
+// only inside the flush path, which is serialized per table. Output is copied into
+// the column's own bytes slice before the next tag reuses it. A block with more
+// deltas than maxRetainedDeltas uses a one-off encoder so a single huge block
+// cannot permanently enlarge the retained workspace.
+type timePackScratch struct {
+	packed *simple8b.Encoder
+}
+
+const maxRetainedScratchDeltas = 32 << 10
+
+func (s *timePackScratch) forDeltas(n int) *simple8b.Encoder {
+	if n > maxRetainedScratchDeltas {
+		return simple8b.NewEncoder()
+	}
+	if s.packed == nil {
+		s.packed = simple8b.NewEncoder()
+	} else {
+		s.packed.Reset()
+	}
+	return s.packed
+}
+
 func (e *TimeEncoder) Length() int {
 	return len(e.ts)
 }
@@ -156,8 +184,22 @@ func (e *TimeEncoder) reduce() (max, divisor uint64, rle bool, deltas []uint64) 
 	return
 }
 
-// Bytes returns the encoded bytes of all written times.
+// Bytes returns the encoded bytes of all written times. It uses this encoder's
+// own simple8b workspace when one is needed; column encoders in the flush path
+// call bytesWithScratch instead so they never retain one.
 func (e *TimeEncoder) Bytes() ([]byte, error) {
+	return e.encodeTimes(nil)
+}
+
+// bytesWithScratch encodes using a workspace owned by the caller (the table's
+// serialized flush), so this column never allocates or retains a simple8b
+// encoder. The result is copied into e.bytes and is safe to keep after the
+// scratch is reused by the next tag.
+func (e *TimeEncoder) bytesWithScratch(scratch *timePackScratch) ([]byte, error) {
+	return e.encodeTimes(scratch)
+}
+
+func (e *TimeEncoder) encodeTimes(scratch *timePackScratch) ([]byte, error) {
 	if len(e.ts) == 0 {
 		return e.bytes[:0], nil
 	}
@@ -183,11 +225,15 @@ func (e *TimeEncoder) Bytes() ([]byte, error) {
 		return e.encodePackedSingle(div, dts[0])
 	}
 
-	// Lazily create the shared workspace on the first block that actually packs.
-	if e.enc == nil {
+	enc := e.enc
+	if scratch != nil {
+		enc = scratch.forDeltas(len(dts) - 1)
+	} else if enc == nil {
+		// Lazily create the per-column workspace on the first block that packs.
 		e.enc = simple8b.NewEncoder()
+		enc = e.enc
 	}
-	return e.encodePacked(div, dts)
+	return e.encodePacked(div, dts, enc)
 }
 
 // encodePackedSingle writes the 9-byte packed frame for a single timestamp.
@@ -207,24 +253,24 @@ func (e *TimeEncoder) encodePackedSingle(div, first uint64) ([]byte, error) {
 	return b, nil
 }
 
-func (e *TimeEncoder) encodePacked(div uint64, dts []uint64) ([]byte, error) {
+func (e *TimeEncoder) encodePacked(div uint64, dts []uint64, enc *simple8b.Encoder) ([]byte, error) {
 	// Only apply the divisor if it's greater than 1 since division is expensive.
 	if div > 1 {
 		for _, v := range dts[1:] {
-			if err := e.enc.Write(v / div); err != nil {
+			if err := enc.Write(v / div); err != nil {
 				return nil, err
 			}
 		}
 	} else {
 		for _, v := range dts[1:] {
-			if err := e.enc.Write(v); err != nil {
+			if err := enc.Write(v); err != nil {
 				return nil, err
 			}
 		}
 	}
 
 	// The compressed deltas
-	deltas, err := e.enc.Bytes()
+	deltas, err := enc.Bytes()
 	if err != nil {
 		return nil, err
 	}

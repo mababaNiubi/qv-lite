@@ -77,11 +77,17 @@ func (m *AdaptColumnEncoder) colIdx(name string) int {
 	return -1
 }
 
+// NewAdaptColumnEncoder builds a column encoder with only the buffers the scalar
+// path always uses. The structure schema slices (columnOrder/columnEncoders/
+// columnTypes) are created on the first struct-shaped value: scalar tags — the
+// common case in high-cardinality tables — never pay for them, while struct tags
+// pay one geometric grow instead of a fixed reservation.
+//
+// writePairs/seenColumns stay preallocated on purpose: writeStruct resets and
+// refills them on every Write, so making them lazy would add an allocation per
+// point (measured 64% slower struct writes in the 2026-09-11 audit).
 func NewAdaptColumnEncoder(floatPrecision uint8, batchSize ...int) *AdaptColumnEncoder {
 	return &AdaptColumnEncoder{
-		columnOrder:    make([]string, 0, 4),
-		columnEncoders: make([]Encoder, 0, 4),
-		columnTypes:    make([]variant.Type, 0, 4),
 		writePairs:     make([]kv, 0, 8),
 		seenColumns:    make([]bool, 0, 4),
 		floatPrecision: floatPrecision,

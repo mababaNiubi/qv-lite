@@ -99,7 +99,13 @@ func OpenBlockFile(path string, blockCompressor BlockCompressor, blockSize int) 
 func (b *BlockFile) loadAndRecover() error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.loadAndRecoverLocked()
+}
 
+// loadAndRecoverLocked is loadAndRecover without taking b.mu. Callers that
+// already hold the lock (Rebind) must use this variant: b.mu is not reentrant,
+// so calling loadAndRecover from Rebind deadlocked the caller forever.
+func (b *BlockFile) loadAndRecoverLocked() error {
 	if _, err := b.file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
@@ -775,7 +781,7 @@ func (b *BlockFile) Rebind(path string, compressor BlockCompressor) error {
 	b.lastRawOff = 0
 	b.lastPhysicalPos = -1
 	b.decodeBuf = b.decodeBuf[:0]
-	if err := b.loadAndRecover(); err != nil {
+	if err := b.loadAndRecoverLocked(); err != nil {
 		if err == io.EOF {
 			return b.initNew()
 		}

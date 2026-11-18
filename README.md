@@ -267,6 +267,8 @@ points, err := db.QueryAll("default", "cpu", startTs, endTs, logicalCond)
 | `AsyncFlush` | `bool` | `false` | Run `flushCache` encoding in a background goroutine instead of blocking the write path |
 | `AsyncCleanup` | `bool` | `false` | Remove expired segments via a background goroutine on a fixed interval instead of inline during writes |
 | `CleanupIntervalSeconds` | `int64` | `60` | Interval (seconds) between async cleanup sweeps; an initial sweep runs on startup |
+| `QueryTimeout` | `time.Duration` | `60s` | Max execution time for one query (materialized and streaming); negative disables |
+| `MaxQueryPoints` | `int64` | `1000000` | Max points returned by a materialized query (Query/QueryAll/QueryWindow, ~40MB per 1M points); negative disables |
 
 ### IngestConfig
 

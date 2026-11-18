@@ -263,6 +263,8 @@ points, err := db.QueryAll("default", "cpu", startTs, endTs, logicalCond)
 | `AsyncFlush` | `bool` | `false` | flushCache 编码在后台 goroutine 中执行，不阻塞写入路径 |
 | `AsyncCleanup` | `bool` | `false` | 过期段文件由后台 goroutine 定期清理，而非每次写入时内联清理 |
 | `CleanupIntervalSeconds` | `int64` | `60` | 异步清理的间隔（秒），启动时会立即执行一次初始清理 |
+| `QueryTimeout` | `time.Duration` | `60s` | 单次查询（物化与流式）的最长执行时间；负值表示不限制 |
+| `MaxQueryPoints` | `int64` | `1000000` | 单次物化查询（Query/QueryAll/QueryWindow）的最大返回点数（1M 点 ≈ 40MB）；负值表示不限制 |
 
 ### IngestConfig
 

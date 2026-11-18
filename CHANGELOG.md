@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased（性能与内存优化 P0）
+
+### 性能
+
+- 列时间编码器惰性创建 simple8b 工作区：每列常驻分配 2896B → 567B；单时间戳块
+  直接输出 9 字节 packed 帧，不再经过 simple8b（`NewTimeEncoder` 对外行为不变）
+- 自适应列编码器的 schema 三切片（columnOrder/columnEncoders/columnTypes）改为
+  按需创建：标量 tag 不再支付结构体模式的预分配开销
+- `BlockFile` 新增单槽解压块缓存：同一 64KiB 物理块内的多个逻辑块不再重复
+  Seek/Read/解压/CRC（审计实测 48 次逻辑读 → 6 次解压）；顺带修正顺序读的物理
+  位置判断（原 `CompOff+4` vs `CompOff+CompLen` 永不相等，每块都发 Seek）
+- 稀疏段读取判据由 `命中过半 || 命中>100` 收紧为 `&&`，避免"大段少量命中"被整段扫
+- 查询可见性屏障只把点提交到 WAL，不再触发段编码：轮询型查询不再造成
+  "每次查询刷一段"的写放大
+
+### 修复
+
+- `BlockFile.Rebind` 持有 `b.mu` 时又调用会再次加锁的 `loadAndRecover`，导致查询
+  跨段复用 reader 时永久死锁
+- server 流式入库不再为每张出现过的表保留 50k 容量缓冲（单请求上万表即可 OOM）
+- 请求内字符串驻留增加条数/字节双预算（超限后停止驻留，仍返回独立副本）
+- 所有 HTTP 端点统一 `MaxBodyBytes` 上限（此前 `/api/v1/write`、`/api/v1/query`、
+  `/api/v1/tables` 走 `decodeBody` 完全没有限制）
+
+### 行为变更
+
+- `MaxQueryPoints` 默认值由 0（不限制）改为 `1_000_000`；`QueryTimeout` 默认由 0
+  改为 `60s`。**显式传负值可保持"不限制"的旧行为。**
+- 查询可见性语义不变（写的点查询立即可见），但查询不再保证顺带触发一次段编码。
+
+### 测试
+
+- 新增持久化契约测试 `T-CONTRACT-01..04`（进程崩溃模拟 + WAL 删除后的段自包含），
+  配套 `docs/optimization-program-2026-11-18/DURABILITY.md`
+- 新增块缓存/失效矩阵/Rebind 死锁回归/扫描判据/驻留预算/可见性屏障等用例
+
 ## v1.3.1 (2026-11-03)
 
 ### 新功能

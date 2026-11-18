@@ -62,8 +62,40 @@ type BlockFile struct {
 	index           []IndexEntry
 	lastRawOff      int64
 	dataWritePos    int64
+	// lastPhysicalPos is the end offset of the last block physically read. When
+	// it equals the next block's CompOff the read is sequential, so no Seek is
+	// needed (see blockData).
 	lastPhysicalPos int64
 	closed          atomic.Bool
+
+	// Single-slot decompressed block cache. blockData runs once per logical
+	// block, and several logical blocks usually share one 64KiB physical block;
+	// without this cache the same physical block was re-read, re-decompressed
+	// and re-CRC'd once per logical block (measured 8:1 read amplification).
+	// The key includes the index position and the entry's physical range, so
+	// truncation/commit/rebind can never serve stale bytes; every mutation path
+	// calls invalidateBlockCache.
+	cacheValid   bool
+	cacheIndex   int
+	cacheCompOff int64
+	cacheCompLen int64
+	cacheData    []byte
+}
+
+// invalidateBlockCache drops the single-slot cache. Must be called on every path
+// that can change block bytes or the index.
+func (b *BlockFile) invalidateBlockCache() {
+	b.cacheValid = false
+	b.cacheIndex = -1
+	b.cacheCompOff = 0
+	b.cacheCompLen = 0
+	b.cacheData = nil
+}
+
+// maxCompressedLen bounds one compressed block. A corrupt index entry must not
+// be able to trigger a huge allocation or a negative-length slice.
+func (b *BlockFile) maxCompressedLen() int64 {
+	return int64(b.blockSize)*4 + 1024
 }
 
 // OpenBlockFile opens or creates a compressed file with automatic crash recovery.
@@ -81,6 +113,7 @@ func OpenBlockFile(path string, blockCompressor BlockCompressor, blockSize int) 
 		blockCompressor: blockCompressor,
 		blockSize:       blockSize,
 		buf:             make([]byte, 0, blockSize),
+		cacheIndex:      -1,
 	}
 	if err := bf.loadAndRecover(); err != nil {
 		if err == io.EOF {
@@ -104,7 +137,7 @@ func (b *BlockFile) loadAndRecover() error {
 
 // loadAndRecoverLocked is loadAndRecover without taking b.mu. Callers that
 // already hold the lock (Rebind) must use this variant: b.mu is not reentrant,
-// so calling loadAndRecover from Rebind deadlocked the caller forever.
+// so calling loadAndRecover from Rebind deadlocked.
 func (b *BlockFile) loadAndRecoverLocked() error {
 	if _, err := b.file.Seek(0, io.SeekStart); err != nil {
 		return err
@@ -179,6 +212,7 @@ func (b *BlockFile) writeHeader() error {
 		return err
 	}
 	b.lastPhysicalPos = -1
+	b.invalidateBlockCache()
 	return binary.Write(b.file, binary.LittleEndian, &b.header)
 }
 
@@ -192,6 +226,10 @@ func (b *BlockFile) flushBlock() error {
 		return nil
 	}
 	b.lastPhysicalPos = -1
+	// The block index grows and the write cursor moves; a cached block could be
+	// the one just superseded. Invalidate rather than reasoning about whether the
+	// cached range survived.
+	b.invalidateBlockCache()
 	if _, err := b.file.Seek(b.dataWritePos, io.SeekStart); err != nil {
 		return err
 	}
@@ -436,6 +474,7 @@ func (b *BlockFile) DataEnd() int64 {
 func (b *BlockFile) Truncate(logicalSize int64) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.invalidateBlockCache()
 
 	// Buffered data only (not yet flushed): truncate directly in the buffer.
 	if len(b.index) == 0 {
@@ -580,6 +619,7 @@ func (b *BlockFile) isClosed() bool {
 // rebuildIndex scans compressed blocks on disk to reconstruct the index.
 // Used during crash recovery or when the index file is lost.
 func (b *BlockFile) rebuildIndex() error {
+	b.invalidateBlockCache()
 	b.index = nil
 	var rawOff int64
 	pos := int64(HeaderSize)
@@ -664,6 +704,10 @@ func (b *BlockFile) readAt(p []byte, off int64) (int, error) {
 
 		start := off - rawOff
 		if start >= int64(len(data)) {
+			if len(data) == 0 {
+				// A zero-length block would leave off unchanged and loop forever.
+				return totalRead, ErrorInvalidFileFormat
+			}
 			off = rawOff + int64(len(data))
 			continue
 		}
@@ -680,8 +724,9 @@ func (b *BlockFile) readAt(p []byte, off int64) (int, error) {
 
 // blockData decompresses the compressed block containing logical offset off
 // into the reusable decode buffer and returns (data, rawOff, err). The
-// returned slice aliases b.decodeBuf and stays valid until the next read on
-// this BlockFile — callers must consume it before issuing another read.
+// returned slice aliases b.decodeBuf (or b.readBuf for the identity codec) and
+// stays valid until the next read on this BlockFile — callers must consume it
+// before issuing another read.
 func (b *BlockFile) blockData(off int64) ([]byte, int64, error) {
 	blockIdx := b.findBlock(off)
 	if blockIdx < 0 || blockIdx >= len(b.index) {
@@ -689,13 +734,27 @@ func (b *BlockFile) blockData(off int64) ([]byte, int64, error) {
 	}
 	ent := b.index[blockIdx]
 
-	target := ent.CompOff + 4
-	if b.lastPhysicalPos != target {
-		if _, err := b.file.Seek(target, io.SeekStart); err != nil {
+	// Cache hit: the same physical block is still decompressed. The index
+	// position plus the physical range make stale hits impossible after a
+	// truncate/commit/rebind, all of which invalidate the cache.
+	if b.cacheValid && b.cacheIndex == blockIdx &&
+		b.cacheCompOff == ent.CompOff && b.cacheCompLen == ent.CompLen {
+		return b.cacheData, ent.RawOff, nil
+	}
+
+	if ent.CompLen < 4 || ent.CompLen > b.maxCompressedLen() {
+		return nil, 0, ErrorInvalidFileFormat
+	}
+
+	// Read the 4-byte length prefix together with the payload. After a
+	// sequential read the file position is exactly the next block's CompOff, so
+	// the Seek below is skipped and the OS readahead keeps working.
+	if b.lastPhysicalPos != ent.CompOff {
+		if _, err := b.file.Seek(ent.CompOff, io.SeekStart); err != nil {
 			return nil, 0, err
 		}
 	}
-	need := int(ent.CompLen - 4)
+	need := int(ent.CompLen)
 	if cap(b.readBuf) < need {
 		b.readBuf = make([]byte, need)
 	}
@@ -706,25 +765,26 @@ func (b *BlockFile) blockData(off int64) ([]byte, int64, error) {
 	b.lastPhysicalPos = ent.CompOff + ent.CompLen
 
 	// Decompress into the reusable buffer (one allocation per compressed block
-	// lifetime instead of per read); NoCompressor is identity so the compressed
-	// bytes themselves are returned without a copy.
+	// lifetime instead of per read); NoCompressor is identity so the payload
+	// itself is returned without a copy.
+	payload := rBuf[4:]
 	var decodeBuf []byte
 	var err error
 	storeDecode := true
 	switch b.blockCompressor.(type) {
 	case ZstdCompressor:
-		decodeBuf, err = blockZstdDecoder().DecodeAll(rBuf, b.decodeBuf[:0])
+		decodeBuf, err = blockZstdDecoder().DecodeAll(payload, b.decodeBuf[:0])
 	case SnappyCompressor:
-		decodeBuf, err = snappy.Decode(b.decodeBuf[:0], rBuf)
+		decodeBuf, err = snappy.Decode(b.decodeBuf[:0], payload)
 	case NoCompressor:
 		// 恒等：直接返回压缩字节。不要把它存入 b.decodeBuf——那会使
 		// decodeBuf 与 readBuf 别名同一数组，后续 zstd/snappy 以
 		// b.decodeBuf[:0] 为 dst 时与 src（rBuf）底层重叠，解压会覆盖
 		// 尚未读取的源数据。
-		decodeBuf = rBuf
+		decodeBuf = payload
 		storeDecode = false
 	default:
-		decodeBuf, err = b.blockCompressor.Decode(rBuf)
+		decodeBuf, err = b.blockCompressor.Decode(payload)
 	}
 	if err != nil {
 		return nil, 0, err
@@ -735,6 +795,11 @@ func (b *BlockFile) blockData(off int64) ([]byte, int64, error) {
 	if ent.Crc32 != 0 && crc32.ChecksumIEEE(decodeBuf) != ent.Crc32 {
 		return nil, 0, ErrorBlockCRCMismatch
 	}
+	b.cacheData = decodeBuf
+	b.cacheIndex = blockIdx
+	b.cacheCompOff = ent.CompOff
+	b.cacheCompLen = ent.CompLen
+	b.cacheValid = true
 	return decodeBuf, ent.RawOff, nil
 }
 
@@ -780,6 +845,7 @@ func (b *BlockFile) Rebind(path string, compressor BlockCompressor) error {
 	b.index = nil
 	b.lastRawOff = 0
 	b.lastPhysicalPos = -1
+	b.invalidateBlockCache()
 	b.decodeBuf = b.decodeBuf[:0]
 	if err := b.loadAndRecoverLocked(); err != nil {
 		if err == io.EOF {

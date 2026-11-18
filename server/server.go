@@ -69,10 +69,28 @@ func New(cfg *Config, logger Logger) (*Server, error) {
 }
 
 // Handler returns the root http.Handler (useful for embedding in tests or
-// mounting under another router). It applies auth (when configured) and panic
-// recovery.
+// mounting under another router). It applies auth (when configured), panic
+// recovery, and the request body limit.
 func (s *Server) Handler() http.Handler {
-	return s.withAuth(s.withRecovery(s.mux))
+	return s.withAuth(s.withRecovery(s.withBodyLimit(s.mux)))
+}
+
+// withBodyLimit caps every request body at MaxBodyBytes. The streaming handlers
+// (line protocol, JSON batch, binary batch) wrap the body themselves as well;
+// double wrapping is harmless. Without this wrapper the JSON endpoints
+// (/api/v1/write, /api/v1/query, /api/v1/tables) decoded the body unbounded,
+// so one oversized request could be materialized entirely in memory.
+func (s *Server) withBodyLimit(next http.Handler) http.Handler {
+	limit := s.cfg.MaxBodyBytes
+	if limit <= 0 {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // DB exposes the underlying engine for advanced use.

@@ -22,7 +22,7 @@ type walTagState struct {
 	known        bool
 }
 
-type walFileEnty struct {
+type walFileEntry struct {
 	fileName   string
 	length     int64
 	readBuffer *walReadBuffer
@@ -54,7 +54,7 @@ type WalFile interface {
 
 type walFile struct {
 	mutex           sync.Mutex
-	walFiles        []walFileEnty
+	walFiles        []walFileEntry
 	spareReadBuffer *walReadBuffer
 	tagStates       []walTagState
 	tagMaxTimestamp map[tagCode]int64
@@ -86,7 +86,7 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 		_ = createF.Close()
 		tms = []int64{n}
 	}
-	walFiles := make([]walFileEnty, len(tms))
+	walFiles := make([]walFileEntry, len(tms))
 	tagMaxTimestamp := make(map[tagCode]int64)
 	tagLastValue := make(map[tagCode]variant.Variant)
 	for i, t := range tms {

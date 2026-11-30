@@ -327,7 +327,7 @@ func (ws *walFile) addWalFile() error {
 	} else {
 		ws.spareReadBuffer = nil
 	}
-	ws.walFiles = append(ws.walFiles, walFileEnty{
+	ws.walFiles = append(ws.walFiles, walFileEntry{
 		fileName:   file.Name(),
 		length:     0,
 		readBuffer: readBuffer,

@@ -147,7 +147,7 @@ func (db *DB) WriteBatch(tableName string, points []TagPoint) (int, error) {
 	return table.WriteBatch(points)
 }
 
-func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64, windowSize int64, polymerization uint8, cond any) ([]Point, error) {
+func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
 	// Clamp query range to the expiration time window.
 	if db.ExpirationMinuteTime != 0 {
@@ -163,7 +163,7 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 	if windowSize <= 0 {
 		return table.Query(tag, startTime, endTime, cond)
 	}
-	return table.QueryWindow(tag, startTime, endTime, windowSize, polymerization, cond)
+	return table.QueryWindow(tag, startTime, endTime, windowSize, fusion, cond)
 }
 
 func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime int64, cond any) ([]Point, error) {

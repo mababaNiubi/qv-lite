@@ -116,8 +116,9 @@ func TestCompareValue(t *testing.T) {
 	}
 }
 
-// TestEvalCondition covers column name resolution and value retrieval logic.
-func TestEvalCondition(t *testing.T) {
+// TestCompiledCondition covers column name resolution and value retrieval
+// through the compiled filter, which is the path queries use.
+func TestCompiledCondition(t *testing.T) {
 	// Prepare test data.
 	flatMap := variant.New(map[string]variant.Variant{
 		"age":   variant.NewInt(25),
@@ -186,20 +187,20 @@ func TestEvalCondition(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := EvalCondition(tt.cond, tt.data)
+			got, err := CompileCondition(tt.cond)(tt.data)
 			if (err != nil) != tt.wantErr {
-				t.Errorf("EvalCondition() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("CompileCondition() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("EvalCondition() = %v, want %v", got, tt.want)
+				t.Errorf("CompileCondition() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-// TestEvalLogicalCondition covers AND/OR logic and nested conditions.
-func TestEvalLogicalCondition(t *testing.T) {
+// TestCompiledLogicalCondition covers AND/OR logic and nested conditions.
+func TestCompiledLogicalCondition(t *testing.T) {
 	// Define base conditions.
 	condAge25 := Condition{ColumnAttributeName: "age", Operator: OpEqual, Value: variant.NewInt(25)}
 	condNameAlice := Condition{ColumnAttributeName: "name", Operator: OpEqual, Value: variant.NewString("Alice")}
@@ -339,20 +340,20 @@ func TestEvalLogicalCondition(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := EvalLogicalCondition(tt.logicalCond, tt.data)
+			got, err := CompileCondition(tt.logicalCond)(tt.data)
 			if (err != nil) != tt.wantErr {
-				t.Errorf("EvalLogicalCondition() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("CompileCondition() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("EvalLogicalCondition() = %v, want %v", got, tt.want)
+				t.Errorf("CompileCondition() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-// TestEvalCondition_NestedMapNotFound tests error handling for missing intermediate map keys.
-func TestEvalCondition_NestedMapNotFound(t *testing.T) {
+// TestCompiledCondition_NestedMapNotFound tests error handling for missing intermediate map keys.
+func TestCompiledCondition_NestedMapNotFound(t *testing.T) {
 	nestedMap := variant.New(map[string]variant.Variant{
 		"user": variant.New(map[string]variant.Variant{
 			"profile": variant.New(map[string]variant.Variant{
@@ -367,7 +368,7 @@ func TestEvalCondition_NestedMapNotFound(t *testing.T) {
 		Operator:            OpEqual,
 		Value:               variant.NewString("dark"),
 	}
-	_, err := EvalCondition(cond, nestedMap)
+	_, err := CompileCondition(cond)(nestedMap)
 	if err == nil {
 		t.Error("expected error when intermediate key 'settings' doesn't exist")
 	}
@@ -398,7 +399,7 @@ func TestCompareValue_Bool(t *testing.T) {
 	}
 }
 
-func TestEvalLogicalCondition_OrWithError(t *testing.T) {
+func TestCompiledLogicalCondition_OrWithError(t *testing.T) {
 	data := variant.New(map[string]variant.Variant{"x": variant.NewInt(1)})
 	invalidCond := Condition{ColumnAttributeName: "nonexistent", Operator: OpEqual, Value: variant.NewInt(0)}
 	validCond := Condition{ColumnAttributeName: "x", Operator: OpEqual, Value: variant.NewInt(1)}
@@ -408,13 +409,13 @@ func TestEvalLogicalCondition_OrWithError(t *testing.T) {
 		Op:   LogicalOr,
 		Cond: []any{invalidCond, validCond},
 	}
-	_, err := EvalLogicalCondition(lc, data)
+	_, err := CompileCondition(lc)(data)
 	if err == nil {
 		t.Error("expected error when OR's first condition errors")
 	}
 }
 
-func TestEvalCondition_NonMapDataWithColumnName(t *testing.T) {
+func TestCompiledCondition_NonMapDataWithColumnName(t *testing.T) {
 	// When data is not a map but column name is provided, MapGet on non-map returns false
 	v := variant.NewInt(100)
 	cond := Condition{
@@ -422,13 +423,13 @@ func TestEvalCondition_NonMapDataWithColumnName(t *testing.T) {
 		Operator:            OpEqual,
 		Value:               variant.NewInt(100),
 	}
-	_, err := EvalCondition(cond, v)
+	_, err := CompileCondition(cond)(v)
 	if err == nil {
 		t.Error("expected error when using column name with non-map data")
 	}
 }
 
-func TestEvalAnyCondition(t *testing.T) {
+func TestCompileConditionAnyType(t *testing.T) {
 	data := variant.New(map[string]variant.Variant{
 		"value": variant.NewInt(100),
 	})
@@ -477,13 +478,13 @@ func TestEvalAnyCondition(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := evalAnyCondition(tt.inputCond, tt.data)
+			got, err := CompileCondition(tt.inputCond)(tt.data)
 			if (err != nil) != tt.wantErr {
-				t.Errorf("evalAnyCondition() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("CompileCondition() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("evalAnyCondition() = %v, want %v", got, tt.want)
+				t.Errorf("CompileCondition() = %v, want %v", got, tt.want)
 			}
 		})
 	}

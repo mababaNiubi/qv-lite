@@ -27,8 +27,6 @@ type fileSegmentList struct {
 	mutex                      sync.RWMutex
 }
 
-func (s *fileSegmentList) len() int { return len(s.segments) }
-
 func (s *fileSegmentList) GetLastFragmentation() FileSegment {
 	if s.activeIdx < 0 || s.activeIdx >= len(s.segments) {
 		return nil

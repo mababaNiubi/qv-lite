@@ -11,7 +11,7 @@ import (
 // columnEncoderInitCap keeps the per-series cold footprint small. A column's
 // buffers grow geometrically and are retained across Reset, so dense series pay
 // the growth cost only during warm-up while sparse high-cardinality tables do
-// not reserve encoderInitCap entries for every tag up front.
+// not reserve a batch-sized capacity for every tag up front.
 const columnEncoderInitCap = 32
 
 func newSSColumn(index tagCode, tableInfo *TableInfo, maxSize int64, maxSegmentTimeInterval int64) *ssColumn {

@@ -216,11 +216,6 @@ func (b *BlockFile) writeHeader() error {
 	return binary.Write(b.file, binary.LittleEndian, &b.header)
 }
 
-func (b *BlockFile) markActive() error {
-	b.header.TxState = TxActive
-	return b.writeHeader()
-}
-
 func (b *BlockFile) flushBlock() error {
 	if len(b.buf) == 0 {
 		return nil

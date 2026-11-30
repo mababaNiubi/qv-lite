@@ -54,8 +54,6 @@ func NewIntegerEncoder(batchSize ...int) *IntegerEncoder {
 }
 
 // Flush is no-op
-func (e *IntegerEncoder) Flush() {}
-
 // Reset sets the TimeEncoder back to its initial state.
 func (e *IntegerEncoder) Reset() {
 	e.prev = 0

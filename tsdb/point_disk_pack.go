@@ -21,15 +21,6 @@ type Segment struct {
 	valueDecoder Decoder
 }
 
-type PointPack interface {
-	// Next advances to the next data point. Returns false if no more points are available.
-	Next() bool
-	// Read returns the current point's timestamp and value.
-	Read() (int64, variant.Variant)
-
-	Reset()
-}
-
 func GetAllPointByBytes(attribute []ColumnAttribute, compressedTimeData []byte, compressedValueData []byte) ([]Point, error) {
 	points := make([]Point, 0, 256)
 	var pack = NewPointDiskPack(attribute, 0, 0)
@@ -165,31 +156,4 @@ func (p *PointDiskPack) Next() bool {
 func (p *PointDiskPack) Read() (int64, variant.Variant) {
 	seg := &p.segments[p.currentIdx]
 	return seg.timeDecoder.Read(), seg.valueDecoder.Read()
-}
-
-type PointCachePack struct {
-	currentIdx int
-	points     []Point
-}
-
-func NewPointCachePack(points []Point) PointPack {
-	return &PointCachePack{
-		currentIdx: -1,
-		points:     points,
-	}
-}
-
-func (p *PointCachePack) Reset() {
-	p.currentIdx = -1
-	p.points = nil
-}
-
-func (p *PointCachePack) Next() bool {
-	p.currentIdx++
-	return p.currentIdx < len(p.points)
-}
-
-func (p *PointCachePack) Read() (int64, variant.Variant) {
-	pt := p.points[p.currentIdx]
-	return pt.Tms, pt.V
 }

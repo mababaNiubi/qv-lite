@@ -422,11 +422,6 @@ func round(num float64, scale float64) float64 {
 	return math.Ceil(product-1e-9) / scale
 }
 
-// Values returns the current float64 value.
-func (it *FloatDecoder) Values() float64 {
-	return math.Float64frombits(it.prevBits)
-}
-
 func (it *FloatDecoder) Read() variant.Variant {
 	return variant.NewFloat64(math.Float64frombits(it.prevBits))
 }

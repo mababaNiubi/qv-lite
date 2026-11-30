@@ -40,19 +40,6 @@ func ZigZagDecode(v uint64) int64 {
 	return int64((v >> 1) ^ uint64((int64(v&1)<<63)>>63))
 }
 
-const (
-	tableInfoFile   = "table.json"
-	metaFile        = "meta.json"
-	dataSuffix      = ".tsb"
-	dataPath        = "data"
-	indexFileSuffix = ".idx"
-	indexMagic      = 0x49445801 // "IDX" + version 1
-	maxSegmentSize  = 64 * 1024 * 1024
-	maxColumnTag    = 255 * 255 * 255 * 255
-
-	tableCacheSlots = 32
-)
-
 type Encoder interface {
 	Write(v variant.Variant) bool
 	Bytes() ([]byte, error)

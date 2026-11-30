@@ -18,43 +18,56 @@ func (db *DB) BuildTable() error {
 			return err
 		}
 	}
-	config := WalConfig{
-		CloseBuffer:        db.WalConfig.CloseBuffer,
-		MaxFileNumber:      db.WalConfig.MaxFileNumber,
-		MaxBufferBatchSize: db.WalConfig.MaxBufferBatchSize,
-		MaxFileSize:        db.WalConfig.MaxFileSize,
-	}
-	if len(db.tableInfos) > 0 {
-		config.MaxFileSize = db.WalConfig.MaxFileSize / int64(len(db.tableInfos))
-		config.MaxBufferBatchSize = db.WalConfig.MaxBufferBatchSize / len(db.tableInfos)
-	}
+	wal := db.walConfigPerTable(len(db.tableInfos))
 	for i := range db.tableInfos {
 		tableName := db.tableInfos[i].Name
-		table, err := mewSSTable(
-			db.tableInfos[i],
-			filepath.Join(db.Path, tableName),
-			db.MaxSegmentSize,
-			db.MaxSegmentTimeInterval*int64(time.Second),
-			db.ExpirationMinuteTime*int64(time.Minute),
-			db.DedupWindowMs*int64(time.Millisecond),
-			db.MinIntervalMs*int64(time.Millisecond),
-			db.MaxStorageTime*int64(time.Second),
-			db.SecondaryCompressionName,
-			config,
-			db.TagCacheSlots,
-			db.ctx,
-			db.AsyncFlush,
-			db.AsyncCleanup,
-			time.Duration(db.CleanupIntervalSeconds)*time.Second,
-			db.IngestConfig,
-			db.QueryTimeout,
-			db.MaxQueryPoints)
+		table, err := newSSTable(db.tableOptions(db.tableInfos[i], wal))
 		if err != nil {
 			return err
 		}
 		db.ssTables.Store(tableName, table)
 	}
 	return nil
+}
+
+// walConfigPerTable splits the DB-wide WAL budget across n tables.
+func (db *DB) walConfigPerTable(n int) WalConfig {
+	config := WalConfig{
+		CloseBuffer:        db.WalConfig.CloseBuffer,
+		MaxFileNumber:      db.WalConfig.MaxFileNumber,
+		MaxBufferBatchSize: db.WalConfig.MaxBufferBatchSize,
+		MaxFileSize:        db.WalConfig.MaxFileSize,
+	}
+	if n > 0 {
+		config.MaxFileSize = db.WalConfig.MaxFileSize / int64(n)
+		config.MaxBufferBatchSize = db.WalConfig.MaxBufferBatchSize / n
+	}
+	return config
+}
+
+// tableOptions derives one table's settings from the DB-wide Config, converting
+// every duration to nanoseconds. wal is the table's share of the WAL budget.
+func (db *DB) tableOptions(info TableInfo, wal WalConfig) tableOptions {
+	return tableOptions{
+		tableInfo:              info,
+		dirPath:                filepath.Join(db.Path, info.Name),
+		maxSegmentSize:         db.MaxSegmentSize,
+		maxSegmentTimeInterval: time.Duration(db.MaxSegmentTimeInterval) * time.Second,
+		expiration:             time.Duration(db.ExpirationMinuteTime) * time.Minute,
+		maxStorageTime:         time.Duration(db.MaxStorageTime) * time.Second,
+		dedupWindow:            time.Duration(db.DedupWindowMs) * time.Millisecond,
+		minInterval:            time.Duration(db.MinIntervalMs) * time.Millisecond,
+		compressionName:        db.SecondaryCompressionName,
+		wal:                    wal,
+		ingest:                 db.IngestConfig,
+		tagCacheSlots:          db.TagCacheSlots,
+		asyncFlush:             db.AsyncFlush,
+		asyncCleanup:           db.AsyncCleanup,
+		cleanupInterval:        time.Duration(db.CleanupIntervalSeconds) * time.Second,
+		queryTimeout:           db.QueryTimeout,
+		maxQueryPoints:         db.MaxQueryPoints,
+		parentCtx:              db.ctx,
+	}
 }
 
 func (db *DB) CreateTable(tableConfig TableInfo) error {
@@ -66,41 +79,17 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 	if tableConfig.FloatPrecision == 0 {
 		tableConfig.FloatPrecision = 4
 	}
-	config := WalConfig{
-		CloseBuffer:        db.WalConfig.CloseBuffer,
-		MaxFileNumber:      db.WalConfig.MaxFileNumber,
-		MaxBufferBatchSize: db.WalConfig.MaxBufferBatchSize,
-		MaxFileSize:        db.WalConfig.MaxFileSize,
-	}
-	if len(db.tableInfos) > 0 {
-		config.MaxFileSize = db.WalConfig.MaxFileSize / int64(len(db.tableInfos))
-		config.MaxBufferBatchSize = db.WalConfig.MaxBufferBatchSize / len(db.tableInfos)
-	}
+	// The budget is split by the table count as it was before this table is
+	// appended below.
+	wal := db.walConfigPerTable(len(db.tableInfos))
 	db.tableInfos = append(db.tableInfos, tableConfig)
-	table, err := mewSSTable(
-		tableConfig,
-		filepath.Join(db.Path, tableConfig.Name),
-		db.MaxSegmentSize,
-		db.MaxSegmentTimeInterval*int64(time.Second),
-		db.ExpirationMinuteTime*int64(time.Minute),
-		db.DedupWindowMs*int64(time.Millisecond),
-		db.MinIntervalMs*int64(time.Millisecond),
-		db.MaxStorageTime*int64(time.Second),
-		db.SecondaryCompressionName, config,
-		db.TagCacheSlots,
-		db.ctx,
-		db.AsyncFlush,
-		db.AsyncCleanup,
-		time.Duration(db.CleanupIntervalSeconds)*time.Second,
-		db.IngestConfig,
-		db.QueryTimeout,
-		db.MaxQueryPoints)
+	table, err := newSSTable(db.tableOptions(tableConfig, wal))
 	if err != nil {
 		return err
 	}
 	db.ssTables.Store(tableConfig.Name, table)
 	db.ssTables.Range(func(k string, v *ssTable) bool {
-		v.walFile.updateWalConfig(config)
+		v.walFile.updateWalConfig(wal)
 		return true
 	})
 	// Persist table metadata to disk.

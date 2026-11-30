@@ -46,26 +46,56 @@ type ssTable struct {
 	maxQueryPoints int64
 }
 
-func mewSSTable(tableInfo TableInfo, dirPath string, maxSegmentSize, maxSegmentTimeInterval,
-	expirationMinuteTime int64, dedupWindowMs, minIntervalMs, maxStorageTime int64, compressionName string, walConfig WalConfig,
-	tagCacheSlots int, parentCtx context.Context, asyncFlush, asyncCleanup bool, cleanupInterval time.Duration,
-	ingestConfig IngestConfig, queryTimeout time.Duration, maxQueryPoints int64) (*ssTable, error) {
+// tableOptions carries everything one table takes from the DB-wide Config.
+// DB.tableOptions does the unit conversions, so every duration below is
+// already in nanoseconds.
+type tableOptions struct {
+	tableInfo TableInfo
+	dirPath   string
+
+	// Storage limits. maxSegmentSize is in bytes; the other three are
+	// durations in nanoseconds, zero meaning "no limit".
+	maxSegmentSize         int64
+	maxSegmentTimeInterval time.Duration
+	expiration             time.Duration
+	maxStorageTime         time.Duration
+
+	// WAL sampling policy in nanoseconds; zero disables each rule.
+	dedupWindow time.Duration
+	minInterval time.Duration
+
+	compressionName string
+	wal             WalConfig
+	ingest          IngestConfig
+	tagCacheSlots   int
+
+	asyncFlush      bool
+	asyncCleanup    bool
+	cleanupInterval time.Duration
+
+	queryTimeout   time.Duration
+	maxQueryPoints int64
+
+	parentCtx context.Context
+}
+
+func newSSTable(o tableOptions) (*ssTable, error) {
 	s := &ssTable{
-		tableInfo:              tableInfo,
-		dirPath:                dirPath,
+		tableInfo:              o.tableInfo,
+		dirPath:                o.dirPath,
 		columns:                make([]*ssColumn, 0),
-		maxSegmentSize:         maxSegmentSize,
-		expirationMinuteTime:   expirationMinuteTime,
-		maxSegmentTimeInterval: maxSegmentTimeInterval,
-		maxStorageTime:         maxStorageTime,
-		tagCacheSlots:          tagCacheSlots,
-		asyncFlush:             asyncFlush,
-		asyncCleanup:           asyncCleanup,
-		cleanupInterval:        cleanupInterval,
-		queryTimeout:           queryTimeout,
-		maxQueryPoints:         maxQueryPoints,
+		maxSegmentSize:         o.maxSegmentSize,
+		expirationMinuteTime:   int64(o.expiration),
+		maxSegmentTimeInterval: int64(o.maxSegmentTimeInterval),
+		maxStorageTime:         int64(o.maxStorageTime),
+		tagCacheSlots:          o.tagCacheSlots,
+		asyncFlush:             o.asyncFlush,
+		asyncCleanup:           o.asyncCleanup,
+		cleanupInterval:        o.cleanupInterval,
+		queryTimeout:           o.queryTimeout,
+		maxQueryPoints:         o.maxQueryPoints,
 	}
-	s.ctx, s.cancel = context.WithCancel(parentCtx)
+	s.ctx, s.cancel = context.WithCancel(o.parentCtx)
 	// Cancel the derived context if construction fails so it is not leaked.
 	success := false
 	defer func() {
@@ -79,11 +109,11 @@ func mewSSTable(tableInfo TableInfo, dirPath string, maxSegmentSize, maxSegmentT
 		return nil, err
 	}
 	s.fragmentation.readerCache = newReaderCache(defaultMaxOpenReaders)
-	err = s.fragmentation.BuildFragmentation(s.dirPath, CompressorByName(compressionName))
+	err = s.fragmentation.BuildFragmentation(s.dirPath, CompressorByName(o.compressionName))
 	if err != nil {
 		return nil, err
 	}
-	s.walFile, err = NewWalFile(s.dirPath, dedupWindowMs, minIntervalMs, walConfig)
+	s.walFile, err = NewWalFile(s.dirPath, int64(o.dedupWindow), int64(o.minInterval), o.wal)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +125,7 @@ func mewSSTable(tableInfo TableInfo, dirPath string, maxSegmentSize, maxSegmentT
 	for k, lp := range lastPoints {
 		s.walFile.SetLastPoint(k, lp.Tms, lp.V)
 	}
-	s.batcher = newTableBatcher(s, ingestConfig)
+	s.batcher = newTableBatcher(s, o.ingest)
 	// Start the background cleanup loop when async cleanup is enabled.
 	if s.asyncCleanup {
 		s.cleanupDone = make(chan struct{})

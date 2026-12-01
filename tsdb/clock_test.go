@@ -178,7 +178,7 @@ func TestRegisteredClockCleanup(t *testing.T) {
 			}
 			table, _ := db.ssTables.Load("test")
 			if !async {
-				if err := table.flushAndCleanup(); err != nil {
+				if err := table.flusher.flushAndCleanup(); err != nil {
 					t.Fatal(err)
 				}
 			}

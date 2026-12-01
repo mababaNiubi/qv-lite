@@ -472,10 +472,10 @@ func matrixSampleHeap(stop <-chan struct{}, done chan<- [3]uint64, initial runti
 // Only call after writers and the batcher visibility barrier have completed.
 // Sealing is a test-only operation, under the same lock order as flushCache.
 func matrixSealAndDrain(table *ssTable) error {
-	table.flushWg.Wait()
+	table.flusher.wg.Wait()
 	table.locks.flush.Lock()
 	defer table.locks.flush.Unlock()
-	if value := table.asyncErr.Load(); value != nil {
+	if value := table.flusher.asyncErr.Load(); value != nil {
 		return value.(error)
 	}
 	wal := table.walFile.(*walFile)
@@ -489,7 +489,7 @@ func matrixSealAndDrain(table *ssTable) error {
 		return err
 	}
 	for table.walFile.NeedFlush() {
-		if err := table.flushCache(); err != nil {
+		if err := table.flusher.flushCache(); err != nil {
 			return err
 		}
 	}

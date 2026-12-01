@@ -3,7 +3,6 @@ package tsdb
 import (
 	"context"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/mababaNiubi/variant"
@@ -39,17 +38,13 @@ type ssTable struct {
 	maxStorageTime int64
 	walFile        WalFile
 	batcher        *tableBatcher
+	flusher        *flusher
 	retention      *retention
 	locks          tableLocks
-	flushEpoch     uint64
-	flushTouched   []*ssColumn
-
-	// Asynchronous processing (enabled via Config).
-	asyncFlush bool
-	ctx        context.Context
-	cancel     context.CancelFunc
-	flushWg    sync.WaitGroup // tracks in-flight async flush goroutines
-	asyncErr   atomic.Value   // stores error from async flush
+	// Lifetime: bounds the background work of the table and is the parent of
+	// materialized queries' timeouts.
+	ctx    context.Context
+	cancel context.CancelFunc
 
 	// Query guards (Config.QueryTimeout / Config.MaxQueryPoints).
 	queryTimeout   time.Duration
@@ -98,7 +93,6 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 		tableInfo:      o.tableInfo,
 		dirPath:        o.dirPath,
 		maxStorageTime: int64(o.maxStorageTime),
-		asyncFlush:     o.asyncFlush,
 		queryTimeout:   o.queryTimeout,
 		maxQueryPoints: o.maxQueryPoints,
 	}
@@ -133,8 +127,11 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	for k, lp := range lastPoints {
 		s.walFile.SetLastPoint(k, lp.Tms, lp.V)
 	}
-	s.batcher = newTableBatcher(s, o.tagCacheSlots, o.ingest)
 	s.retention = newRetention(&s.locks, &s.segments, int64(o.expiration), o.asyncCleanup, o.cleanupInterval)
+	// The flusher is wired before the ingest buffer starts its worker, which may
+	// ask it to flush as soon as the first batch commits.
+	s.flusher = newFlusher(&s.locks, s.walFile, &s.segments, s.tags, s.retention, o.asyncFlush)
+	s.batcher = newTableBatcher(s, o.tagCacheSlots, o.ingest)
 	// Start the background cleanup loop when async cleanup is enabled.
 	s.retention.start(s.ctx.Done())
 	success = true
@@ -204,7 +201,7 @@ func (s *ssTable) commit(batch *frozenWriteBatch) (int, error) {
 	}
 	results, err := s.walFile.WriteRuns(runs)
 	if err == ErrorWALCacheFull {
-		if flushErr := s.flushBlocking(); flushErr != nil {
+		if flushErr := s.flusher.flushBlocking(); flushErr != nil {
 			return results, flushErr
 		}
 		results, err = s.walFile.WriteRuns(runs)
@@ -215,7 +212,7 @@ func (s *ssTable) commit(batch *frozenWriteBatch) (int, error) {
 	// 查询可见性屏障只保证 WAL 可见；段编码留给后续写入批或定时触发，
 	// 避免轮询型查询把写管线拖入"每次查询刷一段"的放大路径。
 	if !batch.visibilityOnly && s.walFile.NeedFlush() {
-		if err = s.maybeFlush(); err != nil {
+		if err = s.flusher.maybeFlush(); err != nil {
 			return results, err
 		}
 	}
@@ -252,7 +249,9 @@ func (s *ssTable) Close() error {
 	if s.cancel != nil {
 		s.cancel()
 	}
-	s.flushWg.Wait()
+	if s.flusher != nil {
+		s.flusher.wg.Wait()
+	}
 	if s.retention != nil {
 		s.retention.wait()
 	}
@@ -287,7 +286,7 @@ func (s *ssTable) Close() error {
 		return metaErr
 	}
 	// Surface the last asynchronous flush error, if any.
-	if v := s.asyncErr.Load(); v != nil {
+	if v := s.flusher.asyncErr.Load(); v != nil {
 		return v.(error)
 	}
 	return nil

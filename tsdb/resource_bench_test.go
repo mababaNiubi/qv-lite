@@ -102,7 +102,7 @@ func BenchmarkWriteResourceUsage(b *testing.B) {
 				if err := table.batcher.Flush(); err != nil {
 					b.Fatal(err)
 				}
-				table.flushWg.Wait()
+				table.flusher.wg.Wait()
 				b.StopTimer()
 				var afterDrain runtime.MemStats
 				runtime.ReadMemStats(&afterDrain)

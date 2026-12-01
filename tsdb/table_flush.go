@@ -193,9 +193,7 @@ func (s *ssTable) flushAndCleanup() error {
 		return err
 	}
 	// Inline cleanup only when the background cleanup loop is not running.
-	if !s.asyncCleanup && s.expirationMinuteTime != 0 {
-		s.segments.Remove(Now().UnixNano() - s.expirationMinuteTime)
-	}
+	s.retention.inlineSweep()
 	return nil
 }
 
@@ -260,4 +258,11 @@ func (s *ssTable) maybeFlush() error {
 		return s.flushAndCleanup()
 	}
 	return nil
+}
+
+// setAsyncErr records a failure from the async flush goroutine. The error is
+// surfaced to the next write that blocks on a full WAL and by Close, since the
+// goroutine itself has no caller to return it to.
+func (s *ssTable) setAsyncErr(err error) {
+	s.asyncErr.Store(err)
 }

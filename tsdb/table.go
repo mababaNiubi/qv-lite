@@ -32,27 +32,24 @@ type tableLocks struct {
 // ingest buffer, the worker commits them to the WAL, and queries read the
 // segment files and the WAL tail under the query lock.
 type ssTable struct {
-	tableInfo            TableInfo
-	dirPath              string // Table directory path.
-	tags                 *tagRegistry
-	segments             fileSegmentList
-	expirationMinuteTime int64
-	maxStorageTime       int64
-	walFile              WalFile
-	batcher              *tableBatcher
-	locks                tableLocks
-	flushEpoch           uint64
-	flushTouched         []*ssColumn
+	tableInfo      TableInfo
+	dirPath        string // Table directory path.
+	tags           *tagRegistry
+	segments       fileSegmentList
+	maxStorageTime int64
+	walFile        WalFile
+	batcher        *tableBatcher
+	retention      *retention
+	locks          tableLocks
+	flushEpoch     uint64
+	flushTouched   []*ssColumn
 
 	// Asynchronous processing (enabled via Config).
-	asyncFlush      bool
-	asyncCleanup    bool
-	cleanupInterval time.Duration
-	ctx             context.Context
-	cancel          context.CancelFunc
-	flushWg         sync.WaitGroup // tracks in-flight async flush goroutines
-	cleanupDone     chan struct{}  // closed when the cleanup goroutine exits
-	asyncErr        atomic.Value   // stores error from async flush
+	asyncFlush bool
+	ctx        context.Context
+	cancel     context.CancelFunc
+	flushWg    sync.WaitGroup // tracks in-flight async flush goroutines
+	asyncErr   atomic.Value   // stores error from async flush
 
 	// Query guards (Config.QueryTimeout / Config.MaxQueryPoints).
 	queryTimeout   time.Duration
@@ -98,15 +95,12 @@ type tableOptions struct {
 // ingest buffer. The cleanup goroutine starts only with asyncCleanup.
 func newSSTable(o tableOptions) (*ssTable, error) {
 	s := &ssTable{
-		tableInfo:            o.tableInfo,
-		dirPath:              o.dirPath,
-		expirationMinuteTime: int64(o.expiration),
-		maxStorageTime:       int64(o.maxStorageTime),
-		asyncFlush:           o.asyncFlush,
-		asyncCleanup:         o.asyncCleanup,
-		cleanupInterval:      o.cleanupInterval,
-		queryTimeout:         o.queryTimeout,
-		maxQueryPoints:       o.maxQueryPoints,
+		tableInfo:      o.tableInfo,
+		dirPath:        o.dirPath,
+		maxStorageTime: int64(o.maxStorageTime),
+		asyncFlush:     o.asyncFlush,
+		queryTimeout:   o.queryTimeout,
+		maxQueryPoints: o.maxQueryPoints,
 	}
 	s.ctx, s.cancel = context.WithCancel(o.parentCtx)
 	// Cancel the derived context if construction fails so it is not leaked.
@@ -140,11 +134,9 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 		s.walFile.SetLastPoint(k, lp.Tms, lp.V)
 	}
 	s.batcher = newTableBatcher(s, o.tagCacheSlots, o.ingest)
+	s.retention = newRetention(&s.locks, &s.segments, int64(o.expiration), o.asyncCleanup, o.cleanupInterval)
 	// Start the background cleanup loop when async cleanup is enabled.
-	if s.asyncCleanup {
-		s.cleanupDone = make(chan struct{})
-		go s.runCleanupLoop()
-	}
+	s.retention.start(s.ctx.Done())
 	success = true
 	return s, nil
 }
@@ -261,8 +253,8 @@ func (s *ssTable) Close() error {
 		s.cancel()
 	}
 	s.flushWg.Wait()
-	if s.cleanupDone != nil {
-		<-s.cleanupDone
+	if s.retention != nil {
+		s.retention.wait()
 	}
 	// Close the WAL after the table batcher has committed every accepted point.
 	var closeErr error

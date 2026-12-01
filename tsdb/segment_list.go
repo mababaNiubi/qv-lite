@@ -15,7 +15,7 @@ import (
 
 type fileSegmentList struct {
 	// timeScratch is the simple8b workspace lent to every column encoder during
-	// this table's serialized flush. flushCache runs under flushMute, so there is
+	// this table's serialized flush. flushCache runs under locks.flush, so there is
 	// exactly one user at a time; encoders copy their output before returning.
 	timeScratch                timePackScratch
 	segments                   []FileSegment

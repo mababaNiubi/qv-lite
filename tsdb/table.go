@@ -11,19 +11,31 @@ import (
 
 type tagCode uint32
 
-// ssTable is one open table: its schema, the ingest buffer in front of its
-// WAL, the segment list holding flushed blocks, and the column encoders.
+// tableLocks are the two locks every component of a table shares. They live in
+// one struct so the flusher, the retention sweeper and the tag registry can
+// hold a pointer to the same pair instead of reaching back into the table.
 //
-// Two locks define its concurrency model. flushMute serializes flushes and
-// cleanup; the write path only tries it, so a writer never waits for a flush.
-// queryMute is held for reading by every query and for writing by the flush
-// commit, so a query never observes a segment mid-transaction or a WAL file
-// being truncated.
+// Lock order when both are held: flush, then query. Nothing takes flush while
+// holding query.
+type tableLocks struct {
+	// flush serializes flushes, inline cleanup and column creation. The write
+	// path only tries it, so a writer never waits for a flush.
+	flush sync.Mutex
+	// query is held for reading by every query and for writing by the flush
+	// commit, so a query never observes a segment mid-transaction or a WAL
+	// file being truncated.
+	query sync.RWMutex
+}
+
+// ssTable is one open table. It owns the components that do the work and the
+// locks they share, and orchestrates them: the write entry hands points to the
+// ingest buffer, the worker commits them to the WAL, and queries read the
+// segment files and the WAL tail under the query lock.
 type ssTable struct {
 	tableInfo TableInfo
 	dirPath   string // Table directory path.
 	*Meta
-	fragmentation          fileSegmentList
+	segments               fileSegmentList
 	columns                []*ssColumn
 	maxSegmentSize         int64
 	maxSegmentTimeInterval int64
@@ -31,8 +43,7 @@ type ssTable struct {
 	maxStorageTime         int64
 	walFile                WalFile
 	batcher                *tableBatcher
-	flushMute              sync.Mutex
-	queryMute              sync.RWMutex // serializes queries with flush commit+truncate
+	locks                  tableLocks
 	flushEpoch             uint64
 	flushTouched           []*ssColumn
 
@@ -120,8 +131,8 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.fragmentation.readerCache = newReaderCache(defaultMaxOpenReaders)
-	err = s.fragmentation.BuildFragmentation(s.dirPath, CompressorByName(o.compressionName))
+	s.segments.readerCache = newReaderCache(defaultMaxOpenReaders)
+	err = s.segments.BuildFragmentation(s.dirPath, CompressorByName(o.compressionName))
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +141,7 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 		return nil, err
 	}
 	// Handle file corruption caused by an abnormal interruption during writes.
-	lastPoints, err := s.fragmentation.InspectLastBlockIndex(&s.tableInfo)
+	lastPoints, err := s.segments.InspectLastBlockIndex(&s.tableInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -232,8 +243,8 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 // only when the tag first appears, so a large dictionary costs one small
 // object per tag rather than a full encoder.
 func (s *ssTable) BuildColumn() error {
-	s.flushMute.Lock()
-	defer s.flushMute.Unlock()
+	s.locks.flush.Lock()
+	defer s.locks.flush.Unlock()
 	meta, err := NewMeta(s.dirPath, s.tagCacheSlots)
 	if err != nil {
 		return err
@@ -249,11 +260,11 @@ func (s *ssTable) BuildColumn() error {
 }
 
 // CreateColumn assigns the next tag code to tag and appends its column shell.
-// It takes flushMute because it extends the columns slice that a concurrent
+// It takes locks.flush because it extends the columns slice that a concurrent
 // flush iterates, and refuses to exceed the table's tag limit.
 func (s *ssTable) CreateColumn(tag string) (tagCode, error) {
-	s.flushMute.Lock()
-	defer s.flushMute.Unlock()
+	s.locks.flush.Lock()
+	defer s.locks.flush.Unlock()
 
 	// Double-check: another goroutine may have created this tag while we waited.
 	if code, ok := s.Meta.Load(tag); ok {
@@ -301,13 +312,13 @@ func (s *ssTable) Close() error {
 		closeErr = s.walFile.Close()
 	}
 	// Persist block-level indexes for all segments (including the last one).
-	s.fragmentation.Range(func(fs, _ FileSegment) bool {
+	s.segments.Range(func(fs, _ FileSegment) bool {
 		_ = fs.PersistIndex()
 		_ = fs.Cleanup()
 		return true
 	})
-	if s.fragmentation.readerCache != nil {
-		s.fragmentation.readerCache.closeAll()
+	if s.segments.readerCache != nil {
+		s.segments.readerCache.closeAll()
 	}
 	if s.walFile != nil {
 		s.walFile.removeOrphanedFiles()

@@ -22,11 +22,11 @@ type flushEntry struct {
 // leaves the WAL in place, so the same records are retried; a read failure also
 // truncates the WAL to the last record it could parse.
 func (s *ssTable) flushCache() error {
-	// Hold queryMute for the entire flush so a concurrent query cannot open
+	// Hold locks.query for the entire flush so a concurrent query cannot open
 	// a segment that is mid-transaction (TxActive). The reader's crash
 	// recovery would truncate such a file, corrupting the flush.
-	s.queryMute.Lock()
-	defer s.queryMute.Unlock()
+	s.locks.query.Lock()
+	defer s.locks.query.Unlock()
 
 	// Flush already accepted WAL bytes before encoding complete files.
 	if s.walFile != nil {
@@ -77,7 +77,7 @@ func (s *ssTable) flushCache() error {
 		})
 	}
 
-	if err := s.fragmentation.OpenTransaction(); err != nil {
+	if err := s.segments.OpenTransaction(); err != nil {
 		return err
 	}
 
@@ -97,7 +97,7 @@ func (s *ssTable) flushCache() error {
 		for _, column := range s.flushTouched {
 			column.Reset()
 		}
-		return s.fragmentation.RollbackLastCommitTransaction()
+		return s.segments.RollbackLastCommitTransaction()
 	}
 
 	var processErr error
@@ -117,7 +117,7 @@ func (s *ssTable) flushCache() error {
 			return false
 		}
 		if !glowNot {
-			if _, err := column.glowWrite(&s.fragmentation); err != nil {
+			if _, err := column.glowWrite(&s.segments); err != nil {
 				processErr = err
 				return false
 			}
@@ -165,7 +165,7 @@ func (s *ssTable) flushCache() error {
 	// Flush remaining encoder data to disk.
 	var err error
 	for _, column := range s.flushTouched {
-		_, err = column.glowWrite(&s.fragmentation)
+		_, err = column.glowWrite(&s.segments)
 		if err != nil {
 			break
 		}
@@ -175,7 +175,7 @@ func (s *ssTable) flushCache() error {
 		return err
 	}
 	// Commit the data segments and truncate the consumed WAL files.
-	err = s.fragmentation.CommitTransactionFileSegment()
+	err = s.segments.CommitTransactionFileSegment()
 	if err != nil {
 		_ = rollbackTransaction()
 		return err
@@ -187,19 +187,19 @@ func (s *ssTable) flushCache() error {
 
 // flushAndCleanup encodes buffered WAL data to disk segments and, when cleanup
 // is handled inline, evicts expired segments. It must be called while holding
-// flushMute.
+// locks.flush.
 func (s *ssTable) flushAndCleanup() error {
 	if err := s.flushCache(); err != nil {
 		return err
 	}
 	// Inline cleanup only when the background cleanup loop is not running.
 	if !s.asyncCleanup && s.expirationMinuteTime != 0 {
-		s.fragmentation.Remove(Now().UnixNano() - s.expirationMinuteTime)
+		s.segments.Remove(Now().UnixNano() - s.expirationMinuteTime)
 	}
 	return nil
 }
 
-// flushBlocking acquires flushMute with a blocking lock and drains all
+// flushBlocking acquires locks.flush with a blocking lock and drains all
 // complete WAL files. Used as backpressure when the WAL is full instead
 // of returning ErrorWALCacheFull to the caller.
 func (s *ssTable) flushBlocking() error {
@@ -207,8 +207,8 @@ func (s *ssTable) flushBlocking() error {
 	if v := s.asyncErr.Load(); v != nil {
 		return v.(error)
 	}
-	s.flushMute.Lock()
-	defer s.flushMute.Unlock()
+	s.locks.flush.Lock()
+	defer s.locks.flush.Unlock()
 	for s.walFile.NeedFlush() {
 		if err := s.flushAndCleanup(); err != nil {
 			return err
@@ -220,13 +220,13 @@ func (s *ssTable) flushBlocking() error {
 // maybeFlush triggers a flush when the WAL cache exceeds the threshold. In
 // async mode the encoding runs in a background goroutine; otherwise it runs
 // inline, blocking the caller. At most one flush runs at a time per table:
-// flushMute serializes access, and the write path uses a non-blocking TryLock
+// locks.flush serializes access, and the write path uses a non-blocking TryLock
 // so concurrent writers skip when a flush is already in progress.
 func (s *ssTable) maybeFlush() error {
 	if !s.walFile.NeedFlush() {
 		return nil
 	}
-	if !s.flushMute.TryLock() {
+	if !s.locks.flush.TryLock() {
 		return nil
 	}
 	if s.asyncFlush {
@@ -235,7 +235,7 @@ func (s *ssTable) maybeFlush() error {
 			s.flushWg.Add(1)
 			go func() {
 				defer s.flushWg.Done()
-				defer s.flushMute.Unlock()
+				defer s.locks.flush.Unlock()
 				// Drain loop: keep flushing until the WAL is back to a single
 				// file. Concurrent writes may add files between iterations, so
 				// re-check NeedFlush after each successful flush.
@@ -250,12 +250,12 @@ func (s *ssTable) maybeFlush() error {
 				}
 			}()
 		} else {
-			s.flushMute.Unlock()
+			s.locks.flush.Unlock()
 		}
 		return nil
 	}
 	// Synchronous path (default): flush inline.
-	defer s.flushMute.Unlock()
+	defer s.locks.flush.Unlock()
 	if s.walFile.NeedFlush() {
 		return s.flushAndCleanup()
 	}

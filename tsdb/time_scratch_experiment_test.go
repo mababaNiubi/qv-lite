@@ -54,7 +54,7 @@ func scratchModeSample(t *testing.T, table *ssTable, first int) map[string]int {
 	n := min(count, 256)
 	modes := map[string]int{"singleton": 0, "rle": 0, "packed": 0, "raw": 0}
 	pos, sample := 0, 0
-	table.fragmentation.Range(func(seg, _ FileSegment) bool {
+	table.segments.Range(func(seg, _ FileSegment) bool {
 		index := seg.GetIndex()
 		if index == nil {
 			return true
@@ -191,7 +191,7 @@ func TestTimeScratchExchange(t *testing.T) {
 				t.Fatalf("%s/%s got %d points, want %d", kind, tag, len(got), pos)
 			}
 		}
-		table.fragmentation.Range(func(seg, _ FileSegment) bool {
+		table.segments.Range(func(seg, _ FileSegment) bool {
 			defer seg.CloseReader()
 			for _, block := range seg.GetIndex().Blocks {
 				_, wire, _, err := seg.ReadAt(block.Offset, &table.tableInfo)

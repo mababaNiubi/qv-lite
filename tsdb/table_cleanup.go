@@ -30,13 +30,13 @@ func (s *ssTable) runCleanupLoop() {
 }
 
 // cleanupExpired removes segments older than the expiration window. It acquires
-// flushMute to avoid racing with a concurrent flushCache: glowWrite reads the
+// locks.flush to avoid racing with a concurrent flushCache: glowWrite reads the
 // segment list via GetLastFragmentation without the segment mutex, so cleanup
 // must not restructure the list at the same time.
 func (s *ssTable) cleanupExpired() {
-	s.flushMute.Lock()
-	defer s.flushMute.Unlock()
-	s.fragmentation.Remove(Now().UnixNano() - s.expirationMinuteTime)
+	s.locks.flush.Lock()
+	defer s.locks.flush.Unlock()
+	s.segments.Remove(Now().UnixNano() - s.expirationMinuteTime)
 }
 
 // setAsyncErr records a failure from the async flush goroutine. The error is

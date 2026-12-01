@@ -150,7 +150,7 @@ func TestFlushUsesSharedTimeScratch(t *testing.T) {
 	if err := table.batcher.Flush(); err != nil {
 		t.Fatalf("flush: %v", err)
 	}
-	if table.fragmentation.timeScratch.packed == nil {
+	if table.segments.timeScratch.packed == nil {
 		t.Fatal("shared time scratch was not used during flush")
 	}
 	table.Meta.Range(func(_ string, code tagCode) bool {

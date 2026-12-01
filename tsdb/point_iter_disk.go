@@ -167,7 +167,7 @@ func (d *diskPointIter) bindSegment(fs FileSegment) bool {
 	//（历史共享 reader 路径跨查询滞留缓冲；逐块重建又实测拖慢大块重复查询）。
 	if d.reader == nil {
 		if seg, ok := fs.(*fileSegment); ok {
-			d.reader = NewFileReader(seg.filePath, seg.compressor, d.table.fragmentation.readerCache)
+			d.reader = NewFileReader(seg.filePath, seg.compressor, d.table.segments.readerCache)
 		} else {
 			// 非 fileSegment 实现：复用段对象自带的 reader。调用方必须保证该
 			// reader 支持并发查询各自持有（生产代码仅 *fileSegment 走每查询
@@ -220,7 +220,7 @@ func newDiskIter(s *ssTable, code tagCode, startTime, endTime int64, ctx context
 		ctx:       ctx,
 		pack:      NewPointDiskPack(s.tableInfo.Structure, startTime, endTime),
 	}
-	s.fragmentation.RangeFromTime(startTime, endTime, func(fs FileSegment) bool {
+	s.segments.RangeFromTime(startTime, endTime, func(fs FileSegment) bool {
 		disk.segments = append(disk.segments, fs)
 		return true
 	})

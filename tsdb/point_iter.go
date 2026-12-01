@@ -20,12 +20,12 @@ import (
 //
 // 并发与快照语义（本文件的正确性根基）：
 //
-//   - 查询持有 table.queryMute.RLock（QueryIter 直到 Close；物化路径覆盖整个
+//   - 查询持有 table.locks.query.RLock（QueryIter 直到 Close；物化路径覆盖整个
 //     walk），而 flushCache 在整段 flush（读 WAL → 编码 → 提交段 → 截断 WAL）
-//     期间持有 queryMute.Lock。因此查询的快照与读取绝不会与段提交/WAL 截断
+//     期间持有 locks.query.Lock。因此查询的快照与读取绝不会与段提交/WAL 截断
 //     交错：快照里出现的文件在读取时必然仍存在且内容不变。
 //   - WAL 快照在 ws.mutex 下拷贝（文件名 + 逻辑长度 + chunk 切片头），之后无锁
-//     迭代：写路径只往已捕获长度之后追加，旋转/截断被 queryMute 排除。
+//     迭代：写路径只往已捕获长度之后追加，旋转/截断被 locks.query 排除。
 //   - 段列表快照在段列表 RLock 下拷贝（RangeFromTime），flush 的提交/回滚持有
 //     段列表写锁。
 //   - CloseBuffer 模式下查询按快照中的「逻辑长度」读取文件，不会观察到并发
@@ -179,7 +179,7 @@ type mergePointIter struct {
 	emitted int64
 	skipped int64
 
-	release func()             // 释放表查询锁（queryMute.RUnlock）
+	release func()             // 释放表查询锁（locks.query.RUnlock）
 	cancel  context.CancelFunc // 可选：QueryTimeout 派生的 cancel
 }
 

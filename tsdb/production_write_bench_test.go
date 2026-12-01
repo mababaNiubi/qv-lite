@@ -440,7 +440,7 @@ func matrixLateTimestamp(base int64, sequence, tagIndex, tags int) int64 {
 // independently of the physical compressed blocks used by BlockFile.
 func matrixLogicalBlocks(table *ssTable) int {
 	blocks := 0
-	table.fragmentation.Range(func(segment, next FileSegment) bool {
+	table.segments.Range(func(segment, next FileSegment) bool {
 		if index := segment.GetIndex(); index != nil {
 			blocks += len(index.Blocks)
 		}
@@ -473,8 +473,8 @@ func matrixSampleHeap(stop <-chan struct{}, done chan<- [3]uint64, initial runti
 // Sealing is a test-only operation, under the same lock order as flushCache.
 func matrixSealAndDrain(table *ssTable) error {
 	table.flushWg.Wait()
-	table.flushMute.Lock()
-	defer table.flushMute.Unlock()
+	table.locks.flush.Lock()
+	defer table.locks.flush.Unlock()
 	if value := table.asyncErr.Load(); value != nil {
 		return value.(error)
 	}

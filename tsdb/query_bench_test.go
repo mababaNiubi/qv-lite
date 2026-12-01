@@ -378,7 +378,7 @@ func BenchmarkQueryConcurrentIter(b *testing.B) {
 }
 
 // BenchmarkQueryConcurrent 并发物化查询吞吐：同一 tag 全量查询，并发度
-// 1/2/4/8（1 表示 RunParallel 默认全核）。体现 queryMute 共享读锁、
+// 1/2/4/8（1 表示 RunParallel 默认全核）。体现 locks.query 共享读锁、
 // readerCache、解码器池与 WAL 快照在并发读下的表现（ns/op = 1/吞吐）。
 func BenchmarkQueryConcurrent(b *testing.B) {
 	for _, loc := range []struct {

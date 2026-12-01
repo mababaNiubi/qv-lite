@@ -244,14 +244,14 @@ func (s *ssTable) queryIter(ctx context.Context, code tagCode, startTime, endTim
 	if s.queryTimeout > 0 {
 		ctx, cancel = context.WithTimeout(ctx, s.queryTimeout)
 	}
-	s.queryMute.RLock()
+	s.locks.query.RLock()
 	disk := newDiskIter(s, code, startTime, endTime, ctx)
 	m := &mergePointIter{
 		a:        disk,
 		b:        newWalPointIter(s.walFile.snapshotTagTime(), code, startTime, endTime, ctx),
 		evalCond: evalCond,
 		ctx:      ctx,
-		release:  s.queryMute.RUnlock,
+		release:  s.locks.query.RUnlock,
 		cancel:   cancel,
 	}
 	if opts != nil {
@@ -281,8 +281,8 @@ func (s *ssTable) forEachQueryPoint(ctx context.Context, code tagCode, startTime
 		defer cancel()
 	}
 	// 查询锁 + 双源快照：见文件头「并发与快照语义」。
-	s.queryMute.RLock()
-	defer s.queryMute.RUnlock()
+	s.locks.query.RLock()
+	defer s.locks.query.RUnlock()
 	disk := newDiskIter(s, code, startTime, endTime, ctx)
 	defer disk.close()
 	wal := newWalPointIter(s.walFile.snapshotTagTime(), code, startTime, endTime, ctx)

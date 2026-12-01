@@ -152,18 +152,13 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 // 持有表查询锁直到 Close —— 同时保证并发 flush 不会在查询中途截断段/WAL。
 // 调用方必须 Close。配置了 QueryTimeout 时从调用方 ctx 派生 deadline。
 func (s *ssTable) queryIter(ctx context.Context, code tagCode, startTime, endTime int64, evalCond ConditionFilter, opts *QueryOptions) PointIter {
-	var cancel context.CancelFunc
-	if s.queryTimeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, s.queryTimeout)
-	}
-	s.locks.query.RLock()
-	disk := newDiskIter(s, code, startTime, endTime, ctx)
+	ctx, cancel, release := s.beginQuery(ctx)
 	m := &mergePointIter{
-		a:        disk,
-		b:        newWalPointIter(s.walFile.snapshotTagTime(), code, startTime, endTime, ctx),
+		a:        newDiskIter(s, code, startTime, endTime, ctx),
+		b:        s.newWalIter(code, startTime, endTime, ctx),
 		evalCond: evalCond,
 		ctx:      ctx,
-		release:  s.locks.query.RUnlock,
+		release:  release,
 		cancel:   cancel,
 	}
 	if opts != nil {
@@ -171,6 +166,28 @@ func (s *ssTable) queryIter(ctx context.Context, code tagCode, startTime, endTim
 		m.offset = opts.Offset
 	}
 	return m
+}
+
+// beginQuery derives the query deadline from the table's timeout and takes the
+// shared query lock for reading. The order is load-bearing: the timeout
+// context exists before the lock is taken, so a query that waits for a
+// committing flush still has its deadline measured from here. The caller must
+// call release when it is done with the snapshot, and cancel to drop the
+// derived context.
+func (s *ssTable) beginQuery(ctx context.Context) (context.Context, context.CancelFunc, func()) {
+	var cancel context.CancelFunc = func() {}
+	if s.queryTimeout > 0 {
+		ctx, cancel = context.WithTimeout(ctx, s.queryTimeout)
+	}
+	s.locks.query.RLock()
+	return ctx, cancel, s.locks.query.RUnlock
+}
+
+// newWalIter snapshots the WAL read view and builds the WAL side of the query.
+// Both iterators of one query must come from the same snapshot epoch, which is
+// why they are constructed back to back under the query lock.
+func (s *ssTable) newWalIter(code tagCode, startTime, endTime int64, ctx context.Context) *walPointIter {
+	return newWalPointIter(s.walFile.snapshotTagTime(), code, startTime, endTime, ctx)
 }
 
 // compileCond 对 nil 条件返回 nil，使 walk 的逐点求值调用被整体跳过
@@ -187,17 +204,14 @@ func compileCond(cond any) ConditionFilter {
 // 物化路径：阶段顺序与历史 disk→WAL 结果顺序一致，但全程不物化全量结果。
 // QueryTimeout 配置时从 ctx（物化路径为表上下文）派生 deadline。
 func (s *ssTable) forEachQueryPoint(ctx context.Context, code tagCode, startTime, endTime int64, evalCond ConditionFilter, opts *QueryOptions, fn func(Point) bool) error {
-	if s.queryTimeout > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, s.queryTimeout)
-		defer cancel()
-	}
-	// 查询锁 + 双源快照：见文件头「并发与快照语义」。
-	s.locks.query.RLock()
-	defer s.locks.query.RUnlock()
+	// 查询锁 + 双源快照：见文件头「并发与快照语义」。锁先于 cancel 释放，与原
+	// 顺序一致。
+	ctx, cancel, release := s.beginQuery(ctx)
+	defer cancel()
+	defer release()
 	disk := newDiskIter(s, code, startTime, endTime, ctx)
 	defer disk.close()
-	wal := newWalPointIter(s.walFile.snapshotTagTime(), code, startTime, endTime, ctx)
+	wal := s.newWalIter(code, startTime, endTime, ctx)
 	defer wal.close()
 	limit := 0
 	offset := int64(0)

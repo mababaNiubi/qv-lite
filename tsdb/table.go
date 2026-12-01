@@ -44,9 +44,6 @@ type ssTable struct {
 	flushEpoch           uint64
 	flushTouched         []*ssColumn
 
-	// tagCacheSlots 是此表 Meta.tagCache 的槽数(2 的幂), 来自 Config.TagCacheSlots。
-	tagCacheSlots int
-
 	// Asynchronous processing (enabled via Config).
 	asyncFlush      bool
 	asyncCleanup    bool
@@ -105,7 +102,6 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 		dirPath:              o.dirPath,
 		expirationMinuteTime: int64(o.expiration),
 		maxStorageTime:       int64(o.maxStorageTime),
-		tagCacheSlots:        o.tagCacheSlots,
 		asyncFlush:           o.asyncFlush,
 		asyncCleanup:         o.asyncCleanup,
 		cleanupInterval:      o.cleanupInterval,
@@ -122,7 +118,7 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	}()
 	// The schema lives in the table; the registry and every column share its address.
 	s.tags = newTagRegistry(&s.tableInfo, &s.locks.flush, o.maxSegmentSize, int64(o.maxSegmentTimeInterval))
-	err := s.tags.build(s.dirPath, s.tagCacheSlots)
+	err := s.tags.build(s.dirPath, o.tagCacheSlots)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +139,7 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	for k, lp := range lastPoints {
 		s.walFile.SetLastPoint(k, lp.Tms, lp.V)
 	}
-	s.batcher = newTableBatcher(s, o.ingest)
+	s.batcher = newTableBatcher(s, o.tagCacheSlots, o.ingest)
 	// Start the background cleanup loop when async cleanup is enabled.
 	if s.asyncCleanup {
 		s.cleanupDone = make(chan struct{})
@@ -198,10 +194,11 @@ func (s *ssTable) validateWrite(timestamp int64, value variant.Variant, now int6
 	return nil
 }
 
-// commitRawWriteBatch runs off the caller path. It resolves each distinct tag
-// once, sorts only out-of-order tag buffers, persists any newly created tag
-// codes to Meta, and only then appends the prepared tag runs to the WAL.
-func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
+// commit persists one frozen ingest batch. It runs on the ingest worker, off
+// the caller's path: the batch's runs are prepared (each distinct tag resolved
+// once, out-of-order tag buffers sorted), any newly created tag codes are made
+// durable in Meta, and only then are the runs appended to the WAL.
+func (s *ssTable) commit(batch *frozenWriteBatch) (int, error) {
 	runs, err := s.batcher.prepareRawWriteBatch(batch)
 	if err != nil {
 		return 0, err
@@ -231,6 +228,19 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 		}
 	}
 	return results, nil
+}
+
+// resolveTag returns the code of tag, creating its column on first sight; see
+// tagRegistry.resolve. Part of commitSink.
+func (s *ssTable) resolveTag(tag string, hash uint64) (tagCode, error) {
+	return s.tags.resolve(tag, hash)
+}
+
+// warmEncoder allocates the encoders of the column for code. The ingest worker
+// calls it once a series has proven dense enough to be worth warming. Part of
+// commitSink.
+func (s *ssTable) warmEncoder(code tagCode) {
+	s.tags.column(code).ensureCompressors()
 }
 
 // Close stops the table: it commits every accepted point, stops the background

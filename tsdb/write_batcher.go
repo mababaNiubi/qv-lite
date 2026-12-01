@@ -55,6 +55,21 @@ func directTagCacheSlots(tableSlots, shardCount int) int {
 	return slots
 }
 
+// commitSink is what the ingest buffer needs from the table it fronts. The
+// table implements it; the buffer holds no reference to the table itself, so
+// its mechanics can be driven by a stand-in and it cannot reach into table
+// state.
+type commitSink interface {
+	// commit persists one frozen batch. Calls arrive in acceptance order,
+	// from the buffer's single worker.
+	commit(batch *frozenWriteBatch) (int, error)
+	// resolveTag returns the code of tag, creating its column on first sight.
+	// hash is the tag's precomputed routing hash, reused for the tag cache.
+	resolveTag(tag string, hash uint64) (tagCode, error)
+	// warmEncoder allocates the per-column encoders of code.
+	warmEncoder(code tagCode)
+}
+
 // tableBatcher is the bounded, sharded MemTable in front of one table's WAL.
 //
 // The write path is deliberately split into four stages:
@@ -70,7 +85,7 @@ func directTagCacheSlots(tableSlots, shardCount int) int {
 // property: WAL deduplication and last-point tracking must observe batches in
 // the same order in which freezeAndEnqueue publishes them.
 type tableBatcher struct {
-	table *ssTable
+	sink commitSink
 
 	// Immutable routing and sizing state used by the per-point hot path.
 	shards          []ingestShard
@@ -116,11 +131,14 @@ type tableBatcher struct {
 	preparedRuns []walDataRun
 }
 
-func newTableBatcher(table *ssTable, config IngestConfig) *tableBatcher {
+// newTableBatcher builds the buffer in front of sink. tagCacheSlots is the size
+// of the table's tag cache, which the buffer's own per-shard direct cache is
+// sized from.
+func newTableBatcher(sink commitSink, tagCacheSlots int, config IngestConfig) *tableBatcher {
 	config.setDefaultValues()
 
 	b := &tableBatcher{
-		table:           table,
+		sink:            sink,
 		shards:          make([]ingestShard, config.Shards),
 		shardMask:       uint64(config.Shards - 1),
 		shardShift:      uint(bits.TrailingZeros64(uint64(config.Shards))),
@@ -135,7 +153,7 @@ func newTableBatcher(table *ssTable, config IngestConfig) *tableBatcher {
 		workerDone:      make(chan struct{}),
 	}
 
-	cacheSlots := directTagCacheSlots(table.tagCacheSlots, config.Shards)
+	cacheSlots := directTagCacheSlots(tagCacheSlots, config.Shards)
 	b.tagCacheMask = uint64(cacheSlots - 1)
 	b.initializeShards(cacheSlots)
 	b.spaceCond = sync.NewCond(&b.waitMu)
@@ -383,7 +401,7 @@ func (b *tableBatcher) runTrigger() {
 func (b *tableBatcher) runWorker() {
 	defer close(b.workerDone)
 	for batch := range b.queue {
-		_, batch.err = b.table.commitRawWriteBatch(batch)
+		_, batch.err = b.sink.commit(batch)
 		if batch.err != nil {
 			b.setError(batch.err)
 		}
@@ -412,7 +430,7 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 			code := series.code
 			if code == 0 {
 				var err error
-				if code, err = b.table.tags.resolve(series.tag, series.hash); err != nil {
+				if code, err = b.sink.resolveTag(series.tag, series.hash); err != nil {
 					return nil, err
 				}
 				series.code = code
@@ -429,7 +447,7 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 			if !series.encoderWarmed {
 				series.preparedPoints += len(tagBuffer.points)
 				if series.preparedPoints >= denseSeriesEncoderWarmupPoints {
-					b.table.tags.column(code).ensureCompressors()
+					b.sink.warmEncoder(code)
 					series.encoderWarmed = true
 				}
 			}

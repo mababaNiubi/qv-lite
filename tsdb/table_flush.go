@@ -85,7 +85,7 @@ func (s *ssTable) flushCache() error {
 	if s.flushEpoch == 0 {
 		// Only reachable after 2^64 flushes. Keep zero reserved for columns that
 		// have never participated in a flush.
-		for _, column := range s.columns {
+		for _, column := range s.tags.columns {
 			column.lastFlushEpoch = 0
 		}
 		s.flushEpoch = 1
@@ -102,11 +102,11 @@ func (s *ssTable) flushCache() error {
 
 	var processErr error
 	processEntry := func(tag tagCode, timestamp int64, value variant.Variant) bool {
-		if tag == 0 || int(tag) > len(s.columns) {
+		if tag == 0 || int(tag) > len(s.tags.columns) {
 			processErr = ErrorWALDataCorruption
 			return false
 		}
-		column := s.columns[tag-1]
+		column := s.tags.column(tag)
 		if column.lastFlushEpoch != epoch {
 			column.lastFlushEpoch = epoch
 			s.flushTouched = append(s.flushTouched, column)

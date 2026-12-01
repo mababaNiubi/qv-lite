@@ -32,20 +32,17 @@ type tableLocks struct {
 // ingest buffer, the worker commits them to the WAL, and queries read the
 // segment files and the WAL tail under the query lock.
 type ssTable struct {
-	tableInfo TableInfo
-	dirPath   string // Table directory path.
-	*Meta
-	segments               fileSegmentList
-	columns                []*ssColumn
-	maxSegmentSize         int64
-	maxSegmentTimeInterval int64
-	expirationMinuteTime   int64
-	maxStorageTime         int64
-	walFile                WalFile
-	batcher                *tableBatcher
-	locks                  tableLocks
-	flushEpoch             uint64
-	flushTouched           []*ssColumn
+	tableInfo            TableInfo
+	dirPath              string // Table directory path.
+	tags                 *tagRegistry
+	segments             fileSegmentList
+	expirationMinuteTime int64
+	maxStorageTime       int64
+	walFile              WalFile
+	batcher              *tableBatcher
+	locks                tableLocks
+	flushEpoch           uint64
+	flushTouched         []*ssColumn
 
 	// tagCacheSlots 是此表 Meta.tagCache 的槽数(2 的幂), 来自 Config.TagCacheSlots。
 	tagCacheSlots int
@@ -104,19 +101,16 @@ type tableOptions struct {
 // ingest buffer. The cleanup goroutine starts only with asyncCleanup.
 func newSSTable(o tableOptions) (*ssTable, error) {
 	s := &ssTable{
-		tableInfo:              o.tableInfo,
-		dirPath:                o.dirPath,
-		columns:                make([]*ssColumn, 0),
-		maxSegmentSize:         o.maxSegmentSize,
-		expirationMinuteTime:   int64(o.expiration),
-		maxSegmentTimeInterval: int64(o.maxSegmentTimeInterval),
-		maxStorageTime:         int64(o.maxStorageTime),
-		tagCacheSlots:          o.tagCacheSlots,
-		asyncFlush:             o.asyncFlush,
-		asyncCleanup:           o.asyncCleanup,
-		cleanupInterval:        o.cleanupInterval,
-		queryTimeout:           o.queryTimeout,
-		maxQueryPoints:         o.maxQueryPoints,
+		tableInfo:            o.tableInfo,
+		dirPath:              o.dirPath,
+		expirationMinuteTime: int64(o.expiration),
+		maxStorageTime:       int64(o.maxStorageTime),
+		tagCacheSlots:        o.tagCacheSlots,
+		asyncFlush:           o.asyncFlush,
+		asyncCleanup:         o.asyncCleanup,
+		cleanupInterval:      o.cleanupInterval,
+		queryTimeout:         o.queryTimeout,
+		maxQueryPoints:       o.maxQueryPoints,
 	}
 	s.ctx, s.cancel = context.WithCancel(o.parentCtx)
 	// Cancel the derived context if construction fails so it is not leaked.
@@ -126,8 +120,9 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 			s.cancel()
 		}
 	}()
-	var err error
-	err = s.BuildColumn()
+	// The schema lives in the table; the registry and every column share its address.
+	s.tags = newTagRegistry(&s.tableInfo, &s.locks.flush, o.maxSegmentSize, int64(o.maxSegmentTimeInterval))
+	err := s.tags.build(s.dirPath, s.tagCacheSlots)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +210,7 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 	// before the WAL bytes that reference them reach the OS. Otherwise a crash
 	// leaves WAL points whose codes Meta cannot resolve, breaking recovery. One
 	// Meta fsync per batch; a no-op when the batch introduced no new tags.
-	if err := s.Meta.FlushPending(); err != nil {
+	if err := s.tags.FlushPending(); err != nil {
 		return 0, err
 	}
 	results, err := s.walFile.WriteRuns(runs)
@@ -236,53 +231,6 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 		}
 	}
 	return results, nil
-}
-
-// BuildColumn loads the tag dictionary and creates the column shell for every
-// tag it holds. Columns start without encoders; a shell is created for a tag
-// only when the tag first appears, so a large dictionary costs one small
-// object per tag rather than a full encoder.
-func (s *ssTable) BuildColumn() error {
-	s.locks.flush.Lock()
-	defer s.locks.flush.Unlock()
-	meta, err := NewMeta(s.dirPath, s.tagCacheSlots)
-	if err != nil {
-		return err
-	}
-	s.Meta = meta
-	s.columns = make([]*ssColumn, s.MaxPointDict)
-	s.Meta.Range(func(k string, u tagCode) bool {
-		// tag 编码 1 起始（addTag 自增），columns 数组 0 起始（columns[tag-1]）。
-		s.columns[u-1] = newSSColumn(u, &s.tableInfo, s.maxSegmentSize, s.maxSegmentTimeInterval)
-		return true
-	})
-	return nil
-}
-
-// CreateColumn assigns the next tag code to tag and appends its column shell.
-// It takes locks.flush because it extends the columns slice that a concurrent
-// flush iterates, and refuses to exceed the table's tag limit.
-func (s *ssTable) CreateColumn(tag string) (tagCode, error) {
-	s.locks.flush.Lock()
-	defer s.locks.flush.Unlock()
-
-	// Double-check: another goroutine may have created this tag while we waited.
-	if code, ok := s.Meta.Load(tag); ok {
-		return code, nil
-	}
-
-	if s.MaxPointDict == maxColumnTag {
-		return 0, ErrorPointQuantityExceedsLimit
-	}
-
-	code, err := s.Meta.addTag(tag)
-	if err != nil {
-		return 0, err
-	}
-	for i := tagCode(len(s.columns)); i < code; i++ {
-		s.columns = append(s.columns, newSSColumn(i+1, &s.tableInfo, s.maxSegmentSize, s.maxSegmentTimeInterval))
-	}
-	return code, nil
 }
 
 // Close stops the table: it commits every accepted point, stops the background
@@ -324,8 +272,8 @@ func (s *ssTable) Close() error {
 		s.walFile.removeOrphanedFiles()
 	}
 	var metaErr error
-	if s.Meta != nil {
-		metaErr = s.Meta.Close()
+	if s.tags.Meta != nil {
+		metaErr = s.tags.Meta.Close()
 	}
 	if closeErr != nil {
 		return closeErr

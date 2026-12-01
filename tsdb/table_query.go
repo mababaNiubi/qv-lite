@@ -15,7 +15,7 @@ func (s *ssTable) Query(tag string, startTime int64, endTime int64, cond any) ([
 			return nil, err
 		}
 	}
-	code, ok := s.Meta.Load(tag)
+	code, ok := s.tags.load(tag)
 	if !ok {
 		return nil, ErrorTagNotFound
 	}
@@ -68,7 +68,7 @@ func (s *ssTable) QueryIter(ctx context.Context, tag string, startTime int64, en
 			return nil, err
 		}
 	}
-	code, ok := s.Meta.Load(tag)
+	code, ok := s.tags.load(tag)
 	if !ok {
 		return nil, ErrorTagNotFound
 	}
@@ -82,7 +82,7 @@ func (s *ssTable) QueryLatest(tag string) (*Point, error) {
 			return nil, err
 		}
 	}
-	code, ok := s.Meta.Load(tag)
+	code, ok := s.tags.load(tag)
 	if !ok {
 		return nil, ErrorTagNotFound
 	}
@@ -116,7 +116,7 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 			return nil, err
 		}
 	}
-	code, ok := s.Meta.Load(tag)
+	code, ok := s.tags.load(tag)
 	if !ok {
 		return nil, ErrorTagNotFound
 	}

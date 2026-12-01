@@ -67,7 +67,7 @@ func waitForTag(t *testing.T, table *ssTable, tag string) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if _, ok := table.Meta.Load(tag); ok {
+		if _, ok := table.tags.Meta.Load(tag); ok {
 			return
 		}
 		time.Sleep(time.Millisecond)
@@ -88,7 +88,7 @@ func TestTableBatcherDefersTagResolutionUntilVisibilityBarrier(t *testing.T) {
 	if ok, err := db.Write("batcher", "raw-tag", base, variant.NewInt(7)); err != nil || !ok {
 		t.Fatalf("write: ok=%v err=%v", ok, err)
 	}
-	if _, ok := table.Meta.Load("raw-tag"); ok {
+	if _, ok := table.tags.Meta.Load("raw-tag"); ok {
 		t.Fatal("tag was resolved on the caller write path")
 	}
 
@@ -99,7 +99,7 @@ func TestTableBatcherDefersTagResolutionUntilVisibilityBarrier(t *testing.T) {
 	if len(points) != 1 {
 		t.Fatalf("visibility barrier returned %d points, want 1", len(points))
 	}
-	if _, ok := table.Meta.Load("raw-tag"); !ok {
+	if _, ok := table.tags.Meta.Load("raw-tag"); !ok {
 		t.Fatal("tag was not resolved during background commit")
 	}
 }

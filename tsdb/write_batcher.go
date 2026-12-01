@@ -411,14 +411,9 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 			series := tagBuffer.series
 			code := series.code
 			if code == 0 {
-				var ok bool
-				code, ok = b.table.Meta.loadHash(series.tag, series.hash)
-				if !ok {
-					var err error
-					code, err = b.table.CreateColumn(series.tag)
-					if err != nil {
-						return nil, err
-					}
+				var err error
+				if code, err = b.table.tags.resolve(series.tag, series.hash); err != nil {
+					return nil, err
 				}
 				series.code = code
 			}
@@ -434,7 +429,7 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 			if !series.encoderWarmed {
 				series.preparedPoints += len(tagBuffer.points)
 				if series.preparedPoints >= denseSeriesEncoderWarmupPoints {
-					b.table.columns[code-1].ensureCompressors()
+					b.table.tags.column(code).ensureCompressors()
 					series.encoderWarmed = true
 				}
 			}

@@ -160,7 +160,7 @@ func TestTimeScratchExchange(t *testing.T) {
 					}
 				}
 			}
-			for _, column := range table.columns {
+			for _, column := range table.tags.columns {
 				if column.tmsCompressor == nil || (column.tmsCompressor.enc != nil) != (os.Getenv("QV_SCRATCH_VARIANT") == "baseline") {
 					t.Fatal("unexpected per-column packed encoder ownership after flush")
 				}
@@ -168,7 +168,7 @@ func TestTimeScratchExchange(t *testing.T) {
 		}
 		names := make(map[tagCode]string)
 		for _, tag := range series {
-			code, ok := table.Meta.Load(tag)
+			code, ok := table.tags.Meta.Load(tag)
 			if !ok {
 				t.Fatalf("missing tag %s", tag)
 			}

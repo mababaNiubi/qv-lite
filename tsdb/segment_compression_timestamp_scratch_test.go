@@ -153,8 +153,8 @@ func TestFlushUsesSharedTimeScratch(t *testing.T) {
 	if table.segments.timeScratch.packed == nil {
 		t.Fatal("shared time scratch was not used during flush")
 	}
-	table.Meta.Range(func(_ string, code tagCode) bool {
-		column := table.columns[code-1]
+	table.tags.Meta.Range(func(_ string, code tagCode) bool {
+		column := table.tags.columns[code-1]
 		if column.tmsCompressor != nil && column.tmsCompressor.enc != nil {
 			t.Fatalf("column %d retained its own simple8b workspace after flush", code)
 		}

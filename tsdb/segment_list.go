@@ -97,9 +97,7 @@ func (s *fileSegmentList) CommitTransactionFileSegment() error {
 		}
 		// Evict cached reader for this segment — the file has new data.
 		if s.readerCache != nil {
-			if fs, ok := s.segments[i].(*fileSegment); ok {
-				s.readerCache.evict(fs.filePath)
-			}
+			s.readerCache.evict(s.segments[i].path())
 		}
 	}
 	return err
@@ -155,9 +153,7 @@ func (s *fileSegmentList) RollbackLastCommitTransaction() error {
 			}
 		}
 		if s.readerCache != nil {
-			if fs, ok := s.segments[i].(*fileSegment); ok {
-				s.readerCache.evict(fs.filePath)
-			}
+			s.readerCache.evict(s.segments[i].path())
 		}
 	}
 	// Remove segments added during the transaction.
@@ -246,7 +242,7 @@ func (s *fileSegmentList) Remove(timestamp int64) {
 	for i := 0; i <= cut; i++ {
 		s.segments[i].Remove()
 		if s.readerCache != nil {
-			s.readerCache.evict(s.segments[i].(*fileSegment).filePath)
+			s.readerCache.evict(s.segments[i].path())
 		}
 	}
 	s.segments = s.segments[cut+1:]

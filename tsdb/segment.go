@@ -11,6 +11,8 @@ type FileSegment interface {
 	FileWriter
 	FileReader
 	GetMinTms() int64
+	// path is the segment file's location, used to evict its cached reader.
+	path() string
 	GetIndex() *FileIndex
 	PersistIndex() error
 	InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point, error)
@@ -65,6 +67,8 @@ func (w *fileSegment) Remove() error {
 }
 
 func (w *fileSegment) GetMinTms() int64 { return w.timestamp }
+
+func (w *fileSegment) path() string { return w.filePath }
 
 // GetIndex returns the index, building it from the file if not already loaded.
 // The lazy load is guarded by sync.Once so concurrent queries cannot race on

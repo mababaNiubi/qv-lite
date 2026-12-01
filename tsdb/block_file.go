@@ -60,7 +60,6 @@ type BlockFile struct {
 	pos             int64
 	totalSize       int64
 	index           []IndexEntry
-	lastRawOff      int64
 	dataWritePos    int64
 	// lastPhysicalPos is the end offset of the last block physically read. When
 	// it equals the next block's CompOff the read is sequential, so no Seek is
@@ -838,7 +837,6 @@ func (b *BlockFile) Rebind(path string, compressor BlockCompressor) error {
 	b.blockCompressor = compressor
 	b.buf = b.buf[:0]
 	b.index = nil
-	b.lastRawOff = 0
 	b.lastPhysicalPos = -1
 	b.invalidateBlockCache()
 	b.decodeBuf = b.decodeBuf[:0]

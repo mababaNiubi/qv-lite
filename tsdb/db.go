@@ -178,12 +178,7 @@ func (db *DB) WriteBatch(tableName string, points []TagPoint) (int, error) {
 // failure.
 func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
-	// Clamp query range to the expiration time window.
-	if db.ExpirationMinuteTime != 0 {
-		now := Now()
-		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-	}
+	startTime, endTime = db.clampToExpiration(startTime, endTime)
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {
 		return nil, nil
@@ -200,11 +195,7 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 // MaxQueryPoints bound apply.
 func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
-	if db.ExpirationMinuteTime != 0 {
-		now := Now()
-		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-	}
+	startTime, endTime = db.clampToExpiration(startTime, endTime)
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {
 		return nil, nil
@@ -220,11 +211,7 @@ func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime in
 // tableName queries the default table.
 func (db *DB) QueryIter(ctx context.Context, tableName string, tag string, startTime int64, endTime int64, cond any, opts *QueryOptions) (PointIter, error) {
 	tableName = db.resolveTableName(tableName)
-	if db.ExpirationMinuteTime != 0 {
-		now := Now()
-		startTime = max(startTime, now.Add(-time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-		endTime = min(endTime, now.Add(time.Duration(db.ExpirationMinuteTime)*time.Minute).UnixNano())
-	}
+	startTime, endTime = db.clampToExpiration(startTime, endTime)
 	table, ok := db.ssTables.Load(tableName)
 	if !ok {
 		return nil, nil
@@ -241,6 +228,19 @@ func (db *DB) QueryLatest(tableName string, tag string) (*Point, error) {
 		return nil, ErrorTableNotExists
 	}
 	return table.QueryLatest(tag)
+}
+
+// clampToExpiration narrows a query range to the configured expiration window:
+// data outside it has already been (or is about to be) evicted, so a query
+// never needs to scan it. With no expiration configured the range is returned
+// unchanged.
+func (db *DB) clampToExpiration(startTime, endTime int64) (int64, int64) {
+	if db.ExpirationMinuteTime == 0 {
+		return startTime, endTime
+	}
+	now := Now()
+	window := time.Duration(db.ExpirationMinuteTime) * time.Minute
+	return max(startTime, now.Add(-window).UnixNano()), min(endTime, now.Add(window).UnixNano())
 }
 
 // TableNames returns the names of all tables currently managed by the DB,

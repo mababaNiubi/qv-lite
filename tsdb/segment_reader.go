@@ -5,6 +5,9 @@ import (
 	"io"
 )
 
+// FileReader reads one segment file sequentially or by block offset. Reads
+// return a block's header plus the still-compressed timestamp and value bytes;
+// decoding them is the caller's job.
 type FileReader interface {
 	OpenReader() error
 	CloseReader()
@@ -14,6 +17,9 @@ type FileReader interface {
 	GetReadEffectiveSize() int64
 }
 
+// fileReader is a FileReader over a BlockFile. It keeps its own decode buffer so
+// one query can carry it across the segments it reads, and it takes its
+// block-file handle from the table's reader cache.
 type fileReader struct {
 	filePath            string
 	bf                  *BlockFile
@@ -23,6 +29,8 @@ type fileReader struct {
 	cache               *readerCache
 }
 
+// NewFileReader creates a reader for one segment file. The block-file handle is
+// opened lazily by OpenReader, and reused from the cache when available.
 func NewFileReader(filePath string, compressor BlockCompressor, cache *readerCache) FileReader {
 	return &fileReader{
 		filePath:   filePath,
@@ -139,6 +147,8 @@ func (r *fileReader) readSegmentHeader(off int64) (*SegmentHeader, []byte, error
 	return &header, nil, nil
 }
 
+// NextRead reads the next block whose header satisfies checkHead, skipping the
+// rest. A nil header means the file is exhausted.
 func (r *fileReader) NextRead(checkHead func(SegmentHeader) bool, tableInfo *TableInfo) (*SegmentHeader, []byte, []byte, error) {
 	if r.bf == nil {
 		return nil, nil, nil, ErrorReaderNotOpened
@@ -184,6 +194,8 @@ func (r *fileReader) NextRead(checkHead func(SegmentHeader) bool, tableInfo *Tab
 	}
 }
 
+// NextReadFilter reads the next block of one tag that can overlap
+// [starTime, endTime], using the block header alone to decide.
 func (r *fileReader) NextReadFilter(attribute tagCode, starTime, endTime int64, tableInfo *TableInfo) (*SegmentHeader, []byte, []byte, error) {
 	f := func(header SegmentHeader) bool {
 		if header.Attribute != attribute {
@@ -200,8 +212,12 @@ func (r *fileReader) NextReadFilter(attribute tagCode, starTime, endTime int64, 
 	return r.NextRead(f, tableInfo)
 }
 
+// GetReadEffectiveSize is how far the sequential cursor has advanced. The
+// recovery scan uses it to learn where the valid data ends.
 func (r *fileReader) GetReadEffectiveSize() int64 { return r.readEffectiveOffset }
 
+// ReadAt reads the block at a byte offset, for index-driven random access. It
+// resets the sequential cursor: a caller must not mix ReadAt with NextRead.
 func (r *fileReader) ReadAt(offset int64, tableInfo *TableInfo) (*SegmentHeader, []byte, []byte, error) {
 	if r.bf == nil {
 		if r.cache != nil {

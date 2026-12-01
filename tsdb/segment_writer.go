@@ -5,6 +5,9 @@ import (
 	"io"
 )
 
+// FileWriter appends blocks to one segment file and owns the commit/rollback of
+// a flush transaction. Block bytes are written directly; each block's header
+// and length prefix are part of the stream.
 type FileWriter interface {
 	OpenWriter() error
 	Write(p []byte) (n int, err error)
@@ -16,6 +19,10 @@ type FileWriter interface {
 	RollbackLastCommit() error
 }
 
+// fileWriter is a FileWriter over a BlockFile. A commit is soft: it writes the
+// index and header but keeps the handle open, because the next flush usually
+// appends to the same segment. lastOpenWrtOffset records where the current
+// transaction started, which is what a rollback truncates back to.
 type fileWriter struct {
 	filePath          string
 	bf                *BlockFile
@@ -25,6 +32,8 @@ type fileWriter struct {
 	compressor        BlockCompressor
 }
 
+// NewFileWriter returns a writer for the segment file. Nothing is opened until
+// OpenWriter, so a writer can be created for a file that does not exist yet.
 func NewFileWriter(filePath string, compressor BlockCompressor) FileWriter {
 	return &fileWriter{
 		filePath:   filePath,
@@ -33,6 +42,8 @@ func NewFileWriter(filePath string, compressor BlockCompressor) FileWriter {
 	}
 }
 
+// OpenWriter opens the file for appending and records the rollback point. An
+// already open file (kept open by a soft commit) is reused.
 func (w *fileWriter) OpenWriter() error {
 	if !w.closed {
 		// Already open (soft-commit kept it open). Snapshot the current size
@@ -66,6 +77,8 @@ func (w *fileWriter) Write(p []byte) (n int, err error) {
 	return n, nil
 }
 
+// FlushBlock syncs the file so the blocks written so far are durable before the
+// index that will reference them.
 func (w *fileWriter) FlushBlock() error {
 	if w.bf == nil {
 		return nil
@@ -73,6 +86,8 @@ func (w *fileWriter) FlushBlock() error {
 	return w.bf.Sync()
 }
 
+// Commit publishes the data written so far: the block index and header are
+// written and the file is synced. The handle stays open for the next flush.
 func (w *fileWriter) Commit() error {
 	if w.bf == nil || w.closed {
 		return nil
@@ -98,6 +113,8 @@ func (w *fileWriter) Cleanup() error {
 	return nil
 }
 
+// Size is the logical write position, and PhysicalSize the space the file takes
+// on disk including headers and index. Rotation is driven by PhysicalSize.
 func (w *fileWriter) Size() int64 { return w.writeOffset }
 
 func (w *fileWriter) PhysicalSize() int64 {
@@ -107,6 +124,8 @@ func (w *fileWriter) PhysicalSize() int64 {
 	return w.bf.PhysicalSize()
 }
 
+// RollbackLastCommit truncates the file back to the position it had when the
+// current transaction opened, discarding every block written since.
 func (w *fileWriter) RollbackLastCommit() error {
 	// Close the current writer's handle if open (from a soft-commit).
 	if w.bf != nil && !w.closed {

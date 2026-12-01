@@ -27,6 +27,8 @@ type fileSegmentList struct {
 	mutex                      sync.RWMutex
 }
 
+// GetLastFragmentation returns the segment the flush writes to, or nil when the
+// table has no segments yet.
 func (s *fileSegmentList) GetLastFragmentation() FileSegment {
 	if s.activeIdx < 0 || s.activeIdx >= len(s.segments) {
 		return nil
@@ -34,6 +36,9 @@ func (s *fileSegmentList) GetLastFragmentation() FileSegment {
 	return s.segments[s.activeIdx]
 }
 
+// InspectLastBlockIndex decodes the last segment to recover, per tag, the last
+// point it holds. Open uses it to seed the WAL's last-point state after an
+// abnormal shutdown, so deduplication and QueryLatest see the flushed tail.
 func (s *fileSegmentList) InspectLastBlockIndex(tableInfo *TableInfo) (map[tagCode]Point, error) {
 	f := s.GetLastFragmentation()
 	if f == nil {
@@ -41,6 +46,10 @@ func (s *fileSegmentList) InspectLastBlockIndex(tableInfo *TableInfo) (map[tagCo
 	}
 	return f.InspectBlockIndex(tableInfo)
 }
+
+// PersistLastIndex writes the block index of the segment being written. The
+// index is otherwise persisted on commit; this covers the segment written just
+// before a Close.
 func (s *fileSegmentList) PersistLastIndex() error {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
@@ -50,6 +59,10 @@ func (s *fileSegmentList) PersistLastIndex() error {
 	return s.segments[s.activeIdx].PersistIndex()
 }
 
+// OpenTransaction starts a flush transaction: it opens the current segment for
+// writing, creating the table's first segment file if there is none. Every
+// segment created from now until the commit or rollback belongs to the
+// transaction.
 func (s *fileSegmentList) OpenTransaction() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -67,6 +80,10 @@ func (s *fileSegmentList) OpenTransaction() error {
 	return s.segments[s.activeIdx].OpenWriter()
 }
 
+// CommitTransactionFileSegment commits every segment the transaction touched:
+// each flushes its index and fsyncs, and the cached reader for the file is
+// evicted because it holds older data. Errors of individual segments are
+// joined so one failure does not hide another.
 func (s *fileSegmentList) CommitTransactionFileSegment() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -88,6 +105,10 @@ func (s *fileSegmentList) CommitTransactionFileSegment() error {
 	return err
 }
 
+// AddTransactionSegment rotates to a new segment file inside the current
+// transaction, after cleaning up the writer of the current one. Its name is one
+// nanosecond past the current segment so the list stays ordered even if the
+// clock is frozen or moves backwards.
 func (s *fileSegmentList) AddTransactionSegment() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -112,6 +133,10 @@ func (s *fileSegmentList) AddTransactionSegment() error {
 	return fs.OpenWriter()
 }
 
+// RollbackLastCommitTransaction undoes the current transaction: the segment it
+// started in is truncated back to its last commit point, and segments added by
+// the transaction are removed. The WAL keeps its records, so the same data is
+// encoded again by the next flush attempt.
 func (s *fileSegmentList) RollbackLastCommitTransaction() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -197,6 +222,9 @@ func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSeg
 	}
 }
 
+// Remove deletes every segment that ends before timestamp, always keeping the
+// newest segment. Segments are ordered by name, so the cut is found by scanning
+// the neighbours' start times; the retained suffix is renumbered in place.
 func (s *fileSegmentList) Remove(timestamp int64) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

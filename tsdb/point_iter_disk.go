@@ -10,7 +10,9 @@ import (
 // 查询使用独立的 FileReader（旧路径共享段内可变 reader，在 dataBuf 与
 // readEffectiveOffset 上竞态，且永久滞留最大块缓冲）。
 type diskPointIter struct {
-	table     *ssTable
+	// schema is the table schema the block decoders are built from. The iterator
+	// holds no reference to the table itself.
+	schema    *TableInfo
 	code      tagCode
 	startTime int64
 	endTime   int64
@@ -84,7 +86,7 @@ func (d *diskPointIter) nextBlock() (*SegmentHeader, []byte, []byte, error) {
 				}
 				d.readerOpened = true
 			}
-			head, td, vd, err := d.reader.NextReadFilter(d.code, d.startTime, d.endTime, &d.table.tableInfo)
+			head, td, vd, err := d.reader.NextReadFilter(d.code, d.startTime, d.endTime, d.schema)
 			if err != nil {
 				return nil, nil, nil, err
 			}
@@ -98,7 +100,7 @@ func (d *diskPointIter) nextBlock() (*SegmentHeader, []byte, []byte, error) {
 		if d.posIdx < len(d.positions) {
 			block := &d.idx.Blocks[d.positions[d.posIdx]]
 			d.posIdx++
-			head, td, vd, err := d.reader.ReadAt(block.Offset, &d.table.tableInfo)
+			head, td, vd, err := d.reader.ReadAt(block.Offset, d.schema)
 			if err != nil {
 				return nil, nil, nil, err
 			}
@@ -166,19 +168,9 @@ func (d *diskPointIter) bindSegment(fs FileSegment) bool {
 	// 每查询一个 FileReader：首次创建，后续 rebind 到新段文件，块缓冲跨段复用
 	//（历史共享 reader 路径跨查询滞留缓冲；逐块重建又实测拖慢大块重复查询）。
 	if d.reader == nil {
-		if seg, ok := fs.(*fileSegment); ok {
-			d.reader = NewFileReader(seg.filePath, seg.compressor, d.table.segments.readerCache)
-		} else {
-			// 非 fileSegment 实现：复用段对象自带的 reader。调用方必须保证该
-			// reader 支持并发查询各自持有（生产代码仅 *fileSegment 走每查询
-			// 新建路径，此分支用于其它 FileSegment 实现）。
-			d.reader = fs.(FileReader)
-		}
-	} else if seg, ok := fs.(*fileSegment); ok {
-		// 把每查询 reader 重绑定到本段文件。
-		fr := d.reader.(*fileReader)
-		fr.filePath = seg.filePath
-		fr.compressor = seg.compressor
+		d.reader = fs.newQueryReader()
+	} else {
+		fs.rebind(d.reader)
 	}
 	d.fs = fs
 	return true
@@ -213,7 +205,7 @@ func (d *diskPointIter) close() {
 // newDiskIter 构造 disk 源：在段列表锁下快照命中段（表查询锁持有期间始终有效）。
 func newDiskIter(s *ssTable, code tagCode, startTime, endTime int64, ctx context.Context) *diskPointIter {
 	disk := &diskPointIter{
-		table:     s,
+		schema:    &s.tableInfo,
 		code:      code,
 		startTime: startTime,
 		endTime:   endTime,

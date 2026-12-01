@@ -5,6 +5,8 @@ import (
 	"sync"
 )
 
+// FileSegment is one segment file: it is appended to through the flush
+// transaction API and read through a per-query reader.
 type FileSegment interface {
 	FileWriter
 	FileReader
@@ -13,6 +15,12 @@ type FileSegment interface {
 	PersistIndex() error
 	InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point, error)
 	Remove() error
+	// newQueryReader returns a reader dedicated to one query. Its block-file
+	// handle comes from the table's reader cache; its block buffer is its own.
+	newQueryReader() FileReader
+	// rebind points a reader made by newQueryReader at this segment's file, so
+	// one query reuses a single reader across its segments.
+	rebind(r FileReader)
 }
 
 type fileSegment struct {
@@ -23,6 +31,7 @@ type fileSegment struct {
 	timestamp  int64
 	index      *FileIndex
 	indexOnce  sync.Once // guards lazy index load against concurrent queries
+	cache      *readerCache
 }
 
 func newFileSegment(filePath string, tm int64, compressor BlockCompressor, index *FileIndex, cache *readerCache) *fileSegment {
@@ -33,7 +42,18 @@ func newFileSegment(filePath string, tm int64, compressor BlockCompressor, index
 		compressor: compressor,
 		timestamp:  tm,
 		index:      index,
+		cache:      cache,
 	}
+}
+
+func (w *fileSegment) newQueryReader() FileReader {
+	return NewFileReader(w.filePath, w.compressor, w.cache)
+}
+
+func (w *fileSegment) rebind(r FileReader) {
+	fr := r.(*fileReader)
+	fr.filePath = w.filePath
+	fr.compressor = w.compressor
 }
 func (w *fileSegment) Remove() error {
 	err := w.Cleanup()

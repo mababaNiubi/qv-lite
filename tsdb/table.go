@@ -110,7 +110,6 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.segments.readerCache = newReaderCache(defaultMaxOpenReaders)
 	err = s.segments.BuildFragmentation(s.dirPath, CompressorByName(o.compressionName))
 	if err != nil {
 		return nil, err
@@ -266,9 +265,7 @@ func (s *ssTable) Close() error {
 		_ = fs.Cleanup()
 		return true
 	})
-	if s.segments.readerCache != nil {
-		s.segments.readerCache.closeAll()
-	}
+	s.segments.Close()
 	if s.walFile != nil {
 		s.walFile.removeOrphanedFiles()
 	}

@@ -265,6 +265,8 @@ func (s *fileSegmentList) BuildFragmentation(dirPath string, compressor BlockCom
 	s.tableFragmentationFilePath = filepath.Join(dirPath, dataPath)
 	s.activeIdx = -1
 	s.openStartWriterSegmentIdx = -1
+	// Every segment's readers lend block-file handles from this one cache.
+	s.readerCache = newReaderCache(defaultMaxOpenReaders)
 	if err := os.MkdirAll(s.tableFragmentationFilePath, os.ModePerm); err != nil {
 		return err
 	}
@@ -298,4 +300,12 @@ func (s *fileSegmentList) BuildFragmentation(dirPath string, compressor BlockCom
 		s.activeIdx = len(s.segments) - 1
 	}
 	return nil
+}
+
+// Close releases the cached block-file handles. It runs when the table closes,
+// after every writer has been cleaned up.
+func (s *fileSegmentList) Close() {
+	if s.readerCache != nil {
+		s.readerCache.closeAll()
+	}
 }

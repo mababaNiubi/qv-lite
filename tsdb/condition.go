@@ -11,6 +11,7 @@ type ConditionOperator string
 
 type ConditionFilter func(v variant.Variant) (bool, error)
 
+// Condition operators: equality and ordering comparisons.
 const (
 	OpNotEqual           ConditionOperator = "!="
 	OpEqual              ConditionOperator = "="
@@ -22,6 +23,7 @@ const (
 
 type LogicalOperator string
 
+// Logical condition operators.
 const (
 	LogicalAnd LogicalOperator = "and"
 	LogicalOr  LogicalOperator = "or"

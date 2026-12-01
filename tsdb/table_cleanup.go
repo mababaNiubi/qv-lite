@@ -39,6 +39,9 @@ func (s *ssTable) cleanupExpired() {
 	s.fragmentation.Remove(Now().UnixNano() - s.expirationMinuteTime)
 }
 
+// setAsyncErr records a failure from the async flush goroutine. The error is
+// surfaced to the next write that blocks on a full WAL and by Close, since the
+// goroutine itself has no caller to return it to.
 func (s *ssTable) setAsyncErr(err error) {
 	s.asyncErr.Store(err)
 }

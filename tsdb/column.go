@@ -14,6 +14,9 @@ import (
 // not reserve a batch-sized capacity for every tag up front.
 const columnEncoderInitCap = 32
 
+// newSSColumn creates the shell for one tag. Encoders are not allocated here;
+// ensureCompressors does that on the tag's first flush. A nil tableInfo means
+// an adaptive schema, and a zero maxSize means the default segment limit.
 func newSSColumn(index tagCode, tableInfo *TableInfo, maxSize int64, maxSegmentTimeInterval int64) *ssColumn {
 	if tableInfo == nil {
 		tableInfo = &TableInfo{
@@ -68,6 +71,10 @@ func (s *ssColumn) ensureCompressors() {
 	})
 }
 
+// ssColumn is the write-side state of one tag: the encoder pair that turns its
+// points into blocks, and the block framing that decides when a block is full.
+// A column only ever has one writer at a time (the table's serialized flush),
+// so its fields need no lock of their own.
 type ssColumn struct {
 	index                  tagCode
 	tableInfo              *TableInfo
@@ -87,6 +94,11 @@ type ssColumn struct {
 	preVariant variant.Variant
 }
 
+// Write adds one point to the column's encoders. It returns true when the
+// point was buffered and false when the caller must emit a block first (glow):
+// either the value encoder rejected the value because its type changed, or the
+// block reached a size limit. Rejecting before buffering is what keeps a block
+// internally homogeneous.
 func (s *ssColumn) Write(timestamp int64, value variant.Variant) (bool, error) {
 	// Segment flushes are serialized per table. Keep the sync.Once for the
 	// concurrent WAL-worker warm-up, but pay its atomic fast path only on this
@@ -222,6 +234,8 @@ func segmentTimeExceeded(minTime, maxTime, interval int64) bool {
 	return interval > 0 && maxTime >= minTime && uint64(maxTime)-uint64(minTime) >= uint64(interval)
 }
 
+// Reset drops the encoder buffers after a rolled-back flush, so the WAL entries
+// that were fed to this column are encoded again by the next attempt.
 func (s *ssColumn) Reset() {
 	if s.tmsCompressor == nil || s.valueCompressor == nil || s.tmsCompressor.Length() == 0 {
 		return

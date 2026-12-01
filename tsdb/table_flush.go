@@ -6,12 +6,21 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// flushEntry is one WAL record held in memory while an out-of-order flush is
+// sorted. Ordered flushes stream straight into the encoders and never build it.
 type flushEntry struct {
 	tag       tagCode
 	timestamp int64
 	value     variant.Variant
 }
 
+// flushCache encodes the complete WAL files into segment blocks, in three
+// phases under the table's query write lock: read (streaming, or read-then-sort
+// when a file retained late data), encode into the per-tag columns, then
+// publish (flush the remaining blocks, commit the segment transaction, truncate
+// the consumed WAL). A failure before the commit rolls the transaction back and
+// leaves the WAL in place, so the same records are retried; a read failure also
+// truncates the WAL to the last record it could parse.
 func (s *ssTable) flushCache() error {
 	// Hold queryMute for the entire flush so a concurrent query cannot open
 	// a segment that is mid-transaction (TxActive). The reader's crash

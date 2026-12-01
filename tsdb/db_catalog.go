@@ -7,6 +7,9 @@ import (
 	"time"
 )
 
+// BuildTable loads the table catalog and opens every table it lists. It is the
+// restore half of Open: the catalog file is absent on a fresh database, which
+// is not an error, and each table then recovers its own WAL and index.
 func (db *DB) BuildTable() error {
 	metaFilePath := filepath.Join(db.Path, tableInfoFile)
 	fileData, err := os.ReadFile(metaFilePath)
@@ -70,6 +73,10 @@ func (db *DB) tableOptions(info TableInfo, wal WalConfig) tableOptions {
 	}
 }
 
+// CreateTable opens a new table and records it in the catalog. A table whose
+// name is already taken is an error. A zero FloatPrecision defaults to 4 for
+// float columns, and every existing table's share of the WAL budget is
+// recomputed for the new table count.
 func (db *DB) CreateTable(tableConfig TableInfo) error {
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {

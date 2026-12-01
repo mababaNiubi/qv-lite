@@ -6,6 +6,9 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// Query materializes the raw points of one tag in [startTime, endTime]. It
+// first makes the writes accepted so far visible, then streams disk blocks and
+// the WAL tail through the condition filter, bounded by MaxQueryPoints.
 func (s *ssTable) Query(tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
 	if s.batcher != nil {
 		if err := s.batcher.FlushVisible(); err != nil {

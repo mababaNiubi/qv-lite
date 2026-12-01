@@ -10,6 +10,12 @@ import (
 
 const DefaultTableName = "default"
 
+// DB is an open database: a directory of tables plus the configuration they
+// were opened with. It is safe for concurrent use by multiple goroutines.
+//
+// A write is accepted into the target table's ingest buffer and becomes
+// visible to queries after that table's visibility barrier (any query, and
+// Close, wait for the writes accepted before them).
 type DB struct {
 	tableInfos []TableInfo
 	Config
@@ -21,6 +27,7 @@ type DB struct {
 	cancel     context.CancelFunc
 }
 
+// resolveTableName maps an empty name to the default table.
 func (db *DB) resolveTableName(name string) string {
 	if name == "" {
 		return DefaultTableName
@@ -28,6 +35,8 @@ func (db *DB) resolveTableName(name string) string {
 	return name
 }
 
+// ensureDefaultTable creates the default table on first use, so callers never
+// have to create it explicitly.
 func (db *DB) ensureDefaultTable() error {
 	if _, ok := db.ssTables.Load(DefaultTableName); ok {
 		return nil
@@ -40,6 +49,12 @@ func (db *DB) ensureDefaultTable() error {
 	})
 }
 
+// Open creates or opens a database at config.Path. Zero-valued settings take
+// their defaults; see Config. The tables recorded in table.json are reopened
+// with it, each recovering its WAL and segment index.
+//
+// ctx bounds the lifetime of background work started by the database; closing
+// the database cancels the derived context.
 func Open(config Config, ctx context.Context) (*DB, error) {
 	if len(config.Path) == 0 {
 		config.Path = "./qvLite-data"
@@ -83,6 +98,8 @@ func Open(config Config, ctx context.Context) (*DB, error) {
 	return db, nil
 }
 
+// Close flushes every table and releases its files. It stops at the first
+// table that reports an error and does not close the remaining tables.
 func (db *DB) Close() error {
 	var err error
 	db.ssTables.Range(func(key string, value *ssTable) bool {
@@ -99,6 +116,9 @@ func (db *DB) Close() error {
 	return nil
 }
 
+// getTable resolves a table name through the hot cache and the table map,
+// creating the default table on demand. A named table that does not exist is
+// an error, unlike the default table.
 func (db *DB) getTable(tableName string) (*ssTable, error) {
 	tableName = db.resolveTableName(tableName)
 	if table, ok := db.tableCache.Lookup(tableName); ok {
@@ -147,6 +167,15 @@ func (db *DB) WriteBatch(tableName string, points []TagPoint) (int, error) {
 	return table.WriteBatch(points)
 }
 
+// Query returns the points of one tag in [startTime, endTime]. With
+// windowSize <= 0 the raw points are returned; otherwise they are aggregated
+// into windows of that many nanoseconds, using fusion (AvgFusion, MinFusion or
+// MaxFusion). cond optionally filters points by value; nil means no filter.
+//
+// The range is clamped to the configured expiration window, and the result is
+// bounded by Config.MaxQueryPoints. A table that does not exist yields no
+// points rather than an error, so a query before the first write is not a
+// failure.
 func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
 	// Clamp query range to the expiration time window.
@@ -166,6 +195,9 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 	return table.QueryWindow(tag, startTime, endTime, windowSize, fusion, cond)
 }
 
+// QueryAll returns the raw points of one tag in [startTime, endTime] without
+// aggregation. It is Query with windowSize zero; the same expiration clamp and
+// MaxQueryPoints bound apply.
 func (db *DB) QueryAll(tableName string, tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
 	tableName = db.resolveTableName(tableName)
 	if db.ExpirationMinuteTime != 0 {

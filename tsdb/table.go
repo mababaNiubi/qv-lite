@@ -11,6 +11,14 @@ import (
 
 type tagCode uint32
 
+// ssTable is one open table: its schema, the ingest buffer in front of its
+// WAL, the segment list holding flushed blocks, and the column encoders.
+//
+// Two locks define its concurrency model. flushMute serializes flushes and
+// cleanup; the write path only tries it, so a writer never waits for a flush.
+// queryMute is held for reading by every query and for writing by the flush
+// commit, so a query never observes a segment mid-transaction or a WAL file
+// being truncated.
 type ssTable struct {
 	tableInfo TableInfo
 	dirPath   string // Table directory path.
@@ -79,6 +87,10 @@ type tableOptions struct {
 	parentCtx context.Context
 }
 
+// newSSTable opens one table: it builds the tag dictionary and column shells,
+// registers the existing segment files, opens the WAL, recovers the last
+// flushed point of each tag into the WAL's last-point state, and starts the
+// ingest buffer. The cleanup goroutine starts only with asyncCleanup.
 func newSSTable(o tableOptions) (*ssTable, error) {
 	s := &ssTable{
 		tableInfo:              o.tableInfo,
@@ -135,6 +147,9 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	return s, nil
 }
 
+// Write validates one point and appends it to the table's ingest buffer. A
+// true result means accepted, not persisted: tag resolution and WAL I/O happen
+// on the ordered worker, and queries or Close establish the barrier.
 func (s *ssTable) Write(tag string, timestamp int64, value variant.Variant) (bool, error) {
 	if s.walFile == nil || s.batcher == nil {
 		return false, ErrorWALCacheIsNil
@@ -165,6 +180,8 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	return s.batcher.addBatch(points)
 }
 
+// validateWrite rejects empty values and timestamps too far ahead of now. The
+// limit is the configured MaxStorageTime, zero meaning no limit.
 func (s *ssTable) validateWrite(timestamp int64, value variant.Variant, now int64) error {
 	if value.IsEmpty() {
 		return ErrorValueIsEmpty
@@ -210,6 +227,10 @@ func (s *ssTable) commitRawWriteBatch(batch *frozenWriteBatch) (int, error) {
 	return results, nil
 }
 
+// BuildColumn loads the tag dictionary and creates the column shell for every
+// tag it holds. Columns start without encoders; a shell is created for a tag
+// only when the tag first appears, so a large dictionary costs one small
+// object per tag rather than a full encoder.
 func (s *ssTable) BuildColumn() error {
 	s.flushMute.Lock()
 	defer s.flushMute.Unlock()
@@ -227,6 +248,9 @@ func (s *ssTable) BuildColumn() error {
 	return nil
 }
 
+// CreateColumn assigns the next tag code to tag and appends its column shell.
+// It takes flushMute because it extends the columns slice that a concurrent
+// flush iterates, and refuses to exceed the table's tag limit.
 func (s *ssTable) CreateColumn(tag string) (tagCode, error) {
 	s.flushMute.Lock()
 	defer s.flushMute.Unlock()
@@ -250,6 +274,11 @@ func (s *ssTable) CreateColumn(tag string) (tagCode, error) {
 	return code, nil
 }
 
+// Close stops the table: it commits every accepted point, stops the background
+// goroutines, closes the WAL, persists the segment indexes, and closes the tag
+// dictionary. The order matters: the ingest buffer commits into the WAL, so it
+// must finish before the WAL is closed, and no async flush may be running while
+// a segment is being closed.
 func (s *ssTable) Close() error {
 	// Stop accepting new points and commit both active and queued MemTable
 	// batches before shutting down WAL/segment workers.

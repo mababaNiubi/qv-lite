@@ -27,8 +27,8 @@ func (ws *walFile) ReadByTime(tag tagCode, starTime int64, endTime int64) ([]Poi
 		for i := range ws.walFiles {
 			total += ws.walFiles[i].readBuffer.total
 		}
-		if ws.tagStateCount > 0 {
-			perTag := total / ws.tagStateCount
+		if ws.lastPoints.tagStateCount > 0 {
+			perTag := total / ws.lastPoints.tagStateCount
 			if perTag > estCap {
 				estCap = perTag
 			}

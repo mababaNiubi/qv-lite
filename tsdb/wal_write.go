@@ -158,7 +158,7 @@ func (ws *walFile) WriteRuns(runs []walDataRun) (int, error) {
 	written := 0
 	for i := range runs {
 		run := &runs[i]
-		maxTimestamp, lastValue, known := ws.loadTagState(run.Key)
+		maxTimestamp, lastValue, known := ws.lastPoints.load(run.Key)
 		for j := range run.Points {
 			point := &run.Points[j]
 			var dataLen int64
@@ -177,7 +177,7 @@ func (ws *walFile) WriteRuns(runs []walDataRun) (int, error) {
 			}
 		}
 		if known {
-			ws.storeTagState(run.Key, maxTimestamp, lastValue)
+			ws.lastPoints.store(run.Key, maxTimestamp, lastValue)
 		}
 	}
 
@@ -221,10 +221,10 @@ func (ws *walFile) dedupRuns(chunk []walDataEntry, batchBuf []byte, length int64
 		if !haveRun || e.Key != curKey {
 			// Publish the previous run's final state once.
 			if haveRun {
-				ws.storeTagState(curKey, curMax, curLast)
+				ws.lastPoints.store(curKey, curMax, curLast)
 			}
 			curKey = e.Key
-			curMax, curLast, prevKnown = ws.loadTagState(curKey)
+			curMax, curLast, prevKnown = ws.lastPoints.load(curKey)
 			haveRun = true
 		}
 		if prevKnown {
@@ -261,7 +261,7 @@ func (ws *walFile) dedupRuns(chunk []walDataEntry, batchBuf []byte, length int64
 		}
 	}
 	if haveRun {
-		ws.storeTagState(curKey, curMax, curLast)
+		ws.lastPoints.store(curKey, curMax, curLast)
 	}
 	return batchBuf, length, nil
 }

@@ -86,9 +86,9 @@ func BenchmarkWALPartitionExperiment(b *testing.B) {
 						// historical input. No newly-created-tag cost is measured.
 						for global := partition + 1; global <= tags; global += partitions {
 							code := walPartitionExperimentCode(global, partitions, localCodes)
-							wal.storeTagState(code, 0, variant.NewInt64(0))
+							wal.lastPoints.store(code, 0, variant.NewInt64(0))
 						}
-						stateBytes += int64(cap(wal.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
+						stateBytes += int64(cap(wal.lastPoints.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
 						worker := newWALPartitionExperimentWorker(partition, partitions, tags, points, workload == "hot90", localCodes)
 						worker.wal = wal
 						worker.jobs = make(chan int, queueSlots/partitions)
@@ -271,14 +271,14 @@ func TestWALPartitionExperimentMappingAndStateBudget(t *testing.T) {
 		for partition := 0; partition < partitions; partition++ {
 			global, local := &walFile{}, &walFile{}
 			for code := partition + 1; code <= tags; code += partitions {
-				global.storeTagState(tagCode(code), 1, variant.NewInt64(1))
-				local.storeTagState(walPartitionExperimentCode(code, partitions, true), 1, variant.NewInt64(1))
+				global.lastPoints.store(tagCode(code), 1, variant.NewInt64(1))
+				local.lastPoints.store(walPartitionExperimentCode(code, partitions, true), 1, variant.NewInt64(1))
 			}
-			if global.tagStateCount != tags/partitions || local.tagStateCount != tags/partitions {
+			if global.lastPoints.tagStateCount != tags/partitions || local.lastPoints.tagStateCount != tags/partitions {
 				t.Fatal("mapping changed logical tag cardinality")
 			}
-			globalBytes += int64(cap(global.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
-			localBytes += int64(cap(local.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
+			globalBytes += int64(cap(global.lastPoints.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
+			localBytes += int64(cap(local.lastPoints.tagStates)) * int64(unsafe.Sizeof(walTagState{}))
 		}
 		// Report amplification instead of asserting it: a future production
 		// state-layout optimization should not fail this experiment's test.

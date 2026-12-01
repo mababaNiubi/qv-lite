@@ -25,8 +25,10 @@ func buildGroupedChunk(tags, entries int) []walDataEntry {
 
 func freshWalForBench(tags int) *walFile {
 	return &walFile{
-		tagMaxTimestamp: make(map[tagCode]int64, tags),
-		tagLastValue:    make(map[tagCode]variant.Variant, tags),
+		lastPoints: walTagIndex{
+			tagMaxTimestamp: make(map[tagCode]int64, tags),
+			tagLastValue:    make(map[tagCode]variant.Variant, tags),
+		},
 	}
 }
 

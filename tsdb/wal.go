@@ -22,6 +22,20 @@ type walTagState struct {
 	known        bool
 }
 
+// walTagIndex is the WAL's per-tag last-point state: the newest timestamp and
+// value each tag has written. It drives deduplication, the minimum-interval
+// rule and QueryLatest. Tag codes are dense from 1, so they are kept in a
+// slice up to maxDenseWALTagCode and in a map above it.
+//
+// It has no lock of its own: every access runs with the owning walFile's mutex
+// held (load and store are also called from NewWalFile, before publication).
+type walTagIndex struct {
+	tagStates       []walTagState
+	tagMaxTimestamp map[tagCode]int64
+	tagLastValue    map[tagCode]variant.Variant
+	tagStateCount   int
+}
+
 type walFileEntry struct {
 	fileName   string
 	length     int64
@@ -56,10 +70,7 @@ type walFile struct {
 	mutex           sync.Mutex
 	walFiles        []walFileEntry
 	spareReadBuffer *walReadBuffer
-	tagStates       []walTagState
-	tagMaxTimestamp map[tagCode]int64
-	tagLastValue    map[tagCode]variant.Variant
-	tagStateCount   int
+	lastPoints      walTagIndex
 
 	writeFile   *os.File
 	writeBuffer *bufio.Writer
@@ -120,15 +131,14 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 	}
 
 	wls := &walFile{
-		writeFile:       file,
-		writeBuffer:     bufio.NewWriter(file),
-		walFiles:        walFiles,
-		tagMaxTimestamp: tagMaxTimestamp,
-		tagLastValue:    tagLastValue,
-		filePath:        filePath,
-		dedupWindowMs:   dedupWindowMs,
-		minIntervalMs:   minIntervalMs,
-		config:          walConfig,
+		writeFile:     file,
+		writeBuffer:   bufio.NewWriter(file),
+		walFiles:      walFiles,
+		lastPoints:    walTagIndex{tagMaxTimestamp: tagMaxTimestamp, tagLastValue: tagLastValue},
+		filePath:      filePath,
+		dedupWindowMs: dedupWindowMs,
+		minIntervalMs: minIntervalMs,
+		config:        walConfig,
 	}
 	// Move normal dense codes out of the recovery maps once. Subsequent grouped
 	// batches use direct indexed state reads and writes.
@@ -136,37 +146,37 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 		if key > maxDenseWALTagCode {
 			continue
 		}
-		wls.storeTagState(key, maxTs, tagLastValue[key])
+		wls.lastPoints.store(key, maxTs, tagLastValue[key])
 		delete(tagMaxTimestamp, key)
 		delete(tagLastValue, key)
 	}
-	wls.tagStateCount += len(tagMaxTimestamp)
+	wls.lastPoints.tagStateCount += len(tagMaxTimestamp)
 	return wls, err
 }
 
-func (ws *walFile) loadTagState(key tagCode) (int64, variant.Variant, bool) {
+func (t *walTagIndex) load(key tagCode) (int64, variant.Variant, bool) {
 	if key <= maxDenseWALTagCode {
 		index := int(key)
-		if index < len(ws.tagStates) {
-			state := &ws.tagStates[index]
+		if index < len(t.tagStates) {
+			state := &t.tagStates[index]
 			if state.known {
 				return state.maxTimestamp, state.lastValue, true
 			}
 		}
 	}
-	maxTs, ok := ws.tagMaxTimestamp[key]
+	maxTs, ok := t.tagMaxTimestamp[key]
 	if !ok {
 		return 0, variant.Variant{}, false
 	}
-	return maxTs, ws.tagLastValue[key], true
+	return maxTs, t.tagLastValue[key], true
 }
 
-func (ws *walFile) storeTagState(key tagCode, maxTs int64, lastValue variant.Variant) {
+func (t *walTagIndex) store(key tagCode, maxTs int64, lastValue variant.Variant) {
 	if key <= maxDenseWALTagCode {
 		index := int(key)
-		known := index < len(ws.tagStates) && ws.tagStates[index].known
-		if index >= len(ws.tagStates) {
-			newLength := len(ws.tagStates) * 2
+		known := index < len(t.tagStates) && t.tagStates[index].known
+		if index >= len(t.tagStates) {
+			newLength := len(t.tagStates) * 2
 			if newLength < 64 {
 				newLength = 64
 			}
@@ -178,28 +188,28 @@ func (ws *walFile) storeTagState(key tagCode, maxTs int64, lastValue variant.Var
 				newLength = limit
 			}
 			states := make([]walTagState, newLength)
-			copy(states, ws.tagStates)
-			ws.tagStates = states
+			copy(states, t.tagStates)
+			t.tagStates = states
 		}
-		ws.tagStates[index] = walTagState{
+		t.tagStates[index] = walTagState{
 			maxTimestamp: maxTs,
 			lastValue:    lastValue,
 			known:        true,
 		}
 		if !known {
-			ws.tagStateCount++
+			t.tagStateCount++
 		}
 		return
 	}
-	if ws.tagMaxTimestamp == nil {
-		ws.tagMaxTimestamp = make(map[tagCode]int64)
-		ws.tagLastValue = make(map[tagCode]variant.Variant)
+	if t.tagMaxTimestamp == nil {
+		t.tagMaxTimestamp = make(map[tagCode]int64)
+		t.tagLastValue = make(map[tagCode]variant.Variant)
 	}
-	if _, known := ws.tagMaxTimestamp[key]; !known {
-		ws.tagStateCount++
+	if _, known := t.tagMaxTimestamp[key]; !known {
+		t.tagStateCount++
 	}
-	ws.tagMaxTimestamp[key] = maxTs
-	ws.tagLastValue[key] = lastValue
+	t.tagMaxTimestamp[key] = maxTs
+	t.tagLastValue[key] = lastValue
 }
 
 func (s *walFile) updateWalConfig(walConfig WalConfig) {
@@ -232,7 +242,7 @@ func (ws *walFile) GetTagMaxTimestamp(key tagCode) (int64, variant.Variant, bool
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
 
-	maxTs, maxVal, ok := ws.loadTagState(key)
+	maxTs, maxVal, ok := ws.lastPoints.load(key)
 
 	// Also scan the unflushed last chunk for newer data.
 	fileIndex := len(ws.walFiles) - 1
@@ -257,8 +267,8 @@ func (ws *walFile) GetTagMaxTimestamp(key tagCode) (int64, variant.Variant, bool
 func (ws *walFile) SetLastPoint(key tagCode, ts int64, value variant.Variant) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
-	if lp, _, ok := ws.loadTagState(key); !ok || ts > lp {
-		ws.storeTagState(key, ts, value)
+	if lp, _, ok := ws.lastPoints.load(key); !ok || ts > lp {
+		ws.lastPoints.store(key, ts, value)
 	}
 }
 

@@ -1,9 +1,6 @@
 package tsdb
 
-import (
-	"os"
-	"sync"
-)
+import "os"
 
 // FileSegment is one segment file: it is appended to through the flush
 // transaction API and read through a per-query reader.
@@ -32,7 +29,6 @@ type fileSegment struct {
 	compressor BlockCompressor
 	timestamp  int64
 	index      *FileIndex
-	indexOnce  sync.Once // guards lazy index load against concurrent queries
 	cache      *readerCache
 }
 
@@ -70,20 +66,11 @@ func (w *fileSegment) GetMinTms() int64 { return w.timestamp }
 
 func (w *fileSegment) path() string { return w.filePath }
 
-// GetIndex returns the index, building it from the file if not already loaded.
-// The lazy load is guarded by sync.Once so concurrent queries cannot race on
-// the index field; flush-time appends stay safe because flush holds the table
-// query write lock exclusively.
+// GetIndex returns the segment's block index. It is never nil: the segment is
+// created with an index, either loaded from the .idx file or freshly built, and
+// flush-time appends stay safe because a flush holds the table's query write
+// lock exclusively.
 func (w *fileSegment) GetIndex() *FileIndex {
-	if w.index != nil {
-		return w.index
-	}
-	w.indexOnce.Do(func() {
-		// Try loading from the .idx file first.
-		if idx := readIndexFile(indexFilePath(w.filePath)); idx != nil {
-			w.index = idx
-		}
-	})
 	return w.index
 }
 

@@ -50,9 +50,6 @@ func newFileIndex(blockCap int) *FileIndex {
 // per-tag index. A tag is marked unsorted only when recovery/imported data
 // violates the normal per-tag monotonic-time invariant.
 func (idx *FileIndex) appendBlock(block BlockIndexEntry) {
-	if idx.tagBlocks == nil {
-		idx.rebuildTagIndex()
-	}
 	positions := idx.tagBlocks[block.Attribute]
 	if len(positions) > 0 {
 		previous := &idx.Blocks[positions[len(positions)-1]]
@@ -68,34 +65,12 @@ func (idx *FileIndex) appendBlock(block BlockIndexEntry) {
 	idx.tagBlocks[block.Attribute] = append(positions, position)
 }
 
-func (idx *FileIndex) rebuildTagIndex() {
-	idx.tagBlocks = make(map[tagCode][]int)
-	idx.unsortedTags = nil
-	for position := range idx.Blocks {
-		block := &idx.Blocks[position]
-		positions := idx.tagBlocks[block.Attribute]
-		if len(positions) > 0 {
-			previous := &idx.Blocks[positions[len(positions)-1]]
-			if block.MinTime < previous.MinTime || block.MaxTime < previous.MaxTime {
-				if idx.unsortedTags == nil {
-					idx.unsortedTags = make(map[tagCode]struct{})
-				}
-				idx.unsortedTags[block.Attribute] = struct{}{}
-			}
-		}
-		idx.tagBlocks[block.Attribute] = append(positions, position)
-	}
-}
-
 // matchingBlockPositions returns flat Blocks positions for one tag and time
 // range. Monotonic tag groups use two binary searches and return a zero-copy
 // subslice; malformed/out-of-order groups safely fall back to a grouped scan.
 func (idx *FileIndex) matchingBlockPositions(tag tagCode, startTime, endTime int64) []int {
 	if idx == nil || len(idx.Blocks) == 0 {
 		return nil
-	}
-	if idx.tagBlocks == nil {
-		idx.rebuildTagIndex()
 	}
 	positions := idx.tagBlocks[tag]
 	if len(positions) == 0 {

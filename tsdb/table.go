@@ -32,7 +32,6 @@ type tableLocks struct {
 // segment files and the WAL tail under the query lock.
 type ssTable struct {
 	tableInfo      TableInfo
-	dirPath        string // Table directory path.
 	tags           *tagRegistry
 	segments       fileSegmentList
 	maxStorageTime int64
@@ -91,7 +90,6 @@ type tableOptions struct {
 func newSSTable(o tableOptions) (*ssTable, error) {
 	s := &ssTable{
 		tableInfo:      o.tableInfo,
-		dirPath:        o.dirPath,
 		maxStorageTime: int64(o.maxStorageTime),
 		queryTimeout:   o.queryTimeout,
 		maxQueryPoints: o.maxQueryPoints,
@@ -106,15 +104,15 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	}()
 	// The schema lives in the table; the registry and every column share its address.
 	s.tags = newTagRegistry(&s.tableInfo, &s.locks.flush, o.maxSegmentSize, int64(o.maxSegmentTimeInterval))
-	err := s.tags.build(s.dirPath, o.tagCacheSlots)
+	err := s.tags.build(o.dirPath, o.tagCacheSlots)
 	if err != nil {
 		return nil, err
 	}
-	err = s.segments.BuildFragmentation(s.dirPath, CompressorByName(o.compressionName))
+	err = s.segments.BuildFragmentation(o.dirPath, CompressorByName(o.compressionName))
 	if err != nil {
 		return nil, err
 	}
-	s.walFile, err = NewWalFile(s.dirPath, int64(o.dedupWindow), int64(o.minInterval), o.wal)
+	s.walFile, err = NewWalFile(o.dirPath, int64(o.dedupWindow), int64(o.minInterval), o.wal)
 	if err != nil {
 		return nil, err
 	}

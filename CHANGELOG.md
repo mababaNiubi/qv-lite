@@ -22,6 +22,28 @@
 - 补齐 `doc.go`（文件地图与"新代码放哪"）及 DB / 表 / 列 / 段文件等核心声明的
   文档注释；`Query` 的聚合参数在 README 中改为 `fusion`
 
+### 重构：表对象拆分为组件（行为不变）
+
+`ssTable` 原先是一个 26 字段、22 方法、6 类职责混在一起的对象；现在它只做
+编排（14 字段），各项工作由各自持有状态的组件承担，依赖由构造函数显式注入，
+没有任何组件回指表：
+
+- `tableLocks{flush, query}`：表级两把锁成为具名对象，各组件共享同一对
+- `tagRegistry`：tag 字典（`*Meta` 不再嵌入表）与列数组；`load / resolve /
+  create / column`
+- 写缓冲经三方法接口 `commitSink` 回调表，不再持有 `*ssTable`
+- `retention`：过期清理的后台循环与内联清扫
+- `flusher`：刷盘引擎（`flushCache` 整体搬迁，未拆分）、异步刷盘 goroutine
+  及其错误槽
+- 段列表自持 reader 缓存；`FileSegment` 增加 `newQueryReader / rebind`，
+  磁盘迭代器不再持有表对象，也不再对段/阅读器做类型断言改私有字段
+- `walTagIndex`：WAL 的每 tag 末值索引收成一个值类型
+- `windowAggregator`：窗口聚合的 avg/min/max 状态机抽成纯类型并补单元测试
+- 删除只写不读的 `BlockFile.lastRawOff`
+
+锁对象、持锁顺序、`Close` 的步骤与错误优先级均未改变；验证见互读三向比对
+（落盘逐字节一致）与交替 A/B 基准。
+
 > 说明：曾尝试把引擎拆为 `tsdb/internal/*` 多层包，因公开数据模型被各层共用，
 > 在 Go 中必须把类型下沉到 internal 再于门面做别名才能避免循环依赖；这笔
 > 别名层与跨包导出的代价对本仓库（约 1 万行）不划算，已回退，改为单包内按

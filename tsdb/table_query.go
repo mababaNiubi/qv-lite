@@ -8,28 +8,39 @@ import (
 // first makes the writes accepted so far visible, then streams disk blocks and
 // the WAL tail through the condition filter, bounded by MaxQueryPoints.
 func (s *ssTable) Query(tag string, startTime int64, endTime int64, cond any) ([]Point, error) {
-	if s.batcher != nil {
-		if err := s.batcher.FlushVisible(); err != nil {
-			return nil, err
-		}
-	}
-	code, ok := s.tags.load(tag)
-	if !ok {
-		return nil, ErrorTagNotFound
+	code, err := s.visibleTag(tag)
+	if err != nil {
+		return nil, err
 	}
 	var points pointCollector
 	fn, getLimitErr := s.resultLimitFn(func(p Point) bool {
 		points.append(p)
 		return true
 	})
-	err := s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, fn)
-	if err != nil {
+	if err := s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, fn); err != nil {
 		return nil, err
 	}
 	if le := getLimitErr(); le != nil {
 		return nil, le
 	}
 	return points.result(), nil
+}
+
+// visibleTag is the preamble every query shares: it makes the writes accepted
+// so far visible to readers and resolves the tag. The order matters — the
+// visibility barrier runs before the tag lookup, so a tag created by a write
+// that is still buffered is already known.
+func (s *ssTable) visibleTag(tag string) (tagCode, error) {
+	if s.batcher != nil {
+		if err := s.batcher.FlushVisible(); err != nil {
+			return 0, err
+		}
+	}
+	code, ok := s.tags.load(tag)
+	if !ok {
+		return 0, ErrorTagNotFound
+	}
+	return code, nil
 }
 
 // resultLimitFn wraps fn with the MaxQueryPoints guard when configured
@@ -61,28 +72,18 @@ func (s *ssTable) resultLimitFn(fn func(Point) bool) (func(Point) bool, func() e
 // iterator owns the table's query lock and must be closed by the caller.
 // opts controls limit/offset; nil means unbounded.
 func (s *ssTable) QueryIter(ctx context.Context, tag string, startTime int64, endTime int64, cond any, opts *QueryOptions) (PointIter, error) {
-	if s.batcher != nil {
-		if err := s.batcher.FlushVisible(); err != nil {
-			return nil, err
-		}
-	}
-	code, ok := s.tags.load(tag)
-	if !ok {
-		return nil, ErrorTagNotFound
+	code, err := s.visibleTag(tag)
+	if err != nil {
+		return nil, err
 	}
 	return s.queryIter(ctx, code, startTime, endTime, compileCond(cond), opts), nil
 }
 
 // QueryLatest returns the most recent data point for the specified tag.
 func (s *ssTable) QueryLatest(tag string) (*Point, error) {
-	if s.batcher != nil {
-		if err := s.batcher.FlushVisible(); err != nil {
-			return nil, err
-		}
-	}
-	code, ok := s.tags.load(tag)
-	if !ok {
-		return nil, ErrorTagNotFound
+	code, err := s.visibleTag(tag)
+	if err != nil {
+		return nil, err
 	}
 	tms, value, ok := s.walFile.GetTagMaxTimestamp(code)
 	if !ok {
@@ -100,20 +101,15 @@ func (s *ssTable) QueryLatest(tag string) (*Point, error) {
 // stream, so windows span the flush boundary correctly and the full result is
 // never materialized; see windowAggregator for the aggregation itself.
 func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
-	if s.batcher != nil {
-		if err := s.batcher.FlushVisible(); err != nil {
-			return nil, err
-		}
-	}
-	code, ok := s.tags.load(tag)
-	if !ok {
-		return nil, ErrorTagNotFound
+	code, err := s.visibleTag(tag)
+	if err != nil {
+		return nil, err
 	}
 
 	agg := newWindowAggregator(windowSize, fusion)
 	points := make([]Point, 0, 64)
 	var aggErr, limitErr error
-	err := s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, func(p Point) bool {
+	err = s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, func(p Point) bool {
 		if aggErr != nil {
 			return false
 		}

@@ -2,8 +2,6 @@ package tsdb
 
 import (
 	"context"
-
-	"github.com/mababaNiubi/variant"
 )
 
 // Query materializes the raw points of one tag in [startTime, endTime]. It
@@ -96,20 +94,11 @@ func (s *ssTable) QueryLatest(tag string) (*Point, error) {
 	}, nil
 }
 
-// isNumericType checks whether a variant's runtime type supports arithmetic aggregation.
-func isNumericType(v variant.Variant) bool {
-	switch v.Type() {
-	case variant.TypeInt64, variant.TypeUInt64, variant.TypeFloat64:
-		return true
-	default:
-		return false
-	}
-}
-
-// QueryWindow queries data for a tag within a time range, aggregating within fixed-size windows.
-// windowSize is the aggregation window in nanoseconds. fusion controls aggregation: 0=avg, 1=min, 2=max.
-// It consumes a single two-phase disk+WAL stream, so windows span the flush
-// boundary correctly and no full result set is ever materialized.
+// QueryWindow queries data for a tag within a time range, aggregating into
+// fixed-size windows of windowSize nanoseconds with the fusion mode
+// (AvgFusion, MinFusion or MaxFusion). It consumes a single two-phase disk+WAL
+// stream, so windows span the flush boundary correctly and the full result is
+// never materialized; see windowAggregator for the aggregation itself.
 func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
 	if s.batcher != nil {
 		if err := s.batcher.FlushVisible(); err != nil {
@@ -120,94 +109,23 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 	if !ok {
 		return nil, ErrorTagNotFound
 	}
-	var interval = windowSize
 
-	targetValue := variant.NewEmpty()
-	var targetTms, varCount, lastTms int64
-	var windowNumeric bool
-	var windowType variant.Type
-	// resetWindow begins a new aggregation window at the given point.
-	resetWindow := func(tms int64, v variant.Variant) {
-		lastTms = tms
-		targetTms = tms
-		targetValue = v
-		varCount = 1
-		windowNumeric = isNumericType(v)
-		windowType = v.Type()
-	}
-
+	agg := newWindowAggregator(windowSize, fusion)
 	points := make([]Point, 0, 64)
-	var aggErr error
-	var limitErr error
-	initialized := false
+	var aggErr, limitErr error
 	err := s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, func(p Point) bool {
 		if aggErr != nil {
 			return false
 		}
-		tms, v := p.Tms, p.V
-		if !initialized {
-			resetWindow(tms, v)
-			initialized = true
-			return true
+		closed, err := agg.absorb(p.Tms, p.V)
+		if err != nil {
+			aggErr = err
+			return false
 		}
-		if tms-lastTms >= interval {
-			points = append(points, Point{Tms: targetTms, V: targetValue})
+		if closed {
+			points = append(points, agg.closed)
 			if s.maxQueryPoints > 0 && int64(len(points)) >= s.maxQueryPoints {
 				limitErr = ErrorQueryResultLimitExceeded
-				return false
-			}
-			resetWindow(tms, v)
-			return true
-		}
-		// If the window started with a non-numeric value, skip all aggregation
-		// and keep the first value. Otherwise only aggregate numeric values.
-		if !windowNumeric || !isNumericType(v) {
-			return true
-		}
-		switch fusion {
-		case MinFusion:
-			if targetValue.Comparable(v) {
-				targetValue = v
-				targetTms = tms
-			}
-		case MaxFusion:
-			if !targetValue.Comparable(v) {
-				targetValue = v
-				targetTms = tms
-			}
-		default:
-			varCount++
-			targetTms = targetTms + (tms-targetTms)/varCount
-			// Numeric fast path: for a uniform Int64/Float64 window, mirror the
-			// generic Reduce/Divide/Increase exactly (same IEEE/int64
-			// operations, same wrap-on-overflow semantics) without the per-point
-			// variant machinery. Mixed-type or UInt64 windows keep the generic
-			// path.
-			if v.Type() == windowType && (windowType == variant.TypeInt64 || windowType == variant.TypeFloat64) {
-				if windowType == variant.TypeInt64 {
-					ti, _ := targetValue.AsInt64()
-					vi, _ := v.AsInt64()
-					targetValue = variant.NewInt64(ti + (vi-ti)/varCount)
-				} else {
-					tf, _ := targetValue.AsFloat64()
-					vf, _ := v.AsFloat64()
-					targetValue = variant.NewFloat64(tf + (vf-tf)/float64(varCount))
-				}
-				return true
-			}
-			reduceVariant, err := v.Reduce(targetValue)
-			if err != nil {
-				aggErr = err
-				return false
-			}
-			divideValue, err := reduceVariant.Divide(variant.NewInt64(varCount))
-			if err != nil {
-				aggErr = err
-				return false
-			}
-			targetValue, err = targetValue.Increase(divideValue)
-			if err != nil {
-				aggErr = err
 				return false
 			}
 		}
@@ -222,14 +140,12 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 	if err != nil {
 		return points, err
 	}
-	if initialized {
+	// The last window is still open; flush it.
+	if agg.open {
 		if s.maxQueryPoints > 0 && int64(len(points)) >= s.maxQueryPoints {
 			return points, ErrorQueryResultLimitExceeded
 		}
-		points = append(points, Point{
-			Tms: targetTms,
-			V:   targetValue,
-		})
+		points = append(points, agg.result())
 	}
 	return points, nil
 }

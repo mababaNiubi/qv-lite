@@ -2,6 +2,32 @@
 
 ## Unreleased（性能与内存优化 P0）
 
+### 重构（行为不变，公开 API 不变）
+
+- 超大文件按流水线阶段拆分：`file_wal.go`(1103) → `wal.go` / `wal_write.go` /
+  `wal_readbuffer.go` / `wal_record.go` / `wal_recover.go`；`point_iter.go`(998) →
+  `point_iter_wal.go` / `point_iter_disk.go`；`table.go` → `table_flush.go` /
+  `table_cleanup.go` / `table_query.go`；`db.go` → `config.go` / `db_catalog.go`；
+  `point.go` → `point_pool.go` / `point_disk_pack.go`；`segment.go` →
+  `segment_header.go` / `segment_list.go`；磁盘布局常量移到 `layout.go`
+- 表构造函数从 18 个位置参数改为 `tableOptions`，并合并建表处两段重复的
+  WAL 预算切分（`walConfigPerTable` / `tableOptions`）
+- 修正拼写：`mewSSTable` → `newSSTable`、`walFileEnty` → `walFileEntry`、
+  `DB.Query` 参数 `polymerization` → `fusion`、
+  `segment_compression_unknow.go` → `segment_compression_unknown.go`
+- 删除确认无引用的死代码：`BlockFile.markActive`、`fileSegmentList.len`、
+  `FloatDecoder.Values`、空操作的整数/字符串编码器 `Flush`、`encoderInitCap`、
+  与生产路径并行的 `EvalCondition`/`EvalLogicalCondition` 解释器（其测试改为经
+  `CompileCondition` 断言）、`PointPack`/`PointCachePack`、`container.SyncSet`
+- 补齐 `doc.go`（文件地图与"新代码放哪"）及 DB / 表 / 列 / 段文件等核心声明的
+  文档注释；`Query` 的聚合参数在 README 中改为 `fusion`
+
+> 说明：曾尝试把引擎拆为 `tsdb/internal/*` 多层包，因公开数据模型被各层共用，
+> 在 Go 中必须把类型下沉到 internal 再于门面做别名才能避免循环依赖；这笔
+> 别名层与跨包导出的代价对本仓库（约 1 万行）不划算，已回退，改为单包内按
+> 流水线阶段分文件。
+
+
 ### 性能
 
 - 列时间编码器惰性创建 simple8b 工作区：每列常驻分配 2896B → 567B；单时间戳块

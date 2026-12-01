@@ -157,7 +157,7 @@ if point != nil {
 
 | Method | Description |
 |--------|-------------|
-| `Query(tableName, tag, startTime, endTime, windowSize, polymerization, cond)` | Range query. `windowSize` is the aggregation window in nanoseconds (> 0 downsamples by window, 0 = return all raw points); `polymerization` is the fusion mode (0 avg / 1 min / 2 max). |
+| `Query(tableName, tag, startTime, endTime, windowSize, fusion, cond)` | Range query. `windowSize` is the aggregation window in nanoseconds (> 0 downsamples by window, 0 = return all raw points); `fusion` is the aggregation mode (`AvgFusion` / `MinFusion` / `MaxFusion`). |
 | `QueryAll(tableName, tag, startTime, endTime, cond)` | Returns all raw data points in the range without limit (use with care for wide ranges). |
 | `QueryIter(ctx, tableName, tag, startTime, endTime, cond, opts)` | **Streaming query**: emits points one at a time in time order without materializing the full result set, keeping peak memory far below `QueryAll`. `opts` (`*tsdb.QueryOptions`) supports `Limit` (max points) and `Offset` (points to skip). The returned iterator must be `Close()`d. |
 | `QueryLatest(tableName, tag)` | Returns the most recent point for the given tag. |

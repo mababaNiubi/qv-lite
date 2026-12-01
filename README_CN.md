@@ -154,7 +154,7 @@ if point != nil {
 
 | 方法 | 说明 |
 |------|------|
-| `Query(tableName, tag, startTime, endTime, windowSize, polymerization, cond)` | 范围查询。`windowSize` 为聚合窗口（纳秒，>0 时按窗口降采样，0 = 返回全部原始点）；`polymerization` 为聚合模式（0 avg / 1 min / 2 max）。 |
+| `Query(tableName, tag, startTime, endTime, windowSize, fusion, cond)` | 范围查询。`windowSize` 为聚合窗口（纳秒，>0 时按窗口降采样，0 = 返回全部原始点）；`fusion` 为聚合模式（`AvgFusion` / `MinFusion` / `MaxFusion`）。 |
 | `QueryAll(tableName, tag, startTime, endTime, cond)` | 返回范围内的全部原始数据点，不做数量限制（大范围请谨慎使用）。 |
 | `QueryIter(ctx, tableName, tag, startTime, endTime, cond, opts)` | **流式查询**：按时间序逐点输出，不物化完整结果集，峰值内存远低于 `QueryAll`；`opts`（`*tsdb.QueryOptions`）可设 `Limit`（返回点数上限）与 `Offset`（跳过的点数）。返回的迭代器必须 `Close()`。 |
 | `QueryLatest(tableName, tag)` | 返回指定 tag 的最新一条数据。 |

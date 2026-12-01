@@ -393,3 +393,27 @@ release/v2.0.0      ← 分区 + 类型特化 + 可选 .idx v2 默认
 6. **D3**：跑 G1/G2/G4/G6，出第一份 `evidence/m1/GATES.md`，开 D1 决策会。
 
 > 这 72 小时的目标不是性能，而是**证明"测试门 + 证据 + 回滚"这套流程能跑通**。流程跑通后，后面的任务只是填充。
+
+---
+
+## 附录 A：重构后的文件路径映射（2026-12）
+
+引擎仍是一个 `tsdb` 包，但超大文件已按流水线阶段拆分，先拆包方案已回退。本计划
+上文引用的旧路径按下表对照；未列出的文件（`block_file.go`、`column.go`、
+`segment_compression_*.go`、`segment_index.go`、`reader_cache.go`、
+`table_meta.go`、`write_batcher_buffer.go`、`contract_test.go`）名称未变。
+
+| 旧路径 | 新路径 |
+|---|---|
+| `tsdb/file_wal.go` | `tsdb/wal.go`（类型/接口/生命周期）、`wal_write.go`（追加、去重、轮转）、`wal_readbuffer.go`（读缓存与快照）、`wal_record.go`（记录编解码与文件扫描）、`wal_recover.go`（已消费文件清理与截断） |
+| `tsdb/point_iter.go` | `tsdb/point_iter.go`（合并、walk、两相驱动）、`point_iter_wal.go`、`point_iter_disk.go` |
+| `tsdb/table.go` | `tsdb/table.go`（生命周期与写入入口）、`table_flush.go`、`table_cleanup.go`、`table_query.go` |
+| `tsdb/db.go` | `tsdb/db.go`（DB 门面）、`config.go`（Config 与默认值）、`db_catalog.go`（table.json 与建表） |
+| `tsdb/point.go` | `tsdb/point.go`（数据模型与迭代器接口）、`point_pool.go`、`point_disk_pack.go` |
+| `tsdb/segment.go` | `tsdb/segment.go`（段类型与接口）、`segment_header.go`、`segment_list.go` |
+| — | `tsdb/layout.go`（磁盘布局常量，原在 `segment_compression.go`） |
+
+另外：`mewSSTable` 已改名 `newSSTable` 并改为接收 `tableOptions`；`DB.Query` 的
+聚合参数名为 `fusion`（原 `polymerization`）；`segment_compression_unknow.go`
+改名为 `segment_compression_unknown.go`。`tsdb/memory.go`、`tsdb/stats.go` 仍为
+计划中的新文件，尚未创建。

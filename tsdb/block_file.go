@@ -581,29 +581,7 @@ func (b *BlockFile) Truncate(logicalSize int64) error {
 	}
 	b.buf = b.buf[:0]
 
-	var idxBuf bytes.Buffer
-	idxBuf.Grow(4 + len(b.index)*32)
-	err = binary.Write(&idxBuf, binary.LittleEndian, uint32(len(b.index)))
-	if err != nil {
-		return err
-	}
-	for _, e := range b.index {
-		err = binary.Write(&idxBuf, binary.LittleEndian, e)
-		if err != nil {
-			return err
-		}
-	}
-	idxOffset, err := b.file.Seek(b.header.DataEnd, io.SeekStart)
-	if err != nil {
-		return err
-	}
-	if _, err := b.file.Write(idxBuf.Bytes()); err != nil {
-		return err
-	}
-
-	b.header.IndexOffset = idxOffset
-	b.header.TxState = TxDone
-	return b.writeHeader()
+	return b.writeIndexLocked()
 }
 
 func (b *BlockFile) isClosed() bool {

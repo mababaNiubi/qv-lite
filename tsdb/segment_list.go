@@ -13,6 +13,8 @@ import (
 
 // ─── Segment list (array-based, time-sorted) ────────────────────────
 
+// fileSegmentList is a table's time-ordered segment files; the last one is the
+// active write target. A flush transaction spans a contiguous suffix.
 type fileSegmentList struct {
 	// timeScratch is the simple8b workspace lent to every column encoder during
 	// this table's serialized flush. flushCache runs under locks.flush, so there is

@@ -52,6 +52,8 @@ func (ws *walFile) WriteBatch(entries []walDataEntry) (int, error) {
 	return ws.writeBatchLocked(entries)
 }
 
+// writeBatchLocked appends entries to the active file, applying the dedup and
+// interval policies, then rotates the file when it reached its size limit.
 func (ws *walFile) writeBatchLocked(entries []walDataEntry) (int, error) {
 	if ws.writeFile == nil || ws.writeBuffer == nil {
 		return 0, ErrorWALClose
@@ -308,6 +310,8 @@ func (ws *walFile) rotateIfFull() error {
 	return nil
 }
 
+// addWalFile closes the active file and opens the next one, one nanosecond
+// after the previous name.
 func (ws *walFile) addWalFile() error {
 	lastName := filepath.Base(ws.walFiles[len(ws.walFiles)-1].fileName)
 	lastTimestamp, err := strconv.ParseInt(strings.TrimSuffix(lastName, ".wal"), 10, 64)

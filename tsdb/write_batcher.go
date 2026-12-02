@@ -40,6 +40,8 @@ func overloadPointLimit(maxBatchSize int) int64 {
 	return int64(^uint64(0) >> 1)
 }
 
+// directTagCacheSlots sizes each shard's direct-mapped tag cache from the
+// table's cache size, clamped to a power of two.
 func directTagCacheSlots(tableSlots, shardCount int) int {
 	// The direct-mapped cache is only a fast path. Hash collisions and tables
 	// larger than the cache always fall back to the exact per-shard map, so the
@@ -163,6 +165,8 @@ func newTableBatcher(sink commitSink, tagCacheSlots int, config IngestConfig) *t
 	return b
 }
 
+// initializeShards allocates each shard's series map, direct tag cache and
+// buffer pool.
 func (b *tableBatcher) initializeShards(cacheSlots int) {
 	for i := range b.shards {
 		shard := &b.shards[i]
@@ -262,6 +266,8 @@ func (b *tableBatcher) appendPoint(tag string, timestamp int64, value variant.Va
 	return active
 }
 
+// maybeSignal nudges the trigger once the active point count reaches a batch.
+// The signal is edge-triggered, so a pending one already covers every shard.
 func (b *tableBatcher) maybeSignal(active int64) {
 	if active < b.maxBatchSize {
 		return
@@ -312,6 +318,8 @@ func (b *tableBatcher) FlushVisible() error {
 	return b.flush(true)
 }
 
+// flush freezes the active points, waits for the published batch and returns
+// its error. visibilityOnly skips the segment-flush trigger.
 func (b *tableBatcher) flush(visibilityOnly bool) error {
 	target := b.freezeAndEnqueue(visibilityOnly)
 	if target != nil {
@@ -342,6 +350,7 @@ func (b *tableBatcher) Close() error {
 	return b.getError()
 }
 
+// setError records the first terminal error and wakes writers waiting on space.
 func (b *tableBatcher) setError(err error) {
 	if err == nil {
 		return
@@ -352,6 +361,7 @@ func (b *tableBatcher) setError(err error) {
 	b.notifyWaiters()
 }
 
+// notifyWaiters wakes the writers parked in waitIfOverloaded.
 func (b *tableBatcher) notifyWaiters() {
 	if b.waiters.Load() == 0 {
 		return

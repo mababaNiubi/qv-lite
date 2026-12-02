@@ -60,6 +60,8 @@ func (b *walReadBuffer) append(e walDataEntry) {
 	b.appendValue(e.Key, e.Timestamp, e.Value)
 }
 
+// appendValue appends one point to the active chunk, starting a new chunk when
+// it is full.
 func (b *walReadBuffer) appendValue(key tagCode, timestamp int64, value variant.Variant) {
 	if b.activeChunks == 0 || len(b.chunks[b.activeChunks-1].keys) >= b.chunkCap {
 		if b.activeChunks == len(b.chunks) {
@@ -146,6 +148,8 @@ func (b *walReadBuffer) resetForReuse(maxRetainedBytes int64) {
 	b.hasReferences = false
 }
 
+// forEach visits every buffered entry in insertion order until fn returns
+// false.
 func (b *walReadBuffer) forEach(fn func(key tagCode, timestamp int64, value variant.Variant) bool) bool {
 	for i := 0; i < b.activeChunks; i++ {
 		chunk := &b.chunks[i]
@@ -158,6 +162,7 @@ func (b *walReadBuffer) forEach(fn func(key tagCode, timestamp int64, value vari
 	return true
 }
 
+// appendMatching appends the entries of tag within [startTime, endTime].
 func (b *walReadBuffer) appendMatching(dst []Point, tag tagCode, startTime, endTime int64) []Point {
 	for i := 0; i < b.activeChunks; i++ {
 		chunk := &b.chunks[i]

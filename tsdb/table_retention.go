@@ -21,6 +21,8 @@ type retention struct {
 	done chan struct{}
 }
 
+// newRetention returns a sweeper for the segment list; a zero expire disables
+// it.
 func newRetention(locks *tableLocks, segments *fileSegmentList, expire int64, async bool, interval time.Duration) *retention {
 	return &retention{
 		locks:    locks,
@@ -49,6 +51,7 @@ func (r *retention) wait() {
 	}
 }
 
+// runLoop sweeps once at start, then on every interval until stop closes.
 func (r *retention) runLoop(stop <-chan struct{}) {
 	defer close(r.done)
 	if r.expire == 0 {

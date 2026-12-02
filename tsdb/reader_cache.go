@@ -12,6 +12,7 @@ type readerCache struct {
 	readers map[string]*BlockFile
 }
 
+// newReaderCache returns a cache keeping at most maxSize block files open.
 func newReaderCache(maxSize int) *readerCache {
 	if maxSize <= 0 {
 		maxSize = defaultMaxOpenReaders

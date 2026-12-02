@@ -99,6 +99,7 @@ func CompileCondition(cond any) ConditionFilter {
 	}
 }
 
+// compileLogical compiles the sub-conditions and returns the AND/OR evaluator.
 func compileLogical(logicalCond LogicalCondition) ConditionFilter {
 	if len(logicalCond.Cond) == 0 {
 		return func(variant.Variant) (bool, error) { return false, ErrorEmptyLogicalCondition }
@@ -138,6 +139,8 @@ func compileLogical(logicalCond LogicalCondition) ConditionFilter {
 	}
 }
 
+// evalCompiledCondition walks the dotted column path and compares the leaf
+// value; a missing column is reported as ErrorColumnNotFound.
 func evalCompiledCondition(cond Condition, parts []string, data variant.Variant) (bool, error) {
 	for i := range parts {
 		columnValue, exists := data.MapGet(parts[i])

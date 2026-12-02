@@ -34,6 +34,7 @@ type cappedChunkPool struct {
 	maxBytes int
 }
 
+// get returns a pooled chunk, or a fresh one when the pool is empty.
 func (p *cappedChunkPool) get() []Point {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -59,6 +60,7 @@ func (p *cappedChunkPool) tryGet() []Point {
 	return nil
 }
 
+// put returns a chunk, dropping it when it would exceed the byte cap.
 func (p *cappedChunkPool) put(c []Point) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -81,6 +83,8 @@ type shardedChunkPool struct {
 	pools            []cappedChunkPool
 }
 
+// get returns a chunk from the round-robin shard, falling back to the previous
+// shard to keep single-goroutine get/put pairs on the same shard.
 func (p *shardedChunkPool) get() []Point {
 	p.ensure()
 	i := p.shardCursor.Add(1) % uint64(p.shards)
@@ -102,6 +106,7 @@ func (p *shardedChunkPool) put(c []Point) {
 	p.pools[i].put(c)
 }
 
+// ensure lazily creates the per-shard pools exactly once.
 func (p *shardedChunkPool) ensure() {
 	// sync.Once: 并发首个查询同时触发初始化时，保证 pools 只被构造一次
 	// 且构造结果对所有 goroutine 可见（无同步的懒初始化是 data race）。
@@ -113,6 +118,7 @@ func (p *shardedChunkPool) ensure() {
 	})
 }
 
+// append adds one point, starting a new chunk when the current one is full.
 func (c *pointCollector) append(p Point) {
 	n := len(c.chunks)
 	if n == 0 || len(c.chunks[n-1]) >= pointChunkSize {

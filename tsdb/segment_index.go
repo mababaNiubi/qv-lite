@@ -38,6 +38,7 @@ type FileIndex struct {
 	unsortedTags map[tagCode]struct{}
 }
 
+// newFileIndex returns an empty index sized for blockCap blocks.
 func newFileIndex(blockCap int) *FileIndex {
 	if blockCap < 0 {
 		blockCap = 0
@@ -105,6 +106,8 @@ func indexFilePath(tsbPath string) string {
 
 // ─── Index file I/O ─────────────────────────────────────────────────
 
+// writeIndexFile serializes the index (magic, time range and block entries) to
+// path, replacing any previous file.
 func writeIndexFile(path string, idx *FileIndex) error {
 	f, err := os.Create(path)
 	if err != nil {
@@ -139,6 +142,8 @@ func writeIndexFile(path string, idx *FileIndex) error {
 	return f.Sync()
 }
 
+// readIndexFile loads an index from path; nil means the file is missing or
+// malformed, and the caller rebuilds by scanning.
 func readIndexFile(path string) *FileIndex {
 	data, err := os.ReadFile(path)
 	if err != nil || len(data) < indexHeaderSize {

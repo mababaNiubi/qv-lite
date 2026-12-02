@@ -95,6 +95,8 @@ func (s *Meta) loadHash(tag string, hash uint64) (tagCode, bool) {
 	return code, ok
 }
 
+// addTag assigns the next code to tag, buffers its entry and publishes it in
+// memory immediately; the entry reaches disk on the next FlushPending.
 func (s *Meta) addTag(tag string) (tagCode, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -131,6 +133,8 @@ func (s *Meta) FlushPending() error {
 	return s.flushPendingLocked()
 }
 
+// flushPendingLocked writes and fsyncs the buffered tag entries; the caller
+// holds s.mu.
 func (s *Meta) flushPendingLocked() error {
 	if len(s.pending) == 0 {
 		return nil

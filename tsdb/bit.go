@@ -111,6 +111,7 @@ func (r *BitReader) ReadBits(nbits uint) (uint64, error) {
 	return v, nil
 }
 
+// readBuf refills the 64-bit buffer from data, taking as many bytes as fit.
 func (r *BitReader) readBuf() {
 	// Determine number of bytes to read to fill buffer.
 	byteN := 8 - (r.buf.n / 8)
@@ -209,6 +210,7 @@ func (b *BitWriter) WriteByte(byt byte) error {
 
 const maxInt = int(^uint(0) >> 1)
 
+// append stores the pending byte, growing the data slice geometrically.
 func (b *BitWriter) append() error {
 	if b.data == nil {
 		b.data = make([]byte, 1, 64)

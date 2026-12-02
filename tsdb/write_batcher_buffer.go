@@ -84,6 +84,8 @@ type ingestBuffer struct {
 	used []*rawTagBuffer
 }
 
+// ingestShard is one independently locked slice of the write buffer: its
+// series map, direct tag cache, active generation and spare generations.
 type ingestShard struct {
 	mu          sync.Mutex
 	series      map[string]*ingestSeries

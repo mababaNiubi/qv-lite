@@ -8,6 +8,7 @@ var segmentHeaderSize = int64(binary.Size(SegmentHeader{}))
 
 const segmentHeaderRawSize = 32
 
+// encodeSegmentHeader serializes h into its 32-byte big-endian form.
 func encodeSegmentHeader(h *SegmentHeader) [segmentHeaderRawSize]byte {
 	var buf [segmentHeaderRawSize]byte
 	binary.BigEndian.PutUint32(buf[0:4], uint32(h.Attribute))

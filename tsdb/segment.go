@@ -22,6 +22,8 @@ type FileSegment interface {
 	rebind(r *fileReader)
 }
 
+// fileSegment is one segment file: a block-file reader/writer pair plus the
+// block index and the start time that names the file.
 type fileSegment struct {
 	filePath string
 	FileReader
@@ -32,6 +34,8 @@ type fileSegment struct {
 	cache      *readerCache
 }
 
+// newFileSegment builds a segment over an existing file; the index is used as
+// given and is never nil.
 func newFileSegment(filePath string, tm int64, compressor BlockCompressor, index *FileIndex, cache *readerCache) *fileSegment {
 	return &fileSegment{
 		FileWriter: NewFileWriter(filePath, compressor),

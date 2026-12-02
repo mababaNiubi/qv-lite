@@ -38,6 +38,8 @@ type flusher struct {
 	touched []*ssColumn
 }
 
+// newFlusher wires the flush engine to the table's WAL, segments, tag registry
+// and retention policy.
 func newFlusher(locks *tableLocks, wal WalFile, segments *fileSegmentList, tags *tagRegistry, retention *retention, async bool) *flusher {
 	return &flusher{
 		locks:     locks,

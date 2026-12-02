@@ -54,6 +54,7 @@ func (m *UnknownEncoder) Reset() {
 	}
 }
 
+// adaptiveEncoder returns the encoder for a first value's type.
 func (m *UnknownEncoder) adaptiveEncoder(variantType variant.Type) Encoder {
 	switch variantType {
 	case variant.TypeFloat64:
@@ -69,6 +70,9 @@ func (m *UnknownEncoder) adaptiveEncoder(variantType variant.Type) Encoder {
 	}
 }
 
+// incompatibleType reports whether a value of type new cannot be appended to an
+// encoder chosen for old. A float encoder accepts integer and bool values;
+// every other type change is incompatible.
 func incompatibleType(old variant.Type, new variant.Type) bool {
 	if old == new {
 		return false

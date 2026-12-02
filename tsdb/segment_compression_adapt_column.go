@@ -132,6 +132,8 @@ func (m *AdaptColumnEncoder) writeNonStruct(v variant.Variant) bool {
 	return true
 }
 
+// takeNonStructEncoder returns a reusable encoder for the first non-structured
+// type, or a fresh one when the type changed.
 func (m *AdaptColumnEncoder) takeNonStructEncoder(vt variant.Type) Encoder {
 	if m.spareEncoder != nil && sameEncoderType(m.spareVT, vt) {
 		encoder := m.spareEncoder
@@ -243,6 +245,8 @@ func (m *AdaptColumnEncoder) Bytes() ([]byte, error) {
 	return m.encodeStruct()
 }
 
+// encodeNonStruct writes the marker, flags, row count and the single
+// sub-encoder's payload.
 func (m *AdaptColumnEncoder) encodeNonStruct() ([]byte, error) {
 	if m.encoder == nil {
 		return []byte{adaptColumnCompressed, 0x01}, nil
@@ -265,6 +269,8 @@ func (m *AdaptColumnEncoder) encodeNonStruct() ([]byte, error) {
 	return b, nil
 }
 
+// encodeStruct writes the marker, flags, column names and each column's
+// length-prefixed payload.
 func (m *AdaptColumnEncoder) encodeStruct() ([]byte, error) {
 	nCols := uint16(len(m.columnOrder))
 	if nCols > 65025 {

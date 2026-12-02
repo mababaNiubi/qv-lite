@@ -102,6 +102,7 @@ func (e *IntegerEncoder) Bytes() ([]byte, error) {
 	return e.encodePacked()
 }
 
+// encodeRLE writes the first value, the repeated delta and the run length.
 func (e *IntegerEncoder) encodeRLE() ([]byte, error) {
 	// Large varints can take up to 10 bytes.  We're storing 3 + 1
 	// type byte.
@@ -122,6 +123,7 @@ func (e *IntegerEncoder) encodeRLE() ([]byte, error) {
 	return b[:i], nil
 }
 
+// encodePacked stores the first value raw and simple8b-packs the deltas.
 func (e *IntegerEncoder) encodePacked() ([]byte, error) {
 	if len(e.values) == 0 {
 		return nil, nil
@@ -148,6 +150,7 @@ func (e *IntegerEncoder) encodePacked() ([]byte, error) {
 	return b, nil
 }
 
+// encodeUncompressed stores every zigzag delta as a raw uint64.
 func (e *IntegerEncoder) encodeUncompressed() ([]byte, error) {
 	if len(e.values) == 0 {
 		return nil, nil
@@ -244,6 +247,8 @@ func (d *IntegerDecoder) Read() variant.Variant {
 	}
 }
 
+// decodeRLE parses the first value, delta and run length; Read then computes
+// each value on demand instead of materializing the run.
 func (d *IntegerDecoder) decodeRLE() {
 	if len(d.bytes) == 0 {
 		return
@@ -287,6 +292,8 @@ func (d *IntegerDecoder) decodeRLE() {
 	d.bytes = nil
 }
 
+// decodePacked decodes the next 8-byte word: the first word is the raw first
+// value, later words hold simple8b-packed deltas.
 func (d *IntegerDecoder) decodePacked() {
 	if len(d.bytes) == 0 {
 		return
@@ -317,6 +324,7 @@ func (d *IntegerDecoder) decodePacked() {
 	d.bytes = d.bytes[8:]
 }
 
+// decodeUncompressed reads one raw zigzag delta at a time.
 func (d *IntegerDecoder) decodeUncompressed() {
 	if len(d.bytes) == 0 {
 		return

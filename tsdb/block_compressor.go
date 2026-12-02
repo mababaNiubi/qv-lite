@@ -103,6 +103,9 @@ var reusableZstdDecoder struct {
 	decoder *zstd.Decoder
 }
 
+// blockZstdEncoder returns the process-wide encoder for 64 KiB blocks. It is
+// built once and reused, which also survives the dependency's weak cache being
+// dropped by a memory-pressure GC.
 func blockZstdEncoder() *zstd.Encoder {
 	reusableZstdEncoder.Do(func() {
 		encoder, err := zstd.NewWriter(nil,
@@ -119,6 +122,7 @@ func blockZstdEncoder() *zstd.Encoder {
 	return reusableZstdEncoder.encoder
 }
 
+// blockZstdDecoder returns the process-wide decoder used for block data.
 func blockZstdDecoder() *zstd.Decoder {
 	reusableZstdDecoder.Do(func() {
 		decoder, err := zstd.NewReader(nil,

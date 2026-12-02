@@ -25,6 +25,7 @@ type tagRegistry struct {
 	flushMu *sync.Mutex
 }
 
+// newTagRegistry returns an empty registry; build loads its dictionary.
 func newTagRegistry(schema *TableInfo, flushMu *sync.Mutex, maxSegmentSize, maxSegmentTimeInterval int64) *tagRegistry {
 	return &tagRegistry{
 		schema:                 schema,

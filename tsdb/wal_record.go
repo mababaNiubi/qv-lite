@@ -83,6 +83,8 @@ func GetWalFileTms(filePath string) ([]int64, error) {
 	return walFileTms, nil
 }
 
+// getAllData reads a WAL file into a read buffer, stopping at the first
+// incomplete record.
 func getAllData(filePath string, chunkCap int) (*walReadBuffer, int64, error) {
 	if len(filePath) == 0 {
 		return nil, 0, ErrorFilePathEmpty
@@ -136,6 +138,7 @@ func getAllData(filePath string, chunkCap int) (*walReadBuffer, int64, error) {
 	return cacheBuffer, offset, err
 }
 
+// forEachWalFile streams a WAL file's records to fc until it returns false.
 func forEachWalFile(fileName string, fc func(tag tagCode, timestamp int64, data variant.Variant, offset int64) bool) error {
 	file, err := os.OpenFile(fileName, os.O_RDONLY, 0644)
 	if err != nil {

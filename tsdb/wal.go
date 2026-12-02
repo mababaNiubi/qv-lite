@@ -36,6 +36,8 @@ type walTagIndex struct {
 	tagStateCount   int
 }
 
+// walFileEntry is one WAL file: its path, logical length and (unless buffering
+// is disabled) its in-memory read cache.
 type walFileEntry struct {
 	fileName   string
 	length     int64
@@ -66,6 +68,8 @@ type WalFile interface {
 	Close() error
 }
 
+// walFile is the write-ahead log: an active file plus complete files waiting to
+// be encoded, with a per-tag last-point index in front of both.
 type walFile struct {
 	mutex           sync.Mutex
 	walFiles        []walFileEntry
@@ -157,6 +161,7 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 	return wls, err
 }
 
+// load returns key's newest point and whether one was recorded.
 func (t *walTagIndex) load(key tagCode) (int64, variant.Variant, bool) {
 	if key <= maxDenseWALTagCode {
 		index := int(key)
@@ -174,6 +179,8 @@ func (t *walTagIndex) load(key tagCode) (int64, variant.Variant, bool) {
 	return maxTs, t.tagLastValue[key], true
 }
 
+// store records key's newest point, growing the dense state slice as codes
+// arrive and falling back to a map for sparse high codes.
 func (t *walTagIndex) store(key tagCode, maxTs int64, lastValue variant.Variant) {
 	if key <= maxDenseWALTagCode {
 		index := int(key)
@@ -215,6 +222,8 @@ func (t *walTagIndex) store(key tagCode, maxTs int64, lastValue variant.Variant)
 	t.tagLastValue[key] = lastValue
 }
 
+// updateWalConfig replaces the WAL settings and drops the spare read buffer
+// when its chunk size no longer matches.
 func (ws *walFile) updateWalConfig(walConfig WalConfig) {
 	walConfig.setDefaultValues()
 	ws.mutex.Lock()

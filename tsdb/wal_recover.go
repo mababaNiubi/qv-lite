@@ -23,6 +23,8 @@ func (ws *walFile) completeFileState() (count int, needsSort bool) {
 	return count, false
 }
 
+// forEachCompleteFile streams every record of the complete files up to limit,
+// holding the WAL lock only to snapshot the file list.
 func (ws *walFile) forEachCompleteFile(limit int, fc func(fileIndex int, tag tagCode, timestamp int64, data variant.Variant, offset int64) bool) (int, error) {
 	ws.mutex.Lock()
 	available := len(ws.walFiles) - 1
@@ -62,6 +64,8 @@ func (ws *walFile) forEachCompleteFile(limit int, fc func(fileIndex int, tag tag
 	return len(snapshot), nil
 }
 
+// retainWalFilePrefix keeps the first index files and truncates the next one to
+// truncateSize, so a partially encoded file can be retried.
 func (ws *walFile) retainWalFilePrefix(index int, truncateSize int64) error {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
@@ -83,6 +87,7 @@ func (ws *walFile) retainWalFilePrefix(index int, truncateSize int64) error {
 	return nil
 }
 
+// truncate drops all but the first n file entries, keeping the active file.
 func (ws *walFile) truncate(n int) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()

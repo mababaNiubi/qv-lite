@@ -193,6 +193,7 @@ func (b *BlockFile) loadAndRecoverLocked() error {
 	return nil
 }
 
+// initNew initializes an empty file's header and write cursor.
 func (b *BlockFile) initNew() error {
 	b.header = FileHeader{
 		Magic:     Magic,
@@ -206,6 +207,7 @@ func (b *BlockFile) initNew() error {
 	return b.writeHeader()
 }
 
+// writeHeader serializes b.header at the start of the file.
 func (b *BlockFile) writeHeader() error {
 	if _, err := b.file.Seek(0, io.SeekStart); err != nil {
 		return err
@@ -215,6 +217,8 @@ func (b *BlockFile) writeHeader() error {
 	return binary.Write(b.file, binary.LittleEndian, &b.header)
 }
 
+// flushBlock compresses the buffered block, writes it with its length prefix,
+// appends the index entry and resets the buffer.
 func (b *BlockFile) flushBlock() error {
 	if len(b.buf) == 0 {
 		return nil

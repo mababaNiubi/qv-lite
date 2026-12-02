@@ -114,6 +114,8 @@ type timePackScratch struct {
 
 const maxRetainedScratchDeltas = 32 << 10
 
+// forDeltas returns a reset workspace for n deltas. An oversized block gets a
+// one-off encoder so the retained scratch stays small.
 func (s *timePackScratch) forDeltas(n int) *simple8b.Encoder {
 	if n > maxRetainedScratchDeltas {
 		return simple8b.NewEncoder()
@@ -155,6 +157,8 @@ func (e *TimeEncoder) Write(t int64) {
 	}
 }
 
+// reduce turns ts into in-place deltas and reports the largest delta, the
+// largest common power-of-ten divisor and whether every delta is equal.
 func (e *TimeEncoder) reduce() (max, divisor uint64, rle bool, deltas []uint64) {
 	// Compute the deltas in place to avoid allocating another slice
 	deltas = e.ts
@@ -203,6 +207,7 @@ func (e *TimeEncoder) bytesWithScratch(scratch *timePackScratch) ([]byte, error)
 	return e.encodeTimes(scratch)
 }
 
+// encodeTimes picks RLE, packed or raw encoding from the shape of the deltas.
 func (e *TimeEncoder) encodeTimes(scratch *timePackScratch) ([]byte, error) {
 	if len(e.ts) == 0 {
 		return e.bytes[:0], nil
@@ -257,6 +262,8 @@ func (e *TimeEncoder) encodePackedSingle(div, first uint64) ([]byte, error) {
 	return b, nil
 }
 
+// encodePacked writes the first delta and simple8b-packs the rest, scaled down
+// by div.
 func (e *TimeEncoder) encodePacked(div uint64, dts []uint64, enc *simple8b.Encoder) ([]byte, error) {
 	// Only apply the divisor if it's greater than 1 since division is expensive.
 	if div > 1 {
@@ -297,6 +304,7 @@ func (e *TimeEncoder) encodePacked(div uint64, dts []uint64, enc *simple8b.Encod
 	return b[:9+len(deltas)], nil
 }
 
+// encodeRaw stores every timestamp as a raw uint64.
 func (e *TimeEncoder) encodeRaw() ([]byte, error) {
 	sz := 1 + len(e.ts)*8
 	if cap(e.bytes) < sz {
@@ -310,6 +318,7 @@ func (e *TimeEncoder) encodeRaw() ([]byte, error) {
 	return b, nil
 }
 
+// encodeRLE writes the first timestamp, the repeated delta and the count.
 func (e *TimeEncoder) encodeRLE(first, delta, div uint64, n int) ([]byte, error) {
 	// Large varints can take up to 10 bytes, we're encoding 3 + 1 byte type
 	sz := 31
@@ -394,6 +403,7 @@ func (d *TimeDecoder) Error() error {
 	return d.err
 }
 
+// decode dispatches on the encoding stored in the frame header.
 func (d *TimeDecoder) decode(b []byte) {
 	if len(b) == 0 {
 		return
@@ -411,6 +421,8 @@ func (d *TimeDecoder) decode(b []byte) {
 	}
 }
 
+// decodePacked expands the packed deltas and turns them into timestamps with a
+// prefix sum, scaling by the divisor in the header.
 func (d *TimeDecoder) decodePacked(b []byte) {
 	if len(b) < 9 {
 		d.err = fmt.Errorf("TimeDecoder: not enough data to decode packed timestamps")
@@ -448,6 +460,8 @@ func (d *TimeDecoder) decodePacked(b []byte) {
 	d.ts = deltas
 }
 
+// decodeRLE parses the first timestamp, the repeated delta and the count; each
+// timestamp is computed on demand from them.
 func (d *TimeDecoder) decodeRLE(b []byte) {
 	if len(b) < 9 {
 		d.err = fmt.Errorf("TimeDecoder: not enough data for initial RLE timestamp")
@@ -489,6 +503,7 @@ func (d *TimeDecoder) decodeRLE(b []byte) {
 	d.n = int(count)
 }
 
+// decodeRaw reads the raw timestamps into the decoder's slice.
 func (d *TimeDecoder) decodeRaw(b []byte) {
 	d.i = 0
 	d.ts = make([]uint64, len(b)/8)

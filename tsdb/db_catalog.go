@@ -75,8 +75,9 @@ func (db *DB) tableOptions(info TableInfo, wal WalConfig) tableOptions {
 
 // CreateTable opens a new table and records it in the catalog. A table whose
 // name is already taken is an error. A zero FloatPrecision defaults to 4 for
-// float columns, and every existing table's share of the WAL budget is
-// recomputed for the new table count.
+// float columns and a value above maxFloatPrecision is an error; every
+// existing table's share of the WAL budget is recomputed for the new table
+// count.
 func (db *DB) CreateTable(tableConfig TableInfo) error {
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {
@@ -85,6 +86,10 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 	}
 	if tableConfig.FloatPrecision == 0 {
 		tableConfig.FloatPrecision = 4
+	}
+	if tableConfig.FloatPrecision > maxFloatPrecision {
+		// Rejected before the catalog append, so no phantom entry is left.
+		return ErrorInvalidFloatPrecision
 	}
 	// The budget is split by the table count as it was before this table is
 	// appended below.

@@ -22,6 +22,9 @@ const (
 	ColumnTypeStructure
 )
 
+// ColumnAttribute describes a table, or one column of a structured table.
+// FloatPrecision is the decimal places kept for a float column: CreateTable
+// turns 0 into 4 and rejects values above 19.
 type ColumnAttribute struct {
 	Name           string            `json:"name"`
 	Desc           string            `json:"desc"`

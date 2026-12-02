@@ -35,7 +35,22 @@ var precision = [20]int{
 	0, 4, 7, 10, 14, 17, 20, 24, 27, 30, 34, 37, 40, 44, 47, 50, 54, 57, 60, 64,
 }
 
+// maxFloatPrecision is the largest decimal quantity an encoder can describe:
+// precision has one entry per quantity and the block header stores it in 5
+// bits. The top entry keeps the whole mantissa, so clamping to it is lossless.
+const maxFloatPrecision = uint8(len(precision) - 1)
+
+// clampFloatPrecision bounds a configured quantity to what precision covers.
+// A larger one has no entry and used to panic on the second distinct value.
+func clampFloatPrecision(decimalQuantity uint8) uint8 {
+	if decimalQuantity > maxFloatPrecision {
+		return maxFloatPrecision
+	}
+	return decimalQuantity
+}
+
 func NewFloatEncoder(decimalQuantity uint8, batchSize ...int) Encoder {
+	decimalQuantity = clampFloatPrecision(decimalQuantity)
 	bc := encoderCap(batchSize...)
 	if decimalQuantity == 0 {
 		return &ZeroFloatPrecisionEncoder{
@@ -64,7 +79,8 @@ func (s *ZeroFloatPrecisionEncoder) Write(value variant.Variant) bool {
 	if err != nil {
 		return true
 	}
-	d := decimalPlacesMath(v)
+	// decimalPlacesMath caps at 20, one past the table: clamp what it reports.
+	d := clampFloatPrecision(decimalPlacesMath(v))
 	if d > s.decimalQuantity {
 		s.decimalQuantity = d
 	}
@@ -283,6 +299,12 @@ func (it *FloatDecoder) SetBytes(b []byte) {
 		return
 	}
 	it.decimalQuantity = uint8(bits)
+	if it.decimalQuantity > maxFloatPrecision {
+		// No encoder writes this, so the block is corrupt; Next then reports
+		// it.err instead of indexing past precision.
+		it.err = ErrorInvalidFileFormat
+		return
+	}
 	it.decPlaces = int(it.decimalQuantity)
 	if it.decPlaces > 0 {
 		it.scale = math.Pow(10, float64(it.decPlaces))

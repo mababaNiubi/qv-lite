@@ -21,6 +21,7 @@ var (
 	ErrorUnsupportedInf            = errors.New("unsupported value: Inf")
 	ErrorPointQuantityExceedsLimit = errors.New("point quantity exceeds limit")
 	ErrorQueryResultLimitExceeded  = errors.New("query result limit exceeded")
+	ErrorInvalidFloatPrecision     = errors.New("float precision must be between 1 and 19")
 )
 
 // WAL errors

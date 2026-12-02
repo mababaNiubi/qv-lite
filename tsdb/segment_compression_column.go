@@ -33,6 +33,8 @@ type ColumnEncoder struct {
 	batchSize     int
 }
 
+// NewColumnEncoder returns an encoder for attribute; an empty schema is
+// encoded as one unknown-typed column.
 func NewColumnEncoder(attribute []ColumnAttribute, batchSize ...int) *ColumnEncoder {
 	// Create a default structure when none is provided.
 	defaultAttribute := []ColumnAttribute{
@@ -72,6 +74,9 @@ func NewColumnEncoder(attribute []ColumnAttribute, batchSize ...int) *ColumnEnco
 	return me
 }
 
+// Write appends one row. For a structured row it looks each column up by name
+// and writes an empty value when the key is missing; it reports false when a
+// column encoder rejects the value.
 func (m *ColumnEncoder) Write(v variant.Variant) bool {
 	for index, key := range m.columnIndex {
 		// No structure: write value directly.
@@ -95,6 +100,8 @@ func (m *ColumnEncoder) Write(v variant.Variant) bool {
 	return true
 }
 
+// Bytes writes the per-column lengths followed by each column's payload,
+// prefixed by the column marker.
 func (m *ColumnEncoder) Bytes() ([]byte, error) {
 	headerLen := 1 + len(m.columnEncoder)*8
 	totalLen := headerLen
@@ -116,12 +123,15 @@ func (m *ColumnEncoder) Bytes() ([]byte, error) {
 	return buf, nil
 }
 
+// Reset clears every column encoder.
 func (m *ColumnEncoder) Reset() {
 	for i := range m.columnEncoder {
 		m.columnEncoder[i].Reset()
 	}
 }
 
+// ColumnDecoder decodes a block written by ColumnEncoder, dispatching one
+// sub-decoder per column from its marker.
 type ColumnDecoder struct {
 	columnDecoder []Decoder
 	columnIndex   map[string]int
@@ -129,6 +139,7 @@ type ColumnDecoder struct {
 	attribute     []ColumnAttribute
 }
 
+// NewColumnDecoder returns a decoder for a block encoded with attribute.
 func NewColumnDecoder(attribute []ColumnAttribute) *ColumnDecoder {
 	md := &ColumnDecoder{
 		columnIndex:   make(map[string]int),
@@ -144,6 +155,9 @@ func NewColumnDecoder(attribute []ColumnAttribute) *ColumnDecoder {
 	return md
 }
 
+// SetBytes splits the payload by the per-column lengths and creates each
+// column's sub-decoder from its marker. A corrupt length or marker is recorded
+// and returned by Error.
 func (m *ColumnDecoder) SetBytes(compressedData []byte) {
 	if len(compressedData) <= 0 {
 		return
@@ -186,6 +200,8 @@ func (m *ColumnDecoder) SetBytes(compressedData []byte) {
 	}
 }
 
+// Next advances every column to its next value and reports false when any
+// column is exhausted.
 func (m *ColumnDecoder) Next() bool {
 	if len(m.columnDecoder) == 0 {
 		return false
@@ -198,6 +214,8 @@ func (m *ColumnDecoder) Next() bool {
 	return true
 }
 
+// Read returns the current row: a map keyed by column name, or the single
+// value when there is no schema.
 func (m *ColumnDecoder) Read() variant.Variant {
 	v := variant.NewValueMap(make(map[string]variant.Variant))
 	if len(m.columnIndex) == 0 && len(m.columnDecoder) == 1 {
@@ -209,6 +227,7 @@ func (m *ColumnDecoder) Read() variant.Variant {
 	return v
 }
 
+// Error combines the block-level error with every column decoder's error.
 func (m *ColumnDecoder) Error() error {
 	var errStr = ""
 	if m.err != nil {

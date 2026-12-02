@@ -30,17 +30,22 @@ type JsonEncoder struct {
 	list []variant.Variant
 }
 
+// NewJsonEncoder returns an encoder for structured values, storing each value
+// in variant binary format.
 func NewJsonEncoder() *JsonEncoder {
 	return &JsonEncoder{
 		list: make([]variant.Variant, 0, 64),
 	}
 }
 
+// Write appends one value and always reports true.
 func (j *JsonEncoder) Write(v variant.Variant) bool {
 	j.list = append(j.list, v)
 	return true
 }
 
+// Bytes marshals every value, compresses the result with LZ4 and prefixes the
+// marker. It can be called once per block.
 func (j *JsonEncoder) Bytes() ([]byte, error) {
 	var raw bytes.Buffer
 	// Write count header.
@@ -71,6 +76,7 @@ func (j *JsonEncoder) Bytes() ([]byte, error) {
 	return append([]byte{jsonCompressed}, compressedBuf.Bytes()...), nil
 }
 
+// Reset clears the values, keeping the slice.
 func (j *JsonEncoder) Reset() {
 	j.list = j.list[:0]
 }
@@ -82,6 +88,8 @@ type JsonDecoder struct {
 	err  error
 }
 
+// SetBytes decompresses the block and unmarshals every entry. Truncation and
+// unmarshal failures are recorded and returned by Error.
 func (j *JsonDecoder) SetBytes(compressedData []byte) {
 	if len(compressedData) <= 1 || compressedData[0] != jsonCompressed {
 		return
@@ -121,6 +129,7 @@ func (j *JsonDecoder) SetBytes(compressedData []byte) {
 	j.i = -1
 }
 
+// Next advances to the next value.
 func (j *JsonDecoder) Next() bool {
 	if j.err != nil {
 		return false
@@ -129,10 +138,12 @@ func (j *JsonDecoder) Next() bool {
 	return j.i < len(j.list)
 }
 
+// Read returns the current value.
 func (j *JsonDecoder) Read() variant.Variant {
 	return j.list[j.i]
 }
 
+// Error returns the first decode error.
 func (j *JsonDecoder) Error() error {
 	return j.err
 }

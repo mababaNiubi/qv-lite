@@ -14,6 +14,8 @@ type UnknownEncoder struct {
 	Encoder
 }
 
+// NewUnknownEncoder returns an encoder that picks its encoding from the first
+// value written; floatPrecision applies when that value is a float.
 func NewUnknownEncoder(floatPrecision uint8, batchSize ...int) *UnknownEncoder {
 	return &UnknownEncoder{
 		floatPrecision: floatPrecision,
@@ -21,6 +23,8 @@ func NewUnknownEncoder(floatPrecision uint8, batchSize ...int) *UnknownEncoder {
 	}
 }
 
+// Write picks the encoding on the first value and reports false when a later
+// value has a type the chosen encoding cannot accept.
 func (m *UnknownEncoder) Write(v variant.Variant) bool {
 	if m.Encoder == nil {
 		m.Encoder = m.adaptiveEncoder(v.Type())
@@ -33,6 +37,8 @@ func (m *UnknownEncoder) Write(v variant.Variant) bool {
 	return m.Encoder.Write(v)
 }
 
+// Bytes returns the chosen encoder's payload, or an empty slice before the
+// first write.
 func (m *UnknownEncoder) Bytes() ([]byte, error) {
 	if m.Encoder != nil {
 		return m.Encoder.Bytes()
@@ -40,6 +46,7 @@ func (m *UnknownEncoder) Bytes() ([]byte, error) {
 	return make([]byte, 0), nil
 }
 
+// Reset drops the chosen encoder, so the next Write picks again.
 func (m *UnknownEncoder) Reset() {
 	if m.Encoder != nil {
 		m.Encoder.Reset()

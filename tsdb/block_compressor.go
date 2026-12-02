@@ -26,10 +26,12 @@ type BlockCompressor interface {
 // SnappyCompressor uses Snappy for block-level compression with a 4-byte LE size header.
 type SnappyCompressor struct{}
 
+// Encode implements BlockCompressor.
 func (s SnappyCompressor) Encode(src []byte) []byte {
 	return snappy.Encode(nil, src)
 }
 
+// Decode implements BlockCompressor.
 func (s SnappyCompressor) Decode(src []byte) ([]byte, error) {
 	return snappy.Decode(nil, src)
 }
@@ -39,6 +41,7 @@ func (s SnappyCompressor) Decode(src []byte) ([]byte, error) {
 // LZ4Compressor uses LZ4 frame format for block-level compression.
 type LZ4Compressor struct{}
 
+// Encode implements BlockCompressor.
 func (LZ4Compressor) Encode(src []byte) []byte {
 	var buf bytes.Buffer
 	w := lz4.NewWriter(&buf)
@@ -47,6 +50,7 @@ func (LZ4Compressor) Encode(src []byte) []byte {
 	return buf.Bytes()
 }
 
+// Decode implements BlockCompressor.
 func (LZ4Compressor) Decode(src []byte) ([]byte, error) {
 	r := lz4.NewReader(bytes.NewReader(src))
 	var buf bytes.Buffer
@@ -61,6 +65,7 @@ func (LZ4Compressor) Decode(src []byte) ([]byte, error) {
 // GzipCompressor uses gzip for block-level compression.
 type GzipCompressor struct{}
 
+// Encode implements BlockCompressor.
 func (GzipCompressor) Encode(src []byte) []byte {
 	var buf bytes.Buffer
 	w := gzip.NewWriter(&buf)
@@ -69,6 +74,7 @@ func (GzipCompressor) Encode(src []byte) []byte {
 	return buf.Bytes()
 }
 
+// Decode implements BlockCompressor.
 func (GzipCompressor) Decode(src []byte) ([]byte, error) {
 	r, err := gzip.NewReader(bytes.NewReader(src))
 	if err != nil {
@@ -128,6 +134,7 @@ func blockZstdDecoder() *zstd.Decoder {
 	return reusableZstdDecoder.decoder
 }
 
+// Encode implements BlockCompressor.
 func (ZstdCompressor) Encode(src []byte) []byte {
 	// BlockFile emits 64 KiB independent frames. A single-worker Encoder is
 	// enough for each call and is safe for concurrent EncodeAll calls; retaining
@@ -136,6 +143,7 @@ func (ZstdCompressor) Encode(src []byte) []byte {
 	return blockZstdEncoder().EncodeAll(src, nil)
 }
 
+// Decode implements BlockCompressor.
 func (ZstdCompressor) Decode(src []byte) ([]byte, error) {
 	return blockZstdDecoder().DecodeAll(src, nil)
 }
@@ -145,10 +153,12 @@ func (ZstdCompressor) Decode(src []byte) ([]byte, error) {
 // NoCompressor is an identity compressor that passes data through unchanged.
 type NoCompressor struct{}
 
+// Encode returns a copy of src unchanged.
 func (n NoCompressor) Encode(src []byte) []byte {
 	return append([]byte(nil), src...)
 }
 
+// Decode returns a copy of src unchanged.
 func (n NoCompressor) Decode(src []byte) ([]byte, error) {
 	return append([]byte(nil), src...), nil
 }

@@ -40,12 +40,19 @@ func ZigZagDecode(v uint64) int64 {
 	return int64((v >> 1) ^ uint64((int64(v&1)<<63)>>63))
 }
 
+// Encoder turns one column's values into the payload of a block. Write reports
+// false when the value cannot be encoded in the current encoding, telling the
+// caller to flush and restructure; Bytes returns the marker-prefixed payload;
+// Reset starts a new block, keeping the allocated buffers.
 type Encoder interface {
 	Write(v variant.Variant) bool
 	Bytes() ([]byte, error)
 	Reset()
 }
 
+// Decoder reads back what an Encoder wrote. SetBytes points it at one block;
+// Next reports whether another value is available; Read returns the current
+// value; Error reports a decode failure and stays set until the next SetBytes.
 type Decoder interface {
 	SetBytes(b []byte)
 	Next() bool

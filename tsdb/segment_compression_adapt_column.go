@@ -234,6 +234,8 @@ func (m *AdaptColumnEncoder) findColumnEncoder(vt variant.Type) Encoder {
 	}
 }
 
+// Bytes encodes the accumulated values: one sub-encoder per column for
+// structured rows, a single encoder otherwise.
 func (m *AdaptColumnEncoder) Bytes() ([]byte, error) {
 	if m.isNotStruct {
 		return m.encodeNonStruct()
@@ -319,6 +321,8 @@ func (m *AdaptColumnEncoder) encodeStruct() ([]byte, error) {
 	return b, nil
 }
 
+// Reset clears the accumulated values and returns every sub-encoder to its
+// initial state, keeping their allocations.
 func (m *AdaptColumnEncoder) Reset() {
 	wasNonStruct := m.isNotStruct
 	m.isNotStruct = false

@@ -52,6 +52,8 @@ func (w *fileSegment) rebind(r *fileReader) {
 	r.filePath = w.filePath
 	r.compressor = w.compressor
 }
+
+// Remove deletes the segment file and its index file.
 func (w *fileSegment) Remove() error {
 	err := w.Cleanup()
 	if err != nil {
@@ -61,6 +63,7 @@ func (w *fileSegment) Remove() error {
 	return os.Remove(w.filePath)
 }
 
+// GetMinTms returns the segment's start time, which is also its file name.
 func (w *fileSegment) GetMinTms() int64 { return w.timestamp }
 
 func (w *fileSegment) path() string { return w.filePath }
@@ -73,6 +76,8 @@ func (w *fileSegment) GetIndex() *FileIndex {
 	return w.index
 }
 
+// PersistIndex writes the block index next to the segment; it is a no-op for an
+// empty index.
 func (w *fileSegment) PersistIndex() error {
 	if w.index == nil || len(w.index.Blocks) == 0 {
 		return nil
@@ -80,6 +85,9 @@ func (w *fileSegment) PersistIndex() error {
 	return writeIndexFile(indexFilePath(w.filePath), w.index)
 }
 
+// InspectBlockIndex rebuilds the index and each tag's last point by scanning
+// the segment, then truncates a partially written tail. It is used when
+// reopening a segment.
 func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point, error) {
 	_ = w.OpenReader()
 	idx := newFileIndex(5)

@@ -53,6 +53,8 @@ func nextPowerOfTwo(n int) int {
 	return p
 }
 
+// Meta is a table's tag dictionary: tag→code persisted in a CRC-protected file,
+// with a hot-tag cache in front. It is safe for concurrent use.
 type Meta struct {
 	MaxPointDict tagCode
 	Path         string

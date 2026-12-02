@@ -256,6 +256,8 @@ func (s *fileSegmentList) Remove(timestamp int64) {
 	}
 }
 
+// BuildFragmentation points the list at dirPath, creates it when missing, and
+// loads the segments found there in time order.
 func (s *fileSegmentList) BuildFragmentation(dirPath string, compressor BlockCompressor) error {
 	s.compressor = compressor
 	s.tableFragmentationFilePath = filepath.Join(dirPath, dataPath)

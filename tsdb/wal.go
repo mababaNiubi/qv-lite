@@ -82,6 +82,9 @@ type walFile struct {
 	policyEntries []walDataEntry
 }
 
+// NewWalFile opens or creates the WAL directory under dirPath, recovering
+// every existing file. dedupWindowMs and minIntervalMs configure the write
+// policies.
 func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig WalConfig) (WalFile, error) {
 	walConfig.setDefaultValues()
 	filePath := filepath.Join(dirPath, "wal")
@@ -232,12 +235,15 @@ func (ws *walFile) flushPending() error {
 	return ws.writeBuffer.Flush()
 }
 
+// FlushPending writes the active file's buffered records to the OS.
 func (ws *walFile) FlushPending() error {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
 	return ws.flushPending()
 }
 
+// GetTagMaxTimestamp returns the newest point of key, including the unflushed
+// tail of the active file.
 func (ws *walFile) GetTagMaxTimestamp(key tagCode) (int64, variant.Variant, bool) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
@@ -264,6 +270,7 @@ func (ws *walFile) GetTagMaxTimestamp(key tagCode) (int64, variant.Variant, bool
 	return maxTs, maxVal, true
 }
 
+// SetLastPoint records (ts, value) as key's newest point when ts is newer.
 func (ws *walFile) SetLastPoint(key tagCode, ts int64, value variant.Variant) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
@@ -272,12 +279,16 @@ func (ws *walFile) SetLastPoint(key tagCode, ts int64, value variant.Variant) {
 	}
 }
 
+// NeedFlush reports whether a complete (non-active) WAL file is waiting to be
+// encoded.
 func (ws *walFile) NeedFlush() bool {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
 	return len(ws.walFiles) > 1
 }
 
+// Close flushes and closes the active file. It is idempotent and returns the
+// first error.
 func (ws *walFile) Close() error {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()

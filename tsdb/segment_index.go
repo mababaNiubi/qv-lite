@@ -13,6 +13,8 @@ const (
 	indexEntrySize  = 4 + 8 + 8 + 8 + 8
 )
 
+// BlockIndexEntry locates one block in a segment: its time range, offset and
+// payload size.
 type BlockIndexEntry struct {
 	Attribute tagCode
 	MinTime   int64

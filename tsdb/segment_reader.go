@@ -45,6 +45,8 @@ func newFileReader(filePath string, compressor BlockCompressor, cache *readerCac
 	}
 }
 
+// OpenReader attaches a block-file handle, taken from the reader cache when
+// possible, and positions it at the start of the segment.
 func (r *fileReader) OpenReader() error {
 	if r.bf != nil {
 		// Query-internal segment switch: reuse this reader (and its decode
@@ -83,6 +85,7 @@ func (r *fileReader) OpenReader() error {
 	return nil
 }
 
+// CloseReader releases the block-file handle back to the cache.
 func (r *fileReader) CloseReader() {
 	if r.bf == nil {
 		return

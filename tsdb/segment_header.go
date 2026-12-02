@@ -26,6 +26,8 @@ func decodeSegmentHeader(data []byte, h *SegmentHeader) {
 	h.Crc = binary.BigEndian.Uint32(data[28:32])
 }
 
+// SegmentHeader is the fixed-size header of one block: its time range, tag
+// code, payload size and CRC.
 type SegmentHeader struct {
 	Attribute tagCode `json:"attribute"`
 	MinTime   int64   `json:"min_time"`

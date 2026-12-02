@@ -16,11 +16,13 @@ var (
 	adaptColDecoderPool = sync.Pool{New: func() any { return &AdaptColumnDecoder{} }}
 )
 
+// Segment is one decoded block: its timestamp and value decoders.
 type Segment struct {
 	timeDecoder  *TimeDecoder
 	valueDecoder Decoder
 }
 
+// GetAllPointByBytes decodes one block into points.
 func GetAllPointByBytes(attribute []ColumnAttribute, compressedTimeData []byte, compressedValueData []byte) ([]Point, error) {
 	points := make([]Point, 0, 256)
 	var pack = NewPointDiskPack(attribute, 0, 0)
@@ -39,6 +41,9 @@ func GetAllPointByBytes(attribute []ColumnAttribute, compressedTimeData []byte, 
 	return points, nil
 }
 
+// PointDiskPack decodes the timestamp and value payloads of one or more blocks
+// into points within [startTime, endTime]. Decoders come from pools, so a pack
+// is reset and reused across blocks.
 type PointDiskPack struct {
 	segments   []Segment
 	currentIdx int
@@ -49,6 +54,7 @@ type PointDiskPack struct {
 	endTime   int64
 }
 
+// NewPointDiskPack returns a pack for the given schema and time window.
 func NewPointDiskPack(attribute []ColumnAttribute, startTime int64, endTime int64) *PointDiskPack {
 	return &PointDiskPack{
 		attribute: attribute,
@@ -57,6 +63,7 @@ func NewPointDiskPack(attribute []ColumnAttribute, startTime int64, endTime int6
 	}
 }
 
+// Reset returns the active decoders to their pools.
 func (p *PointDiskPack) Reset() {
 	for i := range p.segments {
 		seg := &p.segments[i]

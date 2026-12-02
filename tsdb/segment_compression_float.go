@@ -49,6 +49,9 @@ func clampFloatPrecision(decimalQuantity uint8) uint8 {
 	return decimalQuantity
 }
 
+// NewFloatEncoder returns an encoder that keeps decimalQuantity decimal places
+// and rounds values to them. A quantity of 0 picks the precision from the
+// values instead; quantities above 19 are clamped to 19.
 func NewFloatEncoder(decimalQuantity uint8, batchSize ...int) Encoder {
 	decimalQuantity = clampFloatPrecision(decimalQuantity)
 	bc := encoderCap(batchSize...)

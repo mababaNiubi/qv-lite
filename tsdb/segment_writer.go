@@ -65,6 +65,8 @@ func (w *fileWriter) OpenWriter() error {
 	return nil
 }
 
+// Write appends raw bytes to the current block, flushing the block when it
+// fills.
 func (w *fileWriter) Write(p []byte) (n int, err error) {
 	if w.bf == nil || w.closed {
 		return 0, ErrorWriterNotOpen
@@ -117,6 +119,7 @@ func (w *fileWriter) Cleanup() error {
 // on disk including headers and index. Rotation is driven by PhysicalSize.
 func (w *fileWriter) Size() int64 { return w.writeOffset }
 
+// PhysicalSize reports the bytes on disk, including buffered data.
 func (w *fileWriter) PhysicalSize() int64 {
 	if w.bf == nil {
 		return 0

@@ -12,6 +12,8 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// ReadByTime returns the points of tag in [startTime, endTime], sorted by time.
+// With CloseBuffer it streams the files instead of using the read cache.
 func (ws *walFile) ReadByTime(tag tagCode, starTime int64, endTime int64) ([]Point, error) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
@@ -54,6 +56,8 @@ func (ws *walFile) ReadByTime(tag tagCode, starTime int64, endTime int64) ([]Poi
 	return entries, err
 }
 
+// GetWalFileTms lists the timestamps (file names) of the WAL files in filePath,
+// in ascending order.
 func GetWalFileTms(filePath string) ([]int64, error) {
 	if err := os.Mkdir(filePath, 0755); err != nil && !os.IsExist(err) {
 		return nil, err

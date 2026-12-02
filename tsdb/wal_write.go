@@ -31,6 +31,8 @@ type walDataRun struct {
 	Points []rawWritePoint
 }
 
+// Write appends one point, applying the dedup and minimum-interval policies.
+// It reports whether the point was written and which file holds it.
 func (ws *walFile) Write(key tagCode, timestamp int64, value variant.Variant) (bool, int, error) {
 	entry := []walDataEntry{{Key: key, Timestamp: timestamp, Value: value}}
 	written, err := ws.WriteBatch(entry)

@@ -104,10 +104,7 @@ func (db *DB) Close() error {
 	var err error
 	db.ssTables.Range(func(key string, value *ssTable) bool {
 		err = value.Close()
-		if err != nil {
-			return false
-		}
-		return true
+		return err == nil
 	})
 	if err != nil {
 		return err

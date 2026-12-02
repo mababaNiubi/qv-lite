@@ -65,7 +65,7 @@ func (e *BooleanEncoder) Write(bv variant.Variant) bool {
 		e.lastBool = b
 		e.rle = true
 	}
-	if e.lastBool != b && e.rle == true {
+	if e.lastBool != b && e.rle {
 		//Cancel the same value and fill in the byte
 		e.rle = false
 		for i := 0; i < e.number>>3; i++ {

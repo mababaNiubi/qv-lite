@@ -212,13 +212,13 @@ func (t *walTagIndex) store(key tagCode, maxTs int64, lastValue variant.Variant)
 	t.tagLastValue[key] = lastValue
 }
 
-func (s *walFile) updateWalConfig(walConfig WalConfig) {
+func (ws *walFile) updateWalConfig(walConfig WalConfig) {
 	walConfig.setDefaultValues()
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	s.config = walConfig
-	if walConfig.CloseBuffer || (s.spareReadBuffer != nil && s.spareReadBuffer.chunkCap != walConfig.MaxBufferBatchSize) {
-		s.spareReadBuffer = nil
+	ws.mutex.Lock()
+	defer ws.mutex.Unlock()
+	ws.config = walConfig
+	if walConfig.CloseBuffer || (ws.spareReadBuffer != nil && ws.spareReadBuffer.chunkCap != walConfig.MaxBufferBatchSize) {
+		ws.spareReadBuffer = nil
 	}
 }
 

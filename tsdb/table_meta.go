@@ -221,7 +221,7 @@ func NewMeta(path string, slots ...int) (*Meta, error) {
 // SyncMap and returns the maximum tag code seen (0 if no entries).
 // If a partial or corrupt entry is detected at the end of the file it is
 // silently truncated so that future writes stay consistent.
-func (m *Meta) readEntries(f *os.File) (tagCode, error) {
+func (s *Meta) readEntries(f *os.File) (tagCode, error) {
 	var (
 		entryHdr [2]byte
 		codeBuf  [4]byte
@@ -241,7 +241,7 @@ func (m *Meta) readEntries(f *os.File) (tagCode, error) {
 				break // clean end of file
 			}
 			// Partial tagLen (or other I/O error) — truncate.
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 		tagLen := int(binary.BigEndian.Uint16(entryHdr[:]))
@@ -249,26 +249,26 @@ func (m *Meta) readEntries(f *os.File) (tagCode, error) {
 		// Sanity check: a tag should not be unreasonably large.
 		const maxTagLen = 65535
 		if tagLen < 0 || tagLen > maxTagLen {
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 
 		// ── tag bytes ──
 		tagBytes := make([]byte, tagLen)
 		if _, err := io.ReadFull(f, tagBytes); err != nil {
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 
 		// ── code ──
 		if _, err := io.ReadFull(f, codeBuf[:]); err != nil {
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 
 		// ── CRC ──
 		if _, err := io.ReadFull(f, crcBuf[:]); err != nil {
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 
@@ -276,7 +276,7 @@ func (m *Meta) readEntries(f *os.File) (tagCode, error) {
 		expected := computeEntryCRC(entryHdr[:], tagBytes, codeBuf[:])
 		actual := binary.BigEndian.Uint32(crcBuf[:])
 		if expected != actual {
-			_ = truncateFile(m.Path, entryStart)
+			_ = truncateFile(s.Path, entryStart)
 			break
 		}
 
@@ -284,7 +284,7 @@ func (m *Meta) readEntries(f *os.File) (tagCode, error) {
 		if code > maxCode {
 			maxCode = code
 		}
-		m.Store(string(tagBytes), code)
+		s.Store(string(tagBytes), code)
 	}
 
 	return maxCode, nil

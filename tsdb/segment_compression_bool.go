@@ -40,6 +40,8 @@ type BooleanEncoder struct {
 	err      error
 }
 
+// NewBooleanEncoder returns an encoder that switches between bit packing and
+// run-length encoding, whichever is smaller.
 func NewBooleanEncoder(batchSize ...int) *BooleanEncoder {
 	c := encoderCap(batchSize...)/8 + 1
 	return &BooleanEncoder{
@@ -47,6 +49,7 @@ func NewBooleanEncoder(batchSize ...int) *BooleanEncoder {
 	}
 }
 
+// Reset clears the buffered bytes and counters.
 func (e *BooleanEncoder) Reset() {
 	e.bytes = e.bytes[:0]
 	e.b = 0
@@ -55,6 +58,8 @@ func (e *BooleanEncoder) Reset() {
 	e.err = nil
 }
 
+// Write appends one boolean. A value that is not a boolean is recorded in
+// Error and skipped.
 func (e *BooleanEncoder) Write(bv variant.Variant) bool {
 	b, err := bv.AsBool()
 	if err != nil {
@@ -98,6 +103,8 @@ func (e *BooleanEncoder) Write(bv variant.Variant) bool {
 	return true
 }
 
+// Bytes emits the marker, the value count and whichever of the bit-packed and
+// RLE payloads is smaller.
 func (e *BooleanEncoder) Bytes() ([]byte, error) {
 	b := make([]byte, 0, 9+len(e.bytes)+1)
 	if !e.rle {
@@ -118,6 +125,7 @@ func (e *BooleanEncoder) Bytes() ([]byte, error) {
 	return b, nil
 }
 
+// BooleanDecoder decodes a block written by BooleanEncoder.
 type BooleanDecoder struct {
 	//Determine whether to use RLE
 	rle      bool
@@ -129,6 +137,8 @@ type BooleanDecoder struct {
 	err error
 }
 
+// SetBytes reads the count and payload, selecting run-length or bit-packed
+// decoding from the marker.
 func (e *BooleanDecoder) SetBytes(b []byte) {
 	// PointDiskPack reuses this decoder for independent segment blocks.
 	*e = BooleanDecoder{}
@@ -152,6 +162,7 @@ func (e *BooleanDecoder) SetBytes(b []byte) {
 	e.number = int(binary.BigEndian.Uint64(b[1:]))
 }
 
+// Next advances to the next value.
 func (e *BooleanDecoder) Next() bool {
 	if e.err != nil {
 		return false
@@ -160,6 +171,7 @@ func (e *BooleanDecoder) Next() bool {
 	return e.i <= e.number
 }
 
+// Read returns the current value.
 func (e *BooleanDecoder) Read() variant.Variant {
 	if e.rle {
 		return variant.NewBool(e.lastBool)
@@ -175,6 +187,7 @@ func (e *BooleanDecoder) Read() variant.Variant {
 	return variant.NewBool(v&mask == mask)
 }
 
+// Error returns the first decode error.
 func (e *BooleanDecoder) Error() error {
 	return e.err
 }

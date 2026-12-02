@@ -38,6 +38,8 @@ import (
 //	  [0]    marker: intUncompressed (1 byte)
 //	  [1..]  N × uint64 BE — each zigzag-encoded delta value
 
+// IntegerEncoder encodes integers as zigzag deltas, using bit packing or
+// run-length encoding for the delta sequence.
 type IntegerEncoder struct {
 	prev   int64
 	rle    bool

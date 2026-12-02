@@ -141,6 +141,7 @@ func (r *BitReader) readBuf() {
 	r.data = r.data[byteN:]
 }
 
+// BitWriter writes bits most-significant-first into a byte slice.
 type BitWriter struct {
 	data  []byte
 	b     byte
@@ -148,6 +149,7 @@ type BitWriter struct {
 	pos   int
 }
 
+// WriteBits writes the low nbits of u, most significant bit first.
 func (b *BitWriter) WriteBits(u uint64, nbits int) error {
 	u <<= (64 - uint(nbits))
 	for nbits >= 8 {
@@ -240,6 +242,7 @@ func NewBitWriter() *BitWriter {
 	return &bw
 }
 
+// Reset clears the buffer and the pending byte.
 func (b *BitWriter) Reset() {
 	b.b = 0x0
 	b.count = 8
@@ -247,6 +250,8 @@ func (b *BitWriter) Reset() {
 	b.pos = 0
 }
 
+// Bytes returns the written bytes. Flush first to emit a partial trailing
+// byte.
 func (b *BitWriter) Bytes() []byte {
 	return b.data
 }

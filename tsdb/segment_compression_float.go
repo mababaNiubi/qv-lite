@@ -67,6 +67,9 @@ func NewFloatEncoder(decimalQuantity uint8, batchSize ...int) Encoder {
 	}
 }
 
+// ZeroFloatPrecisionEncoder buffers values and, on Bytes, rewrites them with
+// the highest precision any value needs. It backs a column configured with
+// precision 0 (auto).
 type ZeroFloatPrecisionEncoder struct {
 	fls []variant.Variant
 
@@ -74,6 +77,8 @@ type ZeroFloatPrecisionEncoder struct {
 	*ZFloatEncoder
 }
 
+// Write buffers the value and raises the encoder's precision to its decimal
+// places.
 func (s *ZeroFloatPrecisionEncoder) Write(value variant.Variant) bool {
 	v, err := value.AsFloat64()
 	if err != nil {
@@ -88,6 +93,8 @@ func (s *ZeroFloatPrecisionEncoder) Write(value variant.Variant) bool {
 	return true
 }
 
+// Bytes replays the buffered values through the float encoder using the
+// highest precision collected.
 func (s *ZeroFloatPrecisionEncoder) Bytes() ([]byte, error) {
 	s.ZFloatEncoder.Reset()
 	s.ZFloatEncoder.decimalQuantity = s.decimalQuantity
@@ -99,6 +106,7 @@ func (s *ZeroFloatPrecisionEncoder) Bytes() ([]byte, error) {
 	return s.ZFloatEncoder.Bytes()
 }
 
+// Reset clears the buffered values and the collected precision.
 func (s *ZeroFloatPrecisionEncoder) Reset() {
 	s.ZFloatEncoder.Reset()
 	s.fls = s.fls[:0]
@@ -139,6 +147,9 @@ func decimalPlacesMath(num float64) uint8 {
 	return maxDigits
 }
 
+// ZFloatEncoder stores each value as the XOR delta from the previous one,
+// omitting the leading-zero prefix; precision[decimalQuantity] decides how many
+// mantissa bits are kept.
 type ZFloatEncoder struct {
 	val float64
 	err error
@@ -151,6 +162,8 @@ type ZFloatEncoder struct {
 	finished        bool
 }
 
+// Bytes flushes the pending partial byte and returns the marker-prefixed
+// payload. It can be called once per block.
 func (s *ZFloatEncoder) Bytes() ([]byte, error) {
 	if !s.finished {
 		s.finished = true
@@ -162,6 +175,7 @@ func (s *ZFloatEncoder) Bytes() ([]byte, error) {
 	return s.bw.Bytes(), s.err
 }
 
+// Write appends one value and reports false once Bytes has been called.
 func (s *ZFloatEncoder) Write(value variant.Variant) bool {
 	if s.finished {
 		return false
@@ -250,6 +264,7 @@ func (s *ZFloatEncoder) Write(value variant.Variant) bool {
 	return true
 }
 
+// Reset starts a new block, keeping the bit writer's buffer.
 func (s *ZFloatEncoder) Reset() {
 	s.val = 0
 	s.err = nil
@@ -263,6 +278,8 @@ func (s *ZFloatEncoder) Reset() {
 	s.hasFirst = false
 }
 
+// FloatDecoder decodes the payload written by ZFloatEncoder and
+// ZeroFloatPrecisionEncoder.
 type FloatDecoder struct {
 	prevBits uint64
 
@@ -444,6 +461,7 @@ func round(num float64, scale float64) float64 {
 	return math.Ceil(product-1e-9) / scale
 }
 
+// Read returns the current value.
 func (it *FloatDecoder) Read() variant.Variant {
 	return variant.NewFloat64(math.Float64frombits(it.prevBits))
 }

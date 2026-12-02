@@ -68,6 +68,8 @@ const (
 	timeCompressedRLE = 2
 )
 
+// TimeEncoder encodes timestamps as a delta sequence, packed in simple8b or
+// run-length encoded blocks.
 type TimeEncoder struct {
 	ts      []uint64
 	bytes   []byte
@@ -124,10 +126,12 @@ func (s *timePackScratch) forDeltas(n int) *simple8b.Encoder {
 	return s.packed
 }
 
+// Length reports the number of timestamps encoded.
 func (e *TimeEncoder) Length() int {
 	return len(e.ts)
 }
 
+// GetMinTime returns the smallest timestamp encoded.
 func (e *TimeEncoder) GetMinTime() int64 {
 	return e.minTime
 }

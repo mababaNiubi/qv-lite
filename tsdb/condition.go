@@ -7,8 +7,11 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// ConditionOperator is the comparison operator of a Condition.
 type ConditionOperator string
 
+// ConditionFilter evaluates one point's value. It returns false to filter the
+// point out, and an error when the value cannot be compared.
 type ConditionFilter func(v variant.Variant) (bool, error)
 
 // Condition operators: equality and ordering comparisons.
@@ -21,6 +24,7 @@ const (
 	OpLessThanOrEqual    ConditionOperator = "<="
 )
 
+// LogicalOperator combines the sub-conditions of a LogicalCondition.
 type LogicalOperator string
 
 // Logical condition operators.
@@ -29,19 +33,28 @@ const (
 	LogicalOr  LogicalOperator = "or"
 )
 
+// Condition filters points by comparing one column against Value.
 type Condition struct {
-	// ColumnAttributeName is the name of the column to evaluate.
+	// ColumnAttributeName is the name of the column to evaluate, dotted for
+	// structured values (e.g. "sensor.temp").
 	ColumnAttributeName string
 	// Operator is the condition operator (e.g., "=", ">", "<").
 	Operator ConditionOperator
-	Value    variant.Variant
+	// Value is the value the column is compared against.
+	Value variant.Variant
 }
 
+// LogicalCondition combines sub-conditions (Condition or LogicalCondition)
+// with LogicalAnd or LogicalOr. An empty Cond is an error.
 type LogicalCondition struct {
-	Op   LogicalOperator
+	// Op is the logical operator.
+	Op LogicalOperator
+	// Cond holds the sub-conditions.
 	Cond []any
 }
 
+// CompareValue applies cond to columnValue. Only equality and inequality are
+// defined for strings, lists and maps; numbers support every operator.
 func CompareValue(cond Condition, columnValue variant.Variant) (bool, error) {
 	if columnValue.Type() == variant.TypeString || columnValue.Type() == variant.TypeList || columnValue.Type() == variant.TypeMap {
 		switch cond.Operator {

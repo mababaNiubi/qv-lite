@@ -14,6 +14,7 @@ type Clock interface {
 // ClockFunc adapts a function to Clock. A nil function uses the system clock.
 type ClockFunc func() time.Time
 
+// Now calls f, or returns time.Now when f is nil.
 func (f ClockFunc) Now() time.Time {
 	if f == nil {
 		return time.Now()

@@ -10,6 +10,9 @@ const (
 	MaxFusion
 )
 
+// ColumnType is the value type a table (or structured column) stores. The
+// decoder is chosen per column from it; ColumnTypeUnknown adapts to the type
+// of the first value written.
 type ColumnType uint8
 
 const (
@@ -33,6 +36,8 @@ type ColumnAttribute struct {
 	Structure      []ColumnAttribute `json:"structure"`
 }
 
+// TableInfo is a table's definition: a name, an optional description, a
+// primary type and, for structured tables, the list of columns.
 type TableInfo struct {
 	ColumnAttribute `json:"column_attribute"`
 }
@@ -44,7 +49,10 @@ type TagPoint struct {
 	Value     variant.Variant
 }
 
+// Point is one timestamped value: Tms is in nanoseconds and V is the value.
 type Point struct {
+	// Tms is the point's time in nanoseconds since the Unix epoch.
 	Tms int64
-	V   variant.Variant
+	// V is the point's value.
+	V variant.Variant
 }

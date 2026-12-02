@@ -4,6 +4,8 @@ import (
 	"time"
 )
 
+// WalConfig bounds the write-ahead log: its total size, file count and read
+// cache. Zero values take the defaults described on each field.
 type WalConfig struct {
 	// MaxFileSize is the maximum size of the WAL cache in bytes. Default 64M.
 	MaxFileSize int64 `json:"max_file_size"`
@@ -62,6 +64,9 @@ func (config *WalConfig) setDefaultValues() {
 	}
 }
 
+// Config opens a database: where it lives plus the write, flush, retention and
+// query limits. Zero values take the defaults described on each field; see
+// Open.
 type Config struct {
 	// Path is the path to the database.
 	Path string `json:"path"`

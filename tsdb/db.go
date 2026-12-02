@@ -8,6 +8,8 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// DefaultTableName is the table that Write, Query and the other entry points
+// use when the caller passes an empty table name. It is created on first use.
 const DefaultTableName = "default"
 
 // DB is an open database: a directory of tables plus the configuration they

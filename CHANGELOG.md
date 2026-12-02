@@ -10,6 +10,12 @@
   需要 20 位小数的值同样 panic。现在 `CreateTable` 对越界精度返回
   `ErrorInvalidFloatPrecision`，编码器内部钳位到 19，解码器对块头越界精度返回
   `ErrorInvalidFileFormat`
+- `CreateTable` 失败后不再登记表：此前目录条目在新表构造之前追加，构造失败会留下
+  幻影条目（`TableNames` 列出未建成的表，同名重试一直返回 `already exists`）。现在
+  先构造、成功后登记，`table.json` 写入失败则回滚并关闭新表
+- 并发 `CreateTable` 加锁（`DB.tableMu`）：此前并发建表存在数据竞争，且
+  `table.json` 会丢条目；`TableNames`/`TableInfos`/`BuildTable` 使用同一把锁。
+  并发首次写默认表时，输掉建表竞争的一方不再收到 `ErrorTableExists`
 
 ### 重构（行为不变，公开 API 不变）
 

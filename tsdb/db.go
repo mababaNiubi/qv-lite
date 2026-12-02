@@ -2,6 +2,7 @@ package tsdb
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/mababaNiubi/qv-lite/container"
@@ -19,6 +20,9 @@ const DefaultTableName = "default"
 // visible to queries after that table's visibility barrier (any query, and
 // Close, wait for the writes accepted before them).
 type DB struct {
+	// tableMu serializes tableInfos and the catalog file. It is not held while
+	// writing or querying a table.
+	tableMu    sync.Mutex
 	tableInfos []TableInfo
 	Config
 	ssTables container.SyncMap[string, *ssTable]
@@ -38,17 +42,22 @@ func (db *DB) resolveTableName(name string) string {
 }
 
 // ensureDefaultTable creates the default table on first use, so callers never
-// have to create it explicitly.
+// have to create it explicitly. Concurrent callers may race to create it; the
+// loser sees ErrorTableExists and treats it as success.
 func (db *DB) ensureDefaultTable() error {
 	if _, ok := db.ssTables.Load(DefaultTableName); ok {
 		return nil
 	}
-	return db.CreateTable(TableInfo{
+	err := db.CreateTable(TableInfo{
 		ColumnAttribute: ColumnAttribute{
 			Name: DefaultTableName,
 			Type: ColumnTypeUnknown,
 		},
 	})
+	if err == ErrorTableExists {
+		return nil
+	}
+	return err
 }
 
 // Open creates or opens a database at config.Path. Zero-valued settings take
@@ -245,6 +254,8 @@ func (db *DB) clampToExpiration(startTime, endTime int64) (int64, int64) {
 // TableNames returns the names of all tables currently managed by the DB,
 // in creation order. The default table is included once created.
 func (db *DB) TableNames() []string {
+	db.tableMu.Lock()
+	defer db.tableMu.Unlock()
 	names := make([]string, 0, len(db.tableInfos))
 	for i := range db.tableInfos {
 		names = append(names, db.tableInfos[i].Name)
@@ -254,6 +265,8 @@ func (db *DB) TableNames() []string {
 
 // TableInfos returns a copy of the metadata for all tables.
 func (db *DB) TableInfos() []TableInfo {
+	db.tableMu.Lock()
+	defer db.tableMu.Unlock()
 	out := make([]TableInfo, len(db.tableInfos))
 	copy(out, db.tableInfos)
 	return out

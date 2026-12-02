@@ -11,6 +11,8 @@ import (
 // restore half of Open: the catalog file is absent on a fresh database, which
 // is not an error, and each table then recovers its own WAL and index.
 func (db *DB) BuildTable() error {
+	db.tableMu.Lock()
+	defer db.tableMu.Unlock()
 	metaFilePath := filepath.Join(db.Path, tableInfoFile)
 	fileData, err := os.ReadFile(metaFilePath)
 	if err != nil && !os.IsNotExist(err) {
@@ -79,6 +81,8 @@ func (db *DB) tableOptions(info TableInfo, wal WalConfig) tableOptions {
 // existing table's share of the WAL budget is recomputed for the new table
 // count.
 func (db *DB) CreateTable(tableConfig TableInfo) error {
+	db.tableMu.Lock()
+	defer db.tableMu.Unlock()
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {
 			return ErrorTableExists
@@ -92,11 +96,19 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 		return ErrorInvalidFloatPrecision
 	}
 	// The budget is split by the table count as it was before this table is
-	// appended below.
+	// registered below.
 	wal := db.walConfigPerTable(len(db.tableInfos))
-	db.tableInfos = append(db.tableInfos, tableConfig)
 	table, err := newSSTable(db.tableOptions(tableConfig, wal))
 	if err != nil {
+		return err
+	}
+	// Register the table only once it exists, and persist the catalog before
+	// publishing it: a failed construction or catalog write leaves no
+	// half-registered entry behind.
+	db.tableInfos = append(db.tableInfos, tableConfig)
+	if err := db.writeTableCatalogLocked(); err != nil {
+		db.tableInfos = db.tableInfos[:len(db.tableInfos)-1]
+		_ = table.Close()
 		return err
 	}
 	db.ssTables.Store(tableConfig.Name, table)
@@ -104,19 +116,15 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 		v.walFile.updateWalConfig(wal)
 		return true
 	})
-	// Persist table metadata to disk.
+	return nil
+}
+
+// writeTableCatalogLocked persists the table catalog. The caller holds
+// db.tableMu.
+func (db *DB) writeTableCatalogLocked() error {
 	marshal, err := json.Marshal(&db.tableInfos)
 	if err != nil {
 		return err
 	}
-	create, err := os.Create(filepath.Join(db.Path, tableInfoFile))
-	if err != nil {
-		return err
-	}
-	defer create.Close()
-	_, err = create.Write(marshal)
-	if err != nil {
-		return err
-	}
-	return nil
+	return os.WriteFile(filepath.Join(db.Path, tableInfoFile), marshal, 0666)
 }

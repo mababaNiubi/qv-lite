@@ -16,10 +16,10 @@ type FileSegment interface {
 	Remove() error
 	// newQueryReader returns a reader dedicated to one query. Its block-file
 	// handle comes from the table's reader cache; its block buffer is its own.
-	newQueryReader() FileReader
+	newQueryReader() *fileReader
 	// rebind points a reader made by newQueryReader at this segment's file, so
 	// one query reuses a single reader across its segments.
-	rebind(r FileReader)
+	rebind(r *fileReader)
 }
 
 type fileSegment struct {
@@ -44,14 +44,13 @@ func newFileSegment(filePath string, tm int64, compressor BlockCompressor, index
 	}
 }
 
-func (w *fileSegment) newQueryReader() FileReader {
-	return NewFileReader(w.filePath, w.compressor, w.cache)
+func (w *fileSegment) newQueryReader() *fileReader {
+	return newFileReader(w.filePath, w.compressor, w.cache)
 }
 
-func (w *fileSegment) rebind(r FileReader) {
-	fr := r.(*fileReader)
-	fr.filePath = w.filePath
-	fr.compressor = w.compressor
+func (w *fileSegment) rebind(r *fileReader) {
+	r.filePath = w.filePath
+	r.compressor = w.compressor
 }
 func (w *fileSegment) Remove() error {
 	err := w.Cleanup()

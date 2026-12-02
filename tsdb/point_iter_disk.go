@@ -24,7 +24,7 @@ type diskPointIter struct {
 
 	// 当前段状态。
 	fs           FileSegment
-	reader       FileReader // 每查询一个，跨段 rebind 复用
+	reader       *fileReader // 每查询一个，跨段 rebind 复用
 	readerOpened bool
 	idx          *FileIndex
 	positions    []int // 索引模式：idx.Blocks 内的位置表

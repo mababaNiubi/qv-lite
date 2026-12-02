@@ -32,6 +32,12 @@ type fileReader struct {
 // NewFileReader creates a reader for one segment file. The block-file handle is
 // opened lazily by OpenReader, and reused from the cache when available.
 func NewFileReader(filePath string, compressor BlockCompressor, cache *readerCache) FileReader {
+	return newFileReader(filePath, compressor, cache)
+}
+
+// newFileReader is NewFileReader with the concrete type, for callers that
+// rebind the reader to another segment.
+func newFileReader(filePath string, compressor BlockCompressor, cache *readerCache) *fileReader {
 	return &fileReader{
 		filePath:   filePath,
 		compressor: compressor,

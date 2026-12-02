@@ -154,7 +154,7 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 func (s *ssTable) queryIter(ctx context.Context, code tagCode, startTime, endTime int64, evalCond ConditionFilter, opts *QueryOptions) PointIter {
 	ctx, cancel, release := s.beginQuery(ctx)
 	m := &mergePointIter{
-		a:        newDiskIter(s, code, startTime, endTime, ctx),
+		a:        newDiskIter(&s.tableInfo, &s.segments, code, startTime, endTime, ctx),
 		b:        s.newWalIter(code, startTime, endTime, ctx),
 		evalCond: evalCond,
 		ctx:      ctx,
@@ -209,7 +209,7 @@ func (s *ssTable) forEachQueryPoint(ctx context.Context, code tagCode, startTime
 	ctx, cancel, release := s.beginQuery(ctx)
 	defer cancel()
 	defer release()
-	disk := newDiskIter(s, code, startTime, endTime, ctx)
+	disk := newDiskIter(&s.tableInfo, &s.segments, code, startTime, endTime, ctx)
 	defer disk.close()
 	wal := s.newWalIter(code, startTime, endTime, ctx)
 	defer wal.close()

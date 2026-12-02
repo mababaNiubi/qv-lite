@@ -203,16 +203,17 @@ func (d *diskPointIter) close() {
 }
 
 // newDiskIter 构造 disk 源：在段列表锁下快照命中段（表查询锁持有期间始终有效）。
-func newDiskIter(s *ssTable, code tagCode, startTime, endTime int64, ctx context.Context) *diskPointIter {
+// 它只接收迭代器真正用到的两样东西——表结构与段列表——而不是整张表。
+func newDiskIter(schema *TableInfo, segments *fileSegmentList, code tagCode, startTime, endTime int64, ctx context.Context) *diskPointIter {
 	disk := &diskPointIter{
-		schema:    &s.tableInfo,
+		schema:    schema,
 		code:      code,
 		startTime: startTime,
 		endTime:   endTime,
 		ctx:       ctx,
-		pack:      NewPointDiskPack(s.tableInfo.Structure, startTime, endTime),
+		pack:      NewPointDiskPack(schema.Structure, startTime, endTime),
 	}
-	s.segments.RangeFromTime(startTime, endTime, func(fs FileSegment) bool {
+	segments.RangeFromTime(startTime, endTime, func(fs FileSegment) bool {
 		disk.segments = append(disk.segments, fs)
 		return true
 	})

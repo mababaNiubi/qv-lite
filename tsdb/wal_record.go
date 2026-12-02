@@ -118,12 +118,7 @@ func getAllData(filePath string, chunkCap int) (*walReadBuffer, int64, error) {
 		}
 		offset += int64(length) + 4
 
-		var value variant.Variant
-		if variant.IsBinaryFormat(data[12:]) {
-			value, _, err = variant.UnmarshalBinary(data[12:])
-		} else {
-			value, err = variant.UnmarshalJSON(data[12:])
-		}
+		value, _, err := unmarshalWalValue(data[12:])
 		if err != nil {
 			return cacheBuffer, offset, err
 		}
@@ -174,12 +169,7 @@ func forEachWalFile(fileName string, fc func(tag tagCode, timestamp int64, data 
 		}
 
 		offset += 4 + int64(length)
-		var value variant.Variant
-		if variant.IsBinaryFormat(data[12:]) {
-			value, _, err = variant.UnmarshalBinary(data[12:])
-		} else {
-			value, err = variant.UnmarshalJSON(data[12:])
-		}
+		value, _, err := unmarshalWalValue(data[12:])
 		if err != nil {
 			return err
 		}

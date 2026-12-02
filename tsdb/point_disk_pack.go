@@ -6,6 +6,8 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// Decoder pools reuse per-block decoder state across blocks; every decoder is
+// reset by SetBytes before use.
 var (
 	timeDecoderPool     = sync.Pool{New: func() any { return &TimeDecoder{} }}
 	intDecoderPool      = sync.Pool{New: func() any { return &IntegerDecoder{} }}

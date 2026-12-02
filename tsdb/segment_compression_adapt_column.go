@@ -144,6 +144,8 @@ func (m *AdaptColumnEncoder) takeNonStructEncoder(vt variant.Type) Encoder {
 	return m.findColumnEncoder(vt)
 }
 
+// sameEncoderType reports whether one encoder can accept both types; the two
+// integer types share an encoding.
 func sameEncoderType(a, b variant.Type) bool {
 	if a == b {
 		return true

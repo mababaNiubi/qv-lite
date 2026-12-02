@@ -208,6 +208,7 @@ func (b *BitWriter) WriteByte(byt byte) error {
 	return nil
 }
 
+// maxInt is the largest int on this platform.
 const maxInt = int(^uint(0) >> 1)
 
 // append stores the pending byte, growing the data slice geometrically.

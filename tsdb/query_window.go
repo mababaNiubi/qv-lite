@@ -37,6 +37,8 @@ type windowAggregator struct {
 	closed Point
 }
 
+// newWindowAggregator returns an aggregator for windows of windowSize
+// nanoseconds.
 func newWindowAggregator(windowSize int64, fusion uint8) *windowAggregator {
 	return &windowAggregator{interval: windowSize, fusion: fusion}
 }

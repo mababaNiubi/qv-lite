@@ -8,6 +8,8 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// tagCode identifies a tag within one table. Codes are dense from 1, so a code
+// indexes the table's column slice directly.
 type tagCode uint32
 
 // tableLocks are the two locks every component of a table shares. They live in

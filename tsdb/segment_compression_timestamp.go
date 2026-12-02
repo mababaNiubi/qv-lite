@@ -112,6 +112,8 @@ type timePackScratch struct {
 	packed *simple8b.Encoder
 }
 
+// maxRetainedScratchDeltas caps the deltas the shared simple8b workspace keeps
+// for reuse.
 const maxRetainedScratchDeltas = 32 << 10
 
 // forDeltas returns a reset workspace for n deltas. An oversized block gets a

@@ -4,8 +4,10 @@ import (
 	"sync"
 )
 
+// defaultMaxOpenReaders is the default number of cached block-file handles.
 const defaultMaxOpenReaders = 64
 
+// readerCache lends block-file handles to readers and evicts past its size.
 type readerCache struct {
 	mu      sync.Mutex
 	maxSize int

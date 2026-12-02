@@ -16,6 +16,8 @@ import (
 // forcing an unbounded slice allocation during recovery.
 const maxDenseWALTagCode = tagCode(1 << 20)
 
+// walTagState is one dense tag's newest point; known distinguishes a code that
+// has not been written from one whose timestamp is zero.
 type walTagState struct {
 	maxTimestamp int64
 	lastValue    variant.Variant

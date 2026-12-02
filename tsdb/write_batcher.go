@@ -28,10 +28,13 @@ const (
 	maxDirectTagCacheSlots = 2048
 )
 
+// batcherError boxes the first terminal error for atomic storage.
 type batcherError struct {
 	err error
 }
 
+// overloadPointLimit returns the active-point count that triggers the emergency
+// wait: twice MaxBatchSize.
 func overloadPointLimit(maxBatchSize int) int64 {
 	limit := int64(maxBatchSize)
 	if limit <= (1<<62)-1 {
@@ -371,6 +374,7 @@ func (b *tableBatcher) notifyWaiters() {
 	b.waitMu.Unlock()
 }
 
+// getError returns the first terminal error, if any.
 func (b *tableBatcher) getError() error {
 	if stored := b.err.Load(); stored != nil {
 		return stored.err
@@ -378,6 +382,8 @@ func (b *tableBatcher) getError() error {
 	return nil
 }
 
+// terminalError returns ErrorWALClose after Close, otherwise the first terminal
+// error.
 func (b *tableBatcher) terminalError() error {
 	if b.closed.Load() {
 		return ErrorWALClose

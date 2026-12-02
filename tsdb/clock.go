@@ -22,6 +22,8 @@ func (f ClockFunc) Now() time.Time {
 	return f()
 }
 
+// clockSource wraps a Clock for atomic storage; a nil pointer means the system
+// clock.
 type clockSource struct {
 	clock Clock
 }

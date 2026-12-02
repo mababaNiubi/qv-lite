@@ -4,6 +4,7 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// Window fusion modes accepted by QueryWindow.
 const (
 	AvgFusion = iota
 	MinFusion
@@ -15,6 +16,7 @@ const (
 // of the first value written.
 type ColumnType uint8
 
+// Column types, in the order used by the on-disk column encoding.
 const (
 	ColumnTypeUnknown ColumnType = iota
 	ColumnTypeInt

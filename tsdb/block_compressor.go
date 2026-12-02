@@ -93,11 +93,13 @@ func (GzipCompressor) Decode(src []byte) ([]byte, error) {
 // ZstdCompressor uses zstd for block-level compression.
 type ZstdCompressor struct{}
 
+// reusableZstdEncoder holds the lazily created process-wide encoder.
 var reusableZstdEncoder struct {
 	sync.Once
 	encoder *zstd.Encoder
 }
 
+// reusableZstdDecoder holds the lazily created process-wide decoder.
 var reusableZstdDecoder struct {
 	sync.Once
 	decoder *zstd.Decoder

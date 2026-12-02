@@ -6,6 +6,7 @@ import (
 	"unsafe"
 )
 
+// pointChunkSize is the number of points per pooled result chunk.
 const pointChunkSize = 4096
 
 // pointCollector accumulates Points in fixed-size chunks to avoid slice
@@ -27,6 +28,7 @@ type pointCollector struct {
 // measurably increased allocation under load).
 var pointChunkPool = shardedChunkPool{shards: 16, maxBytesPerShard: (64 << 20) / 16}
 
+// cappedChunkPool is a mutex-guarded chunk pool bounded by a byte cap.
 type cappedChunkPool struct {
 	mu       sync.Mutex
 	free     [][]Point
@@ -100,6 +102,7 @@ func (p *shardedChunkPool) get() []Point {
 	return p.pools[i].get()
 }
 
+// put returns a chunk to the round-robin shard.
 func (p *shardedChunkPool) put(c []Point) {
 	p.ensure()
 	i := p.shardCursor.Add(1) % uint64(p.shards)

@@ -12,6 +12,8 @@ import (
 	"github.com/golang/snappy"
 )
 
+// BlockFile format constants: the file magic, format version, header size,
+// default block size and transaction states.
 const (
 	Magic        = 0x434C424B
 	Version      = 1
@@ -128,6 +130,8 @@ func OpenBlockFile(path string, blockCompressor BlockCompressor, blockSize int) 
 	return bf, nil
 }
 
+// loadAndRecover takes b.mu and reads the header, recovering an interrupted
+// write or a missing index.
 func (b *BlockFile) loadAndRecover() error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -588,6 +592,7 @@ func (b *BlockFile) Truncate(logicalSize int64) error {
 	return b.writeIndexLocked()
 }
 
+// isClosed reports whether Close has run.
 func (b *BlockFile) isClosed() bool {
 	return b.closed.Load()
 }

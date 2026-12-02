@@ -39,6 +39,8 @@ type IngestConfig struct {
 	QueueSize int `json:"queue_size"`
 }
 
+// setDefaultValues fills unset ingest settings and rounds Shards up to a power
+// of two.
 func (config *IngestConfig) setDefaultValues() {
 	if config.Shards <= 0 {
 		config.Shards = 16
@@ -55,6 +57,7 @@ func (config *IngestConfig) setDefaultValues() {
 	}
 }
 
+// setDefaultValues fills unset WAL limits.
 func (config *WalConfig) setDefaultValues() {
 	if config.MaxFileSize <= 0 {
 		config.MaxFileSize = 64 * 1024 * 1024

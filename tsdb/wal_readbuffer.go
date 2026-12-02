@@ -7,6 +7,7 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// walReadChunk is a fixed-capacity slice of WAL entries in insertion order.
 type walReadChunk struct {
 	keys       []tagCode
 	timestamps []int64
@@ -52,10 +53,12 @@ type walReadBuffer struct {
 // (64 MiB) WAL per table. CloseBuffer remains the zero-cache option.
 const maxRetainedWALReadBufferBytes int64 = 12 << 20
 
+// newWalReadBuffer returns an empty read buffer with the given chunk capacity.
 func newWalReadBuffer(chunkCap int) *walReadBuffer {
 	return &walReadBuffer{chunkCap: chunkCap}
 }
 
+// append adds a WAL entry to the read buffer.
 func (b *walReadBuffer) append(e walDataEntry) {
 	b.appendValue(e.Key, e.Timestamp, e.Value)
 }

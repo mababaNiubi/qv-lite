@@ -109,6 +109,7 @@ type frozenWriteBatch struct {
 	visibilityOnly bool
 }
 
+// newIngestBuffer returns an empty shard generation with the given ID.
 func newIngestBuffer(id int) ingestBuffer {
 	return ingestBuffer{id: id}
 }

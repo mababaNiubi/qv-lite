@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+// Index file layout sizes: four fixed-width header fields, then five fields
+// per block entry.
 const (
 	indexHeaderSize = 4 + 4 + 8 + 8
 	indexEntrySize  = 4 + 8 + 8 + 8 + 8
@@ -100,6 +102,7 @@ func (idx *FileIndex) matchingBlockPositions(tag tagCode, startTime, endTime int
 	return positions[:last]
 }
 
+// indexFilePath returns the .idx path that belongs to a segment path.
 func indexFilePath(tsbPath string) string {
 	return strings.TrimSuffix(tsbPath, dataSuffix) + indexFileSuffix
 }

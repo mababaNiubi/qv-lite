@@ -3,7 +3,6 @@ package tsdb
 // On-disk layout of a database directory: the table catalog file, the tag
 // dictionary file and the segment file names, plus the fixed limits that
 // apply to segments and tag codes.
-
 const (
 	tableInfoFile   = "table.json"
 	metaFile        = "meta.json"

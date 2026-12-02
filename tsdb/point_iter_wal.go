@@ -46,6 +46,8 @@ type walPointIter struct {
 	err error // 粘滞错误：首次出错后所有 next 直接返回它
 }
 
+// newWalPointIter builds the WAL side of a query from snap; a snapshot with no
+// out-of-order file takes the streaming path.
 func newWalPointIter(snap walTagSnapshot, tag tagCode, startTime, endTime int64, ctx context.Context) *walPointIter {
 	w := &walPointIter{
 		snap:      snap,

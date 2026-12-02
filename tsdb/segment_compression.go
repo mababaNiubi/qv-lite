@@ -92,4 +92,5 @@ func encoderCap(batchSize ...int) int {
 	return 256
 }
 
+// emptyVariant fills a structured column whose key is missing from a row.
 var emptyVariant = variant.NewEmpty()

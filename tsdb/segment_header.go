@@ -4,8 +4,10 @@ import (
 	"encoding/binary"
 )
 
+// segmentHeaderSize is the encoded size of one block header.
 var segmentHeaderSize = int64(binary.Size(SegmentHeader{}))
 
+// segmentHeaderRawSize is the fixed number of bytes a header occupies on disk.
 const segmentHeaderRawSize = 32
 
 // encodeSegmentHeader serializes h into its 32-byte big-endian form.
@@ -19,6 +21,7 @@ func encodeSegmentHeader(h *SegmentHeader) [segmentHeaderRawSize]byte {
 	return buf
 }
 
+// decodeSegmentHeader parses a raw 32-byte header.
 func decodeSegmentHeader(data []byte, h *SegmentHeader) {
 	h.Attribute = tagCode(binary.BigEndian.Uint32(data[0:4]))
 	h.MinTime = int64(binary.BigEndian.Uint64(data[4:12]))

@@ -10,6 +10,7 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// batchWritePool reuses the byte buffer that serializes one WAL batch.
 var batchWritePool = sync.Pool{
 	New: func() any {
 		buf := make([]byte, 0, 512*1024)
@@ -17,6 +18,8 @@ var batchWritePool = sync.Pool{
 	},
 }
 
+// walDataEntry is one record to append; EndPosition is filled with the offset
+// just past it once written.
 type walDataEntry struct {
 	EndPosition int64
 	Key         tagCode

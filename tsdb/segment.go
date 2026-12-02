@@ -48,10 +48,13 @@ func newFileSegment(filePath string, tm int64, compressor BlockCompressor, index
 	}
 }
 
+// newQueryReader returns a reader for this segment that takes its handle from
+// the shared cache.
 func (w *fileSegment) newQueryReader() *fileReader {
 	return newFileReader(w.filePath, w.compressor, w.cache)
 }
 
+// rebind points r at this segment's file without reopening the handle.
 func (w *fileSegment) rebind(r *fileReader) {
 	r.filePath = w.filePath
 	r.compressor = w.compressor
@@ -70,6 +73,7 @@ func (w *fileSegment) Remove() error {
 // GetMinTms returns the segment's start time, which is also its file name.
 func (w *fileSegment) GetMinTms() int64 { return w.timestamp }
 
+// path returns the segment file's path.
 func (w *fileSegment) path() string { return w.filePath }
 
 // GetIndex returns the segment's block index. It is never nil: the segment is

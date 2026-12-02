@@ -2,6 +2,15 @@
 
 ## Unreleased（性能与内存优化 P0）
 
+### 修复
+
+- 浮点精度越界导致进程崩溃：`FloatPrecision > 19` 的表此前能建成功，但在首个
+  WAL 文件轮转后的 flush 中索引 `precision[20]` 越界 panic（发生在 batcher 的
+  worker goroutine，没有 recover）；直调 `NewFloatEncoder(0)`（自动精度）遇到
+  需要 20 位小数的值同样 panic。现在 `CreateTable` 对越界精度返回
+  `ErrorInvalidFloatPrecision`，编码器内部钳位到 19，解码器对块头越界精度返回
+  `ErrorInvalidFileFormat`
+
 ### 重构（行为不变，公开 API 不变）
 
 - 超大文件按流水线阶段拆分：`file_wal.go`(1103) → `wal.go` / `wal_write.go` /
@@ -40,6 +49,11 @@
 - `walTagIndex`：WAL 的每 tag 末值索引收成一个值类型
 - `windowAggregator`：窗口聚合的 avg/min/max 状态机抽成纯类型并补单元测试
 - 删除只写不读的 `BlockFile.lastRawOff`
+- 收尾：`BlockFile.Truncate` 复用 `writeIndexLocked`；WAL 值解码统一走
+  `unmarshalWalValue`；`newDiskIter` 只接收表结构与段列表；查询 reader 改用具体
+  类型，非测试代码里不再有对段/阅读器的类型断言
+- 测试：修复两个没有测到目标的用例（浮点负零、元文件截断恢复）；为 `retention`、
+  `tagRegistry` 与写缓冲的 `commitSink` 补边界测试
 
 锁对象、持锁顺序、`Close` 的步骤与错误优先级均未改变；验证见互读三向比对
 （落盘逐字节一致）与交替 A/B 基准。

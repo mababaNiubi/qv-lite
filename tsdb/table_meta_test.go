@@ -16,15 +16,14 @@ func openMetaForWrite(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
 }
 
-// writeRawEntry writes an entry WITHOUT CRC (for testing corruption scenarios).
-func writeRawEntry(f *os.File, tag string, code tagCode) error {
-	tagBytes := []byte(tag)
-	entry := make([]byte, 2+len(tagBytes)+4)
-	binary.BigEndian.PutUint16(entry[0:2], uint16(len(tagBytes)))
-	copy(entry[2:], tagBytes)
-	binary.BigEndian.PutUint32(entry[2+len(tagBytes):], uint32(code))
-	_, err := f.Write(entry)
-	return err
+// fileSize returns the current size of path.
+func fileSize(t *testing.T, path string) int64 {
+	t.Helper()
+	fi, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fi.Size()
 }
 
 // writeCompleteEntry writes a full entry with valid CRC.
@@ -337,6 +336,7 @@ func setupMetaFile(t *testing.T, dir string, numEntries int) string {
 func TestCrashRecovery_PartialTagLen(t *testing.T) {
 	dir := t.TempDir()
 	path := setupMetaFile(t, dir, 3) // 3 good entries
+	sizeBefore := fileSize(t, path)
 
 	// Append only half a tagLen byte (incomplete).
 	f, _ := openMetaForWrite(path)
@@ -359,13 +359,10 @@ func TestCrashRecovery_PartialTagLen(t *testing.T) {
 			t.Errorf("tag_%d should exist after recovery", i)
 		}
 	}
-	// The partial byte should be gone.
-	fi, _ := os.Stat(path)
-	// 3 complete entries + header.
-	expectedSize := int64(metaHeadLen) + 3*(2+4+4+4) // tagLen(2) + tag("tag_N"=5) + code(4) + crc(4)
-	_ = expectedSize
-	if fi.Size()%1 != 0 { // just check it's a reasonable size
-		t.Logf("file size after recovery: %d", fi.Size())
+	// The partial byte should be gone: the file is back to the end of the
+	// third complete entry.
+	if size := fileSize(t, path); size != sizeBefore {
+		t.Errorf("file size after recovery = %d, want %d (the size before the partial byte)", size, sizeBefore)
 	}
 
 	// Should still be able to add new tags.

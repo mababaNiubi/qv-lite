@@ -85,7 +85,7 @@ func TestFloatEncoder_ExtremeValues(t *testing.T) {
 		},
 		{
 			name:   "negative zero handling",
-			values: []float64{-0.0, 0.0, 1.0},
+			values: []float64{math.Copysign(0, -1), 0.0, 1.0},
 			prec:   1,
 		},
 		{
@@ -579,5 +579,44 @@ func TestFloatEncoderBoundary(t *testing.T) {
 		if f != want {
 			t.Errorf("v[%d]=%v: got %v, want %v", i, v, f, want)
 		}
+	}
+}
+
+// TestFloatEncoderKeepsNegativeZero checks the sign bit the table-driven test
+// above cannot see: IsFloat64Equal treats -0 and +0 as equal. The first value
+// of a block is stored verbatim, so its sign survives. A +0 that follows a -0
+// decodes as -0, because the XOR delta is zero and the decoder repeats the
+// previous bits; the two are numerically equal.
+func TestFloatEncoderKeepsNegativeZero(t *testing.T) {
+	neg := math.Copysign(0, -1)
+	enc := NewFloatEncoder(1)
+	for _, v := range []float64{neg, 1.5, neg} {
+		if !enc.Write(variant.NewFloat64(v)) {
+			t.Fatalf("Write(%v) returned false", v)
+		}
+	}
+	b, err := enc.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := &FloatDecoder{}
+	dec.SetBytes(b)
+	var got []float64
+	// A low-precision block decodes to more values than were written; the
+	// block reader stops at the point count, and so does this test.
+	for dec.Next() && len(got) < 3 {
+		f, _ := dec.Read().AsFloat64()
+		got = append(got, f)
+	}
+	if len(got) != 3 {
+		t.Fatalf("decoded %d values, want 3", len(got))
+	}
+	for _, i := range []int{0, 2} {
+		if !math.Signbit(got[i]) {
+			t.Errorf("value %d = %g, want negative zero", i, got[i])
+		}
+	}
+	if math.Signbit(got[1]) || got[1] != 1.5 {
+		t.Errorf("value 1 = %g, want 1.5", got[1])
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -86,6 +87,9 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 	if db.closed.Load() {
 		return ErrorWALClose
 	}
+	if err := validateTableName(tableConfig.Name); err != nil {
+		return err
+	}
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {
 			return ErrorTableExists
@@ -119,6 +123,21 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 		v.walFile.updateWalConfig(wal)
 		return true
 	})
+	return nil
+}
+
+// validateTableName rejects names that cannot be a single directory directly
+// under the database path. Accepting separators or ".." would let a caller —
+// including the HTTP API — create files outside the database directory, and an
+// empty name is unreachable because every entry point maps "" to the default
+// table.
+func validateTableName(name string) error {
+	if name == "" || name == "." || name == ".." {
+		return ErrorInvalidTableName
+	}
+	if strings.ContainsAny(name, `/\`+"\x00") {
+		return ErrorInvalidTableName
+	}
 	return nil
 }
 

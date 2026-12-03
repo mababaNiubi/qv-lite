@@ -151,6 +151,9 @@ func (s *ssTable) Write(tag string, timestamp int64, value variant.Variant) (boo
 	if s.walFile == nil || s.batcher == nil {
 		return false, ErrorWALCacheIsNil
 	}
+	if len(tag) > maxTagLen {
+		return false, ErrorTagTooLong
+	}
 	if err := s.validateWrite(timestamp, value, Now().UnixNano()); err != nil {
 		return false, err
 	}
@@ -170,6 +173,9 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	}
 	now := Now().UnixNano()
 	for _, p := range points {
+		if len(p.Tag) > maxTagLen {
+			return 0, ErrorTagTooLong
+		}
 		if err := s.validateWrite(p.Timestamp, p.Value, now); err != nil {
 			return 0, err
 		}

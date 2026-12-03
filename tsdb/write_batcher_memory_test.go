@@ -40,6 +40,7 @@ func TestTableBatcherLargeBatchStopsWhenStorageStalls(t *testing.T) {
 			}
 			results := make(chan writeResult, writers)
 			defer func() {
+				b.closing.Store(true)
 				b.closed.Store(true)
 				b.notifyWaiters()
 				accepted := 0
@@ -107,6 +108,7 @@ func TestTableBatcherLargeBatchReportsPrefixOnWorkerError(t *testing.T) {
 		results <- writeResult{accepted: accepted, err: err}
 	}()
 	defer func() {
+		b.closing.Store(true)
 		b.closed.Store(true)
 		b.notifyWaiters()
 		select {

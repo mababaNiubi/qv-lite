@@ -183,6 +183,7 @@ func TestTableBatcherBackpressureWakesAllEligibleWriters(t *testing.T) {
 	b.spaceCond = sync.NewCond(&b.waitMu)
 	b.activePoints.Store(5)
 	defer func() {
+		b.closing.Store(true)
 		b.closed.Store(true)
 		b.notifyWaiters()
 	}()

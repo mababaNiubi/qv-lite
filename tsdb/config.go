@@ -65,6 +65,13 @@ func (config *WalConfig) setDefaultValues() {
 	if config.MaxBufferBatchSize <= 0 {
 		config.MaxBufferBatchSize = 4096
 	}
+	// The WAL needs at least two files to rotate: NeedFlush reports len > 1,
+	// and the backpressure path drains by flushing every complete file. With a
+	// limit of 1 the file can never rotate, so once it fills, writes latch
+	// ErrorWALCacheFull forever — including after a restart.
+	if config.MaxFileNumber == 1 {
+		config.MaxFileNumber = 2
+	}
 }
 
 // Config opens a database: where it lives plus the write, flush, retention and

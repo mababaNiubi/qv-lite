@@ -95,9 +95,16 @@ func (s *Meta) loadHash(tag string, hash uint64) (tagCode, bool) {
 	return code, ok
 }
 
+// maxTagLen is the largest tag the meta file can represent: each entry stores
+// the tag length in a uint16.
+const maxTagLen = 65535
+
 // addTag assigns the next code to tag, buffers its entry and publishes it in
 // memory immediately; the entry reaches disk on the next FlushPending.
 func (s *Meta) addTag(tag string) (tagCode, error) {
+	if len(tag) > maxTagLen {
+		return 0, ErrorTagTooLong
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -253,7 +260,6 @@ func (s *Meta) readEntries(f *os.File) (tagCode, error) {
 		tagLen := int(binary.BigEndian.Uint16(entryHdr[:]))
 
 		// Sanity check: a tag should not be unreasonably large.
-		const maxTagLen = 65535
 		if tagLen < 0 || tagLen > maxTagLen {
 			_ = truncateFile(s.Path, entryStart)
 			break

@@ -95,6 +95,12 @@ POST /api/v1/write
 → {"written":true}
 ```
 
+> 时间戳单位：引擎内部按**纳秒**解释时间戳（`tsdb.Write`/`Query` 与
+> `RegisterClock` 的文档均以纳秒为准）。上面的示例数字按原样存取，只要读写
+> 使用同一单位即可；但 `-data-expiration` 与 `-max-storage-time` 用纳秒窗口
+> 与当前时间比较，**启用这两个选项时请使用纳秒时间戳**，否则数据会被判为
+> 窗口之外而查不到。
+
 ### 批量写（高性能路径）
 
 ```
@@ -199,7 +205,7 @@ POST /api/v1/query/latest
 | `"abc"` | string |
 | `true` / `false` | bool |
 | `{...}` / `[...]` | json 结构（map / list） |
-| `null` | empty |
+| `null` | 拒绝（400 `value is empty`；引擎不接受空值） |
 
 int64 **超过 2^53** 时 JSON number 会丢精度，改用**可选字段 `valueType`** 显式声明（value 为字符串或数字）：
 

@@ -17,6 +17,42 @@
   `table.json` 会丢条目；`TableNames`/`TableInfos`/`BuildTable` 使用同一把锁。
   并发首次写默认表时，输掉建表竞争的一方不再收到 `ErrorTableExists`
 
+### 修复（存储健壮性审计）
+
+- **跨段查询读错文件**：一次查询跨多个段时，索引随机访问路径复用上一段已打开
+  的 `*BlockFile`，第二段起按新段偏移读旧文件，返回重复点/丢点/错值，块头
+  解析越界时还会 panic。`fileReader.ReadAt` 现在补上与 `OpenReader` 相同的
+  `Rebind` 判断
+- **崩溃重开后段索引缺失**：`.idx` 侧车未写出时，`InspectBlockIndex` 重建的
+  索引被空索引挡掉，后续 flush 只持久化部分索引，崩溃前的块永久不可见。
+  `InspectBlockIndex` 在扫描结果更完整时采纳，`RebuildMissingIndexes` 在首次
+  flush 前重建所有缺失索引
+- **NaN/±Inf 毒化整表**：固定类型编码器记录 sticky error 却返回成功，毒值到
+  刷段才暴露，之后该表所有 tag 的写入和 `Close` 永久报错。写入入口现在按
+  编码器的转换规则校验 NaN/±Inf、非数值字符串与嵌套值，返回
+  `ErrorUnsupportedNaN`/`ErrorUnsupportedInf`/`ErrorValueTypeMismatch`
+- **类型切换丢点**：刷段末尾被值编码器拒绝的挂起点只留在内存，WAL 却已截断。
+  `ssColumn.FlushPending` 在最终 `glowWrite` 前写入挂起点；用显式 `hasPending`
+  取代 `preTms == 0` 哨兵，时间戳 0 的切换点不再丢失
+- **时间 0 的索引哨兵**：段级 MinTime/MaxTime 与 `RangeFromTime` 改用"索引是否
+  有块"判断，epoch 0 的数据不再被当作"无索引"而漏查；无索引段只跳过不中断
+- **Close 语义**：`Close` 后 `Write`/`WriteBatch` 返回 `ErrorWALClose`，不再
+  重建默认表并把点写盘；Close 与写并发时，已接受的点由最终 freeze 落盘，不再
+  丢失，查询也不会再 `send on closed channel` panic
+- **输入校验**：tag 长度超过 65535（meta 的 uint16 长度字段）返回
+  `ErrorTagTooLong`，避免重开后字典截断、旧点跑到新 tag 下并永久
+  `ErrorWALDataCorruption`；表名拒绝空/`.`/`..`/路径分隔符
+  （`ErrorInvalidTableName`）；`WalConfig.MaxFileNumber = 1` 规范为 2，避免
+  WAL 永不轮转、写满后永久 `ErrorWALCacheFull`
+- **查询窗口一致性**：`QueryLatest` 应用过期窗口，过期点不再被无限返回；
+  `PointDiskPack` 用显式过滤标志，`endTime = 0` 不再被当成"不限"；WAL 恢复
+  对同时间戳改为后写覆盖，与运行时 last-wins 一致
+- **删除段前先释放缓存句柄**：Windows 上缓存 reader 仍打开时 `os.Remove` 失败
+  且错误被忽略，过期清理实际不生效
+- **server**：流式查询中途错误写入 `"error"` 字段；未知 tag、引擎值校验失败等
+  映射为 4xx；超过 64KiB 的合法 Line 行按整行解析；`MaxBytesReader` 超限返回
+  413；非法表名返回 400
+
 ### 重构（行为不变，公开 API 不变）
 
 - 超大文件按流水线阶段拆分：`file_wal.go`(1103) → `wal.go` / `wal_write.go` /

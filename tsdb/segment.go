@@ -32,6 +32,11 @@ type fileSegment struct {
 	timestamp  int64
 	index      *FileIndex
 	cache      *readerCache
+	// indexMissing records that no .idx sidecar was found at open, so the
+	// in-memory index is empty even though the file may hold blocks. Recovery
+	// scans such segments once and adopts the rebuilt index; otherwise the next
+	// flush would persist a partial index and hide the pre-crash blocks.
+	indexMissing bool
 }
 
 // newFileSegment builds a segment over an existing file; the index is used as
@@ -146,8 +151,12 @@ func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point
 		}
 		bf.Close()
 	}
-	if w.index == nil {
+	if w.index == nil || len(w.index.Blocks) == 0 || len(idx.Blocks) > len(w.index.Blocks) {
+		// The scan is authoritative: adopt it when there is no index, when the
+		// sidecar was missing, or when a previously persisted sidecar covers
+		// fewer blocks than the file actually holds.
 		w.index = idx
+		w.indexMissing = false
 	}
 	return lastPoints, nil
 }

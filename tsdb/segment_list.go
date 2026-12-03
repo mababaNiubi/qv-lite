@@ -229,6 +229,27 @@ func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSeg
 	}
 }
 
+// RebuildMissingIndexes scans every segment whose .idx sidecar was missing at
+// open and adopts the rebuilt block index. A crash can leave committed blocks
+// without a sidecar; without this rebuild the first flush after recovery would
+// persist an index covering only its own new blocks, and later opens would
+// treat the pre-crash blocks as nonexistent.
+func (s *fileSegmentList) RebuildMissingIndexes(tableInfo *TableInfo) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	var err error
+	for _, seg := range s.segments {
+		fs, ok := seg.(*fileSegment)
+		if !ok || !fs.indexMissing {
+			continue
+		}
+		if _, ierr := fs.InspectBlockIndex(tableInfo); ierr != nil {
+			err = errors.Join(err, ierr)
+		}
+	}
+	return err
+}
+
 // Remove deletes every segment that ends before timestamp, always keeping the
 // newest segment. Segments are ordered by name, so the cut is found by scanning
 // the neighbours' start times; the retained suffix is renumbered in place.
@@ -299,10 +320,13 @@ func (s *fileSegmentList) BuildFragmentation(dirPath string, compressor BlockCom
 	for _, ts := range timestamps {
 		path := filepath.Join(s.tableFragmentationFilePath, fmt.Sprintf("%v%s", ts, dataSuffix))
 		index := newFileIndex(5)
+		missing := true
 		if idx := readIndexFile(indexFilePath(path)); idx != nil {
 			index = idx
+			missing = false
 		}
 		fs := newFileSegment(path, ts, s.compressor, index, s.readerCache)
+		fs.indexMissing = missing
 		s.segments = append(s.segments, fs)
 	}
 	if len(s.segments) > 0 {

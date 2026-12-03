@@ -115,6 +115,12 @@ func newSSTable(o tableOptions) (*ssTable, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A crash can leave committed blocks whose .idx sidecar was never written.
+	// Rebuild those indexes before the first flush, or the sidecar persisted by
+	// that flush would cover only the new blocks and hide the older data.
+	if err := s.segments.RebuildMissingIndexes(&s.tableInfo); err != nil {
+		return nil, err
+	}
 	s.walFile, err = NewWalFile(o.dirPath, int64(o.dedupWindow), int64(o.minInterval), o.wal)
 	if err != nil {
 		return nil, err

@@ -137,6 +137,11 @@ func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point
 	}
 	effectiveSize := w.GetReadEffectiveSize()
 	w.CloseReader()
+	// Do not leave the recovery scan's handle pinned in the shared cache: it
+	// would keep the file open (and undeletable on Windows) long after open.
+	if w.cache != nil {
+		w.cache.evict(w.filePath)
+	}
 
 	if effectiveSize > 0 {
 		bf, err := OpenBlockFile(w.filePath, w.compressor, BlockSizeDef)

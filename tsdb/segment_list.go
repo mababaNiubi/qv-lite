@@ -145,6 +145,9 @@ func (s *fileSegmentList) RollbackLastCommitTransaction() error {
 	}
 	var err error
 	for i := s.openStartWriterSegmentIdx; i <= s.activeIdx && i < len(s.segments); i++ {
+		if s.readerCache != nil {
+			s.readerCache.evict(s.segments[i].path())
+		}
 		if i == s.openStartWriterSegmentIdx {
 			if errC := s.segments[i].RollbackLastCommit(); errC != nil {
 				err = errors.Join(err, errC)
@@ -153,9 +156,6 @@ func (s *fileSegmentList) RollbackLastCommitTransaction() error {
 			if errC := s.segments[i].Remove(); errC != nil {
 				err = errors.Join(err, errC)
 			}
-		}
-		if s.readerCache != nil {
-			s.readerCache.evict(s.segments[i].path())
 		}
 	}
 	// Remove segments added during the transaction.
@@ -270,12 +270,14 @@ func (s *fileSegmentList) Remove(timestamp int64) {
 	if cut < 0 {
 		return
 	}
-	// Remove segments in the range [0, cut].
+	// Remove segments in the range [0, cut]. Drop any cached handle first: on
+	// Windows an open reader keeps the file undeletable, and Remove's error is
+	// deliberately ignored (best effort), which would leave the segment alive.
 	for i := 0; i <= cut; i++ {
-		s.segments[i].Remove()
 		if s.readerCache != nil {
 			s.readerCache.evict(s.segments[i].path())
 		}
+		s.segments[i].Remove()
 	}
 	s.segments = s.segments[cut+1:]
 	s.activeIdx -= cut + 1

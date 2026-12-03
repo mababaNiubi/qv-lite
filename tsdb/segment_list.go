@@ -188,26 +188,12 @@ func (s *fileSegmentList) Range(f func(FileSegment, FileSegment) bool) {
 // is a valid data range (epoch) rather than "unset", so the presence of blocks
 // — not a zero timestamp — decides whether the index can prune. Segments are
 // named by creation time, not by their data range, so a later segment can hold
-// older (backfilled) points: a non-overlapping segment is skipped, never used
-// to stop the scan.
+// older (backfilled) points: every segment is range-checked independently
+// instead of binary-searching a MaxTime order the list does not guarantee.
 func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSegment) bool) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	n := len(s.segments)
-	if n == 0 {
-		return
-	}
-	first := sort.Search(n, func(i int) bool {
-		idx := s.segments[i].GetIndex()
-		if idx != nil && len(idx.Blocks) > 0 {
-			return idx.MaxTime >= startTime
-		}
-		return true
-	})
-	if first > 0 {
-		first--
-	}
-	for i := first; i < n; i++ {
+	for i := 0; i < len(s.segments); i++ {
 		seg := s.segments[i]
 		idx := seg.GetIndex()
 		if idx != nil && len(idx.Blocks) > 0 {

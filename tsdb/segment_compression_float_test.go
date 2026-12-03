@@ -584,9 +584,8 @@ func TestFloatEncoderBoundary(t *testing.T) {
 
 // TestFloatEncoderKeepsNegativeZero checks the sign bit the table-driven test
 // above cannot see: IsFloat64Equal treats -0 and +0 as equal. The first value
-// of a block is stored verbatim, so its sign survives. A +0 that follows a -0
-// decodes as -0, because the XOR delta is zero and the decoder repeats the
-// previous bits; the two are numerically equal.
+// of a block is stored verbatim, and later values carry their sign through the
+// XOR delta, so both zero signs survive a round trip.
 func TestFloatEncoderKeepsNegativeZero(t *testing.T) {
 	neg := math.Copysign(0, -1)
 	enc := NewFloatEncoder(1)
@@ -618,5 +617,46 @@ func TestFloatEncoderKeepsNegativeZero(t *testing.T) {
 	}
 	if math.Signbit(got[1]) || got[1] != 1.5 {
 		t.Errorf("value 1 = %g, want 1.5", got[1])
+	}
+}
+
+// A +0 must not come back as -0. The encoder used to pass both signs through
+// the same Ceil(product-1e-9) rounding, whose result is -0 for either input.
+func TestFloatEncoderKeepsZeroSign(t *testing.T) {
+	pos := 0.0
+	neg := math.Copysign(0, -1)
+	cases := []struct {
+		name    string
+		vals    []float64
+		negZero []bool
+	}{
+		{"positive", []float64{pos, 1.5, pos}, []bool{false, false, false}},
+		{"negative", []float64{neg, 1.5, neg}, []bool{true, false, true}},
+		{"alternating", []float64{neg, pos, neg, pos}, []bool{true, false, true, false}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			enc := NewFloatEncoder(19)
+			for _, v := range tc.vals {
+				if !enc.Write(variant.NewFloat64(v)) {
+					t.Fatalf("Write(%v) returned false", v)
+				}
+			}
+			b, err := enc.Bytes()
+			if err != nil {
+				t.Fatal(err)
+			}
+			dec := &FloatDecoder{}
+			dec.SetBytes(b)
+			for i := range tc.vals {
+				if !dec.Next() {
+					t.Fatalf("decoded %d values, want %d", i, len(tc.vals))
+				}
+				f, _ := dec.Read().AsFloat64()
+				if math.Signbit(f) != tc.negZero[i] {
+					t.Fatalf("value %d = %v (signbit=%v), want negative zero=%v", i, f, math.Signbit(f), tc.negZero[i])
+				}
+			}
+		})
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/mababaNiubi/variant"
@@ -61,6 +62,30 @@ func TestWriteRejectsUnencodableValues(t *testing.T) {
 	nested := variant.NewValueMap(map[string]variant.Variant{"v": variant.NewFloat64(math.NaN())})
 	if ok, err := db.Write("a", "t", base, nested); ok || !errors.Is(err, ErrorUnsupportedNaN) {
 		t.Fatalf("adaptive nested NaN: Write = (%v, %v), want (false, %v)", ok, err, ErrorUnsupportedNaN)
+	}
+
+	// A map key longer than the block format's one-byte name length fails the
+	// adaptive encoder at flush time; reject it at write time instead.
+	longKey := variant.NewValueMap(map[string]variant.Variant{
+		strings.Repeat("k", maxColumnNameLen+1): variant.NewInt64(1),
+	})
+	if ok, err := db.Write("a", "t", base, longKey); ok || !errors.Is(err, ErrorColumnNameTooLong) {
+		t.Fatalf("adaptive long map key: Write = (%v, %v), want (false, %v)", ok, err, ErrorColumnNameTooLong)
+	}
+	// A fixed-structure schema with an over-long column name is rejected when
+	// the table is created.
+	if err := db.CreateTable(TableInfo{ColumnAttribute: ColumnAttribute{
+		Name: "badstruct",
+		Type: ColumnTypeStructure,
+		Structure: []ColumnAttribute{
+			{Name: strings.Repeat("c", maxColumnNameLen+1), Type: ColumnTypeInt},
+		},
+	}}); !errors.Is(err, ErrorColumnNameTooLong) {
+		t.Fatalf("CreateTable with a long column name = %v, want %v", err, ErrorColumnNameTooLong)
+	}
+	// A normal map still round-trips.
+	if ok, err := db.Write("a", "t", base+1, variant.NewValueMap(map[string]variant.Variant{"v": variant.NewInt64(7)})); !ok || err != nil {
+		t.Fatalf("normal map write = (%v, %v), want accepted", ok, err)
 	}
 
 	// Values the encoders do accept still go through: numeric strings and

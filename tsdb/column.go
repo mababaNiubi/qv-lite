@@ -14,6 +14,10 @@ import (
 // not reserve a batch-sized capacity for every tag up front.
 const columnEncoderInitCap = 32
 
+// maxColumnNameLen is the longest column name the block format can store: the
+// adaptive and structure encoders prefix every column name with one length byte.
+const maxColumnNameLen = 255
+
 // newSSColumn creates the shell for one tag. Encoders are not allocated here;
 // ensureCompressors does that on the tag's first flush. A nil tableInfo means
 // an adaptive schema, and a zero maxSize means the default segment limit.

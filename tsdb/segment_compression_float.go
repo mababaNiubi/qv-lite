@@ -435,6 +435,11 @@ func (it *FloatDecoder) roundBits(x uint64) uint64 {
 		return x
 	}
 	v := math.Float64frombits(x)
+	if v == 0 {
+		// Keep the sign bit the encoder wrote; Ceil(-1e-9) would turn +0
+		// into -0 on the reconstruction path.
+		return x
+	}
 	product := v * it.scale
 	if math.IsInf(product, 0) {
 		return x
@@ -454,6 +459,11 @@ func (it *FloatDecoder) roundBits(x uint64) uint64 {
 // A tiny epsilon is subtracted before Ceil to prevent overshoot when the
 // reconstructed value lands just above the exact decimal boundary.
 func round(num float64, scale float64) float64 {
+	if num == 0 {
+		// Preserve the sign of zero: Ceil(product-1e-9) turns +0 into -0,
+		// while -0 already carries the negative bit.
+		return num
+	}
 	if scale == 0 || math.IsInf(scale, 1) {
 		return num
 	}

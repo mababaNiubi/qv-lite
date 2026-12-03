@@ -90,6 +90,9 @@ func (db *DB) CreateTable(tableConfig TableInfo) error {
 	if err := validateTableName(tableConfig.Name); err != nil {
 		return err
 	}
+	if err := validateStructureNames(tableConfig.Structure); err != nil {
+		return err
+	}
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {
 			return ErrorTableExists
@@ -137,6 +140,20 @@ func validateTableName(name string) error {
 	}
 	if strings.ContainsAny(name, `/\`+"\x00") {
 		return ErrorInvalidTableName
+	}
+	return nil
+}
+
+// validateStructureNames rejects fixed-structure schemas whose column names do
+// not fit the block format's one-byte name length, including nested structures.
+func validateStructureNames(attrs []ColumnAttribute) error {
+	for _, attr := range attrs {
+		if len(attr.Name) > maxColumnNameLen {
+			return ErrorColumnNameTooLong
+		}
+		if err := validateStructureNames(attr.Structure); err != nil {
+			return err
+		}
 	}
 	return nil
 }

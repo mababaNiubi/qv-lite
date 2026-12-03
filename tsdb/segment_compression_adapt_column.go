@@ -297,7 +297,7 @@ func (m *AdaptColumnEncoder) encodeStruct() ([]byte, error) {
 	// Column name field: length of each name (1) + name content
 	for _, name := range m.columnOrder {
 		nameLen := len(name)
-		if nameLen > 255 {
+		if nameLen > maxColumnNameLen {
 			return nil, errors.New("AdaptColumnEncoder invalid column name")
 		}
 		totalLen += 1 + nameLen

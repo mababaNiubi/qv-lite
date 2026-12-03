@@ -215,7 +215,7 @@ func (s *ssTable) validateWrite(timestamp int64, value variant.Variant, now int6
 // a column to one Go type: integer tables still accept numeric strings and
 // floats (the integer encoder converts them), but reject a non-numeric string.
 func validateValueType(columnType ColumnType, value variant.Variant) error {
-	if err := validateFiniteValue(value); err != nil {
+	if err := validateValueTree(value); err != nil {
 		return err
 	}
 	switch columnType {
@@ -250,11 +250,13 @@ func validateValueType(columnType ColumnType, value variant.Variant) error {
 	return nil
 }
 
-// validateFiniteValue rejects NaN and ±Inf anywhere in a value. Neither the
-// float encoder nor JSON query output can represent them; a nested value in a
-// structure or list would otherwise poison the table's flush just like a
-// top-level one.
-func validateFiniteValue(value variant.Variant) error {
+// validateValueTree rejects values that no encoder can represent: NaN/±Inf
+// anywhere, and map keys longer than the one-byte name length used by the
+// adaptive/structure block format. Neither the float encoder nor JSON query
+// output can represent non-finite floats, and the adaptive encoder fails its
+// whole flush on an over-long column name; both would otherwise poison the
+// table long after the write was accepted.
+func validateValueTree(value variant.Variant) error {
 	switch value.Type() {
 	case variant.TypeFloat64:
 		f, err := value.AsFloat64()
@@ -269,8 +271,12 @@ func validateFiniteValue(value variant.Variant) error {
 		}
 	case variant.TypeMap, variant.TypeList:
 		var err error
-		value.Range(func(_ string, v variant.Variant) bool {
-			err = validateFiniteValue(v)
+		value.Range(func(key string, v variant.Variant) bool {
+			if len(key) > maxColumnNameLen {
+				err = ErrorColumnNameTooLong
+				return false
+			}
+			err = validateValueTree(v)
 			return err == nil
 		})
 		return err

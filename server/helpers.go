@@ -62,6 +62,7 @@ func writeError(w http.ResponseWriter, err error) {
 		errors.Is(err, tsdb.ErrorValueIsEmpty),
 		errors.Is(err, tsdb.ErrorValueTypeMismatch),
 		errors.Is(err, tsdb.ErrorTagTooLong),
+		errors.Is(err, tsdb.ErrorColumnNameTooLong),
 		errors.Is(err, tsdb.ErrorInvalidTableName),
 		errors.Is(err, tsdb.ErrorInvalidFloatPrecision),
 		errors.Is(err, tsdb.ErrorUnsupportedNaN),

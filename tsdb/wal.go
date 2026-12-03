@@ -123,7 +123,10 @@ func NewWalFile(dirPath string, dedupWindowMs, minIntervalMs int64, walConfig Wa
 			if ok && timestamp < maxTs {
 				walFiles[i].needsSort = true
 			}
-			if !ok || timestamp > maxTs {
+			// Last write wins for equal timestamps, matching every runtime
+			// last-point update path. A strict > made a restart flip the value
+			// of two same-timestamp writes back to the first one.
+			if !ok || timestamp >= maxTs {
 				tagMaxTimestamp[key] = timestamp
 				tagLastValue[key] = value
 			}

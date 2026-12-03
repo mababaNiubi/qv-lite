@@ -124,28 +124,29 @@ func (s *Server) writePointStream(w http.ResponseWriter, it tsdb.PointIter) {
 		if !ok {
 			break
 		}
-		val, vtype, e := VariantToRawJSON(p.V)
-		if e != nil {
-			streamErr = e
-			break
-		}
-		if !first {
-			if err := write([]byte(",")); err != nil {
-				return
-			}
-		}
-		first = false
 		scratch = scratch[:0]
 		scratch = append(scratch, `{"timestamp":`...)
 		scratch = strconv.AppendInt(scratch, p.Tms, 10)
 		scratch = append(scratch, `,"value":`...)
-		scratch = append(scratch, val...)
+		var vtype string
+		var e error
+		scratch, vtype, e = AppendVariantRawJSON(scratch, p.V)
+		if e != nil {
+			streamErr = e
+			break
+		}
 		if vtype != "" {
 			scratch = append(scratch, `,"vtype":"`...)
 			scratch = append(scratch, vtype...)
 			scratch = append(scratch, '"')
 		}
 		scratch = append(scratch, '}')
+		if !first {
+			if err := write([]byte(",")); err != nil {
+				return
+			}
+		}
+		first = false
 		if err := write(scratch); err != nil {
 			return
 		}

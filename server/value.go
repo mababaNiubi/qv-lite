@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"unsafe"
 
@@ -370,6 +371,68 @@ func VariantToRawJSON(v variant.Variant) (json.RawMessage, string, error) {
 		raw, err := json.Marshal(v.AsInterface())
 		return raw, "", err
 	}
+}
+
+// AppendVariantRawJSON appends the same JSON bytes VariantToRawJSON returns,
+// without allocating a fresh buffer for integers, floats and bools — the common
+// values in a streamed query. Strings and compound values still go through
+// encoding/json so escaping stays byte-identical.
+func AppendVariantRawJSON(dst []byte, v variant.Variant) ([]byte, string, error) {
+	switch v.Type() {
+	case variant.TypeInt64:
+		i, _ := v.AsInt64()
+		if i >= -maxSafeInt && i <= maxSafeInt {
+			return strconv.AppendInt(dst, i, 10), vtypeInt, nil
+		}
+		dst = append(dst, '"')
+		dst = strconv.AppendInt(dst, i, 10)
+		return append(dst, '"'), vtypeInt, nil
+	case variant.TypeUInt64:
+		u, _ := v.AsUInt64()
+		if u <= uint64(maxSafeInt) {
+			return strconv.AppendUint(dst, u, 10), vtypeUint, nil
+		}
+		dst = append(dst, '"')
+		dst = strconv.AppendUint(dst, u, 10)
+		return append(dst, '"'), vtypeUint, nil
+	case variant.TypeFloat64:
+		f, _ := v.AsFloat64()
+		dst, err := appendJSONFloat(dst, f)
+		return dst, "", err
+	case variant.TypeBool:
+		if b, _ := v.AsBool(); b {
+			return append(dst, "true"...), "", nil
+		}
+		return append(dst, "false"...), "", nil
+	case variant.TypeEmpty:
+		return append(dst, "null"...), "", nil
+	default:
+		raw, vtype, err := VariantToRawJSON(v)
+		return append(dst, raw...), vtype, err
+	}
+}
+
+// appendJSONFloat mirrors encoding/json's float encoding: 'f' normally, 'e'
+// for abs < 1e-6 or >= 1e21, with the same e-09 -> e-9 cleanup.
+func appendJSONFloat(dst []byte, f float64) ([]byte, error) {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return dst, fmt.Errorf("json: unsupported value: %v", f)
+	}
+	format := byte('f')
+	abs := math.Abs(f)
+	if abs != 0 && (abs < 1e-6 || abs >= 1e21) {
+		format = 'e'
+	}
+	dst = strconv.AppendFloat(dst, f, format, -1, 64)
+	if format == 'e' {
+		// encoding/json rewrites e-09 to e-9; match it byte for byte.
+		n := len(dst)
+		if n >= 4 && dst[n-4] == 'e' && dst[n-3] == '-' && dst[n-2] == '0' {
+			dst[n-2] = dst[n-1]
+			dst = dst[:n-1]
+		}
+	}
+	return dst, nil
 }
 
 // jsonToVariant 把 JSON 解码值（UseNumber）转换为 variant.Variant。

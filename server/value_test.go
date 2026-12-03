@@ -181,3 +181,34 @@ func BenchmarkValueToVariantNumber(b *testing.B) {
 		}
 	})
 }
+
+// The append encoder must produce exactly the bytes encoding/json produces for
+// every scalar type, including the float formatting edge cases.
+func TestAppendVariantRawJSONMatchesMarshal(t *testing.T) {
+	floats := []float64{
+		0, math.Copysign(0, -1), 1, -1.5, 1e-7, 1e-6, 1e20, 1e21, -1e21,
+		math.MaxFloat64, math.SmallestNonzeroFloat64, 0.1, 12345.6789,
+	}
+	values := []variant.Variant{
+		variant.NewInt64(0), variant.NewInt64(42), variant.NewInt64(-42),
+		variant.NewInt64(maxSafeInt), variant.NewInt64(maxSafeInt + 1),
+		variant.NewInt64(-maxSafeInt - 1),
+		variant.NewUInt64(0), variant.NewUInt64(uint64(maxSafeInt)),
+		variant.NewUInt64(uint64(maxSafeInt) + 1),
+		variant.NewBool(true), variant.NewBool(false),
+		variant.NewEmpty(), variant.NewString("a\"b\n"),
+	}
+	for _, f := range floats {
+		values = append(values, variant.NewFloat64(f))
+	}
+	for _, v := range values {
+		want, wantType, wantErr := VariantToRawJSON(v)
+		got, gotType, gotErr := AppendVariantRawJSON(nil, v)
+		if (wantErr != nil) != (gotErr != nil) {
+			t.Fatalf("%v: error mismatch: marshal=%v append=%v", v, wantErr, gotErr)
+		}
+		if !bytes.Equal(got, want) || gotType != wantType {
+			t.Fatalf("%v: append = %s/%q, want %s/%q", v, got, gotType, want, wantType)
+		}
+	}
+}

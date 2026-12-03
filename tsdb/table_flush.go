@@ -1,7 +1,8 @@
 package tsdb
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -114,11 +115,13 @@ func (f *flusher) flushCache() error {
 			f.wal.truncate(consumed)
 			return nil
 		}
-		sort.SliceStable(entries, func(i, j int) bool {
-			if entries[i].tag != entries[j].tag {
-				return entries[i].tag < entries[j].tag
+		// Typed stable sort: no reflection, no per-call allocation. Stability keeps
+		// equal-timestamp records in WAL order, so the last write still wins.
+		slices.SortStableFunc(entries, func(a, b flushEntry) int {
+			if a.tag != b.tag {
+				return cmp.Compare(a.tag, b.tag)
 			}
-			return entries[i].timestamp < entries[j].timestamp
+			return cmp.Compare(a.timestamp, b.timestamp)
 		})
 	}
 

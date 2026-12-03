@@ -154,7 +154,13 @@ func (s *ssTable) Write(tag string, timestamp int64, value variant.Variant) (boo
 	if len(tag) > maxTagLen {
 		return false, ErrorTagTooLong
 	}
-	if err := s.validateWrite(timestamp, value, Now().UnixNano()); err != nil {
+	// Now() is only needed for the MaxStorageTime check; on the default
+	// configuration (no limit) this avoids a clock read per point.
+	var now int64
+	if s.maxStorageTime != 0 {
+		now = Now().UnixNano()
+	}
+	if err := s.validateWrite(timestamp, value, now); err != nil {
 		return false, err
 	}
 	if err := s.batcher.add(tag, timestamp, value); err != nil {
@@ -171,7 +177,10 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	if s.walFile == nil || s.batcher == nil {
 		return 0, ErrorWALCacheIsNil
 	}
-	now := Now().UnixNano()
+	var now int64
+	if s.maxStorageTime != 0 {
+		now = Now().UnixNano()
+	}
 	for _, p := range points {
 		if len(p.Tag) > maxTagLen {
 			return 0, ErrorTagTooLong

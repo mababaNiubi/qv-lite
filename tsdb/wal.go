@@ -253,32 +253,13 @@ func (ws *walFile) FlushPending() error {
 	return ws.flushPending()
 }
 
-// GetTagMaxTimestamp returns the newest point of key, including the unflushed
-// tail of the active file.
+// GetTagMaxTimestamp returns the newest point of key. Every WAL append updates
+// the last-point state under this mutex, so the active read-buffer chunk holds
+// no newer point and does not need a second scan.
 func (ws *walFile) GetTagMaxTimestamp(key tagCode) (int64, variant.Variant, bool) {
 	ws.mutex.Lock()
 	defer ws.mutex.Unlock()
-
-	maxTs, maxVal, ok := ws.lastPoints.load(key)
-
-	// Also scan the unflushed last chunk for newer data.
-	fileIndex := len(ws.walFiles) - 1
-	readBuffer := ws.walFiles[fileIndex].readBuffer
-	if readBuffer.activeChunks > 0 {
-		lastChunk := &readBuffer.chunks[readBuffer.activeChunks-1]
-		for i, entryKey := range lastChunk.keys {
-			if entryKey == key && lastChunk.timestamps[i] >= maxTs {
-				maxTs = lastChunk.timestamps[i]
-				maxVal = lastChunk.values[i]
-				ok = true
-			}
-		}
-	}
-
-	if !ok {
-		return 0, variant.Variant{}, false
-	}
-	return maxTs, maxVal, true
+	return ws.lastPoints.load(key)
 }
 
 // SetLastPoint records (ts, value) as key's newest point when ts is newer.
@@ -307,10 +288,9 @@ func (ws *walFile) Close() error {
 	if ws.writeFile == nil {
 		return nil
 	}
+	// flushPending already flushes writeBuffer; a second Flush would be a no-op
+	// syscall-free pass over an empty buffer.
 	if err := ws.flushPending(); err != nil {
-		return err
-	}
-	if err := ws.writeBuffer.Flush(); err != nil {
 		return err
 	}
 	err := ws.writeFile.Close()

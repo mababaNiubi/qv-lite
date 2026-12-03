@@ -1,9 +1,10 @@
 package tsdb
 
 import (
+	"cmp"
 	"errors"
 	"math/bits"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -491,9 +492,11 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 
 			if !tagBuffer.ordered {
 				// Stable sorting preserves caller order for equal timestamps, which
-				// keeps last-value/dedup behavior deterministic.
-				sort.SliceStable(tagBuffer.points, func(i, j int) bool {
-					return tagBuffer.points[i].timestamp < tagBuffer.points[j].timestamp
+				// keeps last-value/dedup behavior deterministic. The typed form
+				// avoids the reflection and per-call allocations of sort.SliceStable
+				// on this per-series write-path sort.
+				slices.SortStableFunc(tagBuffer.points, func(a, b rawWritePoint) int {
+					return cmp.Compare(a.timestamp, b.timestamp)
 				})
 			}
 

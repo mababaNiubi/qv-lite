@@ -103,14 +103,18 @@ func getAllData(filePath string, chunkCap int) (*walReadBuffer, int64, error) {
 
 	for {
 		if _, err = io.ReadFull(reader, lengthByte); err != nil {
-			if err.Error() == "EOF" {
-				break
+			if err == io.EOF {
+				// Clean end of file: the caller must not truncate.
+				return cacheBuffer, offset, nil
 			}
 			return cacheBuffer, offset, err
 		}
 		length := binary.BigEndian.Uint32(lengthByte)
 		if length <= 12 {
-			return cacheBuffer, offset, err
+			// A record always carries at least a key and a timestamp. Treat a
+			// short length as the torn tail it can only be, so the caller
+			// truncates it instead of accepting it silently.
+			return cacheBuffer, offset, ErrorWALDataCorruption
 		}
 
 		if int(length) > cap(data) {
@@ -135,7 +139,6 @@ func getAllData(filePath string, chunkCap int) (*walReadBuffer, int64, error) {
 			Value:       value,
 		})
 	}
-	return cacheBuffer, offset, err
 }
 
 // forEachWalFile streams a WAL file's records to fc until it returns false.

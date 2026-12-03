@@ -278,6 +278,10 @@ func (s *fileSegmentList) Remove(timestamp int64) {
 			s.readerCache.evict(s.segments[i].path())
 		}
 		s.segments[i].Remove()
+		// Drop the evicted segment: reslicing keeps the backing array, so
+		// without this the removed FileSegment and its index stay reachable
+		// until a later append happens to reuse the slot.
+		s.segments[i] = nil
 	}
 	s.segments = s.segments[cut+1:]
 	s.activeIdx -= cut + 1

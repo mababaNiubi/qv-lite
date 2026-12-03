@@ -110,6 +110,14 @@ func TestCloseWithConcurrentWriters(t *testing.T) {
 			_ = db2.Close()
 			t.Fatalf("round %d: QueryAll after reopen: %v", round, err)
 		}
+		seen := make(map[int64]struct{}, len(pts))
+		for _, p := range pts {
+			if _, dup := seen[p.Tms]; dup {
+				_ = db2.Close()
+				t.Fatalf("round %d: timestamp %d persisted twice", round, p.Tms)
+			}
+			seen[p.Tms] = struct{}{}
+		}
 		if got, want := int64(len(pts)), accepted.Load(); got != want {
 			_ = db2.Close()
 			t.Fatalf("round %d: %d writes returned (true,nil) but %d points survived Close", round, want, got)

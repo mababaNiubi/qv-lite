@@ -1,6 +1,7 @@
 package tsdb
 
 import (
+	"errors"
 	"math/bits"
 	"sort"
 	"sync"
@@ -198,7 +199,16 @@ func (b *tableBatcher) add(tag string, timestamp int64, value variant.Variant) e
 		return ErrorWALClose
 	}
 	b.maybeSignal(active)
-	return b.waitIfOverloaded(active)
+	if err := b.waitIfOverloaded(active); err != nil {
+		// The point was appended before the wait. Close's final freeze drains
+		// it, so reporting the close error here would make an accepted point
+		// look rejected (and a caller retrying would duplicate it).
+		if errors.Is(err, ErrorWALClose) {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 // addBatch uses the same point-level append path so ordering and reference

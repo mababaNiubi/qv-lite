@@ -101,14 +101,49 @@ func (s *ssTable) QueryLatest(tag string) (*Point, error) {
 // stream, so windows span the flush boundary correctly and the full result is
 // never materialized; see windowAggregator for the aggregation itself.
 func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any) ([]Point, error) {
+	return s.queryWindow(tag, startTime, endTime, windowSize, fusion, cond, nil)
+}
+
+// queryWindow is QueryWindow with limit/offset applied to the emitted windows
+// (not to raw points), so a caller that only needs the first N windows does not
+// materialize the whole range. Offset skips whole windows; Limit caps the
+// returned windows; both count aggregates, never input points.
+func (s *ssTable) queryWindow(tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any, opts *QueryOptions) ([]Point, error) {
 	code, err := s.visibleTag(tag)
 	if err != nil {
 		return nil, err
+	}
+	limit, offset := 0, int64(0)
+	if opts != nil {
+		limit = opts.Limit
+		offset = opts.Offset
 	}
 
 	agg := newWindowAggregator(windowSize, fusion)
 	points := make([]Point, 0, 64)
 	var aggErr, limitErr error
+	var skipped int64
+	stopped := false
+	emit := func(p Point) bool {
+		if skipped < offset {
+			skipped++
+			return true
+		}
+		if limit > 0 && len(points) >= limit {
+			stopped = true
+			return false
+		}
+		points = append(points, p)
+		if s.maxQueryPoints > 0 && int64(len(points)) >= s.maxQueryPoints {
+			limitErr = ErrorQueryResultLimitExceeded
+			return false
+		}
+		if limit > 0 && len(points) >= limit {
+			stopped = true
+			return false
+		}
+		return true
+	}
 	err = s.forEachQueryPoint(s.ctx, code, startTime, endTime, compileCond(cond), nil, func(p Point) bool {
 		if aggErr != nil {
 			return false
@@ -119,11 +154,7 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 			return false
 		}
 		if closed {
-			points = append(points, agg.closed)
-			if s.maxQueryPoints > 0 && int64(len(points)) >= s.maxQueryPoints {
-				limitErr = ErrorQueryResultLimitExceeded
-				return false
-			}
+			return emit(agg.closed)
 		}
 		return true
 	})
@@ -136,12 +167,10 @@ func (s *ssTable) QueryWindow(tag string, startTime int64, endTime int64, window
 	if err != nil {
 		return points, err
 	}
-	// The last window is still open; flush it.
-	if agg.open {
-		if s.maxQueryPoints > 0 && int64(len(points)) >= s.maxQueryPoints {
-			return points, ErrorQueryResultLimitExceeded
-		}
-		points = append(points, agg.result())
+	// The last window is still open; flush it unless the limit already stopped
+	// the walk.
+	if agg.open && !stopped {
+		emit(agg.result())
 	}
 	return points, nil
 }

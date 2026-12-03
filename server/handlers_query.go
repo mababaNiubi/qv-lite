@@ -67,23 +67,15 @@ func (s *Server) streamRawQuery(w http.ResponseWriter, r *http.Request, req *que
 	s.writePointStream(w, it)
 }
 
-// streamWindowQuery runs the window aggregation (bounded output: at most
-// range/windowSize points) and streams the result with the same shape.
+// streamWindowQuery runs the window aggregation with limit/offset applied to
+// the produced windows, so the engine stops after the requested window count
+// instead of materializing the whole range.
 func (s *Server) streamWindowQuery(w http.ResponseWriter, r *http.Request, req *queryRequest, cond any) {
-	raw, err := s.db.Query(req.Table, req.Tag, req.StartTime, req.EndTime, req.WindowSize, req.Polymerization, cond)
+	raw, err := s.db.QueryWindow(req.Table, req.Tag, req.StartTime, req.EndTime, req.WindowSize, req.Polymerization, cond,
+		&tsdb.QueryOptions{Limit: req.Limit, Offset: req.Offset})
 	if err != nil {
 		writeError(w, err)
 		return
-	}
-	if req.Offset > 0 {
-		if int64(len(raw)) <= req.Offset {
-			raw = nil
-		} else {
-			raw = raw[req.Offset:]
-		}
-	}
-	if req.Limit > 0 && len(raw) > req.Limit {
-		raw = raw[:req.Limit]
 	}
 	s.writePointStream(w, &slicePointIter{points: raw})
 }

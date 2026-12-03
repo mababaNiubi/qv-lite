@@ -270,7 +270,11 @@ func (b *BlockFile) Write(p []byte) (int, error) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.writeLocked(p)
+}
 
+// writeLocked is Write's body; the caller holds b.mu.
+func (b *BlockFile) writeLocked(p []byte) (int, error) {
 	total := len(p)
 	firstWrite := b.header.TxState == TxDone
 
@@ -303,6 +307,26 @@ func (b *BlockFile) Write(p []byte) (int, error) {
 	b.totalSize += int64(total)
 	b.pos = b.totalSize
 	return total, nil
+}
+
+// writeParts appends several slices in order under one lock. It is equivalent
+// to calling Write for each part, but the per-logical-block header, length,
+// value and time writes pay one lock acquisition instead of four.
+func (b *BlockFile) writeParts(parts ...[]byte) (int, error) {
+	if b.isClosed() {
+		return 0, os.ErrClosed
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	written := 0
+	for _, p := range parts {
+		n, err := b.writeLocked(p)
+		written += n
+		if err != nil {
+			return written, err
+		}
+	}
+	return written, nil
 }
 
 // Read reads data sequentially, automatically decompressing across block boundaries.

@@ -18,18 +18,18 @@ type ingestSeries struct {
 
 	// Sparse high-cardinality optimization: most tags appear in only one
 	// active/frozen buffer. Keep that first buffer inline and allocate the other
-	// QueueSize+2 slots only if the tag actually crosses a batch boundary. Eager
-	// allocation here previously multiplied every one-shot tag by the full queue
-	// depth and caused the sharp high-cardinality memory cliff.
+	// slots lazily as the tag actually crosses batch boundaries. The slots are
+	// pointers so growing the slice never moves a rawTagBuffer that a frozen
+	// batch already references.
 	primaryBufferID int
 	primaryBuffer   rawTagBuffer
-	otherBuffers    []rawTagBuffer
+	otherBuffers    []*rawTagBuffer
 }
 
 // bufferFor maps a stable ingestBuffer ID to this series' matching tag buffer.
-// Once secondary storage is created it never moves, so pointers stored in a
-// frozen batch remain valid while callers write into another buffer ID.
-func (s *ingestSeries) bufferFor(id, bufferCount int) *rawTagBuffer {
+// Each secondary slot is its own allocation, so a frozen batch's pointer stays
+// valid while the series writes into another buffer ID and the slot slice grows.
+func (s *ingestSeries) bufferFor(id int) *rawTagBuffer {
 	if s.primaryBufferID < 0 {
 		s.primaryBufferID = id
 		s.primaryBuffer.series = s
@@ -38,17 +38,19 @@ func (s *ingestSeries) bufferFor(id, bufferCount int) *rawTagBuffer {
 	if id == s.primaryBufferID {
 		return &s.primaryBuffer
 	}
-	if s.otherBuffers == nil {
-		s.otherBuffers = make([]rawTagBuffer, bufferCount-1)
-		for i := range s.otherBuffers {
-			s.otherBuffers[i].series = s
-		}
-	}
 	otherID := id
 	if id > s.primaryBufferID {
 		otherID--
 	}
-	return &s.otherBuffers[otherID]
+	if otherID >= len(s.otherBuffers) {
+		grown := make([]*rawTagBuffer, otherID+1)
+		copy(grown, s.otherBuffers)
+		s.otherBuffers = grown
+	}
+	if s.otherBuffers[otherID] == nil {
+		s.otherBuffers[otherID] = &rawTagBuffer{series: s}
+	}
+	return s.otherBuffers[otherID]
 }
 
 // rawWritePoint omits both tag string and tagCode. The owning rawTagBuffer

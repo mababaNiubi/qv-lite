@@ -282,7 +282,7 @@ func (b *tableBatcher) appendPoint(tag string, timestamp int64, value variant.Va
 		cacheEntry.series = series
 	}
 
-	tagBuffer := series.bufferFor(ingest.id, b.buffersPerShard)
+	tagBuffer := series.bufferFor(ingest.id)
 	if len(tagBuffer.points) == 0 {
 		ingest.used = append(ingest.used, tagBuffer)
 		tagBuffer.ordered = true

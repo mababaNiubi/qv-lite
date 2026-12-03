@@ -26,6 +26,7 @@ var (
 	ErrorPointQuantityExceedsLimit = errors.New("point quantity exceeds limit")
 	ErrorQueryResultLimitExceeded  = errors.New("query result limit exceeded")
 	ErrorInvalidFloatPrecision     = errors.New("float precision must be between 1 and 19")
+	ErrorInvalidWindowSize         = errors.New("window size must be positive")
 )
 
 // WAL errors

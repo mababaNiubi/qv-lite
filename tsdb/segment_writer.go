@@ -79,6 +79,17 @@ func (w *fileWriter) Write(p []byte) (n int, err error) {
 	return n, nil
 }
 
+// writeParts writes several slices under one BlockFile lock; see
+// BlockFile.writeParts.
+func (w *fileWriter) writeParts(parts ...[]byte) (int, error) {
+	if w.bf == nil || w.closed {
+		return 0, ErrorWriterNotOpen
+	}
+	n, err := w.bf.writeParts(parts...)
+	w.writeOffset += int64(n)
+	return n, err
+}
+
 // FlushBlock syncs the file so the blocks written so far are durable before the
 // index that will reference them.
 func (w *fileWriter) FlushBlock() error {

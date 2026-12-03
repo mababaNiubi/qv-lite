@@ -202,30 +202,41 @@ func (s *ssColumn) glowWrite(fileSegments *fileSegmentList) (bool, error) {
 		Crc:       crc32.ChecksumIEEE(compressedValueData),
 	}
 
-	// Build the complete data block.
+	// Build the complete data block. The header/length/value/time parts are
+	// written under one block-file lock; the fallback path issues the same
+	// writes sequentially for FileWriter implementations without the batch
+	// method.
 	blockOffset := w.Size()
+	var lenBuf [8]byte
+	var headerBuf [segmentHeaderRawSize]byte
+	var parts [4][]byte
+	nParts := 0
 	if s.tableInfo.Type != ColumnTypeStructure {
 		header.DataSize += 8
-		headerBuf := encodeSegmentHeader(header)
-		if _, err := w.Write(headerBuf[:]); err != nil {
-			return false, err
-		}
-		var lenBuf [8]byte
+		headerBuf = encodeSegmentHeader(header)
+		parts[nParts] = headerBuf[:]
+		nParts++
 		binary.BigEndian.PutUint64(lenBuf[:], uint64(len(compressedValueData)))
-		if _, err := w.Write(lenBuf[:]); err != nil {
-			return false, err
-		}
+		parts[nParts] = lenBuf[:]
+		nParts++
 	} else {
-		headerBuf := encodeSegmentHeader(header)
-		if _, err := w.Write(headerBuf[:]); err != nil {
-			return false, err
+		headerBuf = encodeSegmentHeader(header)
+		parts[nParts] = headerBuf[:]
+		nParts++
+	}
+	parts[nParts] = compressedValueData
+	nParts++
+	parts[nParts] = compressedTimeData
+	nParts++
+	if wp, ok := w.(interface{ writeParts(...[]byte) (int, error) }); ok {
+		_, err = wp.writeParts(parts[:nParts]...)
+	} else {
+		for _, part := range parts[:nParts] {
+			if _, err = w.Write(part); err != nil {
+				break
+			}
 		}
 	}
-	_, err = w.Write(compressedValueData)
-	if err != nil {
-		return false, err
-	}
-	_, err = w.Write(compressedTimeData)
 	if err != nil {
 		return false, err
 	}

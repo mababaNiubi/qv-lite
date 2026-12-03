@@ -13,20 +13,20 @@ import (
 
 func TestIngestSeriesAllocatesSecondaryBuffersLazily(t *testing.T) {
 	series := &ingestSeries{primaryBufferID: -1}
-	primary := series.bufferFor(3, 11)
+	primary := series.bufferFor(3)
 	if primary != &series.primaryBuffer || primary.series != series {
 		t.Fatal("first ingest buffer was not kept inline")
 	}
 	if series.otherBuffers != nil {
 		t.Fatal("one-shot series allocated buffers for unused queue slots")
 	}
-	if series.bufferFor(3, 11) != primary {
+	if series.bufferFor(3) != primary {
 		t.Fatal("primary buffer lookup was not stable")
 	}
 
 	seen := make(map[*rawTagBuffer]int, 11)
 	for id := 0; id < 11; id++ {
-		buffer := series.bufferFor(id, 11)
+		buffer := series.bufferFor(id)
 		if previous, ok := seen[buffer]; ok {
 			t.Fatalf("buffer ids %d and %d share storage", previous, id)
 		}
@@ -37,6 +37,15 @@ func TestIngestSeriesAllocatesSecondaryBuffersLazily(t *testing.T) {
 	}
 	if len(series.otherBuffers) != 10 {
 		t.Fatalf("secondary buffer count = %d, want 10", len(series.otherBuffers))
+	}
+	// A slot's address must survive the slot slice growing; frozen batches keep
+	// these pointers while the series writes into newer buffer ids.
+	first := series.bufferFor(0)
+	for id := 4; id < 11; id++ {
+		series.bufferFor(id)
+	}
+	if series.bufferFor(0) != first {
+		t.Fatal("secondary buffer moved after the slot slice grew")
 	}
 }
 

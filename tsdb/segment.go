@@ -65,6 +65,24 @@ func (w *fileSegment) rebind(r *fileReader) {
 	r.compressor = w.compressor
 }
 
+// writeParts writes a logical block's header/length/value/time parts under one
+// block-file lock when the embedded writer supports it, falling back to
+// sequential writes for other FileWriter implementations.
+func (w *fileSegment) writeParts(parts ...[]byte) (int, error) {
+	if wp, ok := w.FileWriter.(interface{ writeParts(...[]byte) (int, error) }); ok {
+		return wp.writeParts(parts...)
+	}
+	written := 0
+	for _, p := range parts {
+		n, err := w.FileWriter.Write(p)
+		written += n
+		if err != nil {
+			return written, err
+		}
+	}
+	return written, nil
+}
+
 // Remove deletes the segment file and its index file.
 func (w *fileSegment) Remove() error {
 	err := w.Cleanup()

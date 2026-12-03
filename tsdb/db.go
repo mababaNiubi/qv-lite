@@ -211,6 +211,26 @@ func (db *DB) Query(tableName string, tag string, startTime int64, endTime int64
 	return table.QueryWindow(tag, startTime, endTime, windowSize, fusion, cond)
 }
 
+// QueryWindow returns the window aggregates of one tag in [startTime, endTime]
+// with windows of windowSize nanoseconds, using fusion (AvgFusion, MinFusion or
+// MaxFusion). It is Query with a positive windowSize plus explicit options:
+// Limit and Offset count produced windows, not raw points, so a caller that
+// needs the first N windows does not materialize the whole range. windowSize
+// must be positive; use Query (or QueryAll) for raw points. The same expiration
+// clamp and MaxQueryPoints bound as Query apply.
+func (db *DB) QueryWindow(tableName string, tag string, startTime int64, endTime int64, windowSize int64, fusion uint8, cond any, opts *QueryOptions) ([]Point, error) {
+	if windowSize <= 0 {
+		return nil, ErrorInvalidWindowSize
+	}
+	tableName = db.resolveTableName(tableName)
+	startTime, endTime = db.clampToExpiration(startTime, endTime)
+	table, ok := db.ssTables.Load(tableName)
+	if !ok {
+		return nil, nil
+	}
+	return table.queryWindow(tag, startTime, endTime, windowSize, fusion, cond, opts)
+}
+
 // QueryAll returns the raw points of one tag in [startTime, endTime] without
 // aggregation. It is Query with windowSize zero; the same expiration clamp and
 // MaxQueryPoints bound apply.

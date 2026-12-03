@@ -27,7 +27,7 @@ type Segment struct {
 // GetAllPointByBytes decodes one block into points.
 func GetAllPointByBytes(attribute []ColumnAttribute, compressedTimeData []byte, compressedValueData []byte) ([]Point, error) {
 	points := make([]Point, 0, 256)
-	var pack = NewPointDiskPack(attribute, 0, 0)
+	var pack = newPointDiskPackAll(attribute)
 	defer pack.Reset()
 	err := pack.AddSegment(compressedTimeData, compressedValueData)
 	if err != nil {
@@ -52,6 +52,10 @@ type PointDiskPack struct {
 
 	attribute []ColumnAttribute
 
+	// filter enables the [startTime, endTime] check. It is explicit because
+	// endTime == 0 is a valid upper bound (epoch); a zero sentinel would leak
+	// every positive timestamp of the block.
+	filter    bool
 	startTime int64
 	endTime   int64
 }
@@ -60,9 +64,16 @@ type PointDiskPack struct {
 func NewPointDiskPack(attribute []ColumnAttribute, startTime int64, endTime int64) *PointDiskPack {
 	return &PointDiskPack{
 		attribute: attribute,
+		filter:    true,
 		startTime: startTime,
 		endTime:   endTime,
 	}
+}
+
+// newPointDiskPackAll returns a pack that decodes every point of a block. It is
+// used by recovery and by callers that already know the block is in range.
+func newPointDiskPackAll(attribute []ColumnAttribute) *PointDiskPack {
+	return &PointDiskPack{attribute: attribute}
 }
 
 // Reset returns the active decoders to their pools.
@@ -140,7 +151,7 @@ func (p *PointDiskPack) Next() bool {
 			continue // The current shard has ended, try the next one
 		}
 
-		if p.endTime > 0 {
+		if p.filter {
 			tms := seg.timeDecoder.Read()
 			if tms > p.endTime || tms < p.startTime {
 				// Next() has already advanced both decoders past this point,

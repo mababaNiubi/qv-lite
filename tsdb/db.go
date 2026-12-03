@@ -240,7 +240,10 @@ func (db *DB) QueryIter(ctx context.Context, tableName string, tag string, start
 	return table.QueryIter(ctx, tag, startTime, endTime, cond, opts)
 }
 
-// QueryLatest returns the most recent data point for the specified tag.
+// QueryLatest returns the most recent data point for the specified tag. Like
+// the range queries it applies the configured expiration window: a point
+// outside [now-window, now+window] is reported as absent instead of being
+// returned forever from the WAL last-point index.
 // An empty tableName queries the default table.
 func (db *DB) QueryLatest(tableName string, tag string) (*Point, error) {
 	tableName = db.resolveTableName(tableName)
@@ -248,13 +251,22 @@ func (db *DB) QueryLatest(tableName string, tag string) (*Point, error) {
 	if !ok {
 		return nil, ErrorTableNotExists
 	}
-	return table.QueryLatest(tag)
+	point, err := table.QueryLatest(tag)
+	if err != nil || point == nil {
+		return point, err
+	}
+	start, end := db.clampToExpiration(point.Tms, point.Tms)
+	if point.Tms < start || point.Tms > end {
+		return nil, ErrorNoDataForTag
+	}
+	return point, nil
 }
 
-// clampToExpiration narrows a query range to the configured expiration window:
-// data outside it has already been (or is about to be) evicted, so a query
-// never needs to scan it. With no expiration configured the range is returned
-// unchanged.
+// clampToExpiration narrows a query range to the configured visibility window
+// [now-window, now+window]. Retention evicts data older than the window, while
+// future data beyond it is outside the documented window too; clamping both
+// sides keeps Query, QueryAll, QueryIter and QueryLatest consistent. With no
+// expiration configured the range is returned unchanged.
 func (db *DB) clampToExpiration(startTime, endTime int64) (int64, int64) {
 	if db.ExpirationMinuteTime == 0 {
 		return startTime, endTime

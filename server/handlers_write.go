@@ -87,6 +87,17 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 			line = joined
 			err = rerr
 		}
+		// A read error means the line is incomplete: report it instead of
+		// parsing a truncated record (an over-limit body would otherwise look
+		// like a malformed field).
+		if err != nil && err != io.EOF {
+			if bodyTooLarge(err) {
+				writeErr(w, http.StatusRequestEntityTooLarge, err)
+				return
+			}
+			writeErr(w, http.StatusBadRequest, fmt.Errorf("read body: %w", err))
+			return
+		}
 		if len(line) > 0 {
 			lineNo++
 			line = bytes.TrimSpace(line)
@@ -107,16 +118,8 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		if err != nil {
-			if err == io.EOF {
-				break
-			}
-			if bodyTooLarge(err) {
-				writeErr(w, http.StatusRequestEntityTooLarge, err)
-				return
-			}
-			writeErr(w, http.StatusBadRequest, fmt.Errorf("read body: %w", err))
-			return
+		if err == io.EOF {
+			break
 		}
 	}
 	written, err := g.Finish()

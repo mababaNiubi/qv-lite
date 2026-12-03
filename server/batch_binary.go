@@ -65,6 +65,10 @@ func (s *Server) handleBatchBinary(w http.ResponseWriter, r *http.Request) {
 	br := bufio.NewReader(http.MaxBytesReader(w, r.Body, s.cfg.MaxBodyBytes))
 	table, vt, count, err := readBatchHeader(br)
 	if err != nil {
+		if bodyTooLarge(err) {
+			writeErr(w, http.StatusRequestEntityTooLarge, err)
+			return
+		}
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
@@ -79,6 +83,10 @@ func (s *Server) handleBatchBinary(w http.ResponseWriter, r *http.Request) {
 	var p tsdb.TagPoint
 	for i := 0; i < count; i++ {
 		if err := parseBinaryPoint(blk, vt, g, &p); err != nil {
+			if bodyTooLarge(err) {
+				writeErr(w, http.StatusRequestEntityTooLarge, err)
+				return
+			}
 			writeErr(w, http.StatusBadRequest, fmt.Errorf("batch: point %d: %w", i, err))
 			return
 		}
@@ -99,7 +107,9 @@ func (s *Server) handleBatchBinary(w http.ResponseWriter, r *http.Request) {
 func readBatchHeader(br *bufio.Reader) (string, byte, int, error) {
 	var hdr [batchHeaderLen]byte
 	if _, err := io.ReadFull(br, hdr[:]); err != nil {
-		return "", 0, 0, errors.New("batch: body too short")
+		// Keep the underlying error so a MaxBytesReader overrun can be told
+		// apart from a genuinely short body.
+		return "", 0, 0, fmt.Errorf("batch: body too short: %w", err)
 	}
 	if hdr[0] != batchMagic0 || hdr[1] != batchMagic1 {
 		return "", 0, 0, errors.New("batch: bad magic")

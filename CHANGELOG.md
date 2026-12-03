@@ -43,7 +43,11 @@
   `ErrorTagTooLong`，避免重开后字典截断、旧点跑到新 tag 下并永久
   `ErrorWALDataCorruption`；表名拒绝空/`.`/`..`/路径分隔符
   （`ErrorInvalidTableName`）；`WalConfig.MaxFileNumber = 1` 规范为 2，避免
-  WAL 永不轮转、写满后永久 `ErrorWALCacheFull`
+  WAL 永不轮转、写满后永久 `ErrorWALCacheFull`；自适应/结构体列名超过 255
+  字节（块格式的一字节长度）返回 `ErrorColumnNameTooLong`，不再等到刷段才
+  毒化整表
+- **浮点零符号**：写入 `+0.0` 读回 `-0.0` 的编码/解码舍入已修正，`+0`/`-0`
+  都按写入时的符号返回（落盘字节随符号变化，属于本次有意修正）
 - **查询窗口一致性**：`QueryLatest` 应用过期窗口，过期点不再被无限返回；
   `PointDiskPack` 用显式过滤标志，`endTime = 0` 不再被当成"不限"；WAL 恢复
   对同时间戳改为后写覆盖，与运行时 last-wins 一致
@@ -118,6 +122,17 @@
 - 稀疏段读取判据由 `命中过半 || 命中>100` 收紧为 `&&`，避免"大段少量命中"被整段扫
 - 查询可见性屏障只把点提交到 WAL，不再触发段编码：轮询型查询不再造成
   "每次查询刷一段"的写放大
+- 乱序批次与刷段排序改用类型化 `slices.SortStableFunc`：每个 tag 缓冲排序的
+  分配从 3 次降为 0；`GetTagMaxTimestamp` 去掉活动 chunk 的冗余重扫，默认配置
+  的 `Write` 不再读取 `Now()`；`walFile.Close` 去掉重复 `Flush`；干净 EOF 的
+  WAL 打开不再逐文件发 no-op `Truncate`
+- `DB.QueryWindow` 新增对产出窗口的 Limit/Offset 下推：server 的窗口查询按
+  limit+offset 提前停止，不再物化整个时间范围的窗口
+- 流式查询 JSON 输出改用 append 编码器：int/uint/float/bool 不再每点
+  `json.Marshal` 分配；浮点格式与 `encoding/json` 逐字节一致
+- 一个逻辑块的头/长度/值/时间四段写入合并为一次 `BlockFile` 加锁写
+- 跨批 tag 的备用缓冲改为按需、每槽独立分配：不再一次建满 `QueueSize+1` 个
+  描述符，同时保持冻结批次持有的指针地址稳定
 
 ### 修复
 

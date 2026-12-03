@@ -603,7 +603,7 @@ func (s *Server) handleBatchJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	written, err := g.Finish()
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"written": written})

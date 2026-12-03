@@ -72,6 +72,21 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 	lineNo := 0
 	for {
 		line, err := br.ReadSlice('\n')
+		if err == bufio.ErrBufferFull {
+			// The fragment ends in the middle of a line — possibly inside a
+			// quoted string. It is not a record: read the remainder and parse
+			// only the joined line. Parsing the fragment first rejected valid
+			// long lines and could add a point twice when it happened to parse.
+			// line aliases the bufio buffer, so copy it before reading on.
+			frag := make([]byte, len(line))
+			copy(frag, line)
+			rest, rerr := br.ReadString('\n')
+			joined := make([]byte, 0, len(frag)+len(rest))
+			joined = append(joined, frag...)
+			joined = append(joined, rest...)
+			line = joined
+			err = rerr
+		}
 		if len(line) > 0 {
 			lineNo++
 			line = bytes.TrimSpace(line)
@@ -87,7 +102,7 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 					Timestamp: p.Timestamp,
 					Value:     p.Value,
 				}); aerr != nil {
-					writeErr(w, http.StatusInternalServerError, aerr)
+					writeError(w, aerr)
 					return
 				}
 			}
@@ -96,33 +111,9 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 			if err == io.EOF {
 				break
 			}
-			if err == bufio.ErrBufferFull {
-				// 单行超过读缓冲：取剩余部分拼接（行长由 MaxBodyBytes 兜底）。
-				rest, rerr := br.ReadString('\n')
-				joined := make([]byte, 0, len(line)+len(rest))
-				joined = append(joined, line...)
-				joined = append(joined, rest...)
-				lineNo++
-				joined = bytes.TrimSpace(joined)
-				if len(joined) > 0 && joined[0] != '#' {
-					p, perr := parseLine(joined, nowNS, &tagScratch, &fieldScratch)
-					if perr != nil {
-						writeErr(w, http.StatusBadRequest, fmt.Errorf("line %d: %w", lineNo, perr))
-						return
-					}
-					if aerr := g.Add(g.internSpan(joined, p.Table, p.TableEsc), tsdb.TagPoint{
-						Tag:       g.internSpan(joined, p.Tag, p.TagEsc),
-						Timestamp: p.Timestamp,
-						Value:     p.Value,
-					}); aerr != nil {
-						writeErr(w, http.StatusInternalServerError, aerr)
-						return
-					}
-				}
-				if rerr == io.EOF {
-					break
-				}
-				continue
+			if bodyTooLarge(err) {
+				writeErr(w, http.StatusRequestEntityTooLarge, err)
+				return
 			}
 			writeErr(w, http.StatusBadRequest, fmt.Errorf("read body: %w", err))
 			return
@@ -130,7 +121,7 @@ func (s *Server) handleWriteLine(w http.ResponseWriter, r *http.Request) {
 	}
 	written, err := g.Finish()
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"written": written})
@@ -157,10 +148,10 @@ func (s *Server) flushWrites() error {
 	return nil
 }
 
-// flushOr500 先 flushWrites，失败则写 500 并返回 false。
+// flushOr500 先 flushWrites，失败则按引擎错误映射状态并返回 false。
 func (s *Server) flushOr500(w http.ResponseWriter) bool {
 	if err := s.flushWrites(); err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return false
 	}
 	return true

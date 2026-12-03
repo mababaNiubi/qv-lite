@@ -83,13 +83,13 @@ func (s *Server) handleBatchBinary(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := g.Add(table, p); err != nil {
-			writeErr(w, http.StatusInternalServerError, err)
+			writeError(w, err)
 			return
 		}
 	}
 	written, err := g.Finish()
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"written": written})

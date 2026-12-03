@@ -30,15 +30,28 @@ func decodeBody(r *http.Request, dst any) error {
 	return json.NewDecoder(r.Body).Decode(dst)
 }
 
-// badRequest 以统一的 "bad request: <err>" 文本写 400。
+// badRequest 以统一的 "bad request: <err>" 文本写 400；请求体超过
+// MaxBodyBytes 时写 413，让客户端能区分"请求太大"和"数据格式错误"。
 func badRequest(w http.ResponseWriter, err error) {
+	if bodyTooLarge(err) {
+		writeErr(w, http.StatusRequestEntityTooLarge, err)
+		return
+	}
 	writeErr(w, http.StatusBadRequest, fmt.Errorf("bad request: %w", err))
+}
+
+// bodyTooLarge reports whether err came from http.MaxBytesReader.
+func bodyTooLarge(err error) bool {
+	var maxErr *http.MaxBytesError
+	return errors.As(err, &maxErr)
 }
 
 // writeError 按引擎错误类型映射 HTTP 状态并写出；无法识别的错误写 500。
 func writeError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 	switch {
+	case bodyTooLarge(err):
+		status = http.StatusRequestEntityTooLarge
 	case errors.Is(err, tsdb.ErrorTableExists):
 		status = http.StatusConflict
 	case errors.Is(err, tsdb.ErrorTableNotExists),
@@ -46,7 +59,14 @@ func writeError(w http.ResponseWriter, err error) {
 		errors.Is(err, tsdb.ErrorNoDataForTag):
 		status = http.StatusNotFound
 	case errors.Is(err, tsdb.ErrorTimeOut),
-		errors.Is(err, tsdb.ErrorValueIsEmpty):
+		errors.Is(err, tsdb.ErrorValueIsEmpty),
+		errors.Is(err, tsdb.ErrorValueTypeMismatch),
+		errors.Is(err, tsdb.ErrorTagTooLong),
+		errors.Is(err, tsdb.ErrorInvalidTableName),
+		errors.Is(err, tsdb.ErrorInvalidFloatPrecision),
+		errors.Is(err, tsdb.ErrorUnsupportedNaN),
+		errors.Is(err, tsdb.ErrorUnsupportedInf),
+		errors.Is(err, tsdb.ErrorQueryResultLimitExceeded):
 		status = http.StatusBadRequest
 	}
 	writeErr(w, status, err)

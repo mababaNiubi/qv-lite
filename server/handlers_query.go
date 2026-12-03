@@ -56,7 +56,7 @@ func (s *Server) streamRawQuery(w http.ResponseWriter, r *http.Request, req *que
 	it, err := s.db.QueryIter(r.Context(), req.Table, req.Tag, req.StartTime, req.EndTime, cond,
 		&tsdb.QueryOptions{Limit: req.Limit, Offset: req.Offset})
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return
 	}
 	if it == nil { // table does not exist: historical behavior returns an empty result
@@ -72,7 +72,7 @@ func (s *Server) streamRawQuery(w http.ResponseWriter, r *http.Request, req *que
 func (s *Server) streamWindowQuery(w http.ResponseWriter, r *http.Request, req *queryRequest, cond any) {
 	raw, err := s.db.Query(req.Table, req.Tag, req.StartTime, req.EndTime, req.WindowSize, req.Polymerization, cond)
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
+		writeError(w, err)
 		return
 	}
 	if req.Offset > 0 {
@@ -107,9 +107,10 @@ func (s *slicePointIter) Next() (tsdb.Point, bool, error) {
 func (s *slicePointIter) Close() error { return nil }
 
 // writePointStream writes {"points":[...],"count":N} incrementally, encoding
-// each point on the fly and flushing in batches. Mid-stream engine errors can
-// no longer change the HTTP status; the stream is simply terminated (the
-// client observes a truncated body).
+// each point on the fly and flushing in batches. The status line is already
+// sent, so a mid-stream engine error cannot change it; the body records the
+// error in an "error" field next to the partial count, so a truncated result is
+// distinguishable from a complete one.
 func (s *Server) writePointStream(w http.ResponseWriter, it tsdb.PointIter) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -119,15 +120,21 @@ func (s *Server) writePointStream(w http.ResponseWriter, it tsdb.PointIter) {
 
 	write([]byte(`{"points":[`))
 	count := 0
+	var streamErr error
 	scratch := make([]byte, 0, 256)
 	var first = true
 	for {
 		p, ok, err := it.Next()
-		if err != nil || !ok {
+		if err != nil {
+			streamErr = err
+			break
+		}
+		if !ok {
 			break
 		}
 		val, vtype, e := VariantToRawJSON(p.V)
 		if e != nil {
+			streamErr = e
 			break
 		}
 		if !first {
@@ -161,6 +168,13 @@ func (s *Server) writePointStream(w http.ResponseWriter, it tsdb.PointIter) {
 	scratch = scratch[:0]
 	scratch = append(scratch, `],"count":`...)
 	scratch = strconv.AppendInt(scratch, int64(count), 10)
+	if streamErr != nil {
+		if s.logger != nil {
+			s.logger.Printf("query stream failed after %d points: %v", count, streamErr)
+		}
+		scratch = append(scratch, `,"error":`...)
+		scratch = strconv.AppendQuote(scratch, streamErr.Error())
+	}
 	scratch = append(scratch, '}')
 	_ = write(scratch)
 	_ = bw.Flush()

@@ -241,6 +241,18 @@ func (r *fileReader) ReadAt(offset int64, tableInfo *TableInfo) (*SegmentHeader,
 			}
 			r.bf = bf
 		}
+	} else if r.bf.Path() != r.filePath {
+		// Query-internal segment switch: one query reuses a single reader across
+		// the segments it reads, so the handle may still be bound to the previous
+		// segment. ReadAt is reached directly by the index-driven path, which
+		// never calls OpenReader; without this rebind it would read the previous
+		// file at the new segment's offsets and return foreign blocks (or panic
+		// on a garbage header).
+		if err := r.bf.Rebind(r.filePath, r.compressor); err != nil {
+			r.bf.Drop()
+			r.bf = nil
+			return nil, nil, nil, err
+		}
 	}
 	r.needSeek = true
 

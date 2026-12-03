@@ -2,6 +2,7 @@ package tsdb
 
 import (
 	"context"
+	"math"
 	"sync"
 	"time"
 
@@ -170,14 +171,88 @@ func (s *ssTable) WriteBatch(points []TagPoint) (int, error) {
 	return s.batcher.addBatch(points)
 }
 
-// validateWrite rejects empty values and timestamps too far ahead of now. The
-// limit is the configured MaxStorageTime, zero meaning no limit.
+// validateWrite rejects empty values, values the table's encoders cannot
+// represent, and timestamps too far ahead of now. The limit is the configured
+// MaxStorageTime, zero meaning no limit.
 func (s *ssTable) validateWrite(timestamp int64, value variant.Variant, now int64) error {
 	if value.IsEmpty() {
 		return ErrorValueIsEmpty
 	}
 	if s.maxStorageTime != 0 && now+s.maxStorageTime < timestamp {
 		return ErrorTimeOut
+	}
+	return validateValueType(s.tableInfo.Type, value)
+}
+
+// validateValueType rejects a value before it enters the WAL when the table's
+// encoders would fail on it. The fixed-type encoders record a sticky error and
+// keep reporting success, so such a value is only discovered at segment encode
+// time; by then the WAL record is durable and every later flush of the table
+// fails, permanently disabling writes to every tag of that table.
+//
+// The checks mirror the encoders' own conversion rules rather than restricting
+// a column to one Go type: integer tables still accept numeric strings and
+// floats (the integer encoder converts them), but reject a non-numeric string.
+func validateValueType(columnType ColumnType, value variant.Variant) error {
+	if err := validateFiniteValue(value); err != nil {
+		return err
+	}
+	switch columnType {
+	case ColumnTypeFloat:
+		f, err := value.AsFloat64()
+		if err != nil {
+			return ErrorValueTypeMismatch
+		}
+		// A numeric string ("NaN", "Inf") converts successfully but the float
+		// encoder still cannot represent it.
+		if math.IsNaN(f) {
+			return ErrorUnsupportedNaN
+		}
+		if math.IsInf(f, 0) {
+			return ErrorUnsupportedInf
+		}
+	case ColumnTypeInt:
+		if f, ferr := value.AsFloat64(); ferr == nil && (math.IsNaN(f) || math.IsInf(f, 0)) {
+			if math.IsNaN(f) {
+				return ErrorUnsupportedNaN
+			}
+			return ErrorUnsupportedInf
+		}
+		if _, err := value.AsInt64(); err != nil {
+			return ErrorValueTypeMismatch
+		}
+	case ColumnTypeBool:
+		if _, err := value.AsBool(); err != nil {
+			return ErrorValueTypeMismatch
+		}
+	}
+	return nil
+}
+
+// validateFiniteValue rejects NaN and ±Inf anywhere in a value. Neither the
+// float encoder nor JSON query output can represent them; a nested value in a
+// structure or list would otherwise poison the table's flush just like a
+// top-level one.
+func validateFiniteValue(value variant.Variant) error {
+	switch value.Type() {
+	case variant.TypeFloat64:
+		f, err := value.AsFloat64()
+		if err != nil {
+			return nil // the column-type check reports this value
+		}
+		if math.IsNaN(f) {
+			return ErrorUnsupportedNaN
+		}
+		if math.IsInf(f, 0) {
+			return ErrorUnsupportedInf
+		}
+	case variant.TypeMap, variant.TypeList:
+		var err error
+		value.Range(func(_ string, v variant.Variant) bool {
+			err = validateFiniteValue(v)
+			return err == nil
+		})
+		return err
 	}
 	return nil
 }

@@ -17,6 +17,7 @@ var (
 var (
 	ErrorTimeOut                   = errors.New("timestamp out of range")
 	ErrorValueIsEmpty              = errors.New("value is empty")
+	ErrorValueTypeMismatch         = errors.New("value type does not match the table column type")
 	ErrorUnsupportedNaN            = errors.New("unsupported value: NaN")
 	ErrorUnsupportedInf            = errors.New("unsupported value: Inf")
 	ErrorPointQuantityExceedsLimit = errors.New("point quantity exceeds limit")

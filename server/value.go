@@ -34,9 +34,9 @@ import (
 // 响应侧 points[].value 输出原生 JSON 值；仅 int/uint 携带 vtype 字段，
 // 且超出 2^53 时 value 输出为字符串（保精度）：
 //
-//	{"timestamp":1700000000000,"value":36.5}
-//	{"timestamp":1700000000000,"value":123,"vtype":"int"}
-//	{"timestamp":1700000000000,"value":"9007199254740993","vtype":"int"}
+//	{"timestamp":1700000000000000000,"value":36.5}
+//	{"timestamp":1700000000000000000,"value":123,"vtype":"int"}
+//	{"timestamp":1700000000000000000,"value":"9007199254740993","vtype":"int"}
 
 const (
 	vtypeInt    = "int"

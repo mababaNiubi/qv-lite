@@ -89,17 +89,16 @@ POST /api/v1/write
 {
   "table": "sensor",           // 空 = default 表
   "tag": "cpu",
-  "timestamp": 1700000000000,  // 毫秒（与引擎一致，任意时间单位均可）
+  "timestamp": 1700000000000000000,  // 纳秒（引擎统一按纳秒解释）
   "value": 36.5                // 原生 JSON 值，类型自动推断
 }
 → {"written":true}
 ```
 
-> 时间戳单位：引擎内部按**纳秒**解释时间戳（`tsdb.Write`/`Query` 与
-> `RegisterClock` 的文档均以纳秒为准）。上面的示例数字按原样存取，只要读写
-> 使用同一单位即可；但 `-data-expiration` 与 `-max-storage-time` 用纳秒窗口
-> 与当前时间比较，**启用这两个选项时请使用纳秒时间戳**，否则数据会被判为
-> 窗口之外而查不到。
+> 时间戳单位：引擎内部统一按**纳秒**解释时间戳（`tsdb.Write`/`Query`、
+> `RegisterClock` 与查询 `window` 均以纳秒为准），所有接口的示例都用纳秒。
+> 不要混用毫秒/微秒：`-data-expiration` 与 `-max-storage-time` 用纳秒窗口与
+> 当前时间比较，非纳秒时间戳会被判为窗口之外而查不到。
 
 ### 批量写（高性能路径）
 
@@ -107,8 +106,8 @@ POST /api/v1/write
 POST /api/v1/batch?table=sensor
 {
   "points": [
-    {"tag":"cpu","timestamp":1700000000000,"value":36.5},
-    {"tag":"cpu","timestamp":1700000001000,"value":36.6}
+    {"tag":"cpu","timestamp":1700000000000000000,"value":36.5},
+    {"tag":"cpu","timestamp":1700000001000000000,"value":36.6}
   ]
 }
 → {"written":2}
@@ -153,9 +152,9 @@ POST /api/v1/query
 {
   "table": "sensor",
   "tag": "cpu",
-  "start": 1700000000000,
-  "end": 1700000060000,
-  "window": 0,          // >0 时按该毫秒窗口降采样
+  "start": 1700000000000000000,
+  "end": 1700000060000000000,
+  "window": 0,          // >0 时按该纳秒窗口降采样
   "aggregation": 0,     // 0=avg 1=min 2=max（window>0 时生效）
   "limit": 0,           // 可选：>0 时最多返回 limit 个点
   "offset": 0,          // 可选：按时间序跳过前 offset 个点（仅与 limit 配合有意义）
@@ -191,8 +190,21 @@ POST /api/v1/query
 ```
 POST /api/v1/query/latest
 {"table":"sensor","tag":"cpu"}
-→ {"timestamp":1700000000000,"value":36.5}
+→ {"timestamp":1700000000000000000,"value":36.5}
 ```
+
+### 错误响应
+
+| 状态码 | 含义 |
+|---|---|
+| 400 | 请求格式、值类型、表名/tag/列名、`float_precision` 非法，或查询结果超过上限 |
+| 404 | 表不存在或 tag 无数据 |
+| 409 | 表已存在 |
+| 413 | 请求体超过 `-max-body` |
+| 500 | 存储层 I/O 错误或内部错误 |
+
+流式查询的响应头发出后引擎才报错时（如超时），body 末尾会额外带
+`"error":"..."`，`count` 是已下发的点数，客户端应据此判定结果不完整。
 
 ## 值编码（跨语言友好）
 
@@ -210,8 +222,8 @@ POST /api/v1/query/latest
 int64 **超过 2^53** 时 JSON number 会丢精度，改用**可选字段 `valueType`** 显式声明（value 为字符串或数字）：
 
 ```json
-{"table":"sensor","tag":"c","timestamp":1700000000000,"value":"9007199254740993","valueType":"int"}
-{"table":"sensor","tag":"u","timestamp":1700000000000,"value":"18446744073709551615","valueType":"uint"}
+{"table":"sensor","tag":"c","timestamp":1700000000000000000,"value":"9007199254740993","valueType":"int"}
+{"table":"sensor","tag":"u","timestamp":1700000000000000000,"value":"18446744073709551615","valueType":"uint"}
 ```
 
 `valueType` 支持 `int` / `uint` / `float` / `string` / `bool` / `json`；为空时按 JSON 类型推断。条件（condition）的 `value` 同样支持 `valueType`。
@@ -220,9 +232,9 @@ int64 **超过 2^53** 时 JSON number 会丢精度，改用**可选字段 `value
 且超 2^53 时 value 输出为字符串保精度：
 
 ```json
-{"timestamp":1700000000000,"value":36.5}
-{"timestamp":1700000000000,"value":123,"vtype":"int"}
-{"timestamp":1700000000000,"value":"9007199254740993","vtype":"int"}
+{"timestamp":1700000000000000000,"value":36.5}
+{"timestamp":1700000000000000000,"value":123,"vtype":"int"}
+{"timestamp":1700000000000000000,"value":"9007199254740993","vtype":"int"}
 ```
 
 跨语言客户端只需处理标准 JSON（数字/字符串/布尔），int64 精度场景读取 `vtype`。

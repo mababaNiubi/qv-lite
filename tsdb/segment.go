@@ -116,10 +116,10 @@ func (w *fileSegment) InspectBlockIndex(tableInfo *TableInfo) (map[tagCode]Point
 				lastPoints[head.Attribute] = last
 			}
 		}
-		if idx.MinTime == 0 || head.MinTime < idx.MinTime {
+		if len(idx.Blocks) == 0 || head.MinTime < idx.MinTime {
 			idx.MinTime = head.MinTime
 		}
-		if head.MaxTime > idx.MaxTime {
+		if len(idx.Blocks) == 0 || head.MaxTime > idx.MaxTime {
 			idx.MaxTime = head.MaxTime
 		}
 		idx.appendBlock(BlockIndexEntry{

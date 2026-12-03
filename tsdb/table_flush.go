@@ -207,12 +207,23 @@ func (f *flusher) flushCache() error {
 		return nil
 	}
 
-	// Flush remaining encoder data to disk.
+	// Flush remaining encoder data to disk. A type-changed point rejected by
+	// its encoder may still be pending in a column (it was saved instead of
+	// buffered); encode it into the freshly reset encoders before the final
+	// glowWrite, or truncating the WAL below would drop an accepted point.
 	var err error
 	for _, column := range f.touched {
-		_, err = column.glowWrite(f.segments)
-		if err != nil {
+		if pendingErr := column.FlushPending(); pendingErr != nil {
+			err = pendingErr
 			break
+		}
+	}
+	if err == nil {
+		for _, column := range f.touched {
+			_, err = column.glowWrite(f.segments)
+			if err != nil {
+				break
+			}
 		}
 	}
 	if err != nil {

@@ -183,6 +183,13 @@ func (s *fileSegmentList) Range(f func(FileSegment, FileSegment) bool) {
 
 // RangeFromTime binary-searches for the starting segment, then iterates forward
 // through segments whose time ranges overlap [startTime, endTime].
+//
+// A segment's block index is authoritative whenever it has blocks; MinTime == 0
+// is a valid data range (epoch) rather than "unset", so the presence of blocks
+// — not a zero timestamp — decides whether the index can prune. Segments are
+// named by creation time, not by their data range, so a later segment can hold
+// older (backfilled) points: a non-overlapping segment is skipped, never used
+// to stop the scan.
 func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSegment) bool) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
@@ -192,7 +199,7 @@ func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSeg
 	}
 	first := sort.Search(n, func(i int) bool {
 		idx := s.segments[i].GetIndex()
-		if idx != nil && idx.MaxTime != 0 {
+		if idx != nil && len(idx.Blocks) > 0 {
 			return idx.MaxTime >= startTime
 		}
 		return true
@@ -202,17 +209,19 @@ func (s *fileSegmentList) RangeFromTime(startTime, endTime int64, f func(FileSeg
 	}
 	for i := first; i < n; i++ {
 		seg := s.segments[i]
-		// Stop if the segment's start time is beyond the query range.
 		idx := seg.GetIndex()
-		if idx != nil && idx.MinTime != 0 {
+		if idx != nil && len(idx.Blocks) > 0 {
 			if idx.MaxTime < startTime {
 				continue
 			}
 			if idx.MinTime > endTime {
-				break
+				continue
 			}
 		} else if s.segments[i].GetMinTms() > endTime {
-			break
+			// No block index (crash before the sidecar was written): the file
+			// name is the creation time, not the data range. Skip rather than
+			// stop, or a later segment holding backfilled data is lost.
+			continue
 		}
 		if !f(seg) {
 			break

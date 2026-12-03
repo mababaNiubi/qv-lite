@@ -89,9 +89,12 @@ type ssColumn struct {
 
 	// preTms/preVariant save a (timestamp, value) pair rejected by the value
 	// encoder due to a type change. They are flushed on the next Write call
-	// after the caller restructures (glow), preventing both time and value loss.
+	// after the caller restructures (glow), or by FlushPending at the end of a
+	// flush, preventing both time and value loss. hasPending is explicit
+	// because timestamp 0 is a valid point and cannot double as "empty".
 	preTms     int64
 	preVariant variant.Variant
+	hasPending bool
 }
 
 // Write adds one point to the column's encoders. It returns true when the
@@ -108,10 +111,10 @@ func (s *ssColumn) Write(timestamp int64, value variant.Variant) (bool, error) {
 		s.writeInitialized = true
 	}
 	// Flush a previously rejected (timestamp, value) pair first.
-	if s.preTms != 0 {
+	if s.hasPending {
 		prevTs := s.preTms
 		prevVal := s.preVariant
-		s.preTms = 0
+		s.hasPending = false
 		s.preVariant = variant.NewEmpty()
 
 		s.maxTms = prevTs
@@ -120,6 +123,7 @@ func (s *ssColumn) Write(timestamp int64, value variant.Variant) (bool, error) {
 			// Still incompatible — re-save and let the caller glow again.
 			s.preTms = prevTs
 			s.preVariant = prevVal
+			s.hasPending = true
 			return false, nil
 		}
 	}
@@ -130,11 +134,36 @@ func (s *ssColumn) Write(timestamp int64, value variant.Variant) (bool, error) {
 		// so the caller can flush the current segment and retry.
 		s.preTms = timestamp
 		s.preVariant = value
+		s.hasPending = true
 		return false, nil
 	}
 	s.maxTms = timestamp
 	s.tmsCompressor.Write(timestamp)
 	return true, nil
+}
+
+// FlushPending encodes a rejected (timestamp, value) pair left over at the end
+// of a flush. The preceding glowWrite reset the encoders, so the value is now
+// the first value of a fresh block. Without this, the pair stays only in
+// memory while the flush truncates the WAL record that carried it, silently
+// losing an accepted point. The caller must glowWrite the column afterwards.
+func (s *ssColumn) FlushPending() error {
+	if !s.hasPending || s.tmsCompressor == nil || s.valueCompressor == nil {
+		return nil
+	}
+	ts := s.preTms
+	val := s.preVariant
+	// Value first: a rejected value leaves both encoders untouched, so the
+	// error can be reported without desynchronising the two streams.
+	if !s.valueCompressor.Write(val) {
+		return ErrorValueTypeMismatch
+	}
+	s.hasPending = false
+	s.preTms = 0
+	s.preVariant = variant.NewEmpty()
+	s.maxTms = ts
+	s.tmsCompressor.Write(ts)
+	return nil
 }
 
 // glowWrite flushes buffered data to disk without committing the segment.
@@ -199,10 +228,13 @@ func (s *ssColumn) glowWrite(fileSegments *fileSegmentList) (bool, error) {
 	fileIndex := w.GetIndex()
 	beyondSegmentTime := false
 	if fileIndex != nil {
-		if fileIndex.MinTime == 0 || minTime < fileIndex.MinTime {
+		// The block list, not MinTime == 0, marks the first block: epoch 0 is a
+		// valid data timestamp and must not be mistaken for "unset".
+		firstBlock := len(fileIndex.Blocks) == 0
+		if firstBlock || minTime < fileIndex.MinTime {
 			fileIndex.MinTime = minTime
 		}
-		if maxTms > fileIndex.MaxTime {
+		if firstBlock || maxTms > fileIndex.MaxTime {
 			fileIndex.MaxTime = maxTms
 		}
 		fileIndex.appendBlock(BlockIndexEntry{
@@ -242,6 +274,7 @@ func (s *ssColumn) Reset() {
 	}
 	s.preTms = 0
 	s.preVariant = variant.NewEmpty()
+	s.hasPending = false
 	s.tmsCompressor.Reset()
 	s.valueCompressor.Reset()
 }

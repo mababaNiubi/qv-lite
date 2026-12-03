@@ -83,6 +83,9 @@ func (db *DB) tableOptions(info TableInfo, wal WalConfig) tableOptions {
 func (db *DB) CreateTable(tableConfig TableInfo) error {
 	db.tableMu.Lock()
 	defer db.tableMu.Unlock()
+	if db.closed.Load() {
+		return ErrorWALClose
+	}
 	for _, tableInfo := range db.tableInfos {
 		if tableInfo.Name == tableConfig.Name {
 			return ErrorTableExists

@@ -106,7 +106,10 @@ type tableBatcher struct {
 	// value is shared by all shards and lets the trigger avoid taking every
 	// shard lock on idle timer ticks.
 	activePoints atomic.Int64
-	closed       atomic.Bool
+	// closing rejects new points as soon as Close starts; closed marks the
+	// queue as actually closed, which happens after Close's final freeze.
+	closing atomic.Bool
+	closed  atomic.Bool
 
 	// signal is edge-triggered: capacity one is sufficient because a freeze
 	// drains every shard. queue is intentionally bounded; increasing it can
@@ -190,7 +193,10 @@ func (b *tableBatcher) add(tag string, timestamp int64, value variant.Variant) e
 	if err := b.terminalError(); err != nil {
 		return err
 	}
-	active := b.appendPoint(tag, timestamp, value)
+	active, accepted := b.appendPoint(tag, timestamp, value)
+	if !accepted {
+		return ErrorWALClose
+	}
 	b.maybeSignal(active)
 	return b.waitIfOverloaded(active)
 }
@@ -214,7 +220,13 @@ func (b *tableBatcher) addBatch(points []TagPoint) (int, error) {
 		var active int64
 		for i := range points[:count] {
 			point := &points[i]
-			active = b.appendPoint(point.Tag, point.Timestamp, point.Value)
+			var accepted bool
+			active, accepted = b.appendPoint(point.Tag, point.Timestamp, point.Value)
+			if !accepted {
+				// Points before i were appended and Close's final freeze drains
+				// them; the rest of this batch is rejected.
+				return total - len(points) + i, ErrorWALClose
+			}
 		}
 		b.maybeSignal(active)
 		if err := b.waitIfOverloaded(active); err != nil {
@@ -229,11 +241,19 @@ func (b *tableBatcher) addBatch(points []TagPoint) (int, error) {
 // one hash, one shard lock, a direct-cache lookup in the common case, one slice
 // append and one atomic counter increment. No metadata I/O or sorting occurs on
 // the caller goroutine.
-func (b *tableBatcher) appendPoint(tag string, timestamp int64, value variant.Variant) int64 {
+//
+// The closing check happens under the shard lock: Close sets closing and then
+// swaps every shard's active buffer, so a point accepted here is guaranteed to
+// be in a buffer that the final freeze drains.
+func (b *tableBatcher) appendPoint(tag string, timestamp int64, value variant.Variant) (int64, bool) {
 	hash := container.HashString(tag)
 	shard := &b.shards[hash&b.shardMask]
 
 	shard.mu.Lock()
+	if b.closing.Load() {
+		shard.mu.Unlock()
+		return 0, false
+	}
 	ingest := &shard.active
 	cacheEntry := &shard.tagCache[(hash>>b.shardShift)&b.tagCacheMask]
 	series := cacheEntry.series
@@ -266,7 +286,7 @@ func (b *tableBatcher) appendPoint(tag string, timestamp int64, value variant.Va
 	shard.activeCount++
 	active := b.activePoints.Add(1)
 	shard.mu.Unlock()
-	return active
+	return active, true
 }
 
 // maybeSignal nudges the trigger once the active point count reaches a batch.
@@ -338,7 +358,7 @@ func (b *tableBatcher) flush(visibilityOnly bool) error {
 // points, drains the ordered worker, and only then returns. Calling it more than
 // once is harmless and returns the first terminal worker error, if any.
 func (b *tableBatcher) Close() error {
-	if !b.closed.CompareAndSwap(false, true) {
+	if !b.closing.CompareAndSwap(false, true) {
 		return b.getError()
 	}
 	b.notifyWaiters()
@@ -348,7 +368,14 @@ func (b *tableBatcher) Close() error {
 	if target != nil {
 		<-target.done
 	}
+	// Queries call freezeAndEnqueue through the visibility barrier, so the
+	// queue must only be closed while no freeze can be sending on it. freezeMu
+	// serializes the last send with this close; later freezes see closed and
+	// return the last batch without sending.
+	b.freezeMu.Lock()
+	b.closed.Store(true)
 	close(b.queue)
+	b.freezeMu.Unlock()
 	<-b.workerDone
 	return b.getError()
 }
@@ -382,10 +409,10 @@ func (b *tableBatcher) getError() error {
 	return nil
 }
 
-// terminalError returns ErrorWALClose after Close, otherwise the first terminal
-// error.
+// terminalError returns ErrorWALClose after Close starts, otherwise the first
+// terminal error.
 func (b *tableBatcher) terminalError() error {
-	if b.closed.Load() {
+	if b.closing.Load() {
 		return ErrorWALClose
 	}
 	return b.getError()
@@ -485,6 +512,13 @@ func (b *tableBatcher) prepareRawWriteBatch(batch *frozenWriteBatch) ([]walDataR
 func (b *tableBatcher) freezeAndEnqueue(visibilityOnly bool) *frozenWriteBatch {
 	b.freezeMu.Lock()
 	defer b.freezeMu.Unlock()
+
+	// The queue is closed after Close's final freeze. A concurrent query still
+	// reaches this path through the visibility barrier; it must observe the
+	// last batch instead of sending on a closed channel.
+	if b.closed.Load() {
+		return b.last
+	}
 
 	// activePoints is incremented before a writer releases its shard lock, so
 	// zero is a safe idle fast path and avoids locking every shard each timer

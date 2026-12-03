@@ -3,6 +3,7 @@ package tsdb
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mababaNiubi/qv-lite/container"
@@ -31,6 +32,9 @@ type DB struct {
 	tableCache container.StringKeyCache[*ssTable]
 	ctx        context.Context
 	cancel     context.CancelFunc
+	// closed rejects writes and table creation once Close starts. Close sets it
+	// before closing tables so no table can be created behind its back.
+	closed atomic.Bool
 }
 
 // resolveTableName maps an empty name to the default table.
@@ -110,8 +114,14 @@ func Open(config Config, ctx context.Context) (*DB, error) {
 }
 
 // Close flushes every table and releases its files. It stops at the first
-// table that reports an error and does not close the remaining tables.
+// table that reports an error and does not close the remaining tables. Writes
+// and table creation after Close return ErrorWALClose.
 func (db *DB) Close() error {
+	db.closed.Store(true)
+	// Serialize with CreateTable: it checks closed under tableMu, so once this
+	// lock is held no new table can be registered or stored after the range.
+	db.tableMu.Lock()
+	defer db.tableMu.Unlock()
 	var err error
 	db.ssTables.Range(func(key string, value *ssTable) bool {
 		err = value.Close()
@@ -128,6 +138,9 @@ func (db *DB) Close() error {
 // creating the default table on demand. A named table that does not exist is
 // an error, unlike the default table.
 func (db *DB) getTable(tableName string) (*ssTable, error) {
+	if db.closed.Load() {
+		return nil, ErrorWALClose
+	}
 	tableName = db.resolveTableName(tableName)
 	if table, ok := db.tableCache.Lookup(tableName); ok {
 		return table, nil

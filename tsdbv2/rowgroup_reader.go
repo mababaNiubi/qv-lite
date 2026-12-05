@@ -1,0 +1,117 @@
+package tsdbv2
+
+import (
+	"encoding/binary"
+	"math"
+)
+
+type encodedRun struct {
+	sid           uint32
+	rows          int
+	times, values []byte
+}
+
+type rowGroupReader struct {
+	base                   int64
+	remaining, rowsLeft    uint64
+	sid                    uint32
+	table, vectors, values []byte
+}
+
+func openRowGroup(raw []byte) (rowGroupReader, error) {
+	base, n := binary.Varint(raw)
+	if n <= 0 {
+		return rowGroupReader{}, errCorrupt
+	}
+	raw = raw[n:]
+	var header [5]uint64 // rows, runs, table bytes, vector bytes, value bytes
+	for i := range header {
+		value, n := binary.Uvarint(raw)
+		if n <= 0 {
+			return rowGroupReader{}, errCorrupt
+		}
+		header[i], raw = value, raw[n:]
+	}
+	rows, runs, tableBytes, vectorBytes := header[0], header[1], header[2], header[3]
+	if runs == 0 || runs > rows || rows > maxRows || tableBytes > uint64(len(raw)) || runs > tableBytes/6 {
+		return rowGroupReader{}, errCorrupt
+	}
+	table, rest := raw[:tableBytes], raw[tableBytes:]
+	if vectorBytes > uint64(len(rest)) {
+		return rowGroupReader{}, errCorrupt
+	}
+	vectors, values := rest[:vectorBytes], rest[vectorBytes:]
+	if header[4] != uint64(len(values)) {
+		return rowGroupReader{}, errCorrupt
+	}
+	return rowGroupReader{base: base, remaining: runs, rowsLeft: rows, table: table, vectors: vectors, values: values}, nil
+}
+
+func (g *rowGroupReader) next() (encodedRun, error) {
+	delta, n := binary.Varint(g.table)
+	if n <= 0 || delta < 0 || delta > math.MaxUint32-int64(g.sid) {
+		return encodedRun{}, errCorrupt
+	}
+	g.table = g.table[n:]
+	var fields [5]uint64 // rows, timestamp offset/length, value offset/length
+	for i := range fields {
+		v, n := binary.Uvarint(g.table)
+		if n <= 0 {
+			return encodedRun{}, errCorrupt
+		}
+		fields[i], g.table = v, g.table[n:]
+	}
+	rows, toff, tlen, voff, vlen := fields[0], fields[1], fields[2], fields[3], fields[4]
+	// A run is decoded into scratch at once. Bound it before expanding
+	// either the timestamp vector or the QVC column.
+	if rows == 0 || rows > defaultGroupRows || rows > g.rowsLeft ||
+		toff > uint64(len(g.vectors)) || tlen > uint64(len(g.vectors))-toff ||
+		voff > uint64(len(g.values)) || vlen > uint64(len(g.values))-voff {
+		return encodedRun{}, errCorrupt
+	}
+	g.sid += uint32(delta)
+	g.remaining--
+	g.rowsLeft -= rows
+	if g.remaining == 0 && (g.rowsLeft != 0 || len(g.table) != 0) {
+		return encodedRun{}, errCorrupt
+	}
+	return encodedRun{sid: g.sid, rows: int(rows), times: g.vectors[toff : toff+tlen], values: g.values[voff : voff+vlen]}, nil
+}
+
+// runVisitor receives scratch slices valid until the next decoded run.
+type runVisitor func(sid uint32, ts []int64, val []float64)
+
+func decodeGroup(raw []byte, filter bool, sid uint32, visit runVisitor, s *scratchRows) error {
+	g, err := openRowGroup(raw)
+	if err != nil {
+		return err
+	}
+	for g.remaining > 0 {
+		run, err := g.next()
+		if err != nil {
+			return err
+		}
+		if filter && run.sid > sid {
+			break
+		}
+		if filter && run.sid < sid {
+			continue
+		}
+		if err := s.decodePartRun(g.base, run); err != nil {
+			return err
+		}
+		visit(run.sid, s.ts, s.val)
+	}
+	return nil
+}
+
+func (s *scratchRows) decodePartRun(base int64, run encodedRun) error {
+	var rest []byte
+	var err error
+	s.ts, rest, err = decodeTimeBlock(run.times, base, run.rows, s.ts[:0])
+	if err != nil || len(rest) != 0 {
+		return errCorrupt
+	}
+	s.val, err = decodeValueColumn(run.values, run.rows, s.val)
+	return err
+}

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
-	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -107,35 +106,6 @@ func TestPartFrameErrorReachesLatest(t *testing.T) {
 	}
 }
 
-func TestLegacyParallelPartReadback(t *testing.T) {
-	// Captured from the original two-worker writer. The first row group in a
-	// queued frame was indexed with the number of frames already written.
-	dir, path, _ := writeTestPart(t)
-	fixture, err := os.ReadFile(filepath.Join("testdata", "qvp2-v1-parallel.part"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, fixture, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	db, err := Open(dir, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
-	const n = 20_000
-	got, err := db.Query("sensor", 0, n-1)
-	if err != nil || len(got) != n {
-		t.Fatalf("old parallel part: %d rows, error %v", len(got), err)
-	}
-	values := []float64{math.Pi, -math.E, 3.0 / 7}
-	for i, row := range got {
-		if row.Tms != int64(i) || row.V != values[i%len(values)] {
-			t.Fatalf("old parallel part row %d: %v", i, row)
-		}
-	}
-}
-
 func TestUnknownPartVersionPreservesFiles(t *testing.T) {
 	dir, path, data := writeTestPart(t)
 	data[4] = partVersion + 1
@@ -164,7 +134,7 @@ func TestUnknownPartVersionPreservesFiles(t *testing.T) {
 
 func TestDamagedPartVersionByteIsQuarantined(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[4] ^= 1 // a damaged v1 header still carries its original checksum
+	data[4] ^= 1 // the modified header still carries its original checksum
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -175,5 +145,30 @@ func TestDamagedPartVersionByteIsQuarantined(t *testing.T) {
 	t.Cleanup(func() { db.Close() })
 	if db.DamagedParts() != 1 || db.PartCount() != 0 {
 		t.Fatalf("damaged header: %d damaged, %d live", db.DamagedParts(), db.PartCount())
+	}
+}
+
+func TestUnavailablePartCanBeRestored(t *testing.T) {
+	dir, path, _ := writeTestPart(t)
+	if err := os.Rename(path, path+".offline"); err != nil {
+		t.Fatal(err)
+	}
+	if db, err := Open(dir, Options{}); err == nil {
+		db.Close()
+		t.Fatal("opened a table with a missing committed part")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("open error: %v", err)
+	}
+	if err := os.Rename(path+".offline", path); err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(dir, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	got, ok, err := db.QueryLatest("sensor")
+	if err != nil || !ok || got != (Sample{1, 2}) {
+		t.Fatalf("restored committed part: %v, %t, %v", got, ok, err)
 	}
 }

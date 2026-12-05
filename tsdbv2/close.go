@@ -7,6 +7,8 @@ var ErrClosed = errors.New("tsdbv2: database is closed")
 // Close stops accepting points, commits everything handed over before,
 // fsyncs and releases the files.
 func (db *DB) Close() error {
+	db.closeMu.Lock()
+	defer db.closeMu.Unlock()
 	if db.isClosing() {
 		return ErrClosed
 	}
@@ -92,6 +94,8 @@ func (db *DB) syncAll() error {
 }
 
 func (db *DB) closeFiles() error {
+	db.filesMu.Lock()
+	defer db.filesMu.Unlock()
 	db.mergeMu.Lock()
 	defer db.mergeMu.Unlock()
 	db.flushBuf = flushScratch{}

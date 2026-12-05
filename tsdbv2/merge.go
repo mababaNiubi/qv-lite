@@ -211,7 +211,9 @@ func (db *DB) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64,
 				}
 			}
 		}
-		w.addRun(sid, m.ts, m.val)
+		if err := w.addRun(sid, m.ts, m.val); err != nil {
+			return fail(err)
+		}
 	}
 	if w.rows == 0 && w.g.rows == 0 {
 		// The cutoff advanced within this partition before the merge. All

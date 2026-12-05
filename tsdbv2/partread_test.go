@@ -1,7 +1,6 @@
 package tsdbv2
 
 import (
-	"encoding/binary"
 	"os"
 	"testing"
 	"time"
@@ -75,32 +74,19 @@ func TestPartReadParts(t *testing.T) {
 			}
 		}, &scratch)
 	}))
-	// The group's first run, decoded one block at a time: the group is
-	// [base varint | rows | runs | tabLen | vecsLen | run table | vectors | values]
-	// and the first run's entry in the table is [sid delta | rows | voff | vlen | aoff | alen].
-	base, k := binary.Varint(group)
-	g := group[k:]
-	var head [4]uint64
-	for i := range head {
-		v, n := binary.Uvarint(g)
-		g = g[n:]
-		head[i] = v
+	reader, err := openRowGroup(group)
+	if err != nil {
+		t.Fatal(err)
 	}
-	tab, rest := g[:head[2]], g[head[2]:]
-	vecs, vals := rest[:head[3]], rest[head[3]:]
-	_, n := binary.Varint(tab)
-	tab = tab[n:]
-	var f [5]uint64
-	for i := range f {
-		v, m := binary.Uvarint(tab)
-		tab = tab[m:]
-		f[i] = v
+	run, err := reader.next()
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Logf("  decodeTimeBlock of that run (%d rows)                   %7.1f", f[0], per(func() {
-		scratch.ts, _, _ = decodeTimeBlock(vecs[f[1]:f[1]+f[2]], base, scratch.ts[:0])
+	t.Logf("  decodeTimeBlock of that run (%d rows)                   %7.1f", run.rows, per(func() {
+		scratch.ts, _, _ = decodeTimeBlock(run.times, reader.base, run.rows, scratch.ts[:0])
 	}))
-	t.Logf("  decodeFloatBlock of that run                           %7.1f", per(func() {
-		scratch.val, _, _ = decodeFloatBlock(vals[f[3]:f[3]+f[4]], int(f[0]), scratch.val[:0])
+	t.Logf("  decodeValueColumn of that run                           %7.1f", per(func() {
+		scratch.val, _ = decodeValueColumn(run.values, run.rows, scratch.val[:0])
 	}))
 	t.Logf("  the whole part.read                                    %7.1f  (%d rows returned, %d decoded in the group)", per(func() {
 		samples, _ = p.read(sid, start, end, samples[:0], &rb)

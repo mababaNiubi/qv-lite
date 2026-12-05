@@ -192,8 +192,8 @@ func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64)
 			return errCorrupt
 		}
 		b = b[n:]
-		s.ts, b, err = decodeTimeBlock(b, base, s.ts[:0])
-		if err != nil || len(s.ts) != int(rows) {
+		s.ts, b, err = decodeTimeBlock(b, base, int(rows), s.ts[:0])
+		if err != nil {
 			return errCorrupt
 		}
 		s.val, b, err = decodeFloatBlock(b, int(rows), s.val[:0])

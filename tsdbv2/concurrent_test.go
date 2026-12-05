@@ -1,13 +1,127 @@
 package tsdbv2
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
+	"os"
 	"slices"
 	"sync"
 	"testing"
 	"time"
 )
+
+func TestConcurrentCloseWithReaders(t *testing.T) {
+	db, err := Open(t.TempDir(), Options{FlushInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	const n = 8192
+	points := make([]Point, n)
+	for i := range points {
+		points[i] = Point{Tag: "sensor", Timestamp: int64(i), Value: float64(i)}
+	}
+	if err := db.WriteBatch(points); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Each operation first exercises the open DB, then races shutdown.
+	checks := []func() error{
+		func() error {
+			got, err := db.Query("sensor", 0, n-1)
+			if err == nil && (len(got) != n || got[n-1] != (Sample{n - 1, n - 1})) {
+				t.Errorf("range query returned %d rows or a wrong final value", len(got))
+			}
+			return err
+		},
+		func() error {
+			got, ok, err := db.QueryLatest("sensor")
+			if err == nil && (!ok || got != (Sample{n - 1, n - 1})) {
+				t.Errorf("latest query returned %v, %t", got, ok)
+			}
+			return err
+		},
+		db.Sync,
+	}
+	var ready, readers sync.WaitGroup
+	ready.Add(len(checks))
+	for _, check := range checks {
+		readers.Add(1)
+		go func() {
+			defer readers.Done()
+			first := check()
+			ready.Done()
+			if first != nil {
+				t.Errorf("initial operation: %v", first)
+				return
+			}
+			for {
+				if err := check(); err != nil {
+					if !errors.Is(err, ErrClosed) {
+						t.Errorf("operation during close: %v", err)
+					}
+					return
+				}
+			}
+		}()
+	}
+	ready.Wait()
+	const closers = 4
+	results := make(chan error, closers)
+	for range closers {
+		go func() { results <- db.Close() }()
+	}
+	completed := 0
+	for range closers {
+		if err := <-results; err == nil {
+			completed++
+		} else if !errors.Is(err, ErrClosed) {
+			t.Errorf("close: %v", err)
+		}
+	}
+	readers.Wait()
+	if completed != 1 {
+		t.Errorf("%d callers closed the database, want one", completed)
+	}
+}
+
+func TestPeriodicSyncFailureIsReported(t *testing.T) {
+	db, err := Open(t.TempDir(), Options{Sync: Synced, SyncInterval: 5 * time.Millisecond, FlushInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.abandon)
+	if err := db.Write("sensor", 1, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+	db.wal.mu.Lock()
+	err = db.wal.f.Close()
+	db.wal.dirty.Store(true)
+	db.wal.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for db.err() == nil && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if got := db.err(); !errors.Is(got, os.ErrClosed) {
+		t.Fatalf("background sync error: %v", got)
+	}
+	if got := db.Sync(); !errors.Is(got, os.ErrClosed) {
+		t.Errorf("explicit sync after failure: %v", got)
+	}
+	if got := db.Write("sensor", 2, 3); !errors.Is(got, os.ErrClosed) {
+		t.Errorf("write admitted after sync failure: %v", got)
+	}
+}
 
 // TestConcurrentReadWrite drives writers, readers, time-based seals and
 // flushes at the same time on a small database, so that the race detector

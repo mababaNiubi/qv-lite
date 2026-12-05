@@ -9,18 +9,20 @@ import (
 	"sync/atomic"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // partStore owns the files and compression resources shared by flush,
 // merge and recovery. The manifest decides which of these files are live.
 type partStore struct {
-	root       string
-	nextID     atomic.Uint64
-	decoder    *zstd.Decoder
-	encoders   sync.Pool
-	durable    bool
-	workers    int
-	noCompress bool // raw-frame benchmark
+	root         string
+	nextID       atomic.Uint64
+	decoder      *zstd.Decoder
+	encoders     sync.Pool
+	durable      bool
+	workers      int
+	valueOptions columncodec.Options
+	noCompress   bool // raw-frame benchmark
 }
 
 func openPartStore(dir string, opts Options) (*partStore, error) {
@@ -29,6 +31,7 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 		return nil, err
 	}
 	s := &partStore{root: dir, decoder: dec, durable: opts.Sync == Synced, workers: opts.CompressWorkers}
+	s.valueOptions = columncodec.Options{Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
 	s.encoders.New = func() any { return newFrameEncoder() }
 	return s, nil
 }
@@ -75,6 +78,7 @@ func (s *partStore) newWriter(pid uint64, pool *compressPool) (*partWriter, erro
 	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, path: path, f: f, w: bufio.NewWriterSize(f, 256<<10)}
 	pw.raw = make([]byte, 0, 2*defaultFrameRaw)
 	pw.g = newGroupBuilder()
+	pw.g.valueEncoder.options = s.valueOptions
 	pw.write(make([]byte, partHeaderSize)) // placeholder, written for real by finish
 	return pw, nil
 }

@@ -45,25 +45,31 @@ func (pw *partWriter) groupRoom() int {
 
 // addMemRows transposes just the rows that will go into the next group.
 // addRun on the group consumes both columns before either is reused.
-func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch) {
+func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch) error {
 	for len(rows) > 0 {
 		n := min(len(rows), pw.groupRoom())
 		ts, val := buf.ts[:n], buf.val[:n]
 		for i, r := range rows[:n] {
 			ts[i], val[i] = r.ts, r.val
 		}
-		pw.g.addRun(sid, ts, val)
+		if err := pw.g.addRun(sid, ts, val); err != nil {
+			return err
+		}
 		rows = rows[n:]
 	}
+	return nil
 }
 
 // addRun appends a run, splitting it over as many row groups as needed.
-func (pw *partWriter) addRun(sid uint32, ts []int64, val []float64) {
+func (pw *partWriter) addRun(sid uint32, ts []int64, val []float64) error {
 	for len(ts) > 0 {
 		n := min(len(ts), pw.groupRoom())
-		pw.g.addRun(sid, ts[:n], val[:n])
+		if err := pw.g.addRun(sid, ts[:n], val[:n]); err != nil {
+			return err
+		}
 		ts, val = ts[n:], val[n:]
 	}
+	return nil
 }
 
 // closeGroup appends the row group to the current frame, opening a new
@@ -106,7 +112,6 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 	pw.compLens = append(pw.compLens, int32(len(comp)))
 	pw.write(hdr[:])
 	pw.write(comp)
-
 }
 
 // finish writes the directory, the footer and the real header, then closes

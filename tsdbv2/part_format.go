@@ -18,7 +18,7 @@ import (
 //	footer 32 B: magic, directory offset/length/crc, crc
 const (
 	partMagic        = "QVP2"
-	partVersion      = 1
+	partVersion      = 2 // QVC columns in each run
 	partHeaderSize   = 80
 	partFrameHeader  = 13
 	partFooterSize   = 32
@@ -129,11 +129,9 @@ func (d *partDir) timeRange() (lo, hi int64) {
 	return lo, hi
 }
 
-// QVP2 packs whole groups consecutively, restarting their raw offsets at
-// zero in each frame. Early parallel writers recorded the count of completed
-// frames, which could lag submission. The offsets and frame count on disk
-// still identify every group. Resolve those ordinals in memory on open.
-func (d *partDir) resolveFrames(count int) error {
+// Each frame holds consecutive whole groups. Check the directory ordinals
+// against their physical ordering before a query can use their offsets.
+func (d *partDir) validateFrames(count int) error {
 	frame := -1
 	var next int64
 	for i := range d.n {
@@ -143,10 +141,9 @@ func (d *partDir) resolveFrames(count int) error {
 			next = 0
 		}
 		if frame < 0 || frame >= count || off != next || size <= 0 || off+size > 4*defaultFrameRaw ||
-			d.frame[i] < 0 || int(d.frame[i]) > frame {
+			int(d.frame[i]) != frame {
 			return errCorrupt
 		}
-		d.frame[i] = int32(frame)
 		next = off + size
 	}
 	if frame+1 != count {

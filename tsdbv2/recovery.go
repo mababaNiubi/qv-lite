@@ -3,6 +3,7 @@ package tsdbv2
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -52,9 +53,11 @@ func (db *DB) restoreParts() error {
 	for ref := range db.man.live {
 		p, err := db.parts.open(ref)
 		if err != nil {
-			if errors.Is(err, ErrUnsupportedPartVersion) {
+			// A missing file, an unsupported format, or an OS error may be
+			// recoverable. Only quarantine a file proven corrupt or truncated.
+			if !errors.Is(err, errCorrupt) && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 				closeParts(s.parts)
-				return err
+				return fmt.Errorf("tsdbv2: open part %s: %w", db.parts.path(ref), err)
 			}
 			damaged = append(damaged, damagedPart{ref, err})
 			continue

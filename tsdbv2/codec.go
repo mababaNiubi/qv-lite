@@ -58,13 +58,16 @@ func appendTimeBlock(dst []byte, ts []int64, base int64) []byte {
 	return dst
 }
 
-func decodeTimeBlock(src []byte, base int64, dst []int64) ([]int64, []byte, error) {
+func decodeTimeBlock(src []byte, base int64, rows int, dst []int64) ([]int64, []byte, error) {
 	if len(src) == 0 {
 		return dst, src, errCorrupt
 	}
 	flag := src[0]
 	src = src[1:]
 	if flag == timeSingle {
+		if rows != 1 {
+			return dst, src, errCorrupt
+		}
 		first, k := binary.Varint(src)
 		if k <= 0 {
 			return dst, src, errCorrupt
@@ -76,7 +79,7 @@ func decodeTimeBlock(src []byte, base int64, dst []int64) ([]int64, []byte, erro
 	}
 	n, kn := binary.Uvarint(src)
 	// Every row after the first costs at least one byte in the delta form.
-	if kn <= 0 || n == 0 || n > maxRows || (flag == timeDeltas && n > uint64(len(src))) {
+	if kn <= 0 || n == 0 || n > maxRows || n != uint64(rows) || (flag == timeDeltas && n > uint64(len(src))) {
 		return dst, src, errCorrupt
 	}
 	src = src[kn:]

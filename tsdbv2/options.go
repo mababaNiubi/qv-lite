@@ -1,8 +1,6 @@
 package tsdbv2
 
-import (
-	"time"
-)
+import "time"
 
 // SyncLevel is the WAL durability level.
 type SyncLevel uint8
@@ -39,10 +37,9 @@ type Options struct {
 	// (default 2048). A larger batch stays together. Queries wait for
 	// previously accepted blocks to reach the WAL and become visible.
 	IngestBlock int
-	// FloatPrecision is the number of decimal places kept per value. Values
-	// are rounded to it on write, as a v1 table does, which lets the value
-	// codec store them as scaled integers. Zero keeps values exactly; values
-	// that are not exact decimals then take the 8-byte raw codec.
+	// FloatPrecision is the decimal precision applied on write, from 0 to 7.
+	// Zero keeps the original float64 bits. Reads see the same precision in
+	// memory, in the WAL, and in each part's QVC value columns.
 	FloatPrecision int
 }
 

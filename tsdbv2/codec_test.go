@@ -21,7 +21,7 @@ func TestTimeBlockRoundTrip(t *testing.T) {
 	for _, ts := range cases {
 		for _, b := range []int64{0, ts[0], ts[0] - 7} {
 			enc := appendTimeBlock(nil, ts, b)
-			got, rest, err := decodeTimeBlock(enc, b, nil)
+			got, rest, err := decodeTimeBlock(enc, b, len(ts), nil)
 			if err != nil || len(rest) != 0 || !slices.Equal(got, ts) {
 				t.Errorf("base %d: got %v rest %d err %v, want %v", b, got, len(rest), err, ts)
 			}
@@ -36,9 +36,18 @@ func TestTimeBlockRoundTrip(t *testing.T) {
 			ts[k] = ts[k-1] + rng.Int64N(1<<40)
 		}
 		b := ts[0] - int64(rng.IntN(1<<40))
-		got, rest, err := decodeTimeBlock(appendTimeBlock(nil, ts, b), b, nil)
+		got, rest, err := decodeTimeBlock(appendTimeBlock(nil, ts, b), b, len(ts), nil)
 		if err != nil || len(rest) != 0 || !slices.Equal(got, ts) {
 			t.Fatalf("fuzz %d: err %v rest %d equal %v", i, err, len(rest), slices.Equal(got, ts))
+		}
+	}
+}
+
+func TestTimeBlockRejectsMismatchedRunLength(t *testing.T) {
+	for _, ts := range [][]int64{{1}, {1, 3, 5}, {1, 2, 5}} {
+		got, _, err := decodeTimeBlock(appendTimeBlock(nil, ts, 0), 0, len(ts)+1, nil)
+		if err != errCorrupt || len(got) != 0 {
+			t.Fatalf("expanded %v with mismatched directory row count: %v, %v", ts, got, err)
 		}
 	}
 }
@@ -120,7 +129,9 @@ func TestRowGroupRoundTrip(t *testing.T) {
 				// or a value rounded to the table precision would be.
 				val[k] = float64(i*20+k) / 100
 			}
-			g.addRun(uint32(i), ts, val)
+			if err := g.addRun(uint32(i), ts, val); err != nil {
+				t.Fatal(err)
+			}
 			if !shiftAll {
 				runs = append(runs, testRun{uint32(i), ts, val})
 			}
@@ -212,7 +223,8 @@ func TestFloatCodecNeedsExactDecimals(t *testing.T) {
 func TestRowGroupSharesTimeVectors(t *testing.T) {
 	const series, rows = 400, 10
 	base := int64(1_700_000_000_000_000_000)
-	size := func(mode string) int {
+	type groupSize struct{ bytes, vectors, valueBytes int }
+	size := func(mode string) groupSize {
 		g := newGroupBuilder()
 		var buf []byte
 		for i := 0; i < series; i++ {
@@ -237,21 +249,33 @@ func TestRowGroupSharesTimeVectors(t *testing.T) {
 			for k := range val {
 				val[k] = float64(i*rows+k) / 100
 			}
-			g.addRun(uint32(i), ts, val)
+			if err := g.addRun(uint32(i), ts, val); err != nil {
+				t.Fatal(err)
+			}
+		}
+		stored := groupSize{valueBytes: len(g.vals)}
+		for _, bucket := range g.vecIndex {
+			stored.vectors += len(bucket)
 		}
 		g.appendTo(&buf)
-		return len(buf)
+		stored.bytes = len(buf)
+		return stored
 	}
 	same, distinct, gap := size("same"), size("distinct"), size("one-gap")
 	perRow := func(n int) float64 { return float64(n) / float64(series*rows) }
 	t.Logf("400 series x 10 rows: identical instants %.2f B/row, all distinct %.2f B/row, every 10th series missing one sample %.2f B/row",
-		perRow(same), perRow(distinct), perRow(gap))
-	// Sharing stores each distinct vector once, so the saving is bounded
-	// by the vectors' share of the group; 40% is comfortably above noise.
-	if same*10 > distinct*6 {
-		t.Errorf("sharing had too little effect: identical %d bytes, distinct %d bytes", same, distinct)
+		perRow(same.bytes), perRow(distinct.bytes), perRow(gap.bytes))
+	if same.vectors != 1 || gap.vectors != 2 || distinct.vectors != series {
+		t.Errorf("stored timestamp vectors: identical %d, one gap %d, distinct %d", same.vectors, gap.vectors, distinct.vectors)
 	}
-	if gap <= same || gap >= distinct {
-		t.Errorf("one-gap %d bytes should sit between identical %d and distinct %d", gap, same, distinct)
+	if same.valueBytes != distinct.valueBytes || same.valueBytes != gap.valueBytes {
+		t.Fatal("timestamp sharing changed the value payload sizes")
+	}
+	// Compare the metadata and timestamps independently of the value codec.
+	if (same.bytes-same.valueBytes)*10 > (distinct.bytes-distinct.valueBytes)*6 {
+		t.Error("sharing saved less than 40% of the group outside the value column")
+	}
+	if gap.bytes <= same.bytes || gap.bytes >= distinct.bytes {
+		t.Errorf("one-gap %d bytes should sit between identical %d and distinct %d", gap.bytes, same.bytes, distinct.bytes)
 	}
 }

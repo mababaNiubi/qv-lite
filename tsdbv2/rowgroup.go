@@ -9,10 +9,10 @@ import (
 // series contributes one run. Identical timestamp vectors are stored once
 // and shared, which is the common case for polled tags.
 //
-//	base varint | rows uvarint | runs uvarint | run-table len | vectors len
+//	base varint | rows uvarint | runs uvarint | run-table len | vectors len | values len
 //	run table:  series delta, rows, vector offset, vector len, values offset, values len
 //	vectors:    time blocks, first timestamp relative to base
-//	values:     one float block per run
+//	values:     one complete Float64 QVC per run
 
 type vecRef struct {
 	off, n int
@@ -20,6 +20,7 @@ type vecRef struct {
 }
 
 type groupBuilder struct {
+	valueEncoder       valueColumnEncoder
 	runTab, vecs, vals []byte
 	tsArena            []int64
 	runs, rows         int
@@ -89,7 +90,13 @@ func (g *groupBuilder) addVector(ts []int64) (int, int) {
 
 // addRun appends one run. Series ids must arrive strictly increasing and
 // timestamps must increase within the run.
-func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) {
+func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) error {
+	aoff := len(g.vals)
+	values, err := g.valueEncoder.append(g.vals, val)
+	if err != nil {
+		return err
+	}
+	g.vals = values
 	lastTs := ts[len(ts)-1]
 	if g.runs == 0 {
 		g.sidLo, g.sidHi = sid, sid
@@ -105,8 +112,6 @@ func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) {
 		}
 	}
 	voff, vlen := g.addVector(ts)
-	aoff := len(g.vals)
-	g.vals = appendFloatBlock(g.vals, val)
 	g.runTab = binary.AppendVarint(g.runTab, int64(sid)-int64(g.lastSid))
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(len(ts)))
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(voff))
@@ -116,6 +121,7 @@ func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) {
 	g.lastSid = sid
 	g.runs++
 	g.rows += len(ts)
+	return nil
 }
 
 // appendTo writes the finished group to *dst and returns its offset and
@@ -127,91 +133,10 @@ func (g *groupBuilder) appendTo(dst *[]byte) (off, n int) {
 	*dst = binary.AppendUvarint(*dst, uint64(g.runs))
 	*dst = binary.AppendUvarint(*dst, uint64(len(g.runTab)))
 	*dst = binary.AppendUvarint(*dst, uint64(len(g.vecs)))
+	*dst = binary.AppendUvarint(*dst, uint64(len(g.vals)))
 	*dst = append(*dst, g.runTab...)
 	*dst = append(*dst, g.vecs...)
 	*dst = append(*dst, g.vals...)
 	g.reset()
 	return off, len(*dst) - off
-}
-
-// runVisitor receives the runs of a row group. The slices it gets are
-// reused, so it must copy what it wants to keep.
-type runVisitor func(sid uint32, ts []int64, val []float64)
-
-// decodeGroup walks a row group in (series, timestamp) order and calls
-// visit for every run. With filter set only the runs of sid are visited.
-func decodeGroup(raw []byte, filter bool, sid uint32, visit runVisitor, s *scratchRows) error {
-	base, k := binary.Varint(raw)
-	if k <= 0 {
-		return errCorrupt
-	}
-	raw = raw[k:]
-	var head [4]uint64
-	for i := range head {
-		v, n := binary.Uvarint(raw)
-		if n <= 0 {
-			return errCorrupt
-		}
-		head[i] = v
-		raw = raw[n:]
-	}
-	rows, runs, tabLen, vecsLen := head[0], head[1], head[2], head[3]
-	if runs == 0 || rows == 0 || rows > maxRows || tabLen > uint64(len(raw)) {
-		return errCorrupt
-	}
-	tab := raw[:tabLen]
-	rest := raw[tabLen:]
-	if vecsLen > uint64(len(rest)) {
-		return errCorrupt
-	}
-	vecs, vals := rest[:vecsLen], rest[vecsLen:]
-	var cur uint32
-	for i := uint64(0); i < runs; i++ {
-		d, n := binary.Varint(tab)
-		if n <= 0 {
-			return errCorrupt
-		}
-		tab = tab[n:]
-		var f [5]uint64
-		for j := range f {
-			v, m := binary.Uvarint(tab)
-			if m <= 0 {
-				return errCorrupt
-			}
-			tab = tab[m:]
-			f[j] = v
-		}
-		cur = uint32(int64(cur) + d)
-		if filter && cur > sid {
-			return nil
-		}
-		nRows, voff, vlen, aoff, alen := f[0], f[1], f[2], f[3], f[4]
-		if voff > uint64(len(vecs)) || vlen > uint64(len(vecs))-voff ||
-			aoff > uint64(len(vals)) || alen > uint64(len(vals))-aoff || nRows == 0 || nRows > maxRows {
-			return errCorrupt
-		}
-		if err := s.decodePartRun(base, int(nRows), vecs[voff:voff+vlen], vals[aoff:aoff+alen]); err != nil {
-			return err
-		}
-		if !filter || cur == sid {
-			visit(cur, s.ts, s.val)
-		}
-	}
-	return nil
-}
-
-// decodePartRun reads the two column payloads bounded by a QVP2 run entry.
-// The enclosing WAL frame has its own decoding path.
-func (s *scratchRows) decodePartRun(base int64, rows int, times, values []byte) error {
-	var rest []byte
-	var err error
-	s.ts, rest, err = decodeTimeBlock(times, base, s.ts[:0])
-	if err != nil || len(rest) != 0 || len(s.ts) != rows {
-		return errCorrupt
-	}
-	s.val, rest, err = decodeFloatBlock(values, rows, s.val[:0])
-	if err != nil || len(rest) != 0 || len(s.val) != rows {
-		return errCorrupt
-	}
-	return nil
 }

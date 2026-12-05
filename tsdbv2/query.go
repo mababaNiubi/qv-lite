@@ -9,6 +9,8 @@ import (
 // Query returns the rows of tag in [start, end], ordered by timestamp. When
 // several sources hold the same timestamp the newest one wins.
 func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
+	db.filesMu.RLock()
+	defer db.filesMu.RUnlock()
 	if err := db.errClosed(); err != nil {
 		return nil, err
 	}
@@ -201,6 +203,8 @@ func mergeSamples(srcs [][]Sample) []Sample {
 // parts. Like Query it first waits for every point accepted before the
 // call.
 func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
+	db.filesMu.RLock()
+	defer db.filesMu.RUnlock()
 	if err := db.errClosed(); err != nil {
 		return Sample{}, false, err
 	}

@@ -49,7 +49,9 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 				byPid[pid] = w
 				writers = append(writers, w)
 			}
-			w.addMemRows(sid, rows[i:j], buf)
+			if err := w.addMemRows(sid, rows[i:j], buf); err != nil {
+				return writers, err
+			}
 			i = j
 		}
 	}

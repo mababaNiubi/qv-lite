@@ -12,12 +12,10 @@ func (db *DB) Write(tag string, ts int64, val float64) error {
 	return db.WriteBatch([]Point{{Tag: tag, Timestamp: ts, Value: val}})
 }
 
-// WriteBatch resolves the tags, hands pts to the worker and returns; it
-// does not wait for the WAL. The batch is atomic: the worker writes its
-// frame before any of its rows is published, and nothing is visible before
-// its frame has reached the OS. Like v1, accepted points that the worker
-// has not written yet are lost if the process dies, and a WAL error comes
-// out of a later call: the next WriteBatch, a query, Flush or Close.
+// WriteBatch validates and enqueues the whole batch. A successful return
+// acknowledges admission. The worker publishes the batch after writing its
+// WAL frame. Queries wait for previously admitted batches. Flush and Sync
+// also wait for the worker and report any write failure.
 func (db *DB) WriteBatch(pts []Point) error {
 	if len(pts) == 0 {
 		return nil

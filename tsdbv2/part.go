@@ -58,7 +58,7 @@ func (p *part) loadIndex() error {
 	if len(lengths) != int(layout.frames) {
 		return errCorrupt
 	}
-	if err := p.dir.resolveFrames(len(lengths)); err != nil {
+	if err := p.dir.validateFrames(len(lengths)); err != nil {
 		return err
 	}
 	p.foff = make([]int64, len(lengths))

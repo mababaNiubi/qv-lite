@@ -26,8 +26,7 @@ type Sample struct {
 var (
 	ErrTagNotFound = errors.New("tsdbv2: tag not found")
 	ErrExpired     = errors.New("tsdbv2: point is older than the retention")
-	// ErrNegativeTime documents a spike limit: partition numbers are
-	// computed from the timestamp as an unsigned quotient.
+	// Timestamps are Unix nanoseconds starting at the epoch.
 	ErrNegativeTime = errors.New("tsdbv2: timestamp before the Unix epoch")
 )
 
@@ -82,6 +81,9 @@ type DB struct {
 
 	snapMu sync.Mutex
 	snap   atomic.Pointer[snapshot]
+
+	closeMu sync.Mutex   // only one caller drains workers and closes quit
+	filesMu sync.RWMutex // queries and explicit syncs retain their file handles
 
 	mu       sync.Mutex
 	cond     *sync.Cond
@@ -154,9 +156,13 @@ func (db *DB) startWorkers() {
 
 func (db *DB) synced() bool { return db.opts.Sync == Synced }
 
-// Sync waits for the worker, then fsyncs the series records and the WAL:
-// everything handed over before the call is durable when it returns.
+// Sync waits for the worker and synchronizes the series records and live WAL segments.
 func (db *DB) Sync() error {
+	db.filesMu.RLock()
+	defer db.filesMu.RUnlock()
+	if err := db.err(); err != nil {
+		return err
+	}
 	if err := db.waitIngest(); err != nil {
 		return err
 	}
@@ -192,7 +198,10 @@ func (db *DB) syncLoop() {
 			return
 		case <-t.C:
 			if db.wal.dirty.Load() {
-				db.Sync()
+				if err := db.Sync(); err != nil && !errors.Is(err, ErrClosed) {
+					db.fail(err)
+					return
+				}
 			}
 		}
 	}

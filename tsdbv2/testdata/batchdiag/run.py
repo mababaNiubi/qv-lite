@@ -65,11 +65,15 @@ def main():
     parser.add_argument("--batch", action="append", type=int, help="limit to these batch sizes; 0 alternates sizes")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--wind-csv", type=Path, help="41001h2023.csv from the historical wind test")
+    parser.add_argument("--wind-partition-days", type=int, default=31, help="V2 partition span in the wind test (default 31 days)")
+    parser.add_argument("--wind-commit-timing", action="store_true", help="time V2 encoding, archive append/open, and publication during the wind flush")
     parser.add_argument("--out", type=Path, help="new JSONL file; defaults to stdout")
     parser.add_argument("--smoke", action="store_true", help="one small workload and two batch sizes")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
+    if not 1 <= args.wind_partition_days <= 106751:
+        parser.error("--wind-partition-days must fit in a positive Go duration")
     env = dict(os.environ, GOMAXPROCS="4")
     suites = args.suite or ["capacity", "writers4", "mixed", "edge"]
     cases = {name: list(itertools.product(*SUITES[name])) for name in suites}
@@ -77,6 +81,8 @@ def main():
         if not args.wind_csv or not args.wind_csv.is_file():
             parser.error("--suite wind needs --wind-csv")
         env["QV_WIND_CSV"] = str(args.wind_csv.resolve())
+        env["QV_BENCH_WIND_PARTITION"] = f"{args.wind_partition_days * 24}h"
+        env["QV_BENCH_WIND_COMMIT_TIMING"] = "1" if args.wind_commit_timing else "0"
     if args.smoke:
         cases = {"smoke": [("smoke", 1), ("smoke", 2048)]}
         args.rounds = 1
@@ -97,6 +103,10 @@ def main():
                     for engine in engines:
                         row = trial(exe, engine, shape, name, batch, env)
                         row.update(Round=t+1, Suite=name)
+                        if shape == "wind":
+                            row["WindCommitTimingEnabled"] = args.wind_commit_timing
+                            if engine == "v2":
+                                row["WindPartitionDays"] = args.wind_partition_days
                         print(json.dumps(row, separators=(",", ":")), file=stream, flush=True)
                         if row["Error"]:
                             mismatches += 1

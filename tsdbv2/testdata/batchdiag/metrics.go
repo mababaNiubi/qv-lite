@@ -57,6 +57,7 @@ func files(dir string) (s footprint) {
 }
 
 type result struct {
+	WindCommit                                      *windCommitTiming `json:",omitempty"`
 	Engine, Shape, Mode                             string
 	Batch, N, Timed, Validated                      int
 	PPS, SubmitSec, VisibleSec                      float64

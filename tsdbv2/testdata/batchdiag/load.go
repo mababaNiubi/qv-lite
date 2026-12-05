@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"runtime"
 	"sync"
 	"time"
@@ -22,6 +23,10 @@ func feed(h *handle, start, end int) {
 	}
 }
 func capacity(h *handle, r *result) {
+	if h.two != nil && h.w.field != nil && os.Getenv("QV_BENCH_WIND_COMMIT_TIMING") == "1" {
+		r.WindCommit = &windCommitTiming{}
+		h.two.CommitHook = r.WindCommit.observe
+	}
 	start := clockNS()
 	if r.Mode == "writers4" {
 		var wg sync.WaitGroup

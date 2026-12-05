@@ -10,9 +10,36 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	v2 "github.com/mababaNiubi/qv-lite/tsdbv2"
 )
 
 const windSHA256 = "62c937138856b284210be6170ba69a65dce3b7bbdc619d701438e2c519151a07"
+
+// The single flush worker reports these boundaries in commit order.
+type windCommitTiming struct {
+	Commits                              int
+	EncodeSec, AppendOpenSec, PublishSec float64
+	start                                int64
+}
+
+func (t *windCommitTiming) observe(step v2.CommitStep) error {
+	now := clockNS()
+	switch step {
+	case v2.StepSealed:
+		t.Commits++
+	case v2.StepPartsWritten:
+		t.EncodeSec += float64(now-t.start) / 1e9
+	case v2.StepPartsRenamed:
+		t.AppendOpenSec += float64(now-t.start) / 1e9
+	case v2.StepWALTruncated:
+		t.PublishSec += float64(now-t.start) / 1e9
+	default:
+		return nil
+	}
+	t.start = now
+	return nil
+}
 
 type fieldSeries struct {
 	times  []int64

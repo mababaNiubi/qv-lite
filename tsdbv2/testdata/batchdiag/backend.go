@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"slices"
 	"time"
 
@@ -69,6 +70,13 @@ func (h *handle) open() error {
 	if h.w.field != nil {
 		precision = 1
 		partition = 31 * 24 * time.Hour
+		if configured := os.Getenv("QV_BENCH_WIND_PARTITION"); configured != "" {
+			duration, err := time.ParseDuration(configured)
+			if err != nil || duration <= 0 {
+				return fmt.Errorf("invalid wind partition duration %q", configured)
+			}
+			partition = duration
+		}
 	}
 	if h.version == "v1" {
 		db, err := v1.Open(v1.Config{Path: h.dir, MaxQueryPoints: 2_100_000, AsyncFlush: true, SecondaryCompressionName: "zstd"}, context.Background())

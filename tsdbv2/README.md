@@ -1,0 +1,138 @@
+# V2 单表浮点后端
+
+一个数据目录对应一张表。每行是 tag、Unix 纪元起的非负纳秒时间戳和一个 `float64` 值。同一 tag 同一时间戳以最后一次写入为准。Go 应用通过 `tsdbv2.Open` 打开后端。现有 HTTP 服务的 `/api/v1` 入口使用 `tsdb.DB`。[打开表](engine.go) · [HTTP 服务初始化](../server/server.go) · [可运行的入库示例](#动手看一批数据入库)
+
+## 入库从哪里看
+
+1. `Write` 和 `WriteBatch` 校验输入，解析 tag，将整批点复制到接入队列。成功返回表示队列已经接收这批数据。写 worker 把新序列写入 `SERIES`，把值和时间写入 WAL，再向查询一次性发布该批内存行。[写入入口与发布](write.go) · [队列与批所有权](ingest.go)
+2. 客户端可以立即调用 `Query` 或 `QueryLatest`。查询先等待此前接收的批次完成发布，再取得快照。需要等待日志同步的调用方使用 `Sync`。选择 `Options{Sync: Synced}` 会启用后台分组同步，并在刷出时按数据、清单的顺序同步文件。进程在接收后、写 WAL 前退出时，队列中尚未发布的点可能丢失。[同步入口](engine.go) · [日志轮转](wal.go)
+3. 活动内存表默认到 32 MiB 或 120 秒封存，也可以显式调用 `Flush`。刷出先按分区和序列组织点，处理乱序与覆盖，再把值的原始 64 位表示交给 `internal/columncodec`。每次提交向每个涉及的分区追加一个不可变数据区。[刷出与排序](flush_rows.go) · [行组](rowgroup.go) · [QVC 适配](value_column.go)
+4. 写完数据区后，单条 `MANIFEST` 记录登记新数据区和 WAL 水位。新快照发布后才回收被水位完全覆盖的旧 WAL。达到 256 KiB 的当前 WAL 段若已被完全覆盖，会在该检查点轮转。仍有未提交帧的段按正常 64 MiB 阈值轮转。[提交顺序](commit.go) · [WAL 回归](wal_rotation_test.go)
+
+## 文件与迁移
+
+```text
+table/
+  SERIES
+  MANIFEST
+  wal/00000000000000000001.wal
+  data/p472222-000000000001.qvp
+```
+
+默认每小时一个时间分区，文件名中的两个数分别为分区号和文件代号。同一分区的后续刷出、历史补写和覆盖都追加在当前文件。下一次追加会超过 64 MiB 时滚动到新文件，单个数据区可以超过这个软目标。分区超过 `MaxParts`（默认 32 个有效数据区）时合并到新文件。旧文件在最后一个快照释放后回收。大于 4 MiB 的压缩结果在写入前暂存在 `data/.qv-extent-*.tmp`，正常提交后删除，异常退出后由恢复清理。[分区容器](archive.go) · [暂存与流式复制](part_image.go) · [快照](snapshot.go)
+
+迁移时先正常 `Close`，再复制整个表目录，在目标位置用相同的分区时长和写入精度重新 `Open`。`SERIES` 保存 tag 与序列 ID 的关系，`MANIFEST` 保存有效数据区、水位和过期截止值，剩余 WAL 参与恢复。`PartCount()` 返回有效数据区数。磁盘占用要合计数据、序列目录、清单和 WAL 的实际文件长度。[恢复入口](recovery.go) · [统计](engine.go)
+
+## 二进制布局
+
+| 层 | 写入内容 | 查询如何使用 |
+|---|---|---|
+| 分区文件 `.qvp` | 一条或多条 `QVA1 头 + QVP2 正文`，连续追加。32 B 小端头依次是魔数 4 B、正文长度 8 B、数据区 ID 8 B、分区号 8 B、前 28 B 的 CRC32C 4 B。 | 恢复时按长度跳过正文，为清单中的 ID 建立文件、起点与长度的映射。[容器编码](archive.go) · [恢复扫描](archive_recovery.go) |
+| QVP2 正文 v2 | 80 B 头、压缩帧、稀疏行组目录、32 B 尾。头尾均有校验，目录偏移以该正文开头为零点。 | 打开时装入目录。目录保存序列范围、时间范围、帧号、帧内偏移和组长度。[正文格式](part_format.go) · [稀疏目录](part_directory.go) |
+| 压缩帧 | 13 B 头依次为原长、压缩长、原始内容 CRC32C（各 4 B）和编码标识（1 B），随后是 Zstd 载荷。行组完整地放在同一帧内。 | 查询按偏移一次读取帧头与载荷，解压并校验后才放入缓存。[帧写入](part_writer.go) · [帧读取](part.go) |
+| 行组与序列 run | 组头、run 目录、共享时间向量区、值区。每个 run 是一个序列在组内的连续点，含一个完整的稠密 Float64 QVC 列。相同的时间向量只存一次。 | 从 run 目录定位目标序列的时间和值。精度 0 保留 IEEE 754 位，包括负零和 NaN 载荷。精度 1–7 按配置在写入时处理，内存、WAL 和落盘值可逐位比对。[行组解析](rowgroup_reader.go) · [QVC 格式与十六进制样例](../internal/columncodec/FORMAT.md) · [逐位回归](columncodec_test.go) |
+
+新刷出每组至多 512 行。组内少于 16 个 run 时，封帧目标为 16 KiB，其余为 64 KiB。合并时每组至多 4,096 行，帧目标为 64 KiB。两条路径还在组的编码大小达到约 32 KiB 时提前封组，完整行组可能让实际大小越过目标。[行组与封帧选择](part_writer.go)
+
+## 查询、合并与恢复
+
+- **范围查**对快照中的分区做二分，再用序列和闭区间时间筛选行组。活动表、封存表和命中数据区合并为按时间升序的结果。短窗口只解码命中的帧和序列。[范围入口](query.go) · [目录筛选](part_reader.go)
+- **末值查**从最近分区开始，分区内按数据区 ID 从新到旧，行组从后向前。同一时间戳保留较新的覆盖值。范围查和末值查共享每个 DB 的帧缓存，默认原始帧载荷上限 4 MiB、最多 4,096 项。`FrameCacheBytes` 可调，负数关闭。读写文件句柄分开，容器最多缓存 32 个读句柄和 8 个写句柄。[末值查询](latest.go) · [帧缓存](frame_cache.go) · [句柄复用](archive_handles.go)
+- **合并**按序列、时间戳和数据区新旧顺序归并有序游标。每个输入只保留当前帧和行组，输出先聚成同序列的 run 后再编码，避免把整条稠密序列载入内存。合并绕过查询帧缓存。合并达到阈值后由刷出线程执行，大分区重写时间会计入该次刷出延迟。[合并发布](merge.go) · [流式归并](merge_rows.go)
+- **过期**把单调截止值写入清单。活动表、在途刷出、WAL 重放和合并都沿用这一边界，`ts == cutoff` 的点仍可见。整分区过期可直接回收文件，跨过截止线的分区在读时过滤，后续合并时清除过期行。[过期实现](expiry.go) · [过期重新可见回归](expiry_test.go)
+- **恢复**先验证清单中的有效数据区，再修剪未提交尾部、回收无用文件并重放水位之后的 WAL。已确认正文索引损坏时保存该正文为 `.part.bad`，其余数据区仍可读。已提交区缺失或正文版本不支持时，打开失败，保留相关文件供恢复。读取命中损坏帧时，范围查和末值查都返回错误。[恢复](recovery.go) · [损坏隔离](archive_recovery_test.go) · [六阶段进程退出](crash_test.go)
+
+## 验证与测量
+
+```powershell
+go test ./tsdbv2 -run '^(TestWALRotation.*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*)$' -count=1
+go test -p=1 ./... -count=1
+go test -race -p=1 ./tsdbv2 ./internal/columncodec -count=1 -timeout=30m
+
+$env:GOMAXPROCS = '4'
+$env:QV2_AB = '1'
+go test ./tsdbv2 -run '^TestStorageMixedLoad$' -count=3 -v
+```
+
+混合负载固定点值与提交边界，先预写一批，再同时施加写入、范围查询和末值查询。输出写入点/秒、两类查询从计划到达起算的 p99 与最大延迟、超过 5 ms 的次数，以及关闭后整个表目录的逻辑字节/点。结果应在同一机器串行比较。[可复现负载](mixedload_test.go)
+
+## 本机读写与占盘
+
+Windows x64，i5-1135G7（4 核 8 线程），Go 1.26.5，`GOMAXPROCS=4`。两个后端均使用相同的 QVC、`Synced`、相同点值和查询计划，测试二进制预先编译，逐轮交替串行运行。基线是提交 `d20b640` 的独立 QVP2 文件布局。表中速度和 p99 取三轮中位数，空间包括数据文件、序列目录、清单和剩余 WAL。每轮先预写第一个批次，写速计入后续显式刷出的耗时。[负载源码](mixedload_test.go) · [逐轮读数与文件字节](testdata/storage_measurements.jsonl)
+
+| 负载 | 布局 | 写入（万点/秒） | 范围 p99（ms） | 末值 p99（ms） | 整库 B/点 | 数据文件数 |
+|---|---|---:|---:|---:|---:|---:|
+| 1,000 序列，409.6 万点，目标 45 万点/秒，960 查/秒 | 独立文件 | 44.92 | 8.92 | 145.65 | 0.510 | 32 |
+| 同上，128 次提交、3 次合并 | 分区追加 | 44.95 | 1.85 | 1.82 | 0.070 | 1 |
+| 10 万序列，160 万点，目标 100 万点/秒，1,600 查/秒 | 独立文件 | 90.10 | 55.70 | 64.01 | 3.847 | 4 |
+| 同上，4 次提交 | 分区追加 | 93.60 | 16.50 | 16.50 | 3.460 | 1 |
+
+分区追加在持续写入负载中，每类查询三轮共 13,002 次。范围与末值分别有 133 和 135 次超过 5 ms，最大值分别为 60.43 和 53.86 ms。10 万序列下，每类 2,880 次查询分别有 289 和 283 次超过 5 ms，最大值为 55.83 和 58.08 ms。此次压力测试的写入量未到目标百万点/秒。[逐轮样本量、最大值与超时计数](testdata/storage_measurements.jsonl)
+
+单看持久化数据文件，1,000 序列持续写入从 270,729 B 降为 253,024 B，WAL 从 1,783,179 B 降至 20 B。精度 0 的 262,144 个随机浮点样本则从 7.91 增至 8.03 数据 B/点，整库从 21.70 降至 8.89 B/点。短组对随机值有额外开销，检查点后的 WAL 回收对整库占用有独立影响。[各负载分项字节](testdata/storage_measurements.jsonl)
+
+## 动手看一批数据入库
+
+下面的程序用一个新目录写两个点，在刷出前读取它们，再提交部件、关闭、重开并查询末值。将代码保存为系统临时目录中的 `qv-readback.go`。
+
+```go
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2"
+)
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		log.Fatal("请传入一个新数据目录")
+	}
+	dir := os.Args[1]
+	opts := tsdbv2.Options{FlushInterval: -1} // 关闭按表龄封存，便于观察手动刷出
+	db, err := tsdbv2.Open(dir, opts)
+	must(err)
+	const tag = "sensor.temp"
+	const t0 int64 = 1_700_000_000_000_000_000
+	must(db.WriteBatch([]tsdbv2.Point{
+		{Tag: tag, Timestamp: t0, Value: 20.5},
+		{Tag: tag, Timestamp: t0 + 1, Value: 21.5},
+	}))
+	rows, err := db.Query(tag, t0, t0+1)
+	must(err)
+	fmt.Printf("刷出前 %d 行，%d 个数据区\n", len(rows), db.PartCount())
+	must(db.Flush())
+	fmt.Printf("刷出后 %d 个数据区\n", db.PartCount())
+	must(db.Close())
+
+	db, err = tsdbv2.Open(dir, opts)
+	must(err)
+	last, ok, err := db.QueryLatest(tag)
+	must(err)
+	if !ok {
+		log.Fatal("重开后找不到末值")
+	}
+	fmt.Printf("重开后末值 %d %.1f\n", last.Tms, last.V)
+	must(db.Close())
+}
+```
+
+从仓库根目录在 PowerShell 运行。最后两行显示数据目录和实际写出的文件名。
+
+```powershell
+$demo = Join-Path ([IO.Path]::GetTempPath()) 'qv-readback.go'
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('qv-v2-' + [guid]::NewGuid().ToString('N'))
+go run $demo $dir
+$dir
+Get-ChildItem -LiteralPath $dir -Recurse -File -Name
+```
+
+在新目录中，刷出前可查到 2 行、数据区数为 0。刷出后可见分区文件 `data/p472222-000000000001.qvp`。重开后的末值是时间戳 `1700000000000000001`、值 `21.5`。正常关闭后重开的示例验证已落盘的数据，提交中断与 WAL 恢复另有子进程退出测试。[提交中断回归](crash_test.go)

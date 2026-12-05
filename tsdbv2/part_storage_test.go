@@ -89,7 +89,7 @@ func writeTestPart(t *testing.T) (dir, path string, data []byte) {
 
 func TestPartFrameErrorReachesLatest(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[partHeaderSize+8] ^= 1 // frame checksum, directory remains readable
+	data[archiveHeaderSize+partHeaderSize+8] ^= 1 // frame checksum, directory remains readable
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -108,12 +108,24 @@ func TestPartFrameErrorReachesLatest(t *testing.T) {
 
 func TestUnknownPartVersionPreservesFiles(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[4] = partVersion + 1
-	binary.LittleEndian.PutUint32(data[76:], crc32c(data[:76]))
+	data[archiveHeaderSize+4] = partVersion + 1
+	binary.LittleEndian.PutUint32(data[archiveHeaderSize+76:], crc32c(data[archiveHeaderSize:archiveHeaderSize+76]))
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	manifest := filepath.Join(dir, "MANIFEST")
+	// A successful Open would both compact this log and trim the torn tail.
+	log, err := os.OpenFile(manifest, os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := bytes.Repeat(manifestFrame(&manRecord{}), manifestRewriteAt+1)
+	if _, err := log.Write(append(records, 0xff, 0xfe)); err != nil {
+		t.Fatal(err)
+	}
+	if err := log.Close(); err != nil {
+		t.Fatal(err)
+	}
 	before, err := os.ReadFile(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +146,7 @@ func TestUnknownPartVersionPreservesFiles(t *testing.T) {
 
 func TestDamagedPartVersionByteIsQuarantined(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[4] ^= 1 // the modified header still carries its original checksum
+	data[archiveHeaderSize+4] ^= 1 // the modified header still carries its original checksum
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}

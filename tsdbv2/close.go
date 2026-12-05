@@ -114,6 +114,5 @@ func (db *DB) closeFiles() error {
 	if db.man != nil {
 		err = errors.Join(err, db.man.close())
 	}
-	db.parts.close()
-	return err
+	return errors.Join(err, db.parts.close())
 }

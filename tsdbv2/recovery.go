@@ -18,12 +18,18 @@ func (db *DB) recover() error {
 	if err != nil {
 		return err
 	}
-	db.man, err = openManifest(filepath.Join(db.dir, "MANIFEST"))
+	db.man, err = readManifest(filepath.Join(db.dir, "MANIFEST"))
 	if err != nil {
+		return err
+	}
+	if err := db.parts.archives.discover(db.man.live); err != nil {
 		return err
 	}
 	db.active = newMemtable()
 	if err := db.restoreParts(); err != nil {
+		return err
+	}
+	if err := db.parts.archives.reconcile(db.man.live); err != nil {
 		return err
 	}
 	if err := db.parts.removeOrphans(db.man.live); err != nil {
@@ -51,22 +57,26 @@ func (db *DB) restoreParts() error {
 	}
 	var damaged []damagedPart
 	for ref := range db.man.live {
+		db.parts.nextID.Store(max(db.parts.nextID.Load(), ref.id+1))
 		p, err := db.parts.open(ref)
 		if err != nil {
 			// A missing file, an unsupported format, or an OS error may be
 			// recoverable. Only quarantine a file proven corrupt or truncated.
 			if !errors.Is(err, errCorrupt) && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 				closeParts(s.parts)
-				return fmt.Errorf("tsdbv2: open part %s: %w", db.parts.path(ref), err)
+				return fmt.Errorf("tsdbv2: open extent %d in partition %d: %w", ref.id, ref.pid, err)
 			}
 			damaged = append(damaged, damagedPart{ref, err})
 			continue
 		}
 		s.parts = append(s.parts, p)
-		db.parts.nextID.Store(max(db.parts.nextID.Load(), p.id+1))
+	}
+	if err := db.man.openAppend(); err != nil {
+		closeParts(s.parts)
+		return err
 	}
 	for _, d := range damaged {
-		if err := quarantine(db.man, db.parts.path(d.ref), d.ref, db.synced(), d.cause); err != nil {
+		if err := db.quarantine(d.ref, d.cause); err != nil {
 			closeParts(s.parts)
 			return err
 		}
@@ -105,22 +115,29 @@ func (db *DB) replayWAL(cutoff int64) error {
 	return nil
 }
 
-// quarantine takes a part that will not open out of the database. The file
-// is renamed, so nothing reads it by accident and what is left of it stays
-// for a recovery attempt, and a manifest record drops it. Its rows are
-// lost; that is the price of keeping the other parts readable.
-func quarantine(man *manifest, path string, ref partRef, durable bool, cause error) error {
-	if err := os.Remove(path + ".bad"); err != nil && !os.IsNotExist(err) {
+// Save the damaged body before publishing its removal. A failure leaves the
+// manifest reference intact so the next Open can retry.
+func (db *DB) quarantine(ref partRef, cause error) error {
+	path := db.parts.loosePath(ref)
+	var source io.Reader
+	if span, ok := db.parts.archives.lookup(ref); ok {
+		source = span.reader()
+	} else {
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		source = f
+	}
+	if err := preserveDamaged(source, path+".bad", db.synced()); err != nil {
+		return fmt.Errorf("tsdbv2: preserve extent %v after %v: %w", ref, cause, err)
+	}
+	rec := &manRecord{watermark: db.man.currentWatermark(), removes: []partRef{ref}}
+	if err := db.man.append(rec, db.synced()); err != nil {
 		return err
 	}
-	if err := os.Rename(path, path+".bad"); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("tsdbv2: part %s cannot be read (%v) and cannot be set aside: %w", path, cause, err)
-	}
-	rec := &manRecord{watermark: man.currentWatermark(), removes: []partRef{ref}}
-	if err := man.append(rec, durable); err != nil {
-		return err
-	}
-	delete(man.live, ref)
+	delete(db.man.live, ref)
 	return nil
 }
 
@@ -133,6 +150,11 @@ func (s *partStore) removeOrphans(live map[partRef]struct{}) error {
 		return err
 	}
 	for _, e := range entries {
+		if !e.IsDir() && strings.HasPrefix(e.Name(), ".qv-extent-") && strings.HasSuffix(e.Name(), ".tmp") {
+			if err := os.Remove(filepath.Join(root, e.Name())); err != nil {
+				return err
+			}
+		}
 		if !e.IsDir() || !strings.HasPrefix(e.Name(), "p=") {
 			continue
 		}

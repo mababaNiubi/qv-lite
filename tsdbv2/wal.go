@@ -20,7 +20,7 @@ const (
 	walFrameData   = 1  // runs of a series' rows, each with a time block and a value block
 	defaultWALSize = 64 << 20
 	// coveredRotateSize is the size from which a fully committed open
-	// segment is rotated, so the next commit can delete it.
+	// segment is rotated and reclaimed by the same checkpoint.
 	coveredRotateSize = 256 << 10
 )
 

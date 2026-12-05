@@ -2,7 +2,6 @@ package tsdbv2
 
 import (
 	"fmt"
-	"math"
 	"sort"
 )
 
@@ -78,13 +77,24 @@ func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]S
 }
 
 func (p *part) latest(sid uint32, cutoff int64, b *readBuf) (Sample, bool, error) {
-	var best Sample
-	found := false
-	err := p.visitSeries(sid, cutoff, math.MaxInt64, b, func(_ uint32, ts []int64, val []float64) {
-		last := len(ts) - 1 // each stored run is nonempty and time-ordered
-		if ts[last] >= cutoff && (!found || ts[last] >= best.Tms) {
-			best, found = Sample{Tms: ts[last], V: val[last]}, true
+	d := &p.dir
+	end := sort.Search(d.n, func(i int) bool { return d.sidLo[i] > sid })
+	reader := newPartReader(p, b)
+	for i := end - 1; i >= 0 && d.sidHi[i] >= sid; i-- {
+		if d.tsHi[i] < cutoff {
+			continue
 		}
-	})
-	return best, found, err
+		var best Sample
+		found := false
+		err := reader.visitGroup(d.group(i), true, sid, func(_ uint32, ts []int64, val []float64) {
+			last := len(ts) - 1
+			if ts[last] >= cutoff {
+				best, found = Sample{Tms: ts[last], V: val[last]}, true
+			}
+		})
+		if err != nil || found {
+			return best, found, err
+		}
+	}
+	return Sample{}, false, nil
 }

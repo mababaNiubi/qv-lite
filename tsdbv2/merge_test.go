@@ -3,7 +3,6 @@ package tsdbv2
 import (
 	"fmt"
 	"math/rand/v2"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -163,12 +162,14 @@ func TestExpireDropsPartitions(t *testing.T) {
 	if db.PartCount() != 5 {
 		t.Fatalf("%d parts, want one per hourly partition (5)", db.PartCount())
 	}
-	partitionDir := func(k int) string {
-		return filepath.Join(dir, "data", "p="+strconv.FormatUint(uint64(ts[k]/int64(time.Hour)), 10))
-	}
 	exists := func(k int) bool {
-		_, err := os.Stat(partitionDir(k))
-		return err == nil
+		t.Helper()
+		pattern := fmt.Sprintf("p%d-*.qvp", ts[k]/int64(time.Hour))
+		files, err := filepath.Glob(filepath.Join(dir, "data", pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(files) > 0
 	}
 	// Rows [0, firstKept) are older than the cut.
 	check := func(firstKept int, stage string) {
@@ -196,7 +197,7 @@ func TestExpireDropsPartitions(t *testing.T) {
 		t.Errorf("second expire: %d partitions, %v; want 0", n, err)
 	}
 	if exists(0) || exists(2) || !exists(4) || !exists(8) {
-		t.Errorf("partition directories after expiry: %v %v %v %v", exists(0), exists(2), exists(4), exists(8))
+		t.Errorf("partition archives after expiry: %v %v %v %v", exists(0), exists(2), exists(4), exists(8))
 	}
 	if db.PartCount() != 3 {
 		t.Errorf("%d parts after expiry, want 3", db.PartCount())

@@ -40,10 +40,5 @@ func (db *DB) Expire(t int64) (int, error) {
 		s.expireBefore = t
 		s.commitGen++
 	})
-	for i, p := range retired {
-		if i == 0 || p.pid != retired[i-1].pid {
-			db.parts.removeEmptyPartition(p.pid)
-		}
-	}
 	return n, nil
 }

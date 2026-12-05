@@ -41,9 +41,15 @@ type Options struct {
 	// Zero keeps the original float64 bits. Reads see the same precision in
 	// memory, in the WAL, and in each part's QVC value columns.
 	FloatPrecision int
+	// FrameCacheBytes bounds decoded foreground query frames per database.
+	// Zero selects 4 MiB. A negative value disables the cache.
+	FrameCacheBytes int
 }
 
 func (o *Options) setDefaults() {
+	if o.FrameCacheBytes == 0 {
+		o.FrameCacheBytes = 4 << 20
+	}
 	if o.PartitionInterval <= 0 {
 		o.PartitionInterval = time.Hour
 	}

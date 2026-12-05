@@ -37,15 +37,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 			}
 			w := byPid[pid]
 			if w == nil {
-				var err error
-				// Expire may remove an empty partition directory. Serialize its
-				// removal with creating this file, then encode without the lock.
-				db.mergeMu.Lock()
-				w, err = db.parts.newWriter(pid, pool)
-				db.mergeMu.Unlock()
-				if err != nil {
-					return writers, err
-				}
+				w = db.parts.newWriter(pid, pool)
 				byPid[pid] = w
 				writers = append(writers, w)
 			}

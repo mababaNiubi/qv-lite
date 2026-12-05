@@ -45,7 +45,7 @@ func layout(dir string) (tmp, parts, wals, other []string) {
 		switch {
 		case strings.HasSuffix(rel, ".tmp"):
 			tmp = append(tmp, rel)
-		case strings.HasSuffix(rel, ".part"):
+		case strings.HasSuffix(rel, ".qvp") || strings.HasSuffix(rel, ".part"):
 			parts = append(parts, rel)
 		case strings.HasSuffix(rel, ".wal"):
 			wals = append(wals, rel)
@@ -76,8 +76,28 @@ func checkIntact(t *testing.T, db *DB, dir string, tags []string, model [][]Samp
 	if len(tmp) != 0 {
 		t.Errorf("%s: temporary files left: %v", stage, tmp)
 	}
-	if len(parts) != db.PartCount() {
-		t.Errorf("%s: %d part files on disk, %d registered", stage, len(parts), db.PartCount())
+	want := make(map[string]bool)
+	snap := db.acquire()
+	defer db.release(snap)
+	for _, p := range snap.parts {
+		rel, err := filepath.Rel(dir, p.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[rel] = true
+		var header [partHeaderSize]byte
+		if _, err := p.f.ReadAt(header[:], 0); err != nil || binary.LittleEndian.Uint64(header[16:]) != p.id || binary.LittleEndian.Uint64(header[8:]) != p.pid {
+			t.Fatalf("%s: missing registered extent %d/%d: %v", stage, p.pid, p.id, err)
+		}
+	}
+	for _, path := range parts {
+		if !want[path] {
+			t.Errorf("%s: orphan file %s", stage, path)
+		}
+		delete(want, path)
+	}
+	if len(want) != 0 {
+		t.Errorf("%s: missing registered files %v", stage, want)
 	}
 }
 
@@ -246,7 +266,7 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 		}
 		f.Close()
 	}
-	torn := []string{filepath.Join(dir, wals[0]), filepath.Join(dir, "MANIFEST"), filepath.Join(dir, "SERIES")}
+	torn := []string{filepath.Join(dir, parts[0]), filepath.Join(dir, wals[0]), filepath.Join(dir, "MANIFEST"), filepath.Join(dir, "SERIES")}
 	sizeBefore := map[string]int64{}
 	for _, name := range torn {
 		appendGarbage(name)
@@ -254,8 +274,8 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 		sizeBefore[name] = st.Size()
 	}
 	partDir := filepath.Dir(filepath.Join(dir, parts[0]))
-	appendGarbage(filepath.Join(partDir, "999999.tmp"))
-	appendGarbage(filepath.Join(partDir, "999999.part"))
+	appendGarbage(filepath.Join(partDir, ".qv-extent-999999.tmp"))
+	appendGarbage(filepath.Join(partDir, archiveName(0, 999999)))
 
 	db, err = Open(dir, crashOptions)
 	if err != nil {
@@ -276,8 +296,7 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 
 // TestCorruptionIsDetected flips one bit in a committed part. A damaged
 // frame must surface as an error on the tags it holds, never as wrong
-// rows. A damaged directory makes the part unreadable, which the spike can
-// only report by refusing to open the database.
+// rows. A damaged directory isolates exactly the extent that owns it.
 func TestCorruptionIsDetected(t *testing.T) {
 	tags, model := buildModel(50, 30)
 	damage := func(t *testing.T, where string) (dir string) {
@@ -297,9 +316,9 @@ func TestCorruptionIsDetected(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		at := partHeaderSize + partFrameHeader + 5 // inside the compressed payload of frame 0
+		at := archiveHeaderSize + partHeaderSize + partFrameHeader + 5 // inside the compressed payload of frame 0
 		if where == "directory" {
-			at = int(binary.LittleEndian.Uint64(data[56:64])) + 2
+			at = archiveHeaderSize + int(binary.LittleEndian.Uint64(data[archiveHeaderSize+56:])) + 2
 		}
 		if at >= len(data) {
 			t.Fatalf("offset %d outside the %d byte part", at, len(data))
@@ -330,9 +349,9 @@ func TestCorruptionIsDetected(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		dirOff := int(binary.LittleEndian.Uint64(orig[56:64]))
+		dirOff := archiveHeaderSize + int(binary.LittleEndian.Uint64(orig[archiveHeaderSize+56:]))
 		reported, harmless, silent := 0, 0, []int{}
-		for at := partHeaderSize; at < dirOff; at++ {
+		for at := archiveHeaderSize + partHeaderSize; at < dirOff; at++ {
 			data := bytes.Clone(orig)
 			data[at] ^= 0x01
 			if err := os.WriteFile(path, data, 0o644); err != nil {
@@ -369,7 +388,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		}
 		os.WriteFile(path, orig, 0o644)
 		t.Logf("%d byte positions flipped one bit at a time: %d reported by an error, %d harmless, %d changed the data silently",
-			dirOff-partHeaderSize, reported, harmless, len(silent))
+			dirOff-archiveHeaderSize-partHeaderSize, reported, harmless, len(silent))
 		if len(silent) > 0 {
 			t.Errorf("a flipped bit changed what a query returned without any error, at byte offsets %v (frame data starts at %d)", silent[:min(8, len(silent))], partHeaderSize)
 		}
@@ -435,20 +454,20 @@ func TestCorruptionIsDetected(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, parts, _, _ := layout(dir)
-		var path string
-		for _, p := range parts {
-			if strings.HasSuffix(p, string(filepath.Separator)+"1.part") {
-				path = filepath.Join(dir, p)
-			}
+		if len(parts) != 1 {
+			t.Fatalf("three commits should share one archive, got %v", parts)
 		}
-		if path == "" {
-			t.Fatalf("no second part among %v", parts)
-		}
+		path := filepath.Join(dir, parts[0])
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		data[int(binary.LittleEndian.Uint64(data[56:64]))+2] ^= 0x01 // inside the row-group directory
+		second := archiveHeaderSize + int(binary.LittleEndian.Uint64(data[4:])) // second envelope
+		if id := binary.LittleEndian.Uint64(data[second+12:]); id != 1 {
+			t.Fatalf("second extent ID %d", id)
+		}
+		body := data[second+archiveHeaderSize:]
+		body[int(binary.LittleEndian.Uint64(body[56:]))+2] ^= 1
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			t.Fatal(err)
 		}

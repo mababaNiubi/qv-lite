@@ -6,8 +6,8 @@ type CommitStep int
 
 const (
 	StepSealed            CommitStep = iota + 1 // memtable sealed, nothing written
-	StepPartsWritten                            // *.tmp written, not renamed
-	StepPartsRenamed                            // renamed to *.part, not in the manifest
+	StepPartsWritten                            // staged QVP2 images complete
+	StepPartsRenamed                            // extents appended, before manifest publication
 	StepManifestCommitted                       // manifest record durable
 	StepSnapshotSwapped                         // readers see the parts
 	StepWALTruncated                            // covered WAL segments deleted
@@ -21,8 +21,8 @@ func (db *DB) hook(step CommitStep) error {
 }
 
 // commit turns one sealed memtable into parts and makes them visible. The
-// steps are ordered so that a crash at any point leaves either the WAL or
-// the parts holding every acknowledged row, never both for the same row.
+// archive reaches disk before its manifest reference. The manifest watermark
+// tells recovery which WAL frames have already been included in the snapshot.
 func (db *DB) commit(m *memtable) error {
 	if err := db.hook(StepSealed); err != nil {
 		return err
@@ -34,17 +34,16 @@ func (db *DB) commit(m *memtable) error {
 		}
 	}()
 	writers, err := db.encodeMemtable(m, pool)
+	defer abortWriters(writers)
 	if err != nil {
-		abortWriters(writers)
 		return err
 	}
 	var written int64
-	for i, w := range writers {
+	for _, w := range writers {
 		if err := w.finish(); err != nil {
-			abortWriters(writers[i+1:])
 			return err
 		}
-		written += w.written
+		written += w.pos + archiveHeaderSize
 	}
 	n := len(writers)
 	db.addStat(func(s *Stats) { s.Commits++; s.PartsWritten += n; s.PartBytes += written })
@@ -98,7 +97,7 @@ func (db *DB) publishFlush(m *memtable, parts []*part) ([]*part, error) {
 	kept := make([]*part, 0, len(parts))
 	for _, p := range parts {
 		if p.maxTs < cutoff {
-			if err := db.parts.discardUnpublished(p); err != nil {
+			if err := p.remove(); err != nil {
 				return nil, err
 			}
 			continue

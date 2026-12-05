@@ -1,46 +1,39 @@
 package tsdbv2
 
-import (
-	"bufio"
-	"encoding/binary"
-	"os"
-	"strings"
-)
+import "encoding/binary"
 
 type partWriter struct {
-	store    *partStore
-	pool     *compressPool
-	pid, id  uint64
-	path     string
-	f        *os.File
-	w        *bufio.Writer
-	pos      int64
-	raw      []byte // current frame, before compression
-	comp     []byte
-	compLens []int32
-	frames   int
-	g        groupBuilder
-	rows     uint64
-	dir      partDir
-	written  int64 // bytes handed to the file
-	err      error
+	store     *partStore
+	pool      *compressPool
+	pid, id   uint64
+	image     *partImage
+	groupRows int
+	merged    bool
+	pos       int64
+	raw       []byte // current frame, before compression
+	comp      []byte
+	compLens  []int32
+	frames    int
+	g         groupBuilder
+	rows      uint64
+	dir       partDir
+	err       error
 }
 
 func (pw *partWriter) write(p []byte) {
 	if pw.err != nil {
 		return
 	}
-	n, err := pw.w.Write(p)
+	n, err := pw.image.Write(p)
 	pw.pos += int64(n)
-	pw.written += int64(n)
 	pw.err = err
 }
 
 func (pw *partWriter) groupRoom() int {
-	if pw.g.rows >= defaultGroupRows || pw.g.rawLen() >= defaultGroupRaw {
+	if pw.g.rows >= pw.groupRows || pw.g.rawLen() >= defaultGroupRaw {
 		pw.closeGroup()
 	}
-	return defaultGroupRows - pw.g.rows
+	return pw.groupRows - pw.g.rows
 }
 
 // addMemRows transposes just the rows that will go into the next group.
@@ -60,18 +53,6 @@ func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch) erro
 	return nil
 }
 
-// addRun appends a run, splitting it over as many row groups as needed.
-func (pw *partWriter) addRun(sid uint32, ts []int64, val []float64) error {
-	for len(ts) > 0 {
-		n := min(len(ts), pw.groupRoom())
-		if err := pw.g.addRun(sid, ts[:n], val[:n]); err != nil {
-			return err
-		}
-		ts, val = ts[n:], val[n:]
-	}
-	return nil
-}
-
 // closeGroup appends the row group to the current frame, opening a new
 // frame first when it would not fit.
 func (pw *partWriter) closeGroup() {
@@ -79,7 +60,11 @@ func (pw *partWriter) closeGroup() {
 	if g.runs == 0 {
 		return
 	}
-	if len(pw.raw) > 0 && len(pw.raw)+g.rawLen() > defaultFrameRaw {
+	target := defaultFrameRaw
+	if !pw.merged && g.runs < 16 {
+		target = 16 << 10
+	}
+	if len(pw.raw) > 0 && len(pw.raw)+g.rawLen() > target {
 		pw.emitFrame()
 	}
 	rows := g.rows
@@ -114,9 +99,7 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 	pw.write(comp)
 }
 
-// finish writes the directory, the footer and the real header, then closes
-// the temporary file. The caller renames it in a separate step of the
-// commit protocol.
+// finish completes the extent before publishing its bytes to the archive.
 func (pw *partWriter) finish() error {
 	pw.closeGroup()
 	if len(pw.raw) > 0 {
@@ -132,43 +115,28 @@ func (pw *partWriter) finish() error {
 		pw.write(dir)
 		pw.write(layout.footer())
 		if pw.err == nil {
-			pw.err = pw.w.Flush()
-		}
-		if pw.err == nil {
 			header := layout.header(partRef{id: pw.id, pid: pw.pid}, pw.store.frameCodec(), &pw.dir)
-			_, pw.err = pw.f.WriteAt(header, 0)
+			pw.err = pw.image.patch(header, archiveHeaderSize)
 		}
-	}
-	if pw.err == nil && pw.store.durable {
-		pw.err = pw.f.Sync()
-	}
-	if cerr := pw.f.Close(); pw.err == nil {
-		pw.err = cerr
-	}
-	pw.f = nil
-	if pw.err != nil {
-		os.Remove(pw.path)
 	}
 	return pw.err
 }
 
-// abort drops an unfinished part, as a crash would.
 func (pw *partWriter) abort() {
 	if pw.pool != nil {
 		pw.pool.drain()
 	}
-	if pw.f != nil {
-		pw.f.Close()
-		pw.f = nil
-	}
-	os.Remove(pw.path)
+	pw.image.close()
 }
 
-// seal renames the finished file into place and opens it for reading.
 func (pw *partWriter) seal() (*part, error) {
-	final := strings.TrimSuffix(pw.path, ".tmp")
-	if err := os.Rename(pw.path, final); err != nil {
+	ref := partRef{id: pw.id, pid: pw.pid}
+	span, err := pw.store.archives.append(ref, pw.image, pw.merged, pw.store.durable)
+	if err != nil {
 		return nil, err
 	}
-	return pw.store.open(partRef{id: pw.id, pid: pw.pid})
+	if err := pw.image.close(); err != nil {
+		return nil, err
+	}
+	return pw.store.openSpan(ref, span)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 )
@@ -13,8 +14,7 @@ import (
 // a single record describing the live set.
 const manifestRewriteAt = 1024
 
-// partRef identifies an immutable part: the partition directory it lives in
-// and its globally increasing id, which is also its file name.
+// partRef identifies a logical extent independently of its physical archive.
 type partRef struct {
 	id, pid uint64
 }
@@ -94,35 +94,17 @@ type manifest struct {
 	mu           sync.Mutex
 	watermark    uint64 // highest committed WAL sequence
 	expireBefore int64
+	tornAt       int64 // first incomplete record, or -1
 	appendErr    error // a partial append or an uncertain sync requires recovery
 }
 
-func openManifest(path string) (*manifest, error) {
-	m := &manifest{path: path}
-	if err := m.load(); err != nil {
-		return nil, err
-	}
-	if m.records > manifestRewriteAt {
-		if err := m.compact(); err != nil {
-			return nil, err
-		}
-	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
-	if err != nil {
-		return nil, err
-	}
-	m.f = f
-	return m, nil
-}
-
-// load reads the log into memory and cuts a torn tail.
-func (m *manifest) load() error {
-	if err := os.Remove(m.path + ".tmp"); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	data, err := os.ReadFile(m.path)
+// Read the visible set without modifying the log. A missing extent or
+// unsupported QVP2 version must leave even a compactable manifest intact.
+func readManifest(path string) (*manifest, error) {
+	m := &manifest{path: path, tornAt: -1}
+	data, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
-		return err
+		return nil, err
 	}
 	m.live = make(map[partRef]struct{})
 	var rec manRecord
@@ -148,8 +130,30 @@ func (m *manifest) load() error {
 		off += 8 + n
 	}
 	if off < len(data) {
-		return os.Truncate(m.path, int64(off))
+		m.tornAt = int64(off)
 	}
+	return m, nil
+}
+
+func (m *manifest) openAppend() error {
+	if err := os.Remove(m.path + ".tmp"); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if m.tornAt >= 0 {
+		if err := os.Truncate(m.path, m.tornAt); err != nil {
+			return err
+		}
+	}
+	if m.records > manifestRewriteAt {
+		if err := m.compact(); err != nil {
+			return err
+		}
+	}
+	f, err := os.OpenFile(m.path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	if err != nil {
+		return err
+	}
+	m.f = f
 	return nil
 }
 
@@ -184,7 +188,7 @@ func (m *manifest) compact() error {
 		return err
 	}
 	m.records = 1
-	return nil
+	return syncDir(filepath.Dir(m.path))
 }
 
 func manifestFrame(rec *manRecord) []byte {

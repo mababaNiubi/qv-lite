@@ -82,26 +82,6 @@ func walFiles(t *testing.T, dir string) []string {
 	return names
 }
 
-func partFiles(t *testing.T, dir string) []string {
-	t.Helper()
-	var names []string
-	root := filepath.Join(dir, "data")
-	parts, err := os.ReadDir(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range parts {
-		files, err := os.ReadDir(filepath.Join(root, p.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range files {
-			names = append(names, p.Name()+"/"+f.Name())
-		}
-	}
-	return names
-}
-
 // TestWriteFlushReadBack covers the whole path with three shapes: one dense
 // series spanning several row groups, many sparse series sharing row
 // groups, and something in between. Every tag must read back identically
@@ -141,12 +121,12 @@ func TestWriteFlushReadBack(t *testing.T) {
 				t.Errorf("stats: %d commits, %d parts written; want 1 and %d", st.Commits, st.PartsWritten, wantParts)
 			}
 			checkReadBack(t, db, tags, model, "part")
-			files := partFiles(t, dir)
+			_, files, _, _ := layout(dir)
 			if len(files) != wantParts {
 				t.Errorf("part directory holds %v", files)
 			}
 			for _, f := range files {
-				if filepath.Ext(f) != ".part" {
+				if filepath.Ext(f) != ".qvp" {
 					t.Errorf("unexpected file %s", f)
 				}
 			}

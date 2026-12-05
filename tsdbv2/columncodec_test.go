@@ -1,7 +1,6 @@
 package tsdbv2
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"math"
@@ -49,21 +48,36 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 					t.Fatal(err)
 				}
 				parts := db.snap.Load().parts
-				if len(parts) != 1 || parts[0].dir.n != 1 {
-					t.Fatal("expected one part containing the complete run")
+				if len(parts) != 1 {
+					t.Fatalf("expected one extent, got %d", len(parts))
 				}
-				raw, err := parts[0].frame(0, new(readBuf))
-				if err != nil {
-					t.Fatal(err)
+				p := parts[0]
+				var stored []uint64
+				var b readBuf
+				for i := 0; i < p.dir.n; i++ {
+					g := p.dir.group(i)
+					raw, err := p.frame(int(g.frame), &b)
+					if err != nil {
+						t.Fatal(err)
+					}
+					group, err := openRowGroup(raw[g.off : g.off+g.rawLen])
+					if err != nil {
+						t.Fatal(err)
+					}
+					for group.remaining > 0 {
+						run, err := group.next()
+						if err != nil {
+							t.Fatal(err)
+						}
+						col, err := columncodec.DecodeRows(run.values, run.rows)
+						if err != nil || col.Kind != columncodec.Float64 || col.Valid != nil {
+							t.Fatalf("invalid QVC column: %v", err)
+						}
+						stored = append(stored, col.Words...)
+					}
 				}
-				// One group and one run: its value payload ends at the end of the frame.
-				at := bytes.Index(raw, []byte("QVC\x01"))
-				if at < 0 {
-					t.Fatal("committed part contains no QVC value column")
-				}
-				got, err := columncodec.DecodeRows(raw[at:], len(words))
-				if err != nil || got.Kind != columncodec.Float64 || got.Valid != nil || !slices.Equal(got.Words, words) {
-					t.Fatalf("on-disk QVC differs from accepted values: %v", err)
+				if !slices.Equal(stored, words) {
+					t.Fatal("on-disk QVC differs from accepted float64 bits")
 				}
 			}
 			checkPayload()

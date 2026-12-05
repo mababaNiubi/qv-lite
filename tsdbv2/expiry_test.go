@@ -125,7 +125,7 @@ func TestExpireDuringFlush(t *testing.T) {
 	if n := db.PartCount(); n != 1 {
 		t.Errorf("parts published after expiry: %d, want 1", n)
 	}
-	if files := partFiles(t, dir); len(files) != 1 {
+	if _, files, _, _ := layout(dir); len(files) != 1 {
 		t.Errorf("files left by overlapping expiry and flush: %v", files)
 	}
 	if err := db.Close(); err != nil {

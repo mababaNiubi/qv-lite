@@ -65,6 +65,8 @@ go test ./tsdbv2 -run '^$' -bench '^BenchmarkE2E_WriteAndQuery$' -benchtime=1x -
 
 基准使用缓冲 WAL（`SyncBuffered`）。`write-pts/s` 计到最后一次 `Write` 返回，`query-pts/s` 计到全部结果返回。Go 的 `ns/op` 还包括关闭耗时。`data-B/pt` 和 `total-B/pt` 分别取关闭后 `data/` 和整个表目录的逻辑字节数，再除以点数。对跑 V1 时，需在它的基准配置中将 `MaxQueryPoints` 从默认 100 万提高到至少 86,400,000。V1 原基准打印的 `size` 只统计表的 `data/` 目录。[V1 原始负载](../tsdb/db_bench_test.go) · [V1 查询上限](../tsdb/config.go)
 
+同一数据集在各批大小、四个并发写入者和边写边查下的 V1/V2 对照，以及三个 V2 历史版本的全天写读和索引占盘，见[性能瓶颈与批量测量](PERFORMANCE.md)。
+
 ## 本机读写与占盘
 
 Windows x64，i5-1135G7（4 核 8 线程），Go 1.26.5，`GOMAXPROCS=4`。两个后端均使用相同的 QVC、`Synced`、相同点值和查询计划，测试二进制预先编译，逐轮交替串行运行。基线是提交 `d20b640` 的独立 QVP2 文件布局。表中速度和 p99 取三轮中位数，空间包括数据文件、序列目录、清单和剩余 WAL。每轮先预写第一个批次，写速计入后续显式刷出的耗时。[负载源码](mixedload_test.go) · [逐轮读数与文件字节](testdata/storage_measurements.jsonl)

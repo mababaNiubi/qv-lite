@@ -1,0 +1,43 @@
+package tsdb
+
+import "sync/atomic"
+
+// Benchmark-only seam. Called by the single writer between batches; normal reader locks remain active.
+// Rotate the remaining WAL using the same path as a normal size rollover,
+// and drain complete WALs using the production segment encoder.
+func (db *DB) BenchmarkArchiveTail(table string) error {
+	t, err := db.getTable(table)
+	if err != nil {
+		return err
+	}
+	if err = t.batcher.Flush(); err != nil {
+		return err
+	}
+	t.locks.flush.Lock()
+	defer t.locks.flush.Unlock()
+	if v := t.flusher.asyncErr.Load(); v != nil {
+		return v.(error)
+	}
+	wal := t.walFile.(*walFile)
+	wal.mutex.Lock()
+	if wal.walFiles[len(wal.walFiles)-1].length > 0 {
+		err = wal.flushPending()
+		if err == nil {
+			err = wal.addWalFile()
+		}
+	}
+	wal.mutex.Unlock()
+	if err != nil {
+		return err
+	}
+	for wal.NeedFlush() {
+		if err := t.flusher.flushAndCleanup(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var diagV1WalBytes, diagV1Calls atomic.Uint64
+
+func (db *DB) BenchmarkWALCounts() (uint64, uint64) { return diagV1WalBytes.Load(), diagV1Calls.Load() }

@@ -1,0 +1,29 @@
+package tsdbv2
+
+import (
+	"cmp"
+	"slices"
+)
+
+// Query has at least two nonempty sources here. Each memtable or extent
+// produces unique timestamps for this series. Preserve newest-first source
+// order when ranges overlap so equal timestamps keep the newest write.
+func diagnosticMerge(sources [][]Sample) []Sample {
+	ordered := slices.Clone(sources)
+	slices.SortStableFunc(ordered, func(a, b []Sample) int {
+		return cmp.Compare(a[0].Tms, b[0].Tms)
+	})
+	total := len(ordered[0])
+	for i := 1; i < len(ordered); i++ {
+		previous := ordered[i-1]
+		if previous[len(previous)-1].Tms >= ordered[i][0].Tms {
+			return mergeSamples(sources)
+		}
+		total += len(ordered[i])
+	}
+	out := make([]Sample, 0, total)
+	for _, source := range ordered {
+		out = append(out, source...)
+	}
+	return out
+}

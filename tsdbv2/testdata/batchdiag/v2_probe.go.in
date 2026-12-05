@@ -1,0 +1,10 @@
+package tsdbv2
+
+import "sync/atomic"
+
+var diagWalB, diagWalCalls atomic.Uint64
+
+func (db *DB) BenchmarkWALCounts() (uint64, uint64, uint64) {
+	return diagWalB.Load(), diagWalCalls.Load(), db.frameSeq
+}
+func BenchmarkClockNanos() int64 { return monotonicNanos() }

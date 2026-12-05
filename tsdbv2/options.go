@@ -1,0 +1,70 @@
+package tsdbv2
+
+import (
+	"time"
+)
+
+// SyncLevel is the WAL durability level.
+type SyncLevel uint8
+
+const (
+	SyncOff      SyncLevel = iota // no automatic fsync
+	SyncBuffered                  // write() only: survives a process crash, not power loss
+	Synced                        // group commit: fsync every SyncInterval
+)
+
+type Options struct {
+	// PartitionInterval is the length of one time partition. Expiry drops
+	// whole partitions.
+	PartitionInterval time.Duration
+	// MemtableBytes seals the active memtable once it holds this many bytes.
+	MemtableBytes int64
+	// FlushInterval seals the active memtable when it is this old. Negative
+	// disables sealing by age.
+	FlushInterval time.Duration
+	// Retention sets a time-based write cutoff and advances expiry at Open.
+	// Zero disables it; a cutoff already published by Expire still applies.
+	Retention time.Duration
+	// Sync is the WAL durability level.
+	Sync SyncLevel
+	// SyncInterval is the group-commit period of Synced.
+	SyncInterval time.Duration
+	// MaxParts is the number of parts a partition may hold before they are
+	// merged back into one.
+	MaxParts int
+	// CompressWorkers is the number of goroutines compressing frames during
+	// a flush. Zero or one compresses on the flush goroutine.
+	CompressWorkers int
+	// IngestBlock is the target number of points per worker hand-off
+	// (default 2048). A larger batch stays together. Queries wait for
+	// previously accepted blocks to reach the WAL and become visible.
+	IngestBlock int
+	// FloatPrecision is the number of decimal places kept per value. Values
+	// are rounded to it on write, as a v1 table does, which lets the value
+	// codec store them as scaled integers. Zero keeps values exactly; values
+	// that are not exact decimals then take the 8-byte raw codec.
+	FloatPrecision int
+}
+
+func (o *Options) setDefaults() {
+	if o.PartitionInterval <= 0 {
+		o.PartitionInterval = time.Hour
+	}
+	if o.MemtableBytes <= 0 {
+		o.MemtableBytes = 32 << 20
+	}
+	if o.FlushInterval == 0 {
+		o.FlushInterval = 120 * time.Second
+	}
+	if o.SyncInterval <= 0 {
+		o.SyncInterval = time.Second
+	}
+	if o.MaxParts <= 0 {
+		o.MaxParts = 32
+	}
+	o.CompressWorkers = min(max(o.CompressWorkers, 0), 32)
+	o.FloatPrecision = min(max(o.FloatPrecision, 0), maxScale)
+	if o.IngestBlock <= 0 {
+		o.IngestBlock = 2048
+	}
+}

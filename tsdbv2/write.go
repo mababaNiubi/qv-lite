@@ -1,0 +1,164 @@
+package tsdbv2
+
+// Stages a benchmark may leave out of the write path, to price one stage
+// as the difference between two runs. Not for anything else.
+const (
+	ablateFrame   = 1 // frame encoding (the padding keeps the write volume)
+	ablateWrite   = 2 // the WAL write
+	ablatePublish = 4 // publishing rows to readers
+)
+
+func (db *DB) Write(tag string, ts int64, val float64) error {
+	return db.WriteBatch([]Point{{Tag: tag, Timestamp: ts, Value: val}})
+}
+
+// WriteBatch resolves the tags, hands pts to the worker and returns; it
+// does not wait for the WAL. The batch is atomic: the worker writes its
+// frame before any of its rows is published, and nothing is visible before
+// its frame has reached the OS. Like v1, accepted points that the worker
+// has not written yet are lost if the process dies, and a WAL error comes
+// out of a later call: the next WriteBatch, a query, Flush or Close.
+func (db *DB) WriteBatch(pts []Point) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := db.err(); err != nil {
+		return err
+	}
+	limit := db.snap.Load().expireBefore
+	if db.opts.Retention > 0 {
+		limit = max(limit, db.now()-int64(db.opts.Retention))
+	}
+	if limit > 0 {
+		for i := range pts {
+			if pts[i].Timestamp < limit {
+				return ErrExpired
+			}
+		}
+	}
+	for i := range pts {
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+	}
+	return db.enqueue(pts)
+}
+
+// ingestBlock appends the batches of one block to the active memtable,
+// hands their frames to the WAL in one write and publishes their rows. It
+// runs on the worker under sealMu, so that a seal never splits a block.
+func (db *DB) ingestBlock(blk *ingestBlock) error {
+	if err := db.err(); err != nil {
+		return err
+	}
+	db.sealMu.Lock()
+	defer db.sealMu.Unlock()
+	m := db.active
+	m.block++
+	blockTouched := m.pubTouched[:0]
+	l0 := threadCycles()
+	for _, sp := range blk.batches {
+		blockTouched = db.appendBatch(m, blk.pts[sp.start:sp.start+sp.count:sp.start+sp.count], blockTouched)
+	}
+	db.ingest.loopCycles.Add(threadCycles() - l0)
+	m.pubTouched = blockTouched
+	// Every series the block touched is published once, with all of its
+	// rows: a block becomes visible as a whole once its frames are in the
+	// WAL, which keeps each batch atomic and needs a fraction of the
+	// entries of a publish per batch.
+	d0 := threadCycles()
+	err := db.drain(blockTouched)
+	db.ingest.drainCycles.Add(threadCycles() - d0)
+	if err != nil {
+		return err
+	}
+	if m.bytes >= db.opts.MemtableBytes {
+		db.sealLocked()
+	}
+	return db.err()
+}
+
+// appendBatch appends one batch to m and encodes its WAL frame as it goes:
+// one pass over the points, each adding a row to the memtable and its
+// series delta, time and value to the frame. It returns the block's list
+// of touched series, grown by the series of this batch.
+func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*seriesBuf) []*seriesBuf {
+	mul := db.precMul
+	f := &db.frameB
+	f.reset(pts[0].ts, len(pts))
+	encode := db.ablate&ablateFrame == 0
+	for i := range pts {
+		p := &pts[i]
+		b := m.buffer(p.s, !db.noBufCache)
+		if n := len(b.wrows); n > 0 {
+			switch {
+			case p.ts < b.wrows[n-1].ts:
+				b.noteBreak(n)
+			case p.ts == b.wrows[n-1].ts:
+				b.wDup = true
+			}
+		}
+		v, n, scaled := roundValue(p.val, mul)
+		b.wrows = append(b.wrows, row{p.ts, v})
+		if b.block != m.block {
+			b.block = m.block
+			blockTouched = append(blockTouched, b)
+		}
+		if encode {
+			f.add(p.s.id, p.ts, scaled, n, v)
+		}
+	}
+	seq := db.frameSeq + 1
+	if encode {
+		db.frame = f.finish(db.frame[:0], seq, db.opts.FloatPrecision)
+	} else {
+		// Benchmark only: a header plus as many padding bytes as a real
+		// frame has, so that the write volume does not change.
+		db.frame = append(db.frame[:0], make([]byte, walFrameHeader+len(pts)*10)...)
+	}
+	db.frameSeq = seq
+	m.rows += len(pts)
+	m.bytes += int64(len(pts)) * 16
+	m.maxSeq = seq
+	db.walBuf = append(db.walBuf, db.frame...)
+	return blockTouched
+}
+
+// drain hands the block's frames to the WAL in one write and then publishes
+// the rows of the series the block touched. Readers see exactly the rows
+// whose frames reached the OS, so it is the visibility barrier. Only the
+// worker calls it, once per block, and nothing appends between the write
+// and the publish, so the publish takes the worker's rows as they are.
+func (db *DB) drain(touched []*seriesBuf) error {
+	if len(db.walBuf) == 0 {
+		return nil
+	}
+	// Series records reach the OS before the frames that reference them.
+	if err := db.cat.flushPending(); err != nil {
+		db.fail(err)
+		return err
+	}
+	if db.ablate&ablateWrite == 0 {
+		t0 := int64(0)
+		if db.ingest.timing {
+			t0 = monotonicNanos()
+		}
+		err := db.wal.append(db.walBuf, db.frameSeq)
+		if t0 != 0 {
+			db.ingest.mu.Lock()
+			db.ingest.writeNs = append(db.ingest.writeNs, monotonicNanos()-t0)
+			db.ingest.writeBytes += int64(len(db.walBuf))
+			db.ingest.writeN++
+			db.ingest.mu.Unlock()
+		}
+		if err != nil {
+			db.fail(err)
+			return err
+		}
+	}
+	if db.ablate&ablatePublish == 0 && len(touched) > 0 {
+		touched[0].m.publishAll(touched)
+	}
+	db.walBuf = db.walBuf[:0]
+	return nil
+}

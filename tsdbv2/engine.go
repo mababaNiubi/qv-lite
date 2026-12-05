@@ -1,0 +1,225 @@
+// Package tsdbv2 stores one time-partitioned float table per directory.
+package tsdbv2
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Point is one value offered to WriteBatch.
+type Point struct {
+	Tag       string
+	Timestamp int64 // nanoseconds since the Unix epoch
+	Value     float64
+}
+
+// Sample is one value returned by a query.
+type Sample struct {
+	Tms int64
+	V   float64
+}
+
+var (
+	ErrTagNotFound = errors.New("tsdbv2: tag not found")
+	ErrExpired     = errors.New("tsdbv2: point is older than the retention")
+	// ErrNegativeTime documents a spike limit: partition numbers are
+	// computed from the timestamp as an unsigned quotient.
+	ErrNegativeTime = errors.New("tsdbv2: timestamp before the Unix epoch")
+)
+
+// Stats counts commits, merges and the bytes they wrote. One commit writes
+// one part per partition the flushed memtable touches.
+type Stats struct {
+	Commits      int
+	PartsWritten int
+	Merges       int
+	PartBytes    int64
+	MergeBytes   int64
+	// DamagedParts counts the parts Open found unreadable and set aside.
+	// Their rows are gone; the rest of the database opens as usual.
+	DamagedParts int
+}
+
+// DB coordinates writes, reads and recovery for one float table.
+type DB struct {
+	dir  string
+	opts Options
+
+	cat   *catalog
+	wal   *wal
+	man   *manifest
+	parts *partStore
+
+	noBufCache bool // benchmark switch: resolve the buffer through the map
+	ablate     int  // benchmark switch: stages a benchmark leaves out
+
+	// The worker's scratch: the frames of the blocks being appended and
+	// the rows they cover. Only the worker touches them.
+	walBuf  []byte
+	precMul float64 // 10^FloatPrecision, 0 when values are kept exactly
+
+	// ingest hands batches from the writers to the worker; see ingest.go.
+	ingest ingest
+	// how long the flush pipeline made things wait; for the cost tests.
+	ftiming flushTiming
+	// Only the flush goroutine uses these buffers. Parts and snapshots
+	// never refer to them.
+	flushBuf flushScratch
+	// sealMu lets the worker append a block, and lets a seal swap the
+	// memtable, one at a time.
+	sealMu   sync.Mutex
+	active   *memtable
+	frame    []byte
+	frameB   frameBuilder
+	frameSeq uint64
+	failMu   sync.Mutex
+	failed   error // read and set by writers and by the worker
+	now      func() int64
+
+	snapMu sync.Mutex
+	snap   atomic.Pointer[snapshot]
+
+	mu       sync.Mutex
+	cond     *sync.Cond
+	mergeMu  sync.Mutex  // serializes published parts and expiry; flush encoding runs outside it
+	sealedQ  []*memtable // oldest first
+	flushing bool
+	flushErr error
+	closing  bool
+
+	// CommitHook is called at every step of the commit protocol. It is a
+	// test seam: returning an error aborts the flush as a crash would.
+	CommitHook func(CommitStep) error
+
+	quit chan struct{}
+	done sync.WaitGroup
+
+	// droppedRows counts replayed rows whose series record was lost.
+	droppedRows int
+
+	statsMu sync.Mutex
+	stats   Stats
+}
+
+// Open recovers the directory and starts the background goroutines.
+func Open(dir string, opts Options) (*DB, error) {
+	opts.setDefaults()
+	for _, d := range []string{dir, filepath.Join(dir, "wal"), filepath.Join(dir, "data")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			return nil, err
+		}
+	}
+	parts, err := openPartStore(dir, opts)
+	if err != nil {
+		return nil, err
+	}
+	db := &DB{
+		dir: dir, opts: opts, parts: parts,
+		quit: make(chan struct{}),
+	}
+	db.cond = sync.NewCond(&db.mu)
+	db.ingest.cond = sync.NewCond(&db.ingest.mu)
+	db.ingest.blockPoints, db.ingest.maxQueued = opts.IngestBlock, 1
+	db.now = func() int64 { return time.Now().UnixNano() }
+
+	if opts.FloatPrecision > 0 {
+		db.precMul = pow10[opts.FloatPrecision]
+	}
+	if err := db.recover(); err != nil {
+		db.closeFiles()
+		return nil, err
+	}
+	db.startWorkers()
+	return db, nil
+}
+
+func (db *DB) startWorkers() {
+	db.done.Add(1)
+	go db.flushLoop()
+	db.done.Add(1)
+	go db.ingestLoop()
+	if db.opts.FlushInterval > 0 {
+		db.done.Add(1)
+		go db.ageLoop()
+	}
+	if db.opts.Sync == Synced {
+		db.done.Add(1)
+		go db.syncLoop()
+	}
+}
+
+func (db *DB) synced() bool { return db.opts.Sync == Synced }
+
+// Sync waits for the worker, then fsyncs the series records and the WAL:
+// everything handed over before the call is durable when it returns.
+func (db *DB) Sync() error {
+	if err := db.waitIngest(); err != nil {
+		return err
+	}
+	if err := db.cat.sync(); err != nil {
+		return err
+	}
+	return db.wal.sync()
+}
+
+// err returns the first fatal error recorded since Open.
+func (db *DB) err() error {
+	db.failMu.Lock()
+	defer db.failMu.Unlock()
+	return db.failed
+}
+
+// fail records the first fatal error.
+func (db *DB) fail(err error) {
+	db.failMu.Lock()
+	if db.failed == nil {
+		db.failed = err
+	}
+	db.failMu.Unlock()
+}
+
+func (db *DB) syncLoop() {
+	defer db.done.Done()
+	t := time.NewTicker(db.opts.SyncInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-db.quit:
+			return
+		case <-t.C:
+			if db.wal.dirty.Load() {
+				db.Sync()
+			}
+		}
+	}
+}
+
+func (db *DB) addStat(f func(*Stats)) {
+	db.statsMu.Lock()
+	f(&db.stats)
+	db.statsMu.Unlock()
+}
+
+// DamagedParts returns how many parts Open found unreadable and set
+// aside; their files are renamed to *.part.bad.
+func (db *DB) DamagedParts() int { return db.stats.DamagedParts }
+
+// DroppedRows returns how many replayed WAL rows were dropped at Open
+// because their series record was missing.
+func (db *DB) DroppedRows() int { return db.droppedRows }
+
+// Stats returns the commit and merge counters.
+func (db *DB) Stats() Stats {
+	db.statsMu.Lock()
+	defer db.statsMu.Unlock()
+	return db.stats
+}
+
+// PartCount returns the number of live parts.
+func (db *DB) PartCount() int {
+	return len(db.snap.Load().parts)
+}

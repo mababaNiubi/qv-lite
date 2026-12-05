@@ -21,7 +21,7 @@ const (
 	defaultWALSize = 64 << 20
 	// coveredRotateSize is the size from which a fully committed open
 	// segment is rotated, so the next commit can delete it.
-	coveredRotateSize = 4 << 20
+	coveredRotateSize = 256 << 10
 )
 
 func walName(seq uint64) string { return fmt.Sprintf("%020d.wal", seq) }

@@ -165,3 +165,50 @@ func TestWALRotationAfterReopen(t *testing.T) {
 		t.Errorf("existing segment was changed: %q, %v", data, err)
 	}
 }
+
+func TestCoveredWALSmallCheckpoint(t *testing.T) {
+	dir := t.TempDir()
+	o := Options{FlushInterval: -1, Sync: Synced}
+	db, err := Open(dir, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	points := make([]Point, 32768)
+	for i := range points {
+		points[i] = Point{"gauge", int64(i + 1), float64(i)}
+	}
+	if err := db.WriteBatch(points); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	before := db.wal.f.Name()
+	st, err := os.Stat(before)
+	if err != nil || st.Size() < 256<<10 || st.Size() >= 4<<20 {
+		t.Fatalf("checkpoint fixture: %v %v", st, err)
+	}
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(before); !os.IsNotExist(err) {
+		t.Fatalf("covered WAL remains after checkpoint: %v", err)
+	}
+	if err := db.Write("gauge", 32769, 99); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	db.abandon()
+	reopened, err := Open(dir, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	got, err := reopened.Query("gauge", 32768, 32769)
+	if err != nil || !slices.Equal(got, []Sample{{32768, 32767}, {32769, 99}}) {
+		t.Fatalf("after replay %v %v", got, err)
+	}
+}

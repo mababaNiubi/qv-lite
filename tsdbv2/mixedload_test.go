@@ -106,7 +106,7 @@ func TestStorageMixedLoad(t *testing.T) {
 			if err := db.Close(); err != nil {
 				t.Fatal(err)
 			}
-			size, n := mixedFootprint(t, dir)
+			size, n := storageFootprint(t, dir)
 			result := struct {
 				Points, Timed, Commits, Merges, Archives int
 				PPS, BPerPoint                           float64
@@ -160,7 +160,7 @@ func latencyReport(samples []time.Duration) mixedLatency {
 	return mixedLatency{n, n - limit, float64(samples[(99*n+99)/100-1]) / 1e6, float64(samples[n-1]) / 1e6}
 }
 
-func mixedFootprint(t *testing.T, dir string) (int64, int) {
+func storageFootprint(t testing.TB, dir string) (int64, int) {
 	t.Helper()
 	var size int64
 	files := 0

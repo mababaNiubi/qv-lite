@@ -10,11 +10,6 @@ import (
 // encodeMemtable splits the memtable by partition and packs every
 // partition's rows into row groups, series by series in id order.
 func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, error) {
-	order := m.order
-	if !slices.IsSorted(order) {
-		order = slices.Clone(order)
-		slices.Sort(order)
-	}
 	interval := db.opts.PartitionInterval
 	cutoff := db.snap.Load().expireBefore
 	var writers []*partWriter
@@ -24,8 +19,8 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 		buf.ts = make([]int64, defaultGroupRows)
 		buf.val = make([]float64, defaultGroupRows)
 	}
-	for _, sid := range order {
-		rows := m.rowsForFlush(sid, cutoff, buf)
+	for _, series := range m.bufs.sorted() {
+		rows := m.rowsForFlush(series, cutoff, buf)
 		for i := 0; i < len(rows); {
 			pid := partitionOf(rows[i].ts, interval)
 			j := len(rows)
@@ -41,7 +36,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 				byPid[pid] = w
 				writers = append(writers, w)
 			}
-			if err := w.addMemRows(sid, rows[i:j], buf); err != nil {
+			if err := w.addMemRows(series.id, rows[i:j], buf); err != nil {
 				return writers, err
 			}
 			i = j
@@ -50,8 +45,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 	return writers, nil
 }
 
-func (m *memtable) rowsForFlush(sid uint32, cutoff int64, buf *flushScratch) []row {
-	b := m.bufs[sid]
+func (m *memtable) rowsForFlush(b *seriesBuf, cutoff int64, buf *flushScratch) []row {
 	rows := b.rows
 	if b.unordered || b.dup {
 		start := monotonicNanos()

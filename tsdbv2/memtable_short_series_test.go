@@ -1,6 +1,9 @@
 package tsdbv2
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestShortSeriesBufferAllocations(t *testing.T) {
 	const n = 4096
@@ -17,7 +20,7 @@ func TestShortSeriesBufferAllocations(t *testing.T) {
 			}
 		}
 		for i := range tags {
-			rows := m.bufs[tags[i].id].wrows
+			rows := m.bufs.get(tags[i].id).wrows
 			if len(rows) != 4 || rows[0].val != float64(i) || rows[3] != (row{3, float64(i)}) {
 				t.Fatalf("series %d shares or lost its initial rows: %v", i, rows)
 			}
@@ -25,5 +28,52 @@ func TestShortSeriesBufferAllocations(t *testing.T) {
 	})
 	if allocs > n/4 {
 		t.Fatalf("allocating four rows for %d series used %.0f allocations", n, allocs)
+	}
+	t.Logf("%d short series, %.0f allocations", n, allocs)
+}
+
+func TestMemtableSeriesLookup(t *testing.T) {
+	for _, ids := range [][]uint32{
+		{12, 13, 14, 7, 16, 15, 0, math.MaxUint32},
+		{math.MaxUint32 - 1, math.MaxUint32, 0, 1, 19},
+	} {
+		m := newMemtable()
+		for _, id := range ids {
+			m.append(&series{id: id}, 1, float64(id))
+		}
+		for _, id := range ids {
+			rows, _, _, _, ok := m.lookup(id, true)
+			if !ok || len(rows) != 1 || rows[0] != (row{1, float64(id)}) {
+				t.Fatalf("series %d after inserting %v: %v", id, ids, rows)
+			}
+		}
+		for _, absent := range []uint32{2, 8, 17, 18} {
+			if _, _, _, _, ok := m.lookup(absent, true); ok {
+				t.Fatalf("found missing series %d after inserting %v", absent, ids)
+			}
+		}
+	}
+}
+
+func BenchmarkMemtableShortSeries(b *testing.B) {
+	for _, shape := range []struct {
+		name string
+		step uint32
+	}{{"dense", 1}, {"sparse", 100003}} {
+		b.Run(shape.name, func(b *testing.B) {
+			tags := make([]series, 100000)
+			for i := range tags {
+				tags[i].id = 1024 + uint32(i)*shape.step
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				m := newMemtable()
+				for i := range tags {
+					buf := m.buffer(&tags[i], true)
+					buf.wrows = append(buf.wrows, row{1, float64(i)})
+				}
+				m.detach()
+			}
+		})
 	}
 }

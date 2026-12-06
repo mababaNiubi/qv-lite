@@ -81,7 +81,7 @@ func (b *seriesBuf) publishedRuns() []int32 {
 // per-row pointers. Sealing it is a pointer swap; the rows themselves are
 // not touched.
 //
-// While the memtable is active, mu guards its map and the published fields
+// While the memtable is active, mu guards its index and the published fields
 // of its buffers. The writer takes the write side only to register a new
 // buffer and to publish rows; a reader takes the read side for one lookup
 // and then reads the rows without any lock, because the writer never
@@ -89,9 +89,7 @@ func (b *seriesBuf) publishedRuns() []int32 {
 // no lock at all.
 type memtable struct {
 	mu         sync.RWMutex
-	bufs       map[uint32]*seriesBuf
-	order      []uint32     // series with rows, in first-touch order
-	spare      []seriesSlot // unused entries in the current allocation
+	bufs       memSeries
 	pubTouched []*seriesBuf // series of the current block, reused
 	rows       int
 	bytes      int64
@@ -106,36 +104,18 @@ type memtable struct {
 }
 
 func newMemtable() *memtable {
-	return &memtable{bufs: make(map[uint32]*seriesBuf), created: time.Now()}
-}
-
-// A short series gets its buffer and first four rows together. Allocate
-// consecutive slots in small chunks as series arrive. Their addresses stay
-// stable for both readers and the worker, including when a series grows.
-type seriesSlot struct {
-	buf  seriesBuf
-	seed [4]row
-}
-
-func (m *memtable) newSeriesBuffer(s *series) *seriesBuf {
-	if len(m.spare) == 0 {
-		m.spare = make([]seriesSlot, min(len(m.order)+1, 128))
-	}
-	slot := &m.spare[0]
-	m.spare = m.spare[1:]
-	slot.buf = seriesBuf{id: s.id, s: s, m: m, wrows: slot.seed[:0]}
-	return &slot.buf
+	return &memtable{created: time.Now()}
 }
 
 // lookup returns the published view of a series' buffer. With locked set the
-// memtable may be receiving writes, so the map and the published fields are
+// memtable may be receiving writes, so the index and the published fields are
 // read under the read lock.
 func (m *memtable) lookup(sid uint32, locked bool) (rows []row, runs []int32, unordered, dup, ok bool) {
 	if locked {
 		m.mu.RLock()
 		defer m.mu.RUnlock()
 	}
-	b := m.bufs[sid]
+	b := m.bufs.get(sid)
 	if b == nil {
 		return nil, nil, false, false, false
 	}
@@ -169,16 +149,12 @@ func (m *memtable) buffer(s *series, cache bool) *seriesBuf {
 			return b
 		}
 	}
-	b := m.bufs[s.id]
+	b := m.bufs.get(s.id)
 	if b == nil {
-		b = m.newSeriesBuffer(s)
-		// Readers may be in the map: the write side keeps them out for the
-		// insertion. A map's interior is shared by every series, so finer
-		// locking cannot make a concurrent lookup and insertion safe.
+		b = m.bufs.alloc(m, s)
 		m.mu.Lock()
-		m.bufs[s.id] = b
+		m.bufs.add(b)
 		m.mu.Unlock()
-		m.order = append(m.order, s.id)
 		m.bytes += 96
 	}
 	if cache {
@@ -190,10 +166,8 @@ func (m *memtable) buffer(s *series, cache bool) *seriesBuf {
 // detach drops the series' pointers to this memtable's buffers, so a
 // committed memtable can be collected.
 func (m *memtable) detach() {
-	for _, sid := range m.order {
-		if b := m.bufs[sid]; b.s != nil {
-			b.s.cur.CompareAndSwap(b, nil)
-		}
+	for b := range m.bufs.buffers {
+		b.s.cur.CompareAndSwap(b, nil)
 	}
 }
 
@@ -201,11 +175,10 @@ func (m *memtable) detach() {
 // published as soon as it is stored, and it also restores the series' last
 // value, which is not persisted anywhere else.
 func (m *memtable) append(s *series, ts int64, val float64) {
-	b := m.bufs[s.id]
+	b := m.bufs.get(s.id)
 	if b == nil {
-		b = m.newSeriesBuffer(s)
-		m.bufs[s.id] = b
-		m.order = append(m.order, s.id)
+		b = m.bufs.alloc(m, s)
+		m.bufs.add(b)
 	}
 	if n := len(b.wrows); n > 0 {
 		switch {

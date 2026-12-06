@@ -32,10 +32,12 @@ type walSegment struct {
 // covers memtables that are not committed yet: a commit deletes every
 // segment whose frames are all at or below its watermark.
 type wal struct {
+	syncMu        sync.Mutex // acquired before mu by group sync, segment retirement and close
 	mu            sync.Mutex // the flush goroutine retires segments while writers append
 	dir           string
 	maxSize       int64
 	f             *os.File
+	syncing       *os.File // an active sync owns this writer if it rotates
 	size          int64
 	nextSeq       uint64       // first unwritten frame, also the start of the next worker hand-off
 	syncedThrough uint64       // highest frame covered by a successful WAL sync
@@ -118,7 +120,7 @@ func (w *wal) rotateLocked() error {
 	if err := w.create(w.nextSeq); err != nil {
 		return err
 	}
-	if previous != nil {
+	if previous != nil && previous != w.syncing {
 		return previous.Close()
 	}
 	return nil
@@ -157,12 +159,14 @@ func (w *wal) create(seq uint64) error {
 // another process holds it, stays on the list and the next commit tries
 // again; that must not fail the commit.
 func (w *wal) truncateBefore(watermark uint64) error {
+	w.syncMu.Lock()
 	w.mu.Lock()
 	if n := len(w.segments); n > 0 {
 		last := w.segments[n-1]
 		if last.maxSeq != 0 && last.maxSeq <= watermark && w.size >= coveredRotateSize {
 			if err := w.rotateLocked(); err != nil {
 				w.mu.Unlock()
+				w.syncMu.Unlock()
 				return err
 			}
 		}
@@ -175,6 +179,7 @@ func (w *wal) truncateBefore(watermark uint64) error {
 	w.undone = nil
 	w.segments = append(w.segments[:0], w.segments[i:]...)
 	w.mu.Unlock()
+	w.syncMu.Unlock()
 
 	keep := doomed[:0]
 	for _, seg := range doomed {
@@ -188,40 +193,9 @@ func (w *wal) truncateBefore(watermark uint64) error {
 	return nil
 }
 
-func (w *wal) sync() error {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.f == nil {
-		return nil
-	}
-	// Rotation closes the previous writer without forcing an fsync in
-	// buffered mode. Sync must still cover its frames while they live in WAL.
-	for _, seg := range w.segments[:len(w.segments)-1] {
-		if seg.maxSeq <= w.syncedThrough {
-			continue
-		}
-		f, err := os.OpenFile(filepath.Join(w.dir, seg.name), os.O_RDWR, 0)
-		if err != nil {
-			return err
-		}
-		err = f.Sync()
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
-			return err
-		}
-		w.syncedThrough = seg.maxSeq
-	}
-	if err := w.f.Sync(); err != nil {
-		return err
-	}
-	w.syncedThrough = w.nextSeq - 1
-	w.dirty.Store(false)
-	return nil
-}
-
 func (w *wal) close() error {
+	w.syncMu.Lock()
+	defer w.syncMu.Unlock()
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.f == nil {

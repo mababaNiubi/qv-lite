@@ -177,10 +177,7 @@ func (db *DB) Sync() error {
 	if err := db.waitIngest(); err != nil {
 		return err
 	}
-	err := db.cat.sync()
-	if err == nil {
-		err = db.wal.sync()
-	}
+	err := db.wal.syncAfter(db.cat.sync)
 	db.fail(err)
 	return err
 }

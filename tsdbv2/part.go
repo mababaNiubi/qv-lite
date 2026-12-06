@@ -77,6 +77,12 @@ func (p *part) loadIndex() error {
 	if crc32c(data) != layout.dirCRC {
 		return errCorrupt
 	}
+	if layout.dirRawLen > 0 {
+		data, err = p.dec.DecodeAll(data, nil)
+		if err != nil || len(data) != int(layout.dirRawLen) {
+			return errCorrupt
+		}
+	}
 	lengths, err := decodeDirectory(data, &p.dir)
 	if err != nil {
 		return err

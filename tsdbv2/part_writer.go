@@ -110,9 +110,9 @@ func (pw *partWriter) finish() error {
 		pw.pool.drain()
 	}
 	if pw.err == nil {
-		dir := encodeDirectory(&pw.dir, pw.compLens)
+		dir, rawLen := pw.store.storeDirectory(&pw.dir, pw.compLens)
 		pw.layout = partLayout{rows: pw.rows, frames: uint32(pw.frames),
-			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir)}
+			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir), dirRawLen: rawLen}
 		pw.write(dir)
 		pw.write(pw.layout.footer())
 		if pw.err == nil {

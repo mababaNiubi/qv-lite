@@ -13,6 +13,10 @@ type partDir struct {
 	frame, off, rawLen []int32
 }
 
+func (d *partDir) singleSeries(sid uint32) bool {
+	return d.n > 0 && d.sidLo[0] == sid && d.sidHi[d.n-1] == sid
+}
+
 func (d *partDir) timeRange() (lo, hi int64) {
 	if d.n == 0 {
 		return 0, 0
@@ -31,6 +35,11 @@ func (d *partDir) validateFrames(count int) error {
 	frame := -1
 	var next int64
 	for i := range d.n {
+		// Within a single-series extent both ends of the group time ranges
+		// increase. A point query uses them for binary search.
+		if i > 0 && d.sidLo[0] == d.sidHi[d.n-1] && d.tsLo[i] <= d.tsHi[i-1] {
+			return errCorrupt
+		}
 		off, size := int64(d.off[i]), int64(d.rawLen[i])
 		if off == 0 {
 			frame++
@@ -46,6 +55,22 @@ func (d *partDir) validateFrames(count int) error {
 		return errCorrupt
 	}
 	return nil
+}
+
+// The shared frame decoder has a 1 MiB expansion limit. Bigger directories
+// remain readable in their plain representation.
+const maxCompressedDirectoryRaw = 1 << 20
+
+func (s *partStore) storeDirectory(d *partDir, compLens []int32) (stored []byte, rawLen uint32) {
+	raw := encodeDirectory(d, compLens)
+	if s.noCompress || len(raw) < 1024 || len(raw) > maxCompressedDirectoryRaw {
+		return raw, 0
+	}
+	compressed := s.compress(raw, nil)
+	if len(compressed) >= len(raw) {
+		return raw, 0
+	}
+	return compressed, uint32(len(raw))
 }
 
 func (d *partDir) add(sidLo, sidHi uint32, tsLo, tsHi int64, rows, frame, off, rawLen int) {

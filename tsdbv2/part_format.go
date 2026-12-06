@@ -17,7 +17,8 @@ import (
 //	footer 32 B: magic, directory offset/length/crc, crc
 const (
 	partMagic        = "QVP2"
-	partVersion      = 2 // QVC columns in each run
+	plainDirVersion  = 2 // QVC columns, uncompressed directory
+	partVersion      = 3 // QVC columns, zstd directory with an explicit raw size
 	partHeaderSize   = 80
 	partFrameHeader  = 13
 	partFooterSize   = 32
@@ -33,17 +34,21 @@ const (
 var ErrUnsupportedPartVersion = errors.New("tsdbv2: unsupported part version")
 
 type partLayout struct {
-	rows   uint64
-	frames uint32
-	dirOff int64
-	dirLen uint32
-	dirCRC uint32
+	rows      uint64
+	frames    uint32
+	dirOff    int64
+	dirLen    uint32
+	dirCRC    uint32
+	dirRawLen uint32 // zero for a version 2 extent
 }
 
 func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
 	h := make([]byte, partHeaderSize)
 	copy(h, partMagic)
-	h[4], h[5] = partVersion, codec
+	h[4], h[5] = plainDirVersion, codec
+	if l.dirRawLen != 0 {
+		h[4] = partVersion
+	}
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.pid)
 	le.PutUint64(h[16:], ref.id)
@@ -58,6 +63,7 @@ func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
 	le.PutUint64(h[56:], uint64(l.dirOff))
 	le.PutUint32(h[64:], l.dirLen)
 	le.PutUint32(h[68:], l.frames)
+	le.PutUint32(h[72:], l.dirRawLen)
 	le.PutUint32(h[76:], crc32c(h[:76]))
 	return h
 }
@@ -84,7 +90,7 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	}
 	// The magic, version and header checksum form the common QVP2 envelope.
 	// Trust the version only after verifying it was read intact.
-	if h[4] != partVersion {
+	if h[4] != plainDirVersion && h[4] != partVersion {
 		return partLayout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
 	if le.Uint64(h[8:]) != ref.pid || le.Uint64(h[16:]) != ref.id {
@@ -96,6 +102,13 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	if off < partHeaderSize || off > end || end-off != int64(length) {
 		return partLayout{}, errCorrupt
 	}
+	var rawLen uint32
+	if h[4] == partVersion {
+		rawLen = le.Uint32(h[72:])
+		if length == 0 || rawLen <= length || rawLen > maxCompressedDirectoryRaw {
+			return partLayout{}, errCorrupt
+		}
+	}
 	var foot [partFooterSize]byte
 	if _, err := f.ReadAt(foot[:], end); err != nil {
 		return partLayout{}, err
@@ -105,5 +118,5 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 		return partLayout{}, errCorrupt
 	}
 	return partLayout{rows: le.Uint64(h[24:]), frames: le.Uint32(h[68:]),
-		dirOff: off, dirLen: length, dirCRC: le.Uint32(foot[16:])}, nil
+		dirOff: off, dirLen: length, dirCRC: le.Uint32(foot[16:]), dirRawLen: rawLen}, nil
 }

@@ -11,8 +11,18 @@ type groupRef struct{ frame, off, rawLen int32 }
 // hits returns the row groups that may hold rows of sid in [start, end].
 func (p *part) hits(sid uint32, start, end int64, dst []groupRef) []groupRef {
 	d := &p.dir
-	i := sort.Search(d.n, func(i int) bool { return d.sidHi[i] >= sid })
-	for ; i < d.n && d.sidLo[i] <= sid; i++ {
+	first, last := 0, d.n
+	if d.singleSeries(sid) {
+		if start > p.minTs {
+			first = sort.Search(last, func(i int) bool { return d.tsHi[i] >= start })
+		}
+		if end < p.maxTs {
+			last = sort.Search(last, func(i int) bool { return d.tsLo[i] > end })
+		}
+	} else {
+		first = sort.Search(last, func(i int) bool { return d.sidHi[i] >= sid })
+	}
+	for i := first; i < last && d.sidLo[i] <= sid; i++ {
 		if d.tsHi[i] >= start && d.tsLo[i] <= end {
 			dst = append(dst, d.group(i))
 		}
@@ -69,7 +79,7 @@ func (p *part) visitSeries(sid uint32, start, end int64, b *readBuf, visit runVi
 func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]Sample, error) {
 	// For a fully covered single-series extent the index knows the exact
 	// count. Bound speculative allocation even when reading a damaged file.
-	if p.dir.n > 0 && p.dir.sidLo[0] == sid && p.dir.sidHi[p.dir.n-1] == sid && start <= p.minTs && end >= p.maxTs {
+	if p.dir.singleSeries(sid) && start <= p.minTs && end >= p.maxTs {
 		const maxReserveRows = (32 << 20) / 16
 		dst = slices.Grow(dst, int(min(p.rows, maxReserveRows)))
 	}

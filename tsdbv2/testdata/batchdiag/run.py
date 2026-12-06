@@ -19,6 +19,7 @@ SUITES = {
     "mixed": (("steady", "cardinality"), BATCHES),
     "edge": (("dense", "steady", "cardinality"), (2047, 2049, 100000)),
     "wind": (("wind",), BATCHES),
+    "exact": (("dense", "steady", "cardinality", "noise", "wave", "ieee", "wind"), BATCHES),
 }
 
 def export_revision(ref, folder):
@@ -63,7 +64,8 @@ def build(build_dir, env, root=ROOT):
     return executable
 
 def trial(executable, engine, shape, suite, width, env):
-    mode = "capacity" if suite in ("wind", "edge", "smoke") else suite
+    mode = "capacity" if suite in ("wind", "edge", "exact", "smoke") else suite
+    env = dict(env, QV_BENCH_EXACT="1" if suite == "exact" else "0")
     with tempfile.TemporaryDirectory(prefix="qv-batch-") as data:
         proc = subprocess.run([str(executable), engine, shape, mode, data, str(width)],
                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
@@ -101,12 +103,6 @@ def main():
     env = dict(os.environ, GOMAXPROCS="4")
     suites = args.suite or ["capacity", "writers4", "mixed", "edge"]
     cases = {name: list(itertools.product(*SUITES[name])) for name in suites}
-    if "wind" in suites:
-        if not args.wind_csv or not args.wind_csv.is_file():
-            parser.error("--suite wind needs --wind-csv")
-        env["QV_WIND_CSV"] = str(args.wind_csv.resolve())
-        env["QV_BENCH_WIND_PARTITION"] = f"{args.wind_partition_days * 24}h"
-        env["QV_BENCH_WIND_COMMIT_TIMING"] = "1" if args.wind_commit_timing else "0"
     if args.smoke:
         cases = {"smoke": [("smoke", 1), ("smoke", 2048)]}
         args.rounds = 1
@@ -115,6 +111,12 @@ def main():
                        and (not args.batch or w in args.batch)]
     if not any(cases.values()):
         parser.error("no cases selected")
+    if any(shape == "wind" for selected in cases.values() for shape, _ in selected):
+        if not args.wind_csv or not args.wind_csv.is_file():
+            parser.error("the wind dataset needs --wind-csv")
+        env["QV_WIND_CSV"] = str(args.wind_csv.resolve())
+        env["QV_BENCH_WIND_PARTITION"] = f"{args.wind_partition_days * 24}h"
+        env["QV_BENCH_WIND_COMMIT_TIMING"] = "1" if args.wind_commit_timing else "0"
     output = args.out.open("x", encoding="utf-8") if args.out else contextlib.nullcontext(sys.stdout)
     mismatches = 0
     with output as stream, tempfile.TemporaryDirectory(prefix="qv-batch-build-") as tmp:

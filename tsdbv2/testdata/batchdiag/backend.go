@@ -78,6 +78,9 @@ func (h *handle) open() error {
 			partition = duration
 		}
 	}
+	if h.w.exact {
+		precision = 0
+	}
 	if h.version == "v1" {
 		db, err := v1.Open(v1.Config{Path: h.dir, MaxQueryPoints: 2_100_000, AsyncFlush: true, SecondaryCompressionName: "zstd"}, context.Background())
 		if err != nil {

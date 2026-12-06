@@ -9,6 +9,7 @@ import (
 
 type workload struct {
 	field                        *fieldSeries
+	exact                        bool
 	name                         string
 	tags                         []string
 	epochs, seedEpochs, pps, qps int
@@ -19,7 +20,7 @@ const epoch0 = int64(1704067200) * int64(time.Second)
 
 func dataset(name string) workload {
 	var n int
-	w := workload{name: name, step: int64(time.Second)}
+	w := workload{name: name, step: int64(time.Second), exact: os.Getenv("QV_BENCH_EXACT") == "1"}
 	switch name {
 	case "steady", "cluster", "late":
 		n, w.epochs, w.seedEpochs, w.pps, w.qps = 1000, 512, 32, 450000, 480
@@ -27,7 +28,7 @@ func dataset(name string) workload {
 		n, w.epochs, w.seedEpochs, w.pps, w.qps = 1000, 480, 32, 450000, 480
 	case "cardinality":
 		n, w.epochs, w.seedEpochs, w.pps, w.qps = 100000, 16, 4, 1000000, 800
-	case "dense", "noise":
+	case "dense", "noise", "wave", "ieee":
 		n, w.epochs, w.seedEpochs, w.pps, w.qps = 1, 1048576, 4096, 450000, 480
 		w.step = int64(time.Millisecond)
 	case "wind":
@@ -58,7 +59,16 @@ func mix(v uint64) uint64 {
 }
 func (w workload) value(id, k int) float64 {
 	if w.field != nil {
+		if w.exact {
+			return w.field.values[k]
+		}
 		return math.Round(w.field.values[k]*10) / 10
+	}
+	if w.name == "wave" {
+		return 20 + 7*math.Sin(float64(k)/47)
+	}
+	if w.name == "ieee" {
+		return math.Float64frombits(mix(uint64(k)))
 	}
 	if w.name == "dense" {
 		return float64(12300+k) / 100
@@ -76,6 +86,12 @@ func (w workload) ts(k int) int64 {
 }
 func (w workload) validate(v float64, id, k int) error {
 	want := w.value(id, k)
+	if w.exact {
+		if math.Float64bits(v) != math.Float64bits(want) {
+			return fmt.Errorf("tag %d epoch %d stored bits %016x want %016x", id, k, math.Float64bits(v), math.Float64bits(want))
+		}
+		return nil
+	}
 	if math.IsNaN(v) || math.Abs(v-want) > 1e-8 {
 		return fmt.Errorf("tag %d epoch %d stored %.16g want %.16g", id, k, v, want)
 	}

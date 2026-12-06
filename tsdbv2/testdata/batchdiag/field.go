@@ -104,9 +104,9 @@ func auditField(h *handle, r *result) error {
 			wrongTimes++
 			return
 		}
-		if delta := math.Abs(value - w.value(0, i)); math.IsNaN(delta) || delta > 1e-8 {
+		if err := w.validate(value, 0, i); err != nil {
 			wrongValues++
-			maxError = max(maxError, delta)
+			maxError = max(maxError, math.Abs(value-w.value(0, i)))
 		}
 	}
 	lo, hi := w.ts(0), w.ts(w.epochs-1)

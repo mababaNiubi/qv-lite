@@ -117,7 +117,7 @@ func reportRow(b *testing.B, rows float64, r benchResult) {
 	b.ReportMetric(float64(r.ingestAllocs)/rows, "allocs/row-ingest")
 	b.ReportMetric(float64(r.flushCPU.Nanoseconds())/rows, "cpu-ns/row-flush")
 	b.ReportMetric(float64(r.partBytes)/rows, "B/row-disk")
-	b.ReportMetric(rows/float64(r.ingestWall+r.flushWall)/1e6, "Mrows/s")
+	b.ReportMetric(rows/(r.ingestWall+r.flushWall).Seconds()/1e6, "Mrows/s")
 }
 
 func sumResults(rs []benchResult) benchResult {

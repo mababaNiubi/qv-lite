@@ -118,8 +118,8 @@ func TestArchiveHandleEviction(t *testing.T) {
 		}
 		return n
 	}
-	if r, w := open(handles.readers[:]), open(handles.writers[:]); r != 32 || w != 8 {
-		t.Fatalf("open archive handles: read %d write %d", r, w)
+	if r, w := open(handles.readers[:]), open(handles.writers[:]); r != 0 || w != 8 {
+		t.Fatalf("flush opened %d reader and %d writer handles, want 0 and 8", r, w)
 	}
 	for i := len(pts) - 1; i >= 0; i-- {
 		p := pts[i]
@@ -127,6 +127,9 @@ func TestArchiveHandleEviction(t *testing.T) {
 		if err != nil || len(got) != 1 || got[0] != (Sample{p.Timestamp, p.Value}) {
 			t.Fatalf("evicted handle for partition %d: %v, %v", i, got, err)
 		}
+	}
+	if r := open(handles.readers[:]); r != len(handles.readers) {
+		t.Fatalf("queries used %d read handles, want %d", r, len(handles.readers))
 	}
 	if _, err := db.Expire(70 * int64(time.Second)); err != nil {
 		t.Fatal(err)

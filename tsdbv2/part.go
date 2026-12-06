@@ -53,8 +53,12 @@ func (s *partStore) open(ref partRef) (*part, error) {
 	return p, nil
 }
 
+func (s *partStore) archivedPart(ref partRef, span archiveSpan) *part {
+	return &part{path: span.file.path, id: ref.id, pid: ref.pid, f: span.reader(), size: span.size, dec: s.decoder, store: s}
+}
+
 func (s *partStore) openSpan(ref partRef, span archiveSpan) (*part, error) {
-	p := &part{path: span.file.path, id: ref.id, pid: ref.pid, f: span.reader(), size: span.size, dec: s.decoder, store: s}
+	p := s.archivedPart(ref, span)
 	if err := p.loadIndex(); err != nil {
 		return nil, err
 	}
@@ -77,6 +81,10 @@ func (p *part) loadIndex() error {
 	if err != nil {
 		return err
 	}
+	return p.indexFrames(layout, lengths)
+}
+
+func (p *part) indexFrames(layout partLayout, lengths []int32) error {
 	if len(lengths) != int(layout.frames) {
 		return errCorrupt
 	}

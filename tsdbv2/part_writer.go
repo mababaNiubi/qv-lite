@@ -17,6 +17,7 @@ type partWriter struct {
 	g         groupBuilder
 	rows      uint64
 	dir       partDir
+	layout    partLayout
 	err       error
 }
 
@@ -110,12 +111,12 @@ func (pw *partWriter) finish() error {
 	}
 	if pw.err == nil {
 		dir := encodeDirectory(&pw.dir, pw.compLens)
-		layout := partLayout{rows: pw.rows, frames: uint32(pw.frames),
+		pw.layout = partLayout{rows: pw.rows, frames: uint32(pw.frames),
 			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir)}
 		pw.write(dir)
-		pw.write(layout.footer())
+		pw.write(pw.layout.footer())
 		if pw.err == nil {
-			header := layout.header(partRef{id: pw.id, pid: pw.pid}, pw.store.frameCodec(), &pw.dir)
+			header := pw.layout.header(partRef{id: pw.id, pid: pw.pid}, pw.store.frameCodec(), &pw.dir)
 			pw.err = pw.image.patch(header, archiveHeaderSize)
 		}
 	}
@@ -138,5 +139,12 @@ func (pw *partWriter) seal() (*part, error) {
 	if err := pw.image.close(); err != nil {
 		return nil, err
 	}
-	return pw.store.openSpan(ref, span)
+	// The writer is finished. Its directory is now owned by the immutable
+	// part, and readers open the archive lazily at their first data frame.
+	p := pw.store.archivedPart(ref, span)
+	p.dir = pw.dir
+	if err := p.indexFrames(pw.layout, pw.compLens); err != nil {
+		return nil, err
+	}
+	return p, nil
 }

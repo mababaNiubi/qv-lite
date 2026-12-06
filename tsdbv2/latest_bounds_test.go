@@ -90,4 +90,15 @@ func TestQueryLatestPrunesExtentsWithinPartition(t *testing.T) {
 	if err != nil || !ok || got != (Sample{9, 9}) || newReads.reads == 0 || oldReads.reads != 0 {
 		t.Fatalf("latest %v, found %t, err %v, frame reads new/old %d/%d", got, ok, err, newReads.reads, oldReads.reads)
 	}
+	checked := newReads.reads
+	got, ok, err = db.QueryLatest("meter")
+	if err != nil || !ok || got != (Sample{9, 9}) || newReads.reads != checked || oldReads.reads != 0 {
+		t.Fatalf("repeat query: latest %v, found %t, err %v, frame reads new/old %d/%d, want %d/0", got, ok, err, newReads.reads, oldReads.reads, checked)
+	}
+	// A concurrent reader of this generation can have an earlier memory
+	// candidate. It still needs the actual archived value at timestamp 9.
+	got, ok, err = db.committedAfter(db.snap.Load(), db.cat.resolve("meter"), 8)
+	if err != nil || !ok || got != (Sample{9, 1}) || oldReads.reads == 0 {
+		t.Fatalf("looser bound: archived row %v, found %t, err %v, older reads %d", got, ok, err, oldReads.reads)
+	}
 }

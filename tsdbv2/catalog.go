@@ -6,7 +6,6 @@ import (
 	"io"
 	"math"
 	"os"
-	"runtime"
 	"sync"
 	"sync/atomic"
 )
@@ -21,63 +20,18 @@ func hashTag(s string) uint64 { return maphash.String(hashSeed, s) }
 // series is one named sequence. Everything but the cached latest row and
 // the current-buffer pointer is immutable after creation.
 //
-// The latest row is not kept up to date on the write path: that cost a
-// round of atomics per series per block for the sake of one query. Query-
-// Latest reads the memtables itself and caches only the newest row among
-// the committed parts, which nothing changes between two commits. The
-// cache is published through a sequence lock, so a reader takes no lock.
+// QueryLatest reads published memory rows directly. Only readers fill the
+// cache of committed rows and timestamp bounds for their snapshot.
 type series struct {
 	id   uint32
 	name string
 
-	lastSeq atomic.Uint32 // 0 = nothing cached, odd = an update in flight
-	lastTs  atomic.Int64
-	lastVal atomic.Uint64 // float64 bits
-	lastGen atomic.Uint64 // the commit generation the cache was made at
+	last committedCache
 
 	// cur is the series' buffer in the memtable being written. It saves
 	// the worker a random map lookup per point, and is cleared when that
 	// memtable is committed so it never keeps an old memtable alive.
 	cur atomic.Pointer[seriesBuf]
-}
-
-// setCommitted caches the newest row among the committed parts as of
-// commit generation gen. Several readers may fill the same series at the
-// same time, so the sequence lock is taken with a compare-and-swap.
-func (s *series) setCommitted(ts int64, val float64, gen uint64) {
-	for {
-		seq := s.lastSeq.Load()
-		if seq&1 == 1 {
-			runtime.Gosched()
-			continue
-		}
-		if s.lastSeq.CompareAndSwap(seq, seq|1) {
-			s.lastTs.Store(ts)
-			s.lastVal.Store(math.Float64bits(val))
-			s.lastGen.Store(gen)
-			s.lastSeq.Store(seq + 2)
-			return
-		}
-	}
-}
-
-// committed returns the cached row when it was made at generation gen.
-func (s *series) committed(gen uint64) (ts int64, val float64, ok bool) {
-	for {
-		seq := s.lastSeq.Load()
-		if seq == 0 {
-			return 0, 0, false
-		}
-		if seq&1 == 1 {
-			runtime.Gosched()
-			continue
-		}
-		ts, val = s.lastTs.Load(), math.Float64frombits(s.lastVal.Load())
-		cached := s.lastGen.Load()
-		if s.lastSeq.Load() == seq {
-			return ts, val, cached == gen
-		}
-	}
 }
 
 type catalogShard struct {

@@ -2,12 +2,8 @@ package tsdbv2
 
 import "sort"
 
-// QueryLatest returns the newest row of tag by timestamp without decoding
-// a block for anything still in a memtable. The write path keeps no last
-// value: the memtables are read directly, and the newest row among the
-// committed parts is cached per series until the next commit changes the
-// parts. Like Query it first waits for every point accepted before the
-// call.
+// QueryLatest waits for previously accepted writes, then returns the
+// newest visible sample. Memory wins ties with archived samples.
 func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 	db.filesMu.RLock()
 	defer db.filesMu.RUnlock()
@@ -24,36 +20,42 @@ func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 	snap := db.acquire()
 	defer db.release(snap)
 	best, ok := latestInMemtables(snap, s.id)
-	// Memory wins ties with committed rows. The snapshot bound also
-	// covers extents from a reopen or a concurrent merge.
-	if ok && best.Tms >= snap.maxPartTs && best.Tms >= snap.expireBefore {
-		return best, true, nil
+	after := snap.expireBefore - 1
+	if ok {
+		after = max(after, best.Tms)
 	}
-	ts, v, found := s.committed(snap.commitGen)
-	committed := Sample{Tms: ts, V: v}
-	if !found {
-		buf := borrowReadBuf(db.parts.cache)
-		defer buf.recycle()
-		var err error
-		after := snap.expireBefore - 1
-		if ok {
-			after = max(after, best.Tms)
+	if len(snap.parts) > 0 && snap.maxPartTs > after {
+		row, found, err := db.committedAfter(snap, s, after)
+		if found || err != nil {
+			return row, found, err
 		}
-		committed, found, err = latestCommitted(snap, s.id, after, buf)
-		if err != nil {
-			return Sample{}, false, err
-		}
-		if found {
-			s.setCommitted(committed.Tms, committed.V, snap.commitGen)
-		}
-	}
-	if found && (!ok || committed.Tms > best.Tms) {
-		best, ok = committed, true
 	}
 	if !ok || best.Tms < snap.expireBefore {
 		return Sample{}, false, nil
 	}
 	return best, ok, nil
+}
+
+func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (Sample, bool, error) {
+	if entry, ok := s.last.load(snap.commitGen); ok {
+		if entry.row.Tms <= after {
+			return Sample{}, false, nil
+		}
+		if !entry.boundOnly {
+			return entry.row, true, nil
+		}
+	}
+	buf := borrowReadBuf(db.parts.cache)
+	defer buf.recycle()
+	row, found, err := latestCommitted(snap, s.id, after, buf)
+	if err == nil {
+		entry := committedEntry{row: row}
+		if !found {
+			entry = committedEntry{row: Sample{Tms: after}, boundOnly: true}
+		}
+		s.last.store(snap.commitGen, entry)
+	}
+	return row, found, err
 }
 
 // Time partitions are disjoint. Within the newest matching partition,

@@ -25,7 +25,7 @@ type row struct {
 type seriesBuf struct {
 	id uint32
 	s  *series
-	m  *memtable // the memtable it belongs to; nil while appending is replaying
+	m  *memtable // owner used to validate the series' current buffer after a seal
 
 	// Published view, changed only under the memtable lock.
 	rows      []row
@@ -171,9 +171,8 @@ func (m *memtable) detach() {
 	}
 }
 
-// append adds one replayed row. Recovery is single-threaded, so the row is
-// published as soon as it is stored, and it also restores the series' last
-// value, which is not persisted anywhere else.
+// append restores a WAL row. Recovery is single-threaded, so the row and
+// its ordering flags can be published as soon as it is stored.
 func (m *memtable) append(s *series, ts int64, val float64) {
 	b := m.bufs.get(s.id)
 	if b == nil {

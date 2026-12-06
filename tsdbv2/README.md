@@ -5,8 +5,8 @@
 ## 入库从哪里看
 
 1. `Write` 和 `WriteBatch` 校验输入，解析 tag，将整批点复制到接入队列。成功返回表示队列已经接收这批数据。同一接入块内，相邻小批合成最多 256 点的 WAL 帧，大批独占一帧。worker 先写新序列记录，再按接入块写 WAL，成功后一次性发布内存行。查询等到自己的接入批号完成，恢复按持久化帧号推进水位。[写入入口与发布](write.go) · [队列与批所有权](ingest.go) · [断尾与重放回归](wal_coalesce_test.go)
-2. 客户端可以立即调用 `Query` 或 `QueryLatest`。查询先等待此前接收的批次完成发布，再取得快照。需要等待序列目录和未提交 WAL 同步的调用方使用 `Sync`。`Options{Sync: Synced}` 启用后台分组同步。该模式的检查点先同步有更新的 `SERIES`，再同步数据区和清单。同步或刷出发生持久化错误后，后续写入会收到保存的错误。进程在接收后、写 WAL 前退出时，队列中尚未发布的点可能丢失。[同步入口](engine.go) · [检查点顺序](commit.go) · [同步失败回归](durability_test.go)
-3. 活动内存表默认到 32 MiB 或 120 秒封存，也可以显式调用 `Flush`。刷出先按分区和序列组织点，处理乱序与覆盖，再把值的原始 64 位表示交给 `internal/columncodec`。每次提交向每个涉及的分区追加一个不可变数据区。[刷出与排序](flush_rows.go) · [行组](rowgroup.go) · [QVC 适配](value_column.go)
+2. 客户端可以立即调用 `Query` 或 `QueryLatest`。查询先等待此前接收的批次完成发布，再取得快照。需要等待序列目录和未提交 WAL 同步的调用方使用 `Sync`。`Options{Sync: Synced}` 启用后台分组同步。每组先记下已写入的最后一帧，再同步序列目录和这组 WAL。后续批次可以继续追加，下一组同步才确认它们的持久化水位。该模式的检查点先同步有更新的 `SERIES`，再同步数据区和清单。同步或刷出发生持久化错误后，后续写入会收到保存的错误。进程在接收后、写 WAL 前退出时，队列中尚未发布的点可能丢失。[同步入口](engine.go) · [分组同步与轮转](wal_sync.go) · [检查点顺序](commit.go) · [同步失败回归](durability_test.go)
+3. 活动内存表默认到 32 MiB 或 120 秒封存，也可以显式调用 `Flush`。短序列缓冲按块分配，每个缓冲自带前四行。从首个 ID 起连续出现的序列共用切片索引，稀疏 ID 按实际命中数建映射。刷出先按分区和序列组织点，处理乱序与覆盖，再把值的原始 64 位表示交给 `internal/columncodec`。每次提交向每个涉及的分区追加一个不可变数据区。[序列缓冲与索引](memtable_series.go) · [刷出与排序](flush_rows.go) · [QVC 适配](value_column.go)
 4. 写完数据区后，单条 `MANIFEST` 记录登记新数据区和 WAL 水位。新快照发布后才回收被水位完全覆盖的旧 WAL。达到 256 KiB 的当前 WAL 段若已被完全覆盖，会在该检查点轮转。仍有未提交帧的段按正常 64 MiB 阈值轮转。[提交顺序](commit.go) · [WAL 回归](wal_rotation_test.go)
 
 ## 文件与迁移
@@ -30,7 +30,7 @@ table/
 | 层 | 写入内容 | 查询如何使用 |
 |---|---|---|
 | 分区文件 `.qvp` | 一条或多条 `QVA1 头 + QVP2 正文`，连续追加。32 B 小端头依次是魔数 4 B、正文长度 8 B、数据区 ID 8 B、分区号 8 B、前 28 B 的 CRC32C 4 B。 | 恢复时按长度跳过正文，为清单中的 ID 建立文件、起点与长度的映射。[容器编码](archive.go) · [恢复扫描](archive_recovery.go) |
-| QVP2 正文 v2 / v3 | 80 B 头、压缩帧、稀疏行组目录、32 B 尾。v2 存原始目录。v3 存 Zstd 目录，头部偏移 72 的小端 uint32 记录解压字节数。尾部 CRC32C 覆盖实际存储的目录字节。 | 刷出直接发布写入器已生成的索引，首个查询按需打开文件。重开时校验头、尾、目录及其长度，再装入序列、时间和帧位置索引。[正文格式](part_format.go) · [目录编码](part_directory.go) |
+| QVP2 正文 v2 / v3 | 80 B 头、压缩帧、稀疏行组目录、32 B 尾。v2 存原始目录。v3 存 Zstd 目录，头部偏移 72 的小端 uint32 记录解压字节数。尾部 CRC32C 覆盖实际存储的目录字节。 | 刷出直接发布写入器已生成的索引。首次读帧可接管空闲的分区写句柄，遇到正在追加或同步的写句柄时独立打开文件。重开时校验头、尾、目录及其长度，再装入序列、时间和帧位置索引。[正文格式](part_format.go) · [目录编码](part_directory.go) · [归档句柄](archive_handles.go) |
 | 压缩帧 | 13 B 头依次为原长、压缩长、原始内容 CRC32C（各 4 B）和编码标识（1 B），随后是 Zstd 载荷。行组完整地放在同一帧内。 | 查询按偏移一次读取帧头与载荷，解压并校验后才放入缓存。[帧写入](part_writer.go) · [帧读取](part_frame.go) |
 | 行组与序列 run | 组头、run 目录、共享时间向量区、值区。每个 run 是一个序列在组内的连续点，含一个完整的稠密 Float64 QVC 列。相同的时间向量只存一次。 | 从 run 目录定位目标序列的时间和值。精度 0 保留 IEEE 754 位，包括负零和 NaN 载荷。精度 1–7 按配置在写入时处理，内存、WAL 和落盘值可逐位比对。[行组解析](rowgroup_reader.go) · [QVC 格式与十六进制样例](../internal/columncodec/FORMAT.md) · [逐位回归](columncodec_test.go) |
 
@@ -52,7 +52,7 @@ table/
 系统回归的复现条件、参考模型、并发场景、全批量实测和验证边界见[时序库系统测试](SYSTEM_TESTS.md)。
 
 ```powershell
-go test ./tsdbv2 -run '^(TestWALRotation.*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*)$' -count=1
+go test ./tsdbv2 -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1
 go test -race -p=1 ./tsdbv2 ./internal/columncodec -count=1 -timeout=30m
 
@@ -61,7 +61,9 @@ $env:QV2_AB = '1'
 go test ./tsdbv2 -run '^TestStorageMixedLoad$' -count=3 -v
 ```
 
-混合负载固定点值与提交边界，先预写一批，再同时施加写入、范围查询和末值查询。输出写入点/秒、两类查询从计划到达起算的 p99 与最大延迟、超过 5 ms 的次数，以及关闭后整个表目录的逻辑字节/点。结果应在同一机器串行比较。[可复现负载](mixedload_test.go)
+混合负载固定点值与提交边界，先预写一批，再同时施加写入、范围查询和末值查询。输出写入点/秒和关闭后整个表目录的逻辑字节/点。`Range`、`Latest` 记录从计划到达至返回的延迟，`Arrival` 后缀记录计划到达至进入 API 的等待，`Call` 后缀记录实际调用耗时。每项都给出 p99、最大值和超过 5 ms 的样本数。结果应在同一机器串行比较。[可复现负载](mixedload_test.go) · [系统实测](SYSTEM_TESTS.md)
+
+通过 `Open` 启动的写入 worker 由 Go 调度。需要定位每个点的 CPU 成本时，`TestWorkerBreakdown` 单独绑定操作系统线程并记录周期，`TestBlockTimes` 记录每个接入块和 WAL 追加的墙钟耗时。[线程成本测试](breakdown_test.go) · [接入块耗时测试](blocktimes_test.go)
 
 单序列端到端基准写入同一个 `CPU` 序列，采样间隔 1 ms，共 86,400,000 点。三种入口分别逐点写、每批写 512 点和每批写 8192 点。写完立即查询全天，计时外逐行校验时间戳和两位小数的值。V2 再重开数据库，分别在默认帧缓存和关闭帧缓存时校验 2048 个随机四点窗口。全天返回切片约占 1.29 GiB。[V2 全天负载](e2e_bench_test.go) · [短窗口检查](e2e_short_range_test.go)
 

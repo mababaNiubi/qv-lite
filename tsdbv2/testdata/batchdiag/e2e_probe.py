@@ -1,17 +1,17 @@
-"""Run one single-variable V2 control in a temporary Go build overlay."""
+"""Replay a historical single-variable V2 experiment against its measured revision."""
 import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+from run import export_revision
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
-PKG = ROOT / "tsdbv2"
+MEASURED_REVISION = "919f0cf"
 
-def replace(overlays, tmp, name, before, after):
-    path = PKG / name
+def replace(overlays, tmp, pkg, name, before, after):
+    path = pkg / name
     code = path.read_text(encoding="utf-8")
     if code.count(before) != 1:
         raise RuntimeError(f"{name} differs from the source measured at 919f0cf")
@@ -19,12 +19,12 @@ def replace(overlays, tmp, name, before, after):
     copy.write_text(code.replace(before, after), encoding="utf-8")
     overlays[str(path)] = str(copy)
 
-def overlay_for(variant, tmp):
+def overlay_for(variant, tmp, pkg):
     files = {}
     if variant in ("merge", "merge-reserve"):
-        replace(files, tmp, "query.go", "return mergeSamples(srcs), nil",
+        replace(files, tmp, pkg, "query.go", "return mergeSamples(srcs), nil",
                 "return diagnosticMerge(srcs), nil")
-        files[str(PKG / "diag_disjoint_query.go")] = str(HERE / "disjoint.go.in")
+        files[str(pkg / "diag_disjoint_query.go")] = str(HERE / "disjoint.go.in")
         if variant == "merge-reserve":
             path = tmp / "query.go"
             code = path.read_text(encoding="utf-8")
@@ -37,10 +37,10 @@ def overlay_for(variant, tmp):
         before = ("for _, sp := range blk.batches {\n"
                   "\t\tblockTouched = db.appendBatch(m, blk.pts[sp.start:sp.start+sp.count:sp.start+sp.count], blockTouched)\n"
                   "\t}")
-        replace(files, tmp, "write.go", before,
+        replace(files, tmp, pkg, "write.go", before,
                 "blockTouched = db.appendBatch(m, blk.pts, blockTouched)")
     elif variant == "group":
-        replace(files, tmp, "part_format.go", "flushGroupRows   = 512", "flushGroupRows   = 4096")
+        replace(files, tmp, pkg, "part_format.go", "flushGroupRows   = 512", "flushGroupRows   = 4096")
     path = tmp / "overlay.json"
     path.write_text(json.dumps({"Replace": files}), encoding="utf-8")
     return path
@@ -52,14 +52,15 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="qv-e2e-probe-") as tmp:
         folder = Path(tmp)
-        path = overlay_for(args.variant, folder)
+        source = export_revision(MEASURED_REVISION, folder)
+        path = overlay_for(args.variant, folder, source / "tsdbv2")
         cmd = ["go", "test", "-overlay", str(path)]
         if args.build_only:
             cmd += ["-c", "-o", str(folder / "probe.test")]
         else:
             cmd += ["-run", "^$", "-bench", "^BenchmarkE2E_WriteAndQuery$",
                     "-benchtime=1x", "-count=1", "-timeout=30m", "-v"]
-        subprocess.run(cmd + ["./tsdbv2"], cwd=ROOT, env=dict(os.environ, GOMAXPROCS="4", QV2_AB="1"),
+        subprocess.run(cmd + ["./tsdbv2"], cwd=source, env=dict(os.environ, GOMAXPROCS="4", QV2_AB="1"),
                        check=True)
 
 if __name__ == "__main__":

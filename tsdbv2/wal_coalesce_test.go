@@ -7,6 +7,19 @@ import (
 	"testing"
 )
 
+func TestWALFrameBoundariesKeepClientBatchesWhole(t *testing.T) {
+	batches := []int{1, 255, 257, 128, 128, 8192, 1}
+	var block ingestBlock
+	for _, n := range batches {
+		block.pts = append(block.pts, make([]ingestPoint, n)...)
+		block.endBatch()
+	}
+	want := []int{256, 513, 769, 8961, 8962}
+	if block.batches != len(batches) || !slices.Equal(block.frameEnds, want) {
+		t.Fatalf("%d calls produced frame ends %v, want %v", block.batches, block.frameEnds, want)
+	}
+}
+
 func TestWALCoalescedBlockRecovery(t *testing.T) {
 	for _, tail := range []string{"complete", "torn"} {
 		t.Run(tail, func(t *testing.T) {

@@ -104,7 +104,7 @@ func TestWALRotationAfterReopen(t *testing.T) {
 		for seq := first; seq <= last; seq++ {
 			f.reset(int64(seq), 1)
 			f.add(0, int64(seq), false, 0, float64(seq))
-			frames = append(frames, f.finish(nil, seq, 0)...)
+			frames = f.finish(frames, seq, 0)
 		}
 		return w.append(frames, last)
 	}

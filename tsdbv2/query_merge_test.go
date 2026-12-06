@@ -5,7 +5,7 @@ import "testing"
 // Sources arrive newest first. Late writes can put their ranges anywhere
 // in time, including exactly on another source's endpoints.
 func TestQueryMergeSourcePriority(t *testing.T) {
-	for _, shape := range []string{"separate", "touching", "interleaved"} {
+	for _, shape := range []string{"separate", "touching", "interleaved", "identical"} {
 		t.Run(shape, func(t *testing.T) {
 			sources := queryMergeFixture(shape, 17, 31)
 			values := make(map[int64]float64)
@@ -39,6 +39,8 @@ func queryMergeFixture(shape string, count, width int) [][]Sample {
 				timestamp = (count-i-1)*(width-1) + j
 			case "interleaved":
 				timestamp = j*(count/2+1) + i%(count/2+1)
+			case "identical":
+				timestamp = j
 			}
 			source[j] = Sample{Tms: int64(timestamp), V: float64(i)}
 		}

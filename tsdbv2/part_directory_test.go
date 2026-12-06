@@ -9,6 +9,29 @@ import (
 	"time"
 )
 
+func TestDirectoryTimeOrderForSingleSeries(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		secondSID uint32
+		start     int64
+		corrupt   bool
+	}{
+		{"next window", 7, 21, false},
+		{"touching groups", 7, 20, true},
+		{"time moves back", 7, 3, true},
+		{"next series starts earlier", 8, 3, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var d partDir
+			d.add(7, 7, 10, 20, 2, 0, 0, 12)
+			d.add(tc.secondSID, tc.secondSID, tc.start, tc.start+10, 2, 0, 12, 12)
+			if err := d.validateFrames(1); (err != nil) != tc.corrupt {
+				t.Fatalf("validateFrames returned %v, corrupt=%t", err, tc.corrupt)
+			}
+		})
+	}
+}
+
 func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
@@ -32,6 +55,13 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	if p.dir.n != groups {
 		t.Fatalf("got %d groups, want %d", p.dir.n, groups)
 	}
+	tail := Point{"cpu", points[len(points)-1].Timestamp + 1, 42}
+	if err := db.Write(tail.Tag, tail.Timestamp, tail.Value); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +69,11 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := archive[archiveHeaderSize:]
+	body := archive[archiveHeaderSize : archiveHeaderSize+p.size]
+	second := archive[archiveHeaderSize+p.size:]
+	if len(second) < archiveHeaderSize+partHeaderSize || second[archiveHeaderSize+4] != 2 {
+		t.Fatal("expected a plain directory after the compressed extent in the same archive")
+	}
 	field := binary.LittleEndian
 	stored, raw := field.Uint32(body[64:]), field.Uint32(body[72:])
 	if body[4] != 3 || stored == 0 || stored*2 >= raw {
@@ -50,7 +84,8 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = reopened.Close() })
-	got, err := reopened.Query("cpu", 0, points[len(points)-1].Timestamp)
+	points = append(points, tail)
+	got, err := reopened.Query("cpu", 0, tail.Timestamp)
 	if err != nil || len(got) != len(points) {
 		t.Fatalf("reopened: %d rows, %v", len(got), err)
 	}

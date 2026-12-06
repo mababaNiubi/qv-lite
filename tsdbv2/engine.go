@@ -3,6 +3,7 @@ package tsdbv2
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -47,8 +48,9 @@ type Stats struct {
 
 // DB coordinates writes, reads and recovery for one float table.
 type DB struct {
-	dir  string
-	opts Options
+	dir   string
+	opts  Options
+	owner io.Closer
 
 	cat   *catalog
 	wal   *wal
@@ -110,17 +112,26 @@ type DB struct {
 // Open recovers the directory and starts the background goroutines.
 func Open(dir string, opts Options) (*DB, error) {
 	opts.setDefaults()
-	for _, d := range []string{dir, filepath.Join(dir, "wal"), filepath.Join(dir, "data")} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	owner, err := acquireTable(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, sub := range []string{"wal", "data"} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
+			_ = owner.Close()
 			return nil, err
 		}
 	}
 	parts, err := openPartStore(dir, opts)
 	if err != nil {
+		_ = owner.Close()
 		return nil, err
 	}
 	db := &DB{
-		dir: dir, opts: opts, parts: parts,
+		dir: dir, opts: opts, parts: parts, owner: owner,
 		quit: make(chan struct{}),
 	}
 	db.cond = sync.NewCond(&db.mu)

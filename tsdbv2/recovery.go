@@ -56,6 +56,7 @@ func (db *DB) restoreParts() error {
 		cause error
 	}
 	var damaged []damagedPart
+	interval := db.opts.PartitionInterval
 	for ref := range db.man.live {
 		db.parts.nextID.Store(max(db.parts.nextID.Load(), ref.id+1))
 		p, err := db.parts.open(ref)
@@ -70,6 +71,11 @@ func (db *DB) restoreParts() error {
 			continue
 		}
 		s.parts = append(s.parts, p)
+		if p.rows > 0 && (partitionOf(p.minTs, interval) != p.pid || partitionOf(p.maxTs, interval) != p.pid) {
+			closeParts(s.parts)
+			return fmt.Errorf("%w: interval %s, extent %d in partition %d covers [%d, %d]",
+				ErrPartitionInterval, interval, p.id, p.pid, p.minTs, p.maxTs)
+		}
 	}
 	if err := db.man.openAppend(); err != nil {
 		closeParts(s.parts)

@@ -3,11 +3,8 @@ package tsdbv2
 import (
 	"encoding/binary"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -45,118 +42,6 @@ type wal struct {
 	segments      []walSegment // oldest first; the last one is open for append
 	undone        []walSegment // retired segments whose file could not be removed yet
 	dirty         atomic.Bool
-}
-
-// openWAL lists the segments, replays every frame above the manifest
-// watermark through replay, and reopens the last segment for append. Replay
-// stops at the first damaged or half frame and cuts the file there.
-func openWAL(dir string, maxSize int64, watermark uint64, replay func(sid uint32, ts int64, val float64)) (*wal, error) {
-	w := &wal{dir: dir, maxSize: maxSize, nextSeq: watermark + 1}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	var names []string
-	for _, e := range entries {
-		if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".wal") {
-			names = append(names, e.Name())
-		}
-	}
-	slices.Sort(names)
-	var scratch scratchRows
-	for _, name := range names {
-		path := filepath.Join(dir, name)
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		good, maxSeq, damaged := replaySegment(data, watermark, replay, &scratch)
-		if maxSeq >= w.nextSeq {
-			w.nextSeq = maxSeq + 1
-		}
-		if good < int64(len(data)) {
-			if err := os.Truncate(path, good); err != nil {
-				return nil, err
-			}
-		}
-		// Older rotations could leave a header-only file with a stale
-		// start. It holds no frames and must not become the next writer
-		// or collide with a later segment of that name.
-		staleEmpty := good == walHeaderSize && (name != walName(w.nextSeq) || binary.LittleEndian.Uint64(data[8:]) != w.nextSeq)
-		if good == 0 || staleEmpty {
-			if err := os.Remove(path); err != nil {
-				return nil, err
-			}
-		} else {
-			w.segments = append(w.segments, walSegment{name: name, maxSeq: maxSeq})
-		}
-		if damaged {
-			// Frames are written by one writer in sequence, so nothing
-			// after a damaged frame can be trusted.
-			for _, later := range names[slices.Index(names, name)+1:] {
-				if err := os.Remove(filepath.Join(dir, later)); err != nil && !os.IsNotExist(err) {
-					return nil, err
-				}
-			}
-			break
-		}
-	}
-	if n := len(w.segments); n > 0 {
-		f, err := os.OpenFile(filepath.Join(dir, w.segments[n-1].name), os.O_WRONLY, 0)
-		if err != nil {
-			return nil, err
-		}
-		size, err := f.Seek(0, io.SeekEnd)
-		if err != nil {
-			f.Close()
-			return nil, err
-		}
-		w.f, w.size = f, size
-		w.dirty.Store(w.nextSeq-1 > watermark)
-	} else if err := w.create(w.nextSeq); err != nil {
-		return nil, err
-	}
-	return w, nil
-}
-
-func replaySegment(data []byte, watermark uint64, replay func(sid uint32, ts int64, val float64), scratch *scratchRows) (good int64, maxSeq uint64, damaged bool) {
-	if len(data) == 0 {
-		return 0, 0, true
-	}
-	if len(data) < walHeaderSize || string(data[:4]) != walMagic || data[4] != walVersion ||
-		crc32c(data[:16]) != binary.LittleEndian.Uint32(data[16:]) {
-		return 0, 0, true
-	}
-	off := walHeaderSize
-	for off+walFrameHeader <= len(data) {
-		n := int(binary.LittleEndian.Uint32(data[off:]))
-		end := off + 8 + n
-		if n < 9 || end > len(data) {
-			break
-		}
-		body := data[off+8 : end]
-		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) {
-			break
-		}
-		seq := binary.LittleEndian.Uint64(body[1:])
-		if seq > watermark {
-			var err error
-			switch body[0] {
-			case walFrameData:
-				err = decodeFramePayload(body[9:], replay, scratch)
-			case walFrameColumns:
-				err = decodeFrameColumns(body[9:], replay, scratch)
-			default:
-				err = errCorrupt
-			}
-			if err != nil {
-				break
-			}
-		}
-		maxSeq = seq
-		off = end
-	}
-	return int64(off), maxSeq, off < len(data)
 }
 
 type scratchRows struct {

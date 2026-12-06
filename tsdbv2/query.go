@@ -14,11 +14,9 @@ func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
 	if err := db.errClosed(); err != nil {
 		return nil, err
 	}
-	// Read your writes: a query sees every point accepted before it. The
-	// worker publishes a block's rows once their frame is in the WAL, and
-	// the wait ends when it has caught up with the batches handed over so
-	// far. It comes before the tag lookup, because the worker is the one
-	// that creates a series.
+	// Admission assigns the series ID. Wait for the worker to write the
+	// preceding batches to the WAL and publish their rows before taking
+	// the read snapshot.
 	if err := db.waitIngest(); err != nil {
 		return nil, err
 	}

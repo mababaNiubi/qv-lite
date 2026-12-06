@@ -47,10 +47,8 @@ func (b *ingestBlock) endBatch() {
 // into the active block and returns, and everything that costs time per
 // point happens on the worker.
 //
-// Blocks, not batches, are the unit of hand-off, and one block is one WAL
-// write. That is the trade-off D7 of the design describes: a large block
-// writes less often, and a query that reads its own writes waits for the
-// blocks queued before it.
+// Each block is handed to the worker in one piece. Its frames share one
+// WAL write. Queries wait for all previously admitted batches to publish.
 //
 // The queue is bounded. A writer that would exceed it sleeps until the
 // worker has taken a block, so the write path applies backpressure with

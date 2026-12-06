@@ -5,11 +5,9 @@ import (
 	"math"
 )
 
-// A batch's WAL frame is columnar. A polling workload puts one row per
-// series into a batch, so a frame where every row carried its own header
-// paid that header per point. Here a row is a series delta, a time and a
-// value, laid out as three columns, and the frame is encoded row by row
-// as the points are appended.
+// Each WAL frame stores one or more complete batches in three columns.
+// The worker encodes the series delta, timestamp and value as it appends
+// each point.
 //
 //	payload: base varint | rows uvarint | flags u8 | [scale u8]
 //	         | series deltas varint × rows
@@ -51,8 +49,7 @@ func roundValue(v, mul float64) (rounded float64, n int64, scaled bool) {
 	return rounded, 0, false
 }
 
-// frameBuilder encodes one frame. Its buffers are reused from batch to
-// batch.
+// frameBuilder reuses its column buffers across frames.
 //
 // Each column is written at an index into a buffer that is kept at full
 // length, and a varint is laid out by hand rather than appended through

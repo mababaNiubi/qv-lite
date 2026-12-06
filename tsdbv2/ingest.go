@@ -3,7 +3,6 @@ package tsdbv2
 import (
 	"runtime"
 	"sync"
-	"sync/atomic"
 )
 
 // Small complete API batches share a WAL frame. Larger batches keep their
@@ -61,23 +60,16 @@ type ingest struct {
 	active      *ingestBlock
 	queue       []*ingestBlock // frozen, oldest first
 	free        []*ingestBlock
-	pending     int    // points handed over and not yet dealt with
-	seq         uint64 // batches handed over so far
-	done        uint64 // batches whose frame is in the WAL and whose rows are published
-	err         error  // what writers and waiters get: the worker's failure, or ErrClosed
-	fail        error  // the worker's first failure
-	closing     bool   // no more batches are accepted; the worker exits once the queue is empty
-	abort       bool   // and what is still queued is dropped, as in a crash
-	busy        bool   // the worker is awake and will look at the queue before it sleeps
-	cpuNanos    atomic.Int64
-	cpuCycles   atomic.Uint64 // the same in processor cycles, which are not booked in steps
-	// Where the worker's cycles went, for the cost tests: the per-point
-	// loop of a block, the drain at its end, the rest of the block, and
-	// everything the worker does around the blocks.
-	loopCycles  atomic.Uint64
-	drainCycles atomic.Uint64
-	wrapCycles  atomic.Uint64
-	hook        func() // test seam, called with blocks taken and before they are processed
+	pending     int            // points handed over and not yet dealt with
+	seq         uint64         // batches handed over so far
+	done        uint64         // batches whose frame is in the WAL and whose rows are published
+	err         error          // what writers and waiters get: the worker's failure, or ErrClosed
+	fail        error          // the worker's first failure
+	closing     bool           // no more batches are accepted; the worker exits once the queue is empty
+	abort       bool           // and what is still queued is dropped, as in a crash
+	busy        bool           // the worker is awake and will look at the queue before it sleeps
+	profile     *ingestProfile // supplied only by worker CPU cost tests
+	hook        func()         // test seam, called with blocks taken and before they are processed
 
 	// Per-block wall times, recorded only when a test sets timing. They
 	// answer how long a query can wait behind one block, which the cycles
@@ -174,13 +166,15 @@ func blockBatches(blocks []*ingestBlock) int {
 	return n
 }
 
-// ingestLoop is the worker. It is locked to one OS thread so that the cost
-// tests can read the CPU time it uses.
+// ingestLoop is the worker. Only the CPU cost tests pin its OS thread.
 func (db *DB) ingestLoop() {
 	defer db.done.Done()
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
 	in := &db.ingest
+	profile := in.profile
+	if profile != nil {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+	}
 	for {
 		in.mu.Lock()
 		// What the writers left in the active block goes first: a writer
@@ -216,14 +210,17 @@ func (db *DB) ingestLoop() {
 		}
 		// The worker is awake and holds blocks: from here to the end of the
 		// iteration is what a hand-off costs around the block itself.
-		iter0 := threadCycles()
+		profile.beginTurn()
 		in.mu.Unlock()
 		if hook != nil {
 			hook()
 		}
 
-		cpu0, cyc0 := threadCPUNanos(), threadCycles()
-		wall0 := monotonicNanos()
+		profile.beginWork()
+		var wall0 int64
+		if in.timing {
+			wall0 = monotonicNanos()
+		}
 		var failed error
 		points := 0
 		for _, blk := range blocks {
@@ -232,14 +229,12 @@ func (db *DB) ingestLoop() {
 				failed = db.ingestBlock(blk)
 			}
 		}
-		worked := threadCycles() - cyc0
+		profile.endWork()
 		if in.timing {
 			in.mu.Lock()
 			in.blockNs = append(in.blockNs, monotonicNanos()-wall0)
 			in.mu.Unlock()
 		}
-		in.cpuNanos.Add(threadCPUNanos() - cpu0)
-		in.cpuCycles.Add(worked)
 
 		in.mu.Lock()
 		in.done += uint64(blockBatches(blocks))
@@ -258,7 +253,7 @@ func (db *DB) ingestLoop() {
 		}
 		in.cond.Broadcast()
 		in.mu.Unlock()
-		in.wrapCycles.Add(threadCycles() - iter0 - worked)
+		profile.endTurn()
 		if failed != nil {
 			db.fail(failed)
 		}

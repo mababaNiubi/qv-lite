@@ -104,7 +104,7 @@ func TestBlockSizeCost(t *testing.T) {
 // of CPU time read from the OS. The memtable never fills.
 func ablateRun(t *testing.T, tags, skip, block int, pts []abPoint, passes int) (worker, caller float64) {
 	t.Helper()
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 30, IngestBlock: block})
+	db, err := openProfiled(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 30, IngestBlock: block})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func ablateRun(t *testing.T, tags, skip, block int, pts []abPoint, passes int) (
 		t.Fatal(err)
 	}
 	c1 := threadTimes()
-	return float64(db.ingest.cpuNanos.Load()) / float64(n), float64(c1.user-c0.user+c1.kernel-c0.kernel) / float64(n)
+	return float64(db.ingest.profile.cpuNanos.Load()) / float64(n), float64(c1.user-c0.user+c1.kernel-c0.kernel) / float64(n)
 }
 
 // TestWritePathParts times the pieces of a point's journey one by one in

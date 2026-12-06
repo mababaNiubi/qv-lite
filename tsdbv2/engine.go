@@ -111,6 +111,10 @@ type DB struct {
 
 // Open recovers the directory and starts the background goroutines.
 func Open(dir string, opts Options) (*DB, error) {
+	return openDB(dir, opts, nil)
+}
+
+func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
 	opts.setDefaults()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -137,6 +141,7 @@ func Open(dir string, opts Options) (*DB, error) {
 	db.cond = sync.NewCond(&db.mu)
 	db.ingest.cond = sync.NewCond(&db.ingest.mu)
 	db.ingest.blockPoints, db.ingest.maxQueued = opts.IngestBlock, 1
+	db.ingest.profile = profile
 	db.now = func() int64 { return time.Now().UnixNano() }
 
 	if opts.FloatPrecision > 0 {

@@ -202,7 +202,7 @@ func TestABCostLongWindow(t *testing.T) {
 	if n, _ := strconv.Atoi(os.Getenv("QV2_AB_ROUNDS")); n > 0 {
 		rounds = n
 	}
-	engines := abEnginesNamed(os.Getenv("QV2_AB_ENG"))
+	engines := abEnginesFor(os.Getenv("QV2_AB_ENG"), openProfiled)
 	// QV2_AB_WALMB limits v1's WAL so that it flushes segments while
 	// writing; v2 ignores it.
 	walMB, _ := strconv.Atoi(os.Getenv("QV2_AB_WALMB"))

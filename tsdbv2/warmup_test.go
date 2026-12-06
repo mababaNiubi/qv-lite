@@ -84,7 +84,7 @@ func warmupRun(t *testing.T, order string, tags, passes int) (res warmupResult) 
 			pts[i].tagIdx = perm[pts[i].tagIdx]
 		}
 	}
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 30})
+	db, err := openProfiled(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 30})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func warmupRun(t *testing.T, order string, tags, passes int) (res warmupResult) 
 	step := int64(len(pts)) * int64(time.Millisecond)
 	pass := func(k int) (callerC, workerC, wall float64) {
 		off := int64(k) * step
-		c0, w0, t0 := threadCycles(), db.ingest.cpuCycles.Load(), monotonicNanos()
+		c0, w0, t0 := threadCycles(), db.ingest.profile.cpuCycles.Load(), monotonicNanos()
 		for start := 0; start < len(pts); start += 256 {
 			batch = batch[:0]
 			for _, p := range pts[start:min(start+256, len(pts))] {
@@ -107,10 +107,10 @@ func warmupRun(t *testing.T, order string, tags, passes int) (res warmupResult) 
 			t.Fatal(err)
 		}
 		per := 1 / float64(len(pts))
-		return cyclesToNanos(threadCycles()-c0) * per, cyclesToNanos(db.ingest.cpuCycles.Load()-w0) * per, float64(sinceNanos(t0)) * per
+		return cyclesToNanos(threadCycles()-c0) * per, cyclesToNanos(db.ingest.profile.cpuCycles.Load()-w0) * per, float64(sinceNanos(t0)) * per
 	}
 	res.firstC, res.firstW, res.firstWall = pass(0)
-	cpuC0, cpuW0, n := threadCPUNanos(), db.ingest.cpuNanos.Load(), 0
+	cpuC0, cpuW0, n := threadCPUNanos(), db.ingest.profile.cpuNanos.Load(), 0
 	var cs, ws, walls []float64
 	for k := 1; k < passes; k++ {
 		c, w, wall := pass(k)
@@ -123,6 +123,6 @@ func warmupRun(t *testing.T, order string, tags, passes int) (res warmupResult) 
 	res.c, res.cMed, res.w, res.wMed, res.wall = cs[0], cs[len(cs)/2], ws[0], ws[len(ws)/2], walls[0]
 	per := 1 / float64(n)
 	res.cpuC = float64(threadCPUNanos()-cpuC0) * per
-	res.cpuW = float64(db.ingest.cpuNanos.Load()-cpuW0) * per
+	res.cpuW = float64(db.ingest.profile.cpuNanos.Load()-cpuW0) * per
 	return res
 }

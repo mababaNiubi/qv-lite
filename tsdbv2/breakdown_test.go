@@ -52,7 +52,7 @@ func (a breakdownRun) min(b breakdownRun) breakdownRun {
 
 func breakdownRunOnce(t *testing.T, pts []abPoint, passes int) (res breakdownRun) {
 	t.Helper()
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 40})
+	db, err := openProfiled(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 40})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func breakdownRunOnce(t *testing.T, pts []abPoint, passes int) (res breakdownRun
 	step := int64(len(pts)) * int64(time.Millisecond)
 	pass := func(k int) breakdownRun {
 		off := int64(k) * step
-		in := &db.ingest
+		in := db.ingest.profile
 		c0, t0 := threadCycles(), monotonicNanos()
 		w0, l0, d0, r0 := in.cpuCycles.Load(), in.loopCycles.Load(), in.drainCycles.Load(), in.wrapCycles.Load()
 		for start := 0; start < len(pts); start += 256 {

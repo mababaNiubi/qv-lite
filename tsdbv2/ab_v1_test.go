@@ -76,19 +76,13 @@ func (h *v2Handle) write(pts []abPoint) error {
 }
 
 // workerCPU is the CPU time v2's background worker has used so far.
-func (h *v2Handle) workerCPU() time.Duration { return time.Duration(h.db.ingest.cpuNanos.Load()) }
+func (h *v2Handle) workerCPU() time.Duration {
+	return time.Duration(h.db.ingest.profile.cpuNanos.Load())
+}
 
 // workerCPUer is implemented by the engines that do work on a background
 // thread the caller does not pay for.
 type workerCPUer interface{ workerCPU() time.Duration }
-
-func openV2(dir string, block int) (abHandle, error) {
-	db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
-	if err != nil {
-		return nil, err
-	}
-	return &v2Handle{db: db}, nil
-}
 
 func (h *v2Handle) close() error { return h.db.Close() }
 
@@ -102,42 +96,45 @@ type abEngine struct {
 	open func(dir string, walMB int) (abHandle, error)
 }
 
-var abEngines = []abEngine{
-	{"v1", func(dir string, walMB int) (abHandle, error) {
-		cfg := v1.Config{Path: dir, AsyncFlush: true, MaxStorageTime: 365 * 24 * 60 * 60}
-		if walMB > 0 {
-			cfg.WalConfig.MaxFileSize = int64(walMB) << 20
-		}
-		db, err := v1.Open(cfg, context.Background())
-		if err != nil {
-			return nil, err
-		}
-		if !slices.Contains(db.TableNames(), "m") {
-			if err := db.CreateTable(v1.TableInfo{ColumnAttribute: v1.ColumnAttribute{Name: "m", FloatPrecision: 2}}); err != nil {
-				db.Close()
+// abEnginesNamed selects engines by comma-separated name, v1 and v2 by default.
+func abEnginesNamed(spec string) []abEngine { return abEnginesFor(spec, Open) }
+
+func abEnginesFor(spec string, open func(string, Options) (*DB, error)) []abEngine {
+	v2 := func(name string, block int) abEngine {
+		return abEngine{name, func(dir string, _ int) (abHandle, error) {
+			db, err := open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
+			if err != nil {
 				return nil, err
 			}
-		}
-		return &v1Handle{db: db}, nil
-	}},
-	{"v2", func(dir string, _ int) (abHandle, error) { return openV2(dir, 0) }},
-	// v2 with a smaller or a larger hand-off block. One block is one WAL
-	// write, and a query waits for the blocks queued before it.
-	{"v2-1k", func(dir string, _ int) (abHandle, error) { return openV2(dir, 1024) }},
-	{"v2-2k", func(dir string, _ int) (abHandle, error) { return openV2(dir, 2048) }},
-	{"v2-4k", func(dir string, _ int) (abHandle, error) { return openV2(dir, 4096) }},
-	{"v2-32k", func(dir string, _ int) (abHandle, error) { return openV2(dir, 32768) }},
-}
-
-// abEnginesNamed selects engines by comma-separated name, v1 and v2 by
-// default.
-func abEnginesNamed(spec string) []abEngine {
+			return &v2Handle{db: db}, nil
+		}}
+	}
+	engines := []abEngine{
+		{"v1", func(dir string, walMB int) (abHandle, error) {
+			cfg := v1.Config{Path: dir, AsyncFlush: true, MaxStorageTime: 365 * 24 * 60 * 60}
+			if walMB > 0 {
+				cfg.WalConfig.MaxFileSize = int64(walMB) << 20
+			}
+			db, err := v1.Open(cfg, context.Background())
+			if err != nil {
+				return nil, err
+			}
+			if !slices.Contains(db.TableNames(), "m") {
+				if err := db.CreateTable(v1.TableInfo{ColumnAttribute: v1.ColumnAttribute{Name: "m", FloatPrecision: 2}}); err != nil {
+					db.Close()
+					return nil, err
+				}
+			}
+			return &v1Handle{db: db}, nil
+		}},
+		v2("v2", 0), v2("v2-1k", 1024), v2("v2-2k", 2048), v2("v2-4k", 4096), v2("v2-32k", 32768),
+	}
 	if spec == "" {
 		spec = "v1,v2"
 	}
 	var out []abEngine
 	for _, name := range strings.Split(spec, ",") {
-		for _, e := range abEngines {
+		for _, e := range engines {
 			if e.name == name {
 				out = append(out, e)
 			}

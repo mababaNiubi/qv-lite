@@ -57,21 +57,30 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	m := db.active
 	m.block++
 	blockTouched := m.pubTouched[:0]
-	l0 := threadCycles()
+	profile := db.ingest.profile
+	var cycleStart uint64
+	if profile != nil {
+		cycleStart = threadCycles()
+	}
 	start := 0
 	for _, end := range blk.frameEnds {
 		blockTouched = db.appendBatch(m, blk.pts[start:end], blockTouched)
 		start = end
 	}
-	db.ingest.loopCycles.Add(threadCycles() - l0)
+	if profile != nil {
+		now := threadCycles()
+		profile.loopCycles.Add(now - cycleStart)
+		cycleStart = now
+	}
 	m.pubTouched = blockTouched
 	// Every series the block touched is published once, with all of its
 	// rows: a block becomes visible as a whole once its frames are in the
 	// WAL, which keeps each batch atomic and needs a fraction of the
 	// entries of a publish per batch.
-	d0 := threadCycles()
 	err := db.drain(blockTouched)
-	db.ingest.drainCycles.Add(threadCycles() - d0)
+	if profile != nil {
+		profile.drainCycles.Add(threadCycles() - cycleStart)
+	}
 	if err != nil {
 		return err
 	}

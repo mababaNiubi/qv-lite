@@ -36,7 +36,11 @@ func TestFrameTickLayouts(t *testing.T) {
 			opts := Options{Strategy: FrameTicks, Decimal: true, Places: 2}
 			encoded := assertRoundTrip(t, col, opts)
 			header := appendColumnHeader(nil, Float64, len(tc.ticks), defaultTileRows, nil)
-			if !bytes.HasPrefix(encoded, append(header, byte(frameTicks), 2, tc.layout)) {
+			layout := tc.layout
+			if layout != frameOffset8 && layout != frameOffset16 {
+				layout |= frameNarrowBase
+			}
+			if !bytes.HasPrefix(encoded, append(header, byte(frameTicks), 2, layout)) {
 				t.Fatalf("wrong tile layout: %x", encoded)
 			}
 			for end := len(header); end < len(encoded); end++ {
@@ -80,6 +84,29 @@ func TestFrameTicksVerifyUnsampledRows(t *testing.T) {
 	}
 }
 
+func TestFrameTickBaseAlignment(t *testing.T) {
+	opts := Options{Strategy: FrameTicks, Decimal: true, Places: 2}
+	header := appendColumnHeader(nil, Float64, 4, defaultTileRows, nil)
+	for _, first := range []int64{math.MinInt16 - 1, math.MinInt16, -63, 0, 100, math.MaxInt16, math.MaxInt16 + 1} {
+		for _, ticks := range [][]int64{{first, first, first, first}, {first, first + 1, first + 1, first + 2}} {
+			raw := assertRoundTrip(t, Column{Kind: Float64, Words: decimalWords(ticks, 100)}, opts)
+			if first >= math.MinInt16 && first <= math.MaxInt16 {
+				body := raw[len(header):]
+				if len(body) != 6 || body[0] != byte(frameTicks) || body[2] != 0x80|frameUpBits ||
+					body[3] != byte(first) || body[4] != byte(first>>8) {
+					t.Fatalf("unexpected narrow base for %d: %x", first, body)
+				}
+			}
+		}
+	}
+	// An archived v4 column used a signed varint for the same base.
+	raw := append(header, byte(frameTicks), 2, frameUpBits, 0xc8, 0x01, 0x05)
+	got, err := DecodeRows(raw, 4)
+	if err != nil || !slices.Equal(got.Words, decimalWords([]int64{100, 101, 101, 102}, 100)) {
+		t.Fatalf("old frame bitmap: %v, %v", got.Words, err)
+	}
+}
+
 func TestFrameTickTileBoundaries(t *testing.T) {
 	const n = maxTileRows + 9
 	words := make([]uint64, n)
@@ -100,6 +127,34 @@ func TestFrameTickTileBoundaries(t *testing.T) {
 	}
 }
 
+func TestRegularFrameStepChanges(t *testing.T) {
+	opts := Options{Strategy: FrameTicks, Decimal: true, Places: 1}
+	const count = 66
+	header := appendColumnHeader(nil, Float64, count, defaultTileRows, nil)
+	for _, dir := range []int64{1, -1} {
+		ticks := make([]int64, count)
+		for i := range ticks {
+			ticks[i] = -35 + dir*int64((i+2)/5)
+		}
+		layout := framePeriodicUp
+		if dir < 0 {
+			layout = framePeriodicDown
+		}
+		check := func(expectPeriodic bool) {
+			t.Helper()
+			data := assertRoundTrip(t, Column{Kind: Float64, Words: decimalWords(ticks, 10)}, opts)
+			body := data[len(header):]
+			isPeriodic := len(body) == 7 && body[0] == byte(frameTicks) && body[2] == layout|frameNarrowBase
+			if isPeriodic != expectPeriodic || (isPeriodic && (body[5] != 3 || body[6] != 5)) {
+				t.Fatalf("unexpected step schedule: %x", body)
+			}
+		}
+		check(true)
+		ticks[63], ticks[64], ticks[65] = ticks[62], ticks[62], ticks[62]
+		check(false) // an expected change at the end is missing
+	}
+}
+
 func TestFrameTickInvalidFields(t *testing.T) {
 	for _, tc := range []struct {
 		kind Kind
@@ -112,6 +167,11 @@ func TestFrameTickInvalidFields(t *testing.T) {
 		{Float64, 2, []byte{0, 255, 0}},
 		{Float64, 3, []byte{0, frameUpBits, 0, 0x80}},
 		{Float64, 4, []byte{0, frameDownBits, 0x80}},
+		{Float64, 4, []byte{0, frameUpBits | frameNarrowBase, 0}},
+		{Float64, 4, []byte{0, frameOffset8 | frameNarrowBase, 0, 0, 0, 0, 0, 0}},
+		{Float64, 4, []byte{0, framePeriodicUp, 0, 0, 1}},
+		{Float64, 4, []byte{0, framePeriodicDown, 0, 1, 0}},
+		{Float64, 4, []byte{0, framePeriodicUp, 0, 3, 2}},
 	} {
 		data := appendColumnHeader(nil, tc.kind, tc.rows, defaultTileRows, nil)
 		data = append(data, byte(frameTicks))

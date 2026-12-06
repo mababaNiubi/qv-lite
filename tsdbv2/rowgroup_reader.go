@@ -16,6 +16,8 @@ type rowGroupReader struct {
 	remaining, rowsLeft    uint64
 	sid                    uint32
 	table, vectors, values []byte
+	fields                 int // unsigned fields after each series delta
+	valueOffset            uint64
 }
 
 func openRowGroup(raw []byte) (rowGroupReader, error) {
@@ -24,6 +26,11 @@ func openRowGroup(raw []byte) (rowGroupReader, error) {
 		return rowGroupReader{}, errCorrupt
 	}
 	raw = raw[n:]
+	fields := 5
+	if len(raw) > 0 && raw[0] == 0 {
+		fields = 4 // contiguous QVC columns, only their lengths are stored
+		raw = raw[1:]
+	}
 	var header [5]uint64 // rows, runs, table bytes, vector bytes, value bytes
 	for i := range header {
 		value, n := binary.Uvarint(raw)
@@ -33,7 +40,7 @@ func openRowGroup(raw []byte) (rowGroupReader, error) {
 		header[i], raw = value, raw[n:]
 	}
 	rows, runs, tableBytes, vectorBytes := header[0], header[1], header[2], header[3]
-	if runs == 0 || runs > rows || rows > maxRows || tableBytes > uint64(len(raw)) || runs > tableBytes/6 {
+	if runs == 0 || runs > rows || rows > maxRows || tableBytes > uint64(len(raw)) || runs > tableBytes/uint64(1+fields) {
 		return rowGroupReader{}, errCorrupt
 	}
 	table, rest := raw[:tableBytes], raw[tableBytes:]
@@ -44,7 +51,7 @@ func openRowGroup(raw []byte) (rowGroupReader, error) {
 	if header[4] != uint64(len(values)) {
 		return rowGroupReader{}, errCorrupt
 	}
-	return rowGroupReader{base: base, remaining: runs, rowsLeft: rows, table: table, vectors: vectors, values: values}, nil
+	return rowGroupReader{base: base, remaining: runs, rowsLeft: rows, table: table, vectors: vectors, values: values, fields: fields}, nil
 }
 
 func (g *rowGroupReader) next() (encodedRun, error) {
@@ -53,15 +60,19 @@ func (g *rowGroupReader) next() (encodedRun, error) {
 		return encodedRun{}, errCorrupt
 	}
 	g.table = g.table[n:]
-	var fields [5]uint64 // rows, timestamp offset/length, value offset/length
-	for i := range fields {
+	var fields [5]uint64 // rows, timestamp offset/length, optional value offset, value length
+	for i := range g.fields {
 		v, n := binary.Uvarint(g.table)
 		if n <= 0 {
 			return encodedRun{}, errCorrupt
 		}
 		fields[i], g.table = v, g.table[n:]
 	}
-	rows, toff, tlen, voff, vlen := fields[0], fields[1], fields[2], fields[3], fields[4]
+	rows, toff, tlen := fields[0], fields[1], fields[2]
+	voff, vlen := g.valueOffset, fields[3]
+	if g.fields == 5 {
+		voff, vlen = fields[3], fields[4]
+	}
 	// A run is decoded into scratch at once. Bound it before expanding
 	// either the timestamp vector or the QVC column.
 	if rows == 0 || rows > defaultGroupRows || rows > g.rowsLeft ||
@@ -72,7 +83,8 @@ func (g *rowGroupReader) next() (encodedRun, error) {
 	g.sid += uint32(delta)
 	g.remaining--
 	g.rowsLeft -= rows
-	if g.remaining == 0 && (g.rowsLeft != 0 || len(g.table) != 0) {
+	g.valueOffset = voff + vlen
+	if g.remaining == 0 && (g.rowsLeft != 0 || len(g.table) != 0 || g.fields == 4 && g.valueOffset != uint64(len(g.values))) {
 		return encodedRun{}, errCorrupt
 	}
 	return encodedRun{sid: g.sid, rows: int(rows), times: g.vectors[toff : toff+tlen], values: g.values[voff : voff+vlen]}, nil

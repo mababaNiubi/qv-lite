@@ -20,6 +20,11 @@ func (e *Encoder) appendWords(dst []byte, kind Kind, v []uint64, o Options) []by
 		}
 	}
 	if same {
+		if kind == Float64 && o.Strategy == FrameTicks {
+			if out, ok := appendShortFrameConstant(dst, v[0], len(v), o); ok {
+				return out
+			}
+		}
 		if kind == Int64 && (o.Strategy == Auto || o.Strategy == CounterExceptions) && varintSize(zigzag(v[0])) < 7 {
 			return binary.AppendUvarint(append(dst, byte(smallSteps), 0), zigzag(v[0]))
 		}

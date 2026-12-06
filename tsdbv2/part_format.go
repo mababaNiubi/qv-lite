@@ -19,7 +19,7 @@ const (
 	partMagic        = "QVP2"
 	plainDirVersion  = 2 // QVC columns, uncompressed directory
 	zstdDirVersion   = 3 // QVC columns, zstd directory with an explicit raw size
-	partVersion      = 4 // QVC framed decimal tiles, with either directory representation
+	partVersion      = 5 // contiguous value columns and aligned or periodic QVC ticks; v4 used explicit offsets
 	partHeaderSize   = 80
 	partFrameHeader  = 13
 	partFooterSize   = 32

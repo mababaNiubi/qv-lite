@@ -6,8 +6,6 @@ import (
 	"slices"
 )
 
-// The surrounding frame compresses repeated bytes across many columns.
-// Keep the common tick layouts aligned and give the first tick a varint.
 const (
 	frameStride byte = iota
 	frameUpBits
@@ -15,11 +13,34 @@ const (
 	frameDelta8
 	frameOffset8
 	frameOffset16
+	framePeriodicUp
+	framePeriodicDown
 )
 
+const frameNarrowBase byte = 0x80
+
 func frameTickHeader(dst []byte, places, layout byte, first int64) []byte {
+	// Fixed-width first ticks align the step payloads of neighboring series.
+	// Offset layouts already share a zero base whenever their range permits.
+	if layout != frameOffset8 && layout != frameOffset16 && first >= math.MinInt16 && first <= math.MaxInt16 {
+		dst = append(dst, byte(frameTicks), places, layout|frameNarrowBase)
+		return binary.LittleEndian.AppendUint16(dst, uint16(first))
+	}
 	dst = append(dst, byte(frameTicks), places, layout)
 	return binary.AppendVarint(dst, first)
+}
+
+// Keep short, unchanged decimal runs aligned with neighboring unit-step runs.
+func appendShortFrameConstant(dst []byte, word uint64, rows int, o Options) ([]byte, bool) {
+	if !o.Decimal || rows < 2 || rows > 16 {
+		return dst, false
+	}
+	first, ok := exactFrameTick(word, math.Pow10(int(o.Places)))
+	if !ok || int64(first) < math.MinInt16 || int64(first) > math.MaxInt16 {
+		return dst, false
+	}
+	dst = frameTickHeader(dst, o.Places, frameUpBits, int64(first))
+	return append(dst, make([]byte, (rows+6)/8)...), true
 }
 
 func (e *Encoder) appendFramedFloats(dst []byte, words []uint64, o Options) ([]byte, bool) {
@@ -89,6 +110,17 @@ func (e *Encoder) appendFrameTicks(dst []byte, words []uint64, places byte) ([]b
 }
 
 func appendFrameSteps(dst []byte, places, layout byte, values []uint64) []byte {
+	if len(values) >= 32 {
+		if first, gap, ok := regularStepChanges(values); ok {
+			periodic := framePeriodicUp
+			if layout == frameDownBits {
+				periodic = framePeriodicDown
+			}
+			dst = frameTickHeader(dst, places, periodic, int64(values[0]))
+			dst = binary.AppendUvarint(dst, uint64(first))
+			return binary.AppendUvarint(dst, uint64(gap))
+		}
+	}
 	dst = frameTickHeader(dst, places, layout, int64(values[0]))
 	start := len(dst)
 	dst = append(dst, make([]byte, (len(values)-1+7)/8)...)
@@ -96,6 +128,26 @@ func appendFrameSteps(dst []byte, places, layout byte, values []uint64) []byte {
 		dst[start+i/8] |= byte((q-values[i])&1) << (i % 8)
 	}
 	return dst
+}
+
+// Values are already verified to change by one tick in a single direction.
+func regularStepChanges(values []uint64) (first, gap int, ok bool) {
+	last := 0
+	for i := 1; i < len(values); i++ {
+		if values[i] == values[i-1] {
+			continue
+		}
+		switch {
+		case first == 0:
+			first = i
+		case gap == 0:
+			gap = i - last
+		case i-last != gap:
+			return 0, 0, false
+		}
+		last = i
+	}
+	return first, gap, gap > 0 && last+gap >= len(values)
 }
 
 func appendFrameOffsets(dst []byte, places byte, span frameTickRange, values []uint64) []byte {
@@ -119,59 +171,4 @@ func appendFrameOffsets(dst []byte, places byte, span frameTickRange, values []u
 		}
 	}
 	return dst
-}
-
-func readFrameTicks(r *reader, dst []uint64) {
-	places, layout := r.byte(), r.byte()
-	q := unzigzag(r.uvarint())
-	if r.bad || places > 19 || len(dst) < 2 {
-		r.bad = true
-		return
-	}
-	scale := math.Pow10(int(places))
-	word := func(q uint64) uint64 { return math.Float64bits(float64(int64(q)) / scale) }
-	dst[0] = word(q)
-	switch layout {
-	case frameStride:
-		step := unzigzag(r.uvarint())
-		for i := 1; i < len(dst); i++ {
-			q += step
-			dst[i] = word(q)
-		}
-	case frameUpBits, frameDownBits:
-		n := len(dst) - 1
-		data := r.take((n + 7) / 8)
-		if r.bad || !validBitmap(data, n) {
-			r.bad = true
-			return
-		}
-		step := uint64(1)
-		if layout == frameDownBits {
-			step = ^uint64(0)
-		}
-		for i := range n {
-			q += step * uint64(data[i/8]>>(i%8)&1)
-			dst[i+1] = word(q)
-		}
-	case frameDelta8:
-		data := r.take(len(dst) - 1)
-		for i, delta := range data {
-			q += unzigzag(uint64(delta))
-			dst[i+1] = word(q)
-		}
-	case frameOffset8:
-		for i, offset := range r.take(len(dst)) {
-			dst[i] = word(q + uint64(offset))
-		}
-	case frameOffset16:
-		data := r.take(2 * len(dst))
-		if r.bad {
-			return
-		}
-		for i := range dst {
-			dst[i] = word(q + uint64(binary.LittleEndian.Uint16(data[i*2:])))
-		}
-	default:
-		r.bad = true
-	}
 }

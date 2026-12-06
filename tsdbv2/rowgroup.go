@@ -9,8 +9,8 @@ import (
 // series contributes one run. Identical timestamp vectors are stored once
 // and shared, which is the common case for polled tags.
 //
-//	base varint | rows uvarint | runs uvarint | run-table len | vectors len | values len
-//	run table:  series delta, rows, vector offset, vector len, values offset, values len
+//	base varint | 0 | rows uvarint | runs uvarint | run-table len | vectors len | values len
+//	run table:  series delta, rows, vector offset, vector len, values len
 //	vectors:    time blocks, first timestamp relative to base
 //	values:     one complete Float64 QVC per run
 
@@ -116,7 +116,6 @@ func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) error {
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(len(ts)))
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(voff))
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(vlen))
-	g.runTab = binary.AppendUvarint(g.runTab, uint64(aoff))
 	g.runTab = binary.AppendUvarint(g.runTab, uint64(len(g.vals)-aoff))
 	g.lastSid = sid
 	g.runs++
@@ -129,6 +128,7 @@ func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) error {
 func (g *groupBuilder) appendTo(dst *[]byte) (off, n int) {
 	off = len(*dst)
 	*dst = binary.AppendVarint(*dst, g.base)
+	*dst = append(*dst, 0) // earlier groups have a positive row count here and store explicit value offsets
 	*dst = binary.AppendUvarint(*dst, uint64(g.rows))
 	*dst = binary.AppendUvarint(*dst, uint64(g.runs))
 	*dst = binary.AppendUvarint(*dst, uint64(len(g.runTab)))

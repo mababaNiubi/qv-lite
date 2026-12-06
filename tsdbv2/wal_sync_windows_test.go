@@ -3,6 +3,7 @@
 package tsdbv2
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -52,5 +53,35 @@ func TestWALSyncHandleUsesWriterIdentity(t *testing.T) {
 	}
 	if err := f.Sync(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestWALSyncFallsBackForExclusiveWriter(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "exclusive.wal")
+	path, err := syscall.UTF16PtrFromString(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := syscall.CreateFile(path, syscall.GENERIC_WRITE, 0, nil, syscall.CREATE_NEW, syscall.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := os.NewFile(uintptr(h), name)
+	defer writer.Close()
+	if _, err := writer.WriteString("wal"); err != nil {
+		t.Fatal(err)
+	}
+	if extra, err := openWALSyncHandle(writer); err == nil {
+		extra.Close()
+		t.Fatal("unexpected second write handle for an exclusively opened file")
+	}
+	if err := syncActiveWAL(writer); err != nil {
+		t.Fatalf("sync through the exclusive writer: %v", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncActiveWAL(writer); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("sync through a closed writer: %v", err)
 	}
 }

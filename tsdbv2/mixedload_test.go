@@ -53,7 +53,7 @@ func TestStorageMixedLoad(t *testing.T) {
 			}
 			timed := len(pts) - stride
 			start := time.Now().Add(5 * time.Millisecond)
-			var reads [2][]time.Duration
+			var reads [2][]mixedRead
 			var readers sync.WaitGroup
 			stop := make(chan struct{})
 			defer func() { close(stop); readers.Wait() }()
@@ -70,6 +70,7 @@ func TestStorageMixedLoad(t *testing.T) {
 						due := start.Add(time.Duration(i) * time.Second / time.Duration(tc.qps))
 						time.Sleep(time.Until(due))
 						p := pts[pollingHash(uint64(i+1))%uint64(stride)]
+						began := time.Now()
 						if kind == 0 {
 							result, err := db.Query(p.Tag, p.Timestamp, p.Timestamp+int64(3*time.Second))
 							if err != nil || len(result) == 0 || result[0].Tms != p.Timestamp {
@@ -83,7 +84,7 @@ func TestStorageMixedLoad(t *testing.T) {
 								return
 							}
 						}
-						reads[kind] = append(reads[kind], time.Since(due))
+						reads[kind] = append(reads[kind], mixedRead{began.Sub(due), time.Since(began)})
 					}
 				}()
 			}
@@ -107,11 +108,20 @@ func TestStorageMixedLoad(t *testing.T) {
 				t.Fatal(err)
 			}
 			size, n := storageFootprint(t, dir)
+			rangeTotal, rangeArrival, rangeCall := mixedReadReport(reads[0])
+			latestTotal, latestArrival, latestCall := mixedReadReport(reads[1])
 			result := struct {
 				Points, Timed, Commits, Merges, Archives int
 				PPS, BPerPoint                           float64
 				Range, Latest                            mixedLatency
-			}{len(pts), timed, stats.Commits, stats.Merges, n, pps, float64(size) / float64(len(pts)), latencyReport(reads[0]), latencyReport(reads[1])}
+				RangeArrival, RangeCall                  mixedLatency
+				LatestArrival, LatestCall                mixedLatency
+			}{
+				Points: len(pts), Timed: timed, Commits: stats.Commits, Merges: stats.Merges, Archives: n,
+				PPS: pps, BPerPoint: float64(size) / float64(len(pts)),
+				Range: rangeTotal, Latest: latestTotal, RangeArrival: rangeArrival, RangeCall: rangeCall,
+				LatestArrival: latestArrival, LatestCall: latestCall,
+			}
 			data, err := json.Marshal(result)
 			if err != nil {
 				t.Fatal(err)
@@ -148,6 +158,20 @@ func pollingFixture(series, epochs int) []Point {
 type mixedLatency struct {
 	N, Over5ms   int
 	P99ms, Maxms float64
+}
+
+type mixedRead struct{ arrival, call time.Duration }
+
+// Measure each request from its scheduled arrival as well as the delay
+// before it entered the API and the time spent serving it.
+func mixedReadReport(samples []mixedRead) (total, arrival, call mixedLatency) {
+	endToEnd := make([]time.Duration, len(samples))
+	beforeCall := make([]time.Duration, len(samples))
+	inCall := make([]time.Duration, len(samples))
+	for i, s := range samples {
+		endToEnd[i], beforeCall[i], inCall[i] = s.arrival+s.call, s.arrival, s.call
+	}
+	return latencyReport(endToEnd), latencyReport(beforeCall), latencyReport(inCall)
 }
 
 func latencyReport(samples []time.Duration) mixedLatency {

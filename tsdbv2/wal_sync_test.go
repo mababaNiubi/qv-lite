@@ -37,9 +37,10 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 			synced := make(chan error, 1)
 			go func() {
 				synced <- w.syncAfter(func() error {
+					err := db.cat.sync()
 					close(entered)
 					<-resume
-					return db.cat.sync()
+					return err
 				})
 			}()
 			select {
@@ -50,7 +51,7 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 			want := []Sample{{1, 1}, {2, 2}}
 			read := make(chan error, 1)
 			go func() {
-				if err := db.Write("gauge", 2, 2); err != nil {
+				if err := db.WriteBatch([]Point{{"gauge", 2, 2}, {"new", 2, 3}}); err != nil {
 					read <- err
 					return
 				}
@@ -74,6 +75,9 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 			if w.syncedThrough != 1 || !w.dirty.Load() {
 				t.Fatalf("first sync covered %d, dirty=%t; frame 2 needs another sync", w.syncedThrough, w.dirty.Load())
 			}
+			if !db.cat.dirty {
+				t.Error("group 1 cleared the name first written for frame 2")
+			}
 			if rotate {
 				if err := firstFile.Sync(); !errors.Is(err, os.ErrClosed) {
 					t.Fatalf("retired writer after sync: %v", err)
@@ -91,6 +95,9 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 			got, err := reopened.Query("gauge", 1, 2)
 			if err != nil || !slices.Equal(got, want) {
 				t.Fatalf("after WAL replay: %v, %v", got, err)
+			}
+			if got, ok, err := reopened.QueryLatest("new"); err != nil || !ok || got != (Sample{2, 3}) {
+				t.Fatalf("replayed frame with new series: %v, %t, %v", got, ok, err)
 			}
 		})
 	}

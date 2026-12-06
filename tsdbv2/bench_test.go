@@ -219,6 +219,7 @@ func openBenchDB(tb testing.TB, sh benchShape) *DB {
 	if err != nil {
 		tb.Fatal(err)
 	}
+	tb.Cleanup(func() { _ = db.Close() })
 	for _, p := range sh.points() {
 		if err := db.Write(p.Tag, p.Timestamp, p.Value); err != nil {
 			tb.Fatal(err)
@@ -231,17 +232,16 @@ func openBenchDB(tb testing.TB, sh benchShape) *DB {
 }
 
 func BenchmarkQuery(b *testing.B) {
-	// A narrow read takes 1001 rows (one second) of one series out of a
-	// committed part; a scan takes the whole series.
+	// Read a one-second window at the middle of the series, then the full series.
 	for _, sh := range []benchShape{benchShapes[0], benchShapes[4]} {
 		db := openBenchDB(b, sh)
 		tag := fmt.Sprintf("plant/sensor/%08d", sh.series-1)
-		start := testBase + int64(sh.rows/2)*int64(time.Second)
+		start := testBase + int64(sh.rows/2)*int64(sh.step)
 		got, err := db.Query(tag, start, start+int64(time.Second))
 		if err != nil {
 			b.Fatal(err)
 		}
-		want := min(1001, sh.rows/2)
+		want := min(1+int(time.Second/sh.step), sh.rows-sh.rows/2)
 		if len(got) != want {
 			b.Fatalf("narrow read: %d rows, want %d", len(got), want)
 		}

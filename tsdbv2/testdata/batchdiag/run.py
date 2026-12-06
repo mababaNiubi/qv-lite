@@ -71,6 +71,15 @@ def trial(executable, engine, shape, suite, width, env):
         raise RuntimeError(proc.stdout + proc.stderr)
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
+def round_cases(grid, versions, round_index):
+    offset = round_index * 41 % len(grid)
+    for j in range(len(grid)):
+        index = (offset + j) % len(grid)
+        # Use the case's fixed position so rotating the grid cannot cancel
+        # the version rotation for a particular workload and batch size.
+        shift = (index + round_index) % len(versions)
+        yield grid[index], versions[shift:] + versions[:shift]
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", action="append", choices=SUITES, help="repeat to run multiple suites")
@@ -121,10 +130,8 @@ def main():
             versions = [version for version in versions if version[1] == args.engine]
         grid = [(name, shape, batch) for name, selected in cases.items() for shape, batch in selected]
         for t in range(args.rounds):
-            offset = t * 41 % len(grid)
-            for j, (name, shape, batch) in enumerate(grid[offset:] + grid[:offset]):
-                shift = (j+t) % len(versions)
-                for label, engine, exe in versions[shift:] + versions[:shift]:
+            for (name, shape, batch), order in round_cases(grid, versions, t):
+                for label, engine, exe in order:
                     row = trial(exe, engine, shape, name, batch, env)
                     row.update(Round=t+1, Suite=name)
                     if args.compare_ref:

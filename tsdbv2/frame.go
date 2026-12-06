@@ -150,8 +150,9 @@ func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
 	if f.hasRaw {
 		flags |= colRaw
 	}
+	start := len(dst)
 	dst = append(dst, 0, 0, 0, 0, 0, 0, 0, 0, walFrameColumns, 0, 0, 0, 0, 0, 0, 0, 0)
-	binary.LittleEndian.PutUint64(dst[9:], seq)
+	binary.LittleEndian.PutUint64(dst[start+9:], seq)
 	dst = binary.AppendVarint(dst, f.base)
 	dst = binary.AppendUvarint(dst, uint64(f.rows))
 	dst = append(dst, flags)
@@ -169,8 +170,9 @@ func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
 	}
 	dst = append(dst, f.vals.b[:f.vals.n]...)
 	dst = append(dst, f.raw.b[:f.raw.n]...)
-	binary.LittleEndian.PutUint32(dst[0:], uint32(len(dst)-8))
-	binary.LittleEndian.PutUint32(dst[4:], crc32c(dst[8:]))
+	frame := dst[start:]
+	binary.LittleEndian.PutUint32(frame, uint32(len(frame)-8))
+	binary.LittleEndian.PutUint32(frame[4:], crc32c(frame[8:]))
 	return dst
 }
 

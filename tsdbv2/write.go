@@ -14,7 +14,7 @@ func (db *DB) Write(tag string, ts int64, val float64) error {
 
 // WriteBatch validates and enqueues the whole batch. A successful return
 // acknowledges admission. The worker publishes the batch after writing its
-// WAL frame. Queries wait for previously admitted batches. Flush and Sync
+// block's WAL frames. Queries wait for previously admitted batches. Flush and Sync
 // also wait for the worker and report any write failure.
 func (db *DB) WriteBatch(pts []Point) error {
 	if len(pts) == 0 {
@@ -55,8 +55,10 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	m.block++
 	blockTouched := m.pubTouched[:0]
 	l0 := threadCycles()
-	for _, sp := range blk.batches {
-		blockTouched = db.appendBatch(m, blk.pts[sp.start:sp.start+sp.count:sp.start+sp.count], blockTouched)
+	start := 0
+	for _, end := range blk.frameEnds {
+		blockTouched = db.appendBatch(m, blk.pts[start:end], blockTouched)
+		start = end
 	}
 	db.ingest.loopCycles.Add(threadCycles() - l0)
 	m.pubTouched = blockTouched
@@ -76,7 +78,7 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	return db.err()
 }
 
-// appendBatch appends one batch to m and encodes its WAL frame as it goes:
+// appendBatch appends one frame of complete client batches to m:
 // one pass over the points, each adding a row to the memtable and its
 // series delta, time and value to the frame. It returns the block's list
 // of touched series, grown by the series of this batch.
@@ -108,17 +110,16 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 	}
 	seq := db.frameSeq + 1
 	if encode {
-		db.frame = f.finish(db.frame[:0], seq, db.opts.FloatPrecision)
+		db.walBuf = f.finish(db.walBuf, seq, db.opts.FloatPrecision)
 	} else {
 		// Benchmark only: a header plus as many padding bytes as a real
 		// frame has, so that the write volume does not change.
-		db.frame = append(db.frame[:0], make([]byte, walFrameHeader+len(pts)*10)...)
+		db.walBuf = append(db.walBuf, make([]byte, walFrameHeader+len(pts)*10)...)
 	}
 	db.frameSeq = seq
 	m.rows += len(pts)
 	m.bytes += int64(len(pts)) * 16
 	m.maxSeq = seq
-	db.walBuf = append(db.walBuf, db.frame...)
 	return blockTouched
 }
 

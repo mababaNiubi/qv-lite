@@ -72,11 +72,9 @@ type DB struct {
 	// memtable, one at a time.
 	sealMu   sync.Mutex
 	active   *memtable
-	frame    []byte
 	frameB   frameBuilder
 	frameSeq uint64
-	failMu   sync.Mutex
-	failed   error // read and set by writers and by the worker
+	failed   atomic.Pointer[dbFailure]
 	now      func() int64
 
 	snapMu sync.Mutex
@@ -174,18 +172,19 @@ func (db *DB) Sync() error {
 
 // err returns the first fatal error recorded since Open.
 func (db *DB) err() error {
-	db.failMu.Lock()
-	defer db.failMu.Unlock()
-	return db.failed
+	if f := db.failed.Load(); f != nil {
+		return f.err
+	}
+	return nil
 }
+
+type dbFailure struct{ err error }
 
 // fail records the first fatal error.
 func (db *DB) fail(err error) {
-	db.failMu.Lock()
-	if db.failed == nil {
-		db.failed = err
+	if err != nil {
+		db.failed.CompareAndSwap(nil, &dbFailure{err})
 	}
-	db.failMu.Unlock()
 }
 
 func (db *DB) syncLoop() {

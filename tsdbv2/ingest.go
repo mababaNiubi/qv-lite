@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 )
 
-// ingestSpan is one WriteBatch inside a block. The batch is the unit the
-// worker keeps atomic, so its boundaries travel with its points.
-type ingestSpan struct{ start, count int }
+// Small complete API batches share a WAL frame. Larger batches keep their
+// natural column boundaries and are never split, even across a rotation.
+const coalescedFrameRows = 256
 
 // ingestPoint is a point on its way to the worker: the series is resolved
 // already, so the worker does no hash lookup. The points are copied,
@@ -22,8 +22,24 @@ type ingestPoint struct {
 // ingestBlock is a run of points passed from the writers to the worker in
 // one piece.
 type ingestBlock struct {
-	pts     []ingestPoint
-	batches []ingestSpan
+	pts       []ingestPoint
+	frameEnds []int // exclusive ends in pts
+	batches   int   // admission acknowledgements carried by this block
+}
+
+func (b *ingestBlock) endBatch() {
+	end := len(b.pts)
+	n := len(b.frameEnds)
+	start := 0
+	if n > 1 {
+		start = b.frameEnds[n-2]
+	}
+	if n > 0 && end-start <= coalescedFrameRows {
+		b.frameEnds[n-1] = end
+	} else {
+		b.frameEnds = append(b.frameEnds, end)
+	}
+	b.batches++
 }
 
 // ingest is the hand-off between the writers and the worker, the part of
@@ -96,7 +112,6 @@ func (db *DB) enqueue(pts []Point) error {
 		blk = db.takeBlockLocked(len(pts))
 		in.active = blk
 	}
-	span := ingestSpan{start: len(blk.pts), count: len(pts)}
 	for i := range pts {
 		s := db.cat.resolve(pts[i].Tag)
 		if s == nil {
@@ -104,7 +119,7 @@ func (db *DB) enqueue(pts []Point) error {
 		}
 		blk.pts = append(blk.pts, ingestPoint{s: s, ts: pts[i].Timestamp, val: pts[i].Value})
 	}
-	blk.batches = append(blk.batches, span)
+	blk.endBatch()
 	in.seq++
 	in.pending += len(pts)
 	if len(blk.pts) >= in.blockPoints {
@@ -124,7 +139,7 @@ func (db *DB) enqueue(pts []Point) error {
 func (db *DB) freezeLocked() bool {
 	in := &db.ingest
 	blk := in.active
-	if blk == nil || len(blk.batches) == 0 {
+	if blk == nil || blk.batches == 0 {
 		return false
 	}
 	in.queue = append(in.queue, blk)
@@ -138,17 +153,16 @@ func (db *DB) takeBlockLocked(n int) *ingestBlock {
 		blk := in.free[k]
 		in.free[k] = nil
 		in.free = in.free[:k]
-		blk.pts, blk.batches = blk.pts[:0], blk.batches[:0]
 		return blk
 	}
-	return &ingestBlock{pts: make([]ingestPoint, 0, max(n, in.blockPoints)), batches: make([]ingestSpan, 0, 16)}
+	return &ingestBlock{pts: make([]ingestPoint, 0, max(n, in.blockPoints))}
 }
 
 // recycleLocked puts a processed block back. Its points only name series
 // the catalog owns, so there is nothing to clear.
 func (db *DB) recycleLocked(blk *ingestBlock) {
 	in := &db.ingest
-	blk.pts, blk.batches = blk.pts[:0], blk.batches[:0]
+	blk.pts, blk.frameEnds, blk.batches = blk.pts[:0], blk.frameEnds[:0], 0
 	if len(in.free) < 2 {
 		in.free = append(in.free, blk)
 	}
@@ -157,7 +171,7 @@ func (db *DB) recycleLocked(blk *ingestBlock) {
 func blockBatches(blocks []*ingestBlock) int {
 	n := 0
 	for _, blk := range blocks {
-		n += len(blk.batches)
+		n += blk.batches
 	}
 	return n
 }

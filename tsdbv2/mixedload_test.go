@@ -52,47 +52,56 @@ func TestStorageMixedLoad(t *testing.T) {
 				t.Fatal(err)
 			}
 			timed := len(pts) - stride
-			start := time.Now().Add(5 * time.Millisecond)
-			var reads [2][]mixedRead
+			streams := 2
+			if os.Getenv("QV2_TIMER_CONTROL") == "1" {
+				streams++ // same schedule, no database call
+			}
+			reads := make([][]mixedRead, streams)
+			for k := range reads {
+				reads[k] = make([]mixedRead, timed*tc.qps/tc.pps)
+			}
 			var readers sync.WaitGroup
 			stop := make(chan struct{})
 			defer func() { close(stop); readers.Wait() }()
-			for kind := range 2 {
+			now := mixedLoadClock()
+			start := now() + int64(5*time.Millisecond)
+			for kind := range reads {
 				readers.Add(1)
 				go func() {
 					defer readers.Done()
-					for i := range timed * tc.qps / tc.pps {
+					for i := range reads[kind] {
 						select {
 						case <-stop:
 							return
 						default:
 						}
-						due := start.Add(time.Duration(i) * time.Second / time.Duration(tc.qps))
-						time.Sleep(time.Until(due))
+						due := start + int64(i)*int64(time.Second)/int64(tc.qps)
+						time.Sleep(time.Duration(due - now()))
 						p := pts[pollingHash(uint64(i+1))%uint64(stride)]
-						began := time.Now()
-						if kind == 0 {
+						began := now()
+						switch kind {
+						case 0:
 							result, err := db.Query(p.Tag, p.Timestamp, p.Timestamp+int64(3*time.Second))
 							if err != nil || len(result) == 0 || result[0].Tms != p.Timestamp {
 								t.Errorf("scheduled range %s: %d rows, %v", p.Tag, len(result), err)
 								return
 							}
-						} else {
+						case 1:
 							result, ok, err := db.QueryLatest(p.Tag)
 							if err != nil || !ok || result.Tms < p.Timestamp {
 								t.Errorf("scheduled latest %s: %v, %t, %v", p.Tag, result, ok, err)
 								return
 							}
 						}
-						reads[kind] = append(reads[kind], mixedRead{began.Sub(due), time.Since(began)})
+						reads[kind][i] = mixedRead{due: due, began: began, end: now()}
 					}
 				}()
 			}
 			for offset := stride; offset < len(pts); {
 				end := min(offset+stride, len(pts))
 				for offset < end {
-					due := start.Add(time.Duration(offset-stride) * time.Second / time.Duration(tc.pps))
-					time.Sleep(time.Until(due))
+					due := start + int64(offset-stride)*int64(time.Second)/int64(tc.pps)
+					time.Sleep(time.Duration(due - now()))
 					n := min(512, end-offset)
 					write(pts[offset : offset+n])
 					offset += n
@@ -101,26 +110,39 @@ func TestStorageMixedLoad(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			pps := float64(timed) / time.Since(start).Seconds()
+			pps := float64(timed) * 1e9 / float64(now()-start)
 			readers.Wait()
+			if t.Failed() {
+				return
+			}
 			stats := db.Stats()
 			if err := db.Close(); err != nil {
 				t.Fatal(err)
 			}
 			size, n := storageFootprint(t, dir)
-			rangeTotal, rangeArrival, rangeCall := mixedReadReport(reads[0])
-			latestTotal, latestArrival, latestCall := mixedReadReport(reads[1])
+			var timer []mixedRead
+			if streams == 3 {
+				timer = reads[2]
+			}
+			ranges := mixedReadReport(reads[0], timer)
+			latest := mixedReadReport(reads[1], timer)
 			result := struct {
 				Points, Timed, Commits, Merges, Archives int
 				PPS, BPerPoint                           float64
 				Range, Latest                            mixedLatency
 				RangeArrival, RangeCall                  mixedLatency
 				LatestArrival, LatestCall                mixedLatency
+				RangeWorst, LatestWorst                  mixedWorstRead
+				Timer                                    *mixedLatency `json:",omitempty"`
 			}{
 				Points: len(pts), Timed: timed, Commits: stats.Commits, Merges: stats.Merges, Archives: n,
 				PPS: pps, BPerPoint: float64(size) / float64(len(pts)),
-				Range: rangeTotal, Latest: latestTotal, RangeArrival: rangeArrival, RangeCall: rangeCall,
-				LatestArrival: latestArrival, LatestCall: latestCall,
+				Range: ranges.total, Latest: latest.total, RangeArrival: ranges.arrival, RangeCall: ranges.call,
+				LatestArrival: latest.arrival, LatestCall: latest.call, RangeWorst: ranges.worst, LatestWorst: latest.worst,
+			}
+			if timer != nil {
+				control := mixedReadReport(timer, nil)
+				result.Timer = &control.arrival
 			}
 			data, err := json.Marshal(result)
 			if err != nil {
@@ -158,20 +180,6 @@ func pollingFixture(series, epochs int) []Point {
 type mixedLatency struct {
 	N, Over5ms   int
 	P99ms, Maxms float64
-}
-
-type mixedRead struct{ arrival, call time.Duration }
-
-// Measure each request from its scheduled arrival as well as the delay
-// before it entered the API and the time spent serving it.
-func mixedReadReport(samples []mixedRead) (total, arrival, call mixedLatency) {
-	endToEnd := make([]time.Duration, len(samples))
-	beforeCall := make([]time.Duration, len(samples))
-	inCall := make([]time.Duration, len(samples))
-	for i, s := range samples {
-		endToEnd[i], beforeCall[i], inCall[i] = s.arrival+s.call, s.arrival, s.call
-	}
-	return latencyReport(endToEnd), latencyReport(beforeCall), latencyReport(inCall)
 }
 
 func latencyReport(samples []time.Duration) mixedLatency {

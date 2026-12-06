@@ -20,7 +20,7 @@ func (e *Encoder) appendWords(dst []byte, kind Kind, v []uint64, o Options) []by
 		}
 	}
 	if same {
-		if kind == Float64 && o.Strategy == FrameTicks {
+		if kind == Float64 && o.Strategy.usesFrameTicks() {
 			if out, ok := appendShortFrameConstant(dst, v[0], len(v), o); ok {
 				return out
 			}

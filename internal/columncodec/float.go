@@ -14,9 +14,14 @@ var xdmiPrecision = [...]int{
 }
 
 func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
-	if o.Strategy == FrameTicks {
+	if o.Strategy.usesFrameTicks() {
 		if data, ok := e.appendFramedFloats(dst, v, o); ok {
 			return data
+		}
+		if o.Strategy == AdaptiveFrameTicks {
+			if data, ok := e.appendFrameFallback(dst, v, o); ok {
+				return keepOrRaw(dst, data, v)
+			}
 		}
 		o.Strategy = Auto
 	}

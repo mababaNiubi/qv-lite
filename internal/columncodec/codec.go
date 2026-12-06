@@ -76,7 +76,12 @@ const (
 	TickRepairs        // Try a decimal reference with exact sparse or repeated corrections.
 	FloatDictionary    // Try one byte per recurring Float64 word, then use Binary32Rows fallback.
 	FrameTicks         // Prefer byte-aligned decimal ticks for blocks compressed together in a frame.
+	AdaptiveFrameTicks // Try one sampled fallback after FrameTicks cannot represent a float tile.
 )
+
+func (s Strategy) usesFrameTicks() bool {
+	return s == FrameTicks || s == AdaptiveFrameTicks
+}
 
 func (s Strategy) usesFloatXORFallback() bool {
 	switch s {
@@ -105,7 +110,7 @@ type Options struct {
 }
 
 func (o Options) tileRows() (int, error) {
-	if o.Strategy > FrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
+	if o.Strategy > AdaptiveFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
 		o.Places > 19 || o.Period < 0 || o.Period >= maxTileRows ||
 		(o.Strategy == Periodic && o.Period < 2) || o.MeanSamples < InferMeanSamples ||
 		(o.MeanSamples != 0 && (o.Strategy != TickRepairs || !o.Decimal)) {
@@ -170,12 +175,12 @@ func Encode(c Column, options Options) ([]byte, error) {
 // Append appends one complete block. A returned error leaves dst unchanged.
 func (e *Encoder) Append(dst []byte, c Column, options Options) ([]byte, error) {
 	tileRows, err := options.tileRows()
-	if err != nil || !validColumn(c) || c.Kind != Float64 && (options.MeanSamples != 0 || options.Strategy == FrameTicks) {
+	if err != nil || !validColumn(c) || c.Kind != Float64 && (options.MeanSamples != 0 || options.Strategy.usesFrameTicks()) {
 		return dst, ErrColumn
 	}
 	if options.TileRows == 0 && c.Valid == nil && c.Rows() > defaultTileRows {
 		if (c.Kind == Float64 && options.Decimal &&
-			(options.Strategy == Auto || options.Strategy == FrameTicks || options.Strategy.usesFloatXORFallback()) && fewSampledChanges(c.Words)) ||
+			(options.Strategy == Auto || options.Strategy.usesFrameTicks() || options.Strategy.usesFloatXORFallback()) && fewSampledChanges(c.Words)) ||
 			(c.Kind == Int64 && options.Strategy == Auto && smallCounterBlock(c.Words)) {
 			tileRows = maxTileRows
 		}

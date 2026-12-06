@@ -14,6 +14,9 @@ func (db *DB) Expire(t int64) (int, error) {
 	if err := db.errClosed(); err != nil {
 		return 0, err
 	}
+	if err := db.err(); err != nil {
+		return 0, err
+	}
 	snap := db.snap.Load()
 	if t <= snap.expireBefore {
 		return 0, nil
@@ -28,6 +31,7 @@ func (db *DB) Expire(t int64) (int, error) {
 		rec.removes = append(rec.removes, partRef{id: p.id, pid: p.pid})
 	}
 	if err := db.man.append(rec, db.synced()); err != nil {
+		db.fail(err)
 		return 0, err
 	}
 	db.swap(func(s *snapshot) {

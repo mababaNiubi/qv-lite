@@ -166,10 +166,12 @@ func (db *DB) Sync() error {
 	if err := db.waitIngest(); err != nil {
 		return err
 	}
-	if err := db.cat.sync(); err != nil {
-		return err
+	err := db.cat.sync()
+	if err == nil {
+		err = db.wal.sync()
 	}
-	return db.wal.sync()
+	db.fail(err)
+	return err
 }
 
 // err returns the first fatal error recorded since Open.

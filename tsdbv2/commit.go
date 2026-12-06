@@ -27,6 +27,13 @@ func (db *DB) commit(m *memtable) error {
 	if err := db.hook(StepSealed); err != nil {
 		return err
 	}
+	// A durable checkpoint can retire the WAL. Persist the names for
+	// every series in this memtable before its IDs become authoritative.
+	if db.synced() {
+		if err := db.cat.sync(); err != nil {
+			return err
+		}
+	}
 	pool := db.parts.compressionPool()
 	defer func() {
 		if pool != nil {

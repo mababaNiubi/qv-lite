@@ -111,6 +111,7 @@ func (db *DB) flushLoop() {
 		db.flushing = false
 		if err != nil && db.flushErr == nil {
 			db.flushErr = err
+			db.fail(err)
 		}
 		db.cond.Broadcast()
 	}

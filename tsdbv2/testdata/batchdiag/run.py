@@ -74,6 +74,7 @@ def trial(executable, engine, shape, suite, width, env):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", action="append", choices=SUITES, help="repeat to run multiple suites")
+    parser.add_argument("--engine", choices=("v1", "v2"), help="run only the selected engine")
     parser.add_argument("--shape", action="append", help="limit suites to these shapes")
     parser.add_argument("--batch", action="append", type=int, help="limit to these batch sizes; 0 alternates sizes")
     parser.add_argument("--rounds", type=int, default=3)
@@ -116,6 +117,8 @@ def main():
             baseline_dir.mkdir()
             baseline = build(baseline_dir, env, export_revision(args.compare_ref, baseline_dir))
             versions = [("v2-before", "v2", baseline), ("v2-after", "v2", current), ("v1", "v1", baseline)]
+        if args.engine:
+            versions = [version for version in versions if version[1] == args.engine]
         grid = [(name, shape, batch) for name, selected in cases.items() for shape, batch in selected]
         for t in range(args.rounds):
             offset = t * 41 % len(grid)

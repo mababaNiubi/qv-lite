@@ -12,6 +12,7 @@ type partWriter struct {
 	pos       int64
 	raw       []byte // current frame, before compression
 	comp      []byte
+	fastFrame bool // previous completed frame saved less than 1/16 at the outer layer
 	compLens  []int32
 	frames    int
 	g         groupBuilder
@@ -84,17 +85,24 @@ func (pw *partWriter) emitFrame() {
 		pw.raw = pw.pool.submit(pw, pw.raw)
 		return
 	}
-	pw.comp = pw.store.compress(pw.raw, pw.comp[:0])
+	pw.comp = pw.store.compress(pw.raw, pw.comp[:0], pw.fastFrame)
 	pw.writeFrame(pw.raw, pw.comp)
 	pw.raw = pw.raw[:0]
 }
 
 func (pw *partWriter) writeFrame(raw, comp []byte) {
+	// Nearby row groups usually have a similar value distribution. Still
+	// compress each frame, so a change of series can immediately save space.
+	pw.fastFrame = len(raw) >= 4<<10 && len(raw)-len(comp) < len(raw)/16
+	codec := pw.store.frameCodec()
+	if len(comp) >= len(raw) {
+		comp, codec = raw, codecNone
+	}
 	var hdr [partFrameHeader]byte
 	binary.LittleEndian.PutUint32(hdr[0:], uint32(len(raw)))
 	binary.LittleEndian.PutUint32(hdr[4:], uint32(len(comp)))
 	binary.LittleEndian.PutUint32(hdr[8:], crc32c(raw))
-	hdr[12] = pw.store.frameCodec()
+	hdr[12] = codec
 	pw.compLens = append(pw.compLens, int32(len(comp)))
 	pw.write(hdr[:])
 	pw.write(comp)

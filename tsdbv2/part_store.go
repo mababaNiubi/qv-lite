@@ -20,6 +20,7 @@ type partStore struct {
 	nextID       atomic.Uint64
 	decoder      *zstd.Decoder
 	encoders     sync.Pool
+	fastEncoders sync.Pool
 	durable      bool
 	workers      int
 	valueOptions columncodec.Options
@@ -35,7 +36,8 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 	s.archives = newArchiveStore(filepath.Join(dir, "data"))
 	s.cache = newFrameCache(opts.FrameCacheBytes)
 	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
-	s.encoders.New = func() any { return newFrameEncoder() }
+	s.encoders.New = func() any { return newFrameEncoder(zstd.SpeedDefault) }
+	s.fastEncoders.New = func() any { return newFrameEncoder(zstd.SpeedFastest) }
 	return s, nil
 }
 

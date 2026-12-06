@@ -66,7 +66,7 @@ func (s *partStore) storeDirectory(d *partDir, compLens []int32) (stored []byte,
 	if s.noCompress || len(raw) < 1024 || len(raw) > maxCompressedDirectoryRaw {
 		return raw, 0
 	}
-	compressed := s.compress(raw, nil)
+	compressed := s.compress(raw, nil, false)
 	if len(compressed) >= len(raw) {
 		return raw, 0
 	}

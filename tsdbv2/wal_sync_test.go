@@ -42,7 +42,11 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 					return db.cat.sync()
 				})
 			}()
-			<-entered
+			select {
+			case <-entered:
+			case err := <-synced:
+				t.Fatalf("group sync did not reach the metadata barrier: %v", err)
+			}
 			want := []Sample{{1, 1}, {2, 2}}
 			read := make(chan error, 1)
 			go func() {
@@ -89,5 +93,75 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 				t.Fatalf("after WAL replay: %v, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestWALSyncRacesCheckpointRetirement(t *testing.T) {
+	dir := t.TempDir()
+	opts := Options{Sync: Synced, SyncInterval: time.Hour, FlushInterval: -1}
+	db, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	db.wal.mu.Lock()
+	db.wal.maxSize = walHeaderSize + 1
+	db.wal.mu.Unlock()
+	for ts := int64(1); ts <= 2; ts++ {
+		if err := db.Write("gauge", ts, float64(ts)); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(db.wal.segments) != 2 {
+		t.Fatalf("wanted a closed segment and an active segment, got %v", db.wal.segments)
+	}
+	entered, resume := make(chan struct{}), make(chan struct{})
+	synced := make(chan error, 1)
+	go func() {
+		synced <- db.wal.syncAfter(func() error {
+			close(entered)
+			<-resume
+			return db.cat.sync()
+		})
+	}()
+	select {
+	case <-entered:
+	case err := <-synced:
+		t.Fatalf("group sync did not reach the metadata barrier: %v", err)
+	}
+	published := make(chan struct{})
+	db.CommitHook = func(step CommitStep) error {
+		if step == StepSnapshotSwapped {
+			close(published)
+		}
+		return nil
+	}
+	flushed := make(chan error, 1)
+	go func() { flushed <- db.Flush() }()
+	// The manifest covers both frames. Give the checkpoint a chance to
+	// retire the closed segment before the sync opens it.
+	select {
+	case <-published:
+		time.AfterFunc(100*time.Millisecond, func() { close(resume) })
+		err = <-flushed
+	case err = <-flushed:
+		close(resume)
+	}
+	syncErr := <-synced
+	if syncErr != nil || err != nil {
+		t.Fatalf("overlapping group sync and checkpoint: %v, %v", syncErr, err)
+	}
+	db.abandon()
+	reopened, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = reopened.Close() })
+	got, err := reopened.Query("gauge", 1, 2)
+	if err != nil || !slices.Equal(got, []Sample{{1, 1}, {2, 2}}) {
+		t.Fatalf("reopened checkpoint: %v, %v", got, err)
 	}
 }

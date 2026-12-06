@@ -56,7 +56,11 @@ func testArchiveReadHandle(t *testing.T, readFirst bool) {
 			return nil
 		})
 	}()
-	<-entered
+	select {
+	case <-entered:
+	case err := <-writerDone:
+		t.Fatalf("writer did not reach the append: %v", err)
+	}
 	readerDone := make(chan error, 1)
 	go func() { readerDone <- read() }()
 	select {

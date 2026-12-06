@@ -73,5 +73,5 @@ func (w *wal) syncSegments(closed []walSegment, current *os.File) error {
 			return err
 		}
 	}
-	return current.Sync()
+	return syncActiveWAL(current)
 }

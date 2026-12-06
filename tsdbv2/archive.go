@@ -30,10 +30,7 @@ func (f *archiveFile) ReadAt(p []byte, off int64) (n int, err error) {
 	if n, err, ok := f.reader.readIfOpen(f.path, p, off); ok {
 		return n, err
 	}
-	if n, err, ok := f.writer.readIfOpen(f.path, p, off); ok {
-		return n, err
-	}
-	err = f.reader.use(f.path, os.O_RDONLY, func(fd *os.File) error {
+	err = f.reader.use(f.path, os.O_RDONLY, f.writer, func(fd *os.File) error {
 		var e error
 		n, e = fd.ReadAt(p, off)
 		return e
@@ -104,7 +101,7 @@ func (a *archiveStore) append(ref partRef, img *partImage, fresh, durable bool) 
 		flags |= os.O_CREATE | os.O_EXCL
 	}
 	start := f.end
-	err := f.writer.use(f.path, flags, func(fd *os.File) error {
+	err := f.writer.use(f.path, flags, nil, func(fd *os.File) error {
 		if err := img.appendTo(fd, start); err != nil {
 			return err
 		}

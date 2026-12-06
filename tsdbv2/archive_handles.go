@@ -7,31 +7,50 @@ import (
 )
 
 // A slot pins its handle for the duration of an I/O. Appends and fsync
-// hold the writer slot exclusively. Reads may borrow an idle writer or
+// hold the writer slot exclusively. Reads may take over an idle writer or
 // open an independent read-only handle while an append is in progress.
 type archiveHandle struct {
 	mu sync.RWMutex
 	f  *os.File
 }
 
-func (h *archiveHandle) use(path string, flags int, op func(*os.File) error) error {
+func (h *archiveHandle) use(path string, flags int, idleWriter *archiveHandle, op func(*os.File) error) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.f == nil || h.f.Name() != path {
 		if err := h.closeLocked(); err != nil {
 			return err
 		}
-		f, err := os.OpenFile(path, flags, 0o644)
-		if err != nil {
-			return err
+		if idleWriter != nil {
+			h.f = idleWriter.take(path)
 		}
-		h.f = f
+		if h.f == nil {
+			f, err := os.OpenFile(path, flags, 0o644)
+			if err != nil {
+				return err
+			}
+			h.f = f
+		}
 	}
 	return op(h.f)
 }
 
-// A busy or evicted slot is a cache miss. An actual read error must reach
-// the caller, even if the other slot also holds this file.
+// Keep the existing read/write descriptor in the reader slot. A subsequent
+// append can open its writer without delaying reads of the committed prefix.
+func (h *archiveHandle) take(path string) *os.File {
+	if !h.mu.TryLock() {
+		return nil
+	}
+	defer h.mu.Unlock()
+	if h.f == nil || h.f.Name() != path {
+		return nil
+	}
+	f := h.f
+	h.f = nil
+	return f
+}
+
+// A busy or evicted slot is a cache miss. A read error is returned as-is.
 func (h *archiveHandle) readIfOpen(path string, p []byte, off int64) (int, error, bool) {
 	if !h.mu.TryRLock() {
 		return 0, nil, false

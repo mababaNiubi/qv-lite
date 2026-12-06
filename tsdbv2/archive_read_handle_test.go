@@ -7,6 +7,11 @@ import (
 )
 
 func TestArchiveReadReusesOnlyIdleWriter(t *testing.T) {
+	t.Run("first_read_before_append", func(t *testing.T) { testArchiveReadHandle(t, true) })
+	t.Run("first_read_during_append", func(t *testing.T) { testArchiveReadHandle(t, false) })
+}
+
+func testArchiveReadHandle(t *testing.T, readFirst bool) {
 	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FrameCacheBytes: -1})
 	if err != nil {
 		t.Fatal(err)
@@ -24,6 +29,7 @@ func TestArchiveReadReusesOnlyIdleWriter(t *testing.T) {
 		t.Fatal("missing flushed extent")
 	}
 	f := span.file
+	firstHandle := f.writer.f
 	read := func() error {
 		rows, err := db.Query("sensor", 1, 1)
 		if err == nil && (len(rows) != 1 || rows[0] != (Sample{1, 17})) {
@@ -31,18 +37,20 @@ func TestArchiveReadReusesOnlyIdleWriter(t *testing.T) {
 		}
 		return err
 	}
-	if err := read(); err != nil {
-		t.Fatal(err)
-	}
-	if f.reader.f != nil {
-		t.Error("first query opened another handle while the archive writer was idle")
+	if readFirst {
+		if err := read(); err != nil {
+			t.Fatal(err)
+		}
+		if firstHandle == nil || f.reader.f != firstHandle || f.writer.f != nil {
+			t.Error("the first reader did not retain the idle handle for the next append")
+		}
 	}
 
 	// Pin the writer the same way an append and its fsync do. A reader
 	// must still be able to read the committed prefix through its own handle.
 	entered, resume, writerDone := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	go func() {
-		writerDone <- f.writer.use(f.path, os.O_RDWR, func(*os.File) error {
+		writerDone <- f.writer.use(f.path, os.O_RDWR, nil, func(*os.File) error {
 			close(entered)
 			<-resume
 			return nil
@@ -65,7 +73,7 @@ func TestArchiveReadReusesOnlyIdleWriter(t *testing.T) {
 	if err := <-writerDone; err != nil {
 		t.Fatal(err)
 	}
-	if f.reader.f == nil || f.reader.f.Name() != f.path {
-		t.Fatal("reader did not use its independent handle during the append")
+	if f.reader.f == nil || f.reader.f == f.writer.f || (f.reader.f == firstHandle) != readFirst {
+		t.Fatal("append displaced the handle used by the readers")
 	}
 }

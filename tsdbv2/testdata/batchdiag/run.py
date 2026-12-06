@@ -20,6 +20,7 @@ SUITES = {
     "edge": (("dense", "steady", "cardinality"), (2047, 2049, 100000)),
     "wind": (("wind",), BATCHES),
     "exact": (("dense", "steady", "cardinality", "noise", "wave", "ieee", "wind"), BATCHES),
+    "field": (("field",), BATCHES),
 }
 
 def export_revision(ref, folder):
@@ -64,8 +65,8 @@ def build(build_dir, env, root=ROOT):
     return executable
 
 def trial(executable, engine, shape, suite, width, env):
-    mode = "capacity" if suite in ("wind", "edge", "exact", "smoke") else suite
-    env = dict(env, QV_BENCH_EXACT="1" if suite == "exact" else "0")
+    mode = "capacity" if suite in ("wind", "edge", "exact", "field", "smoke") else suite
+    env = dict(env, QV_BENCH_EXACT="1" if suite in ("exact", "field") else "0")
     with tempfile.TemporaryDirectory(prefix="qv-batch-") as data:
         proc = subprocess.run([str(executable), engine, shape, mode, data, str(width)],
                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
@@ -91,6 +92,8 @@ def main():
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--compare-ref", help="alternate baseline V2, checkout V2, and baseline V1")
     parser.add_argument("--wind-csv", type=Path, help="41001h2023.csv from the historical wind test")
+    parser.add_argument("--field-csv", type=Path, help="time-ordered CSV, UTC timestamp in the first column")
+    parser.add_argument("--field-column", help="numeric CSV column for the lossless field suite")
     parser.add_argument("--wind-partition-days", type=int, default=31, help="V2 partition span in the wind test (default 31 days)")
     parser.add_argument("--wind-commit-timing", action="store_true", help="time V2 encoding, archive append/open, and publication during the wind flush")
     parser.add_argument("--out", type=Path, help="new JSONL file; defaults to stdout")
@@ -111,6 +114,10 @@ def main():
                        and (not args.batch or w in args.batch)]
     if not any(cases.values()):
         parser.error("no cases selected")
+    if cases.get("field"):
+        if not args.field_csv or not args.field_csv.is_file() or not args.field_column:
+            parser.error("--suite field needs --field-csv and --field-column")
+        env.update(QV_FIELD_CSV=str(args.field_csv.resolve()), QV_FIELD_COLUMN=args.field_column)
     if any(shape == "wind" for selected in cases.values() for shape, _ in selected):
         if not args.wind_csv or not args.wind_csv.is_file():
             parser.error("the wind dataset needs --wind-csv")

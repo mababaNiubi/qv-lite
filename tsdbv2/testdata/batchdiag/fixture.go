@@ -36,6 +36,11 @@ func dataset(name string) workload {
 		check(err)
 		w.field = field
 		n, w.epochs = 1, len(field.times)
+	case "field":
+		field, err := readField(os.Getenv("QV_FIELD_CSV"), os.Getenv("QV_FIELD_COLUMN"))
+		check(err)
+		w.field = field
+		n, w.epochs = 1, len(field.times)
 	case "smoke":
 		n, w.epochs, w.seedEpochs, w.pps, w.qps = 40, 64, 8, 140000, 240
 	default:
@@ -45,8 +50,10 @@ func dataset(name string) workload {
 	for i := range w.tags {
 		w.tags[i] = fmt.Sprintf("plant/sensor/%06d", i)
 	}
-	if w.field != nil {
+	if name == "wind" {
 		w.tags[0] = "NOAA/41001/wind_spd"
+	} else if name == "field" {
+		w.tags[0] = os.Getenv("QV_FIELD_COLUMN")
 	}
 	return w
 }

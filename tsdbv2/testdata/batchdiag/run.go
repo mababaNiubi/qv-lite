@@ -26,7 +26,10 @@ func readsAfterOpen(h *handle, r *result) (err error) {
 		}
 	}()
 	if w.field != nil {
-		return auditField(h, r)
+		r.FieldSHA256 = w.field.digest
+		if err := auditField(h, r); err != nil || w.name != "field" {
+			return err
+		}
 	}
 	var ranges, latest []time.Duration
 	for i := range 32 {
@@ -47,6 +50,9 @@ func readsAfterOpen(h *handle, r *result) (err error) {
 		latest = append(latest, time.Duration(end-begin))
 	}
 	r.ReopenedRange, r.ReopenedLatest = distribution(ranges), distribution(latest)
+	if w.field != nil {
+		return nil // every row was already checked by auditField
+	}
 	checked := map[int]bool{}
 	for n := 0; len(checked) < min(len(w.tags), 8); n++ {
 		id := int(mix(uint64(200003+n)) % uint64(len(w.tags)))

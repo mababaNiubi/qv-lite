@@ -143,8 +143,16 @@ func TestExpireDuringFlush(t *testing.T) {
 
 func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 	dir := t.TempDir()
-	// Start with legacy records (watermark, add count, remove count). The
-	// next record will trigger compaction on reopen.
+	opts := Options{FlushInterval: -1}
+	initial, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := initial.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// Fill a real empty table's manifest with legacy records (watermark,
+	// add count, remove count). The next commit triggers compaction on reopen.
 	body := []byte{0, 0, 0}
 	frame := binary.LittleEndian.AppendUint32(nil, uint32(len(body)))
 	frame = binary.LittleEndian.AppendUint32(frame, crc32c(body))
@@ -152,7 +160,6 @@ func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "MANIFEST"), bytes.Repeat(frame, manifestRewriteAt), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	opts := Options{FlushInterval: -1}
 	db, err := Open(dir, opts)
 	if err != nil {
 		t.Fatal(err)

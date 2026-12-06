@@ -14,6 +14,12 @@ var xdmiPrecision = [...]int{
 }
 
 func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
+	if o.Strategy == FrameTicks {
+		if data, ok := e.appendFramedFloats(dst, v, o); ok {
+			return data
+		}
+		o.Strategy = Auto
+	}
 	if o.Strategy == FloatDictionary {
 		if data, ok := e.appendFloatDictionary(dst, v); ok {
 			return data

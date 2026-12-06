@@ -49,6 +49,7 @@ func TestQVCFormatExamples(t *testing.T) {
 		opt  Options
 	}{
 		{"grid", grid, Options{Decimal: true, Places: 3}},
+		{"frame-steps", floatColumn(1, 1.01, 1.01, 1.02), Options{Strategy: FrameTicks, Decimal: true, Places: 2}},
 		{"missing", Column{Kind: Bool, Words: []uint64{1, 0, 0, 1, 0, 0, 0, 0, 0, 1}, Valid: []byte{0x0d, 0x03}}, Options{TileRows: 4}},
 		{"counter", counter, Options{}},
 		{"strings", Column{Kind: String, Text: []string{"冷", "冷", "冷", "冷", "热", "热", "热", "热", "冷", "冷", "冷", "冷"}}, Options{}},

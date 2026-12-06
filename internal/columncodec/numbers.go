@@ -170,6 +170,12 @@ func readWords(r *reader, kind Kind, dst []uint64, complete bool) {
 			return
 		}
 		readFloatDictionary(r, dst)
+	case frameTicks:
+		if kind != Float64 {
+			r.bad = true
+			return
+		}
+		readFrameTicks(r, dst)
 	case ticks, floatTail, periodXOR, impulse:
 		if kind != Float64 {
 			r.bad = true

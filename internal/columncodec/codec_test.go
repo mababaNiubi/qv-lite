@@ -413,6 +413,13 @@ func FuzzDecode(f *testing.F) {
 		f.Fatal(err)
 	}
 	f.Add(exceptionData)
+	for _, ticks := range [][]int64{{0, 1, 2}, {5, 5, 4, 3}, {-3, 120, -8}, {-123, 123, 2}, {8, -800, 900}} {
+		data, err := Encode(Column{Kind: Float64, Words: decimalWords(ticks, 10)}, Options{Strategy: FrameTicks, Decimal: true, Places: 1})
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(data)
+	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		decoded, err := Decode(data)
 		if err != nil {

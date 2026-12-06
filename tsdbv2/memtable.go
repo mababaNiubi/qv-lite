@@ -91,6 +91,7 @@ type memtable struct {
 	mu         sync.RWMutex
 	bufs       map[uint32]*seriesBuf
 	order      []uint32     // series with rows, in first-touch order
+	spare      []seriesSlot // unused entries in the current allocation
 	pubTouched []*seriesBuf // series of the current block, reused
 	rows       int
 	bytes      int64
@@ -106,6 +107,24 @@ type memtable struct {
 
 func newMemtable() *memtable {
 	return &memtable{bufs: make(map[uint32]*seriesBuf), created: time.Now()}
+}
+
+// A short series gets its buffer and first four rows together. Allocate
+// consecutive slots in small chunks as series arrive. Their addresses stay
+// stable for both readers and the worker, including when a series grows.
+type seriesSlot struct {
+	buf  seriesBuf
+	seed [4]row
+}
+
+func (m *memtable) newSeriesBuffer(s *series) *seriesBuf {
+	if len(m.spare) == 0 {
+		m.spare = make([]seriesSlot, min(len(m.order)+1, 128))
+	}
+	slot := &m.spare[0]
+	m.spare = m.spare[1:]
+	slot.buf = seriesBuf{id: s.id, s: s, m: m, wrows: slot.seed[:0]}
+	return &slot.buf
 }
 
 // lookup returns the published view of a series' buffer. With locked set the
@@ -152,9 +171,7 @@ func (m *memtable) buffer(s *series, cache bool) *seriesBuf {
 	}
 	b := m.bufs[s.id]
 	if b == nil {
-		// A polled series gets a few rows per flush window; four rows to
-		// start with keep a sparse workload at a handful of allocations.
-		b = &seriesBuf{id: s.id, s: s, m: m, wrows: make([]row, 0, 4)}
+		b = m.newSeriesBuffer(s)
 		// Readers may be in the map: the write side keeps them out for the
 		// insertion. A map's interior is shared by every series, so finer
 		// locking cannot make a concurrent lookup and insertion safe.
@@ -186,7 +203,7 @@ func (m *memtable) detach() {
 func (m *memtable) append(s *series, ts int64, val float64) {
 	b := m.bufs[s.id]
 	if b == nil {
-		b = &seriesBuf{id: s.id, s: s, m: m}
+		b = m.newSeriesBuffer(s)
 		m.bufs[s.id] = b
 		m.order = append(m.order, s.id)
 	}

@@ -24,13 +24,22 @@ func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 	snap := db.acquire()
 	defer db.release(snap)
 	best, ok := latestInMemtables(snap, s.id)
+	// Memory wins ties with committed rows. The snapshot bound also
+	// covers extents from a reopen or a concurrent merge.
+	if ok && best.Tms >= snap.maxPartTs && best.Tms >= snap.expireBefore {
+		return best, true, nil
+	}
 	ts, v, found := s.committed(snap.commitGen)
 	committed := Sample{Tms: ts, V: v}
 	if !found {
 		buf := borrowReadBuf(db.parts.cache)
 		defer buf.recycle()
 		var err error
-		committed, found, err = latestCommitted(snap, s.id, buf)
+		after := snap.expireBefore - 1
+		if ok {
+			after = max(after, best.Tms)
+		}
+		committed, found, err = latestCommitted(snap, s.id, after, buf)
 		if err != nil {
 			return Sample{}, false, err
 		}
@@ -49,22 +58,23 @@ func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 
 // Time partitions are disjoint. Within the newest matching partition,
 // inspect extents newest first so an equal timestamp keeps its last write.
-func latestCommitted(s *snapshot, sid uint32, b *readBuf) (Sample, bool, error) {
+func latestCommitted(s *snapshot, sid uint32, after int64, b *readBuf) (Sample, bool, error) {
 	for end := len(s.parts); end > 0; {
 		pid := s.parts[end-1].pid
 		begin := sort.Search(end, func(i int) bool { return s.parts[i].pid >= pid })
 		var best Sample
 		found := false
-		lower := s.expireBefore
+		lower := after
 		for _, p := range s.parts[begin:end] {
-			if p.maxTs < lower {
+			if p.maxTs <= lower {
 				continue
 			}
-			r, ok, err := p.latest(sid, lower, b)
+			// p.maxTs > lower, so the inclusive bound fits even at MaxInt64.
+			r, ok, err := p.latest(sid, lower+1, b)
 			if err != nil {
 				return Sample{}, false, err
 			}
-			if ok && (!found || r.Tms > best.Tms) {
+			if ok {
 				best, found, lower = r, true, r.Tms
 			}
 		}

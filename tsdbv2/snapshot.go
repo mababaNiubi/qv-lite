@@ -12,6 +12,7 @@ type snapshot struct {
 	active       *memtable
 	sealed       []*memtable // newest first, still being flushed
 	parts        []*part     // partition ascending, then newest first
+	maxPartTs    int64       // latest timestamp in any committed extent
 	expireBefore int64       // inclusive lower bound for this reader
 	commitGen    uint64      // generation of the committed rows used by QueryLatest
 	refs         atomic.Int32
@@ -62,6 +63,7 @@ func (db *DB) installSnapshot(next *snapshot) {
 	next.refs.Store(1)
 	for _, p := range next.parts {
 		p.refs.Add(1)
+		next.maxPartTs = max(next.maxPartTs, p.maxTs)
 	}
 	db.snap.Store(next)
 }

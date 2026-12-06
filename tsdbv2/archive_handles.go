@@ -6,20 +6,15 @@ import (
 	"sync"
 )
 
-// Each slot pins its handle for the duration of an I/O. Read-only handles
-// are independent of writers so a foreground read never waits for fsync.
+// A slot pins its handle for the duration of an I/O. Appends and fsync
+// hold the writer slot exclusively. Reads may borrow an idle writer or
+// open an independent read-only handle while an append is in progress.
 type archiveHandle struct {
 	mu sync.RWMutex
 	f  *os.File
 }
 
 func (h *archiveHandle) use(path string, flags int, op func(*os.File) error) error {
-	h.mu.RLock()
-	if h.f != nil && h.f.Name() == path {
-		defer h.mu.RUnlock()
-		return op(h.f)
-	}
-	h.mu.RUnlock()
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.f == nil || h.f.Name() != path {
@@ -33,6 +28,20 @@ func (h *archiveHandle) use(path string, flags int, op func(*os.File) error) err
 		h.f = f
 	}
 	return op(h.f)
+}
+
+// A busy or evicted slot is a cache miss. An actual read error must reach
+// the caller, even if the other slot also holds this file.
+func (h *archiveHandle) readIfOpen(path string, p []byte, off int64) (int, error, bool) {
+	if !h.mu.TryRLock() {
+		return 0, nil, false
+	}
+	defer h.mu.RUnlock()
+	if h.f == nil || h.f.Name() != path {
+		return 0, nil, false
+	}
+	n, err := h.f.ReadAt(p, off)
+	return n, err, true
 }
 
 func (h *archiveHandle) closeLocked() error {

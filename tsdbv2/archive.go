@@ -27,6 +27,12 @@ type archiveFile struct {
 }
 
 func (f *archiveFile) ReadAt(p []byte, off int64) (n int, err error) {
+	if n, err, ok := f.reader.readIfOpen(f.path, p, off); ok {
+		return n, err
+	}
+	if n, err, ok := f.writer.readIfOpen(f.path, p, off); ok {
+		return n, err
+	}
 	err = f.reader.use(f.path, os.O_RDONLY, func(fd *os.File) error {
 		var e error
 		n, e = fd.ReadAt(p, off)

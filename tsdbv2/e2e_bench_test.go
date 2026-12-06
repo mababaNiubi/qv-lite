@@ -32,7 +32,7 @@ func BenchmarkE2E_WriteAndQuery(b *testing.B) {
 			}
 		})
 
-		base := time.Now().UnixNano()
+		base := time.Now().UTC().Truncate(24 * time.Hour).UnixNano()
 		b.StartTimer()
 		start := monotonicNanos()
 		for i := range points {

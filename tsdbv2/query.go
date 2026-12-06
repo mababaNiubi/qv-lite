@@ -41,24 +41,18 @@ func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, err
 	}
 	b := borrowReadBuf(db.parts.cache)
 	defer b.recycle()
-	var all []Sample
-	var srcs [][]Sample
-	mark := 0
-	push := func() {
-		if len(all) > mark {
-			srcs = append(srcs, all[mark:len(all)])
-			mark = len(all)
+	var local [8][]Sample
+	srcs := local[:0]
+	addMemtable := func(m *memtable, active bool) {
+		if rows, runs, unordered, dup, ok := m.lookup(sid, active); ok {
+			if found := appendRows(nil, rows, runs, start, end, unordered, dup); len(found) > 0 {
+				srcs = append(srcs, found)
+			}
 		}
 	}
-	if rows, runs, unordered, dup, ok := snap.active.lookup(sid, true); ok {
-		all = appendRows(all, rows, runs, start, end, unordered, dup)
-		push()
-	}
+	addMemtable(snap.active, true)
 	for _, m := range snap.sealed {
-		if rows, runs, unordered, dup, ok := m.lookup(sid, false); ok {
-			all = appendRows(all, rows, runs, start, end, unordered, dup)
-			push()
-		}
+		addMemtable(m, false)
 	}
 	// The cutoff makes start nonnegative, and the range is nonempty.
 	lo, hi := partitionOf(start, db.opts.PartitionInterval), partitionOf(end, db.opts.PartitionInterval)
@@ -70,11 +64,13 @@ func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, err
 		if p.maxTs < start || p.minTs > end {
 			continue
 		}
-		var err error
-		if all, err = p.read(sid, start, end, all, b); err != nil {
+		found, err := p.read(sid, start, end, nil, b)
+		if err != nil {
 			return nil, err
 		}
-		push()
+		if len(found) > 0 {
+			srcs = append(srcs, found)
+		}
 	}
 	switch len(srcs) {
 	case 0:
@@ -114,6 +110,7 @@ func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unorde
 				to = int(runs[r])
 			}
 			lo, hi := runWindow(rows[from:to], start, end)
+			dst = slices.Grow(dst, hi-lo)
 			for _, r := range rows[from+lo : from+hi] {
 				dst = append(dst, Sample{Tms: r.ts, V: r.val})
 			}
@@ -154,40 +151,4 @@ func runWindow(run []row, start, end int64) (lo, hi int) {
 		hi = sort.Search(len(run), func(i int) bool { return run[i].ts > end })
 	}
 	return lo, hi
-}
-
-// mergeSamples merges sources that are each sorted by timestamp and ordered
-// newest first.
-func mergeSamples(srcs [][]Sample) []Sample {
-	total := 0
-	for _, s := range srcs {
-		total += len(s)
-	}
-	out := make([]Sample, 0, total)
-	idx := make([]int, len(srcs))
-	for {
-		best := -1
-		for i, s := range srcs {
-			if idx[i] < len(s) && (best < 0 || s[idx[i]].Tms < srcs[best][idx[best]].Tms) {
-				best = i
-			}
-		}
-		if best < 0 {
-			return out
-		}
-		s := srcs[best]
-		ts := s[idx[best]].Tms
-		for idx[best]+1 < len(s) && s[idx[best]+1].Tms == ts {
-			idx[best]++
-		}
-		out = append(out, s[idx[best]])
-		// Every older source drops its rows at the same timestamp: the
-		// newest one just won.
-		for i := best; i < len(srcs); i++ {
-			t := srcs[i]
-			for idx[i] < len(t) && t[idx[i]].Tms == ts {
-				idx[i]++
-			}
-		}
-	}
 }

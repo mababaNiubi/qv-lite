@@ -2,6 +2,7 @@ package tsdbv2
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -66,6 +67,12 @@ func (p *part) visitSeries(sid uint32, start, end int64, b *readBuf, visit runVi
 }
 
 func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]Sample, error) {
+	// For a fully covered single-series extent the index knows the exact
+	// count. Bound speculative allocation even when reading a damaged file.
+	if p.dir.n > 0 && p.dir.sidLo[0] == sid && p.dir.sidHi[p.dir.n-1] == sid && start <= p.minTs && end >= p.maxTs {
+		const maxReserveRows = (32 << 20) / 16
+		dst = slices.Grow(dst, int(min(p.rows, maxReserveRows)))
+	}
 	err := p.visitSeries(sid, start, end, b, func(_ uint32, ts []int64, val []float64) {
 		for i, t := range ts {
 			if t >= start && t <= end {

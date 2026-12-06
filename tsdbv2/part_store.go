@@ -34,7 +34,7 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 	s := &partStore{root: dir, decoder: dec, durable: opts.Sync == Synced, workers: opts.CompressWorkers}
 	s.archives = newArchiveStore(filepath.Join(dir, "data"))
 	s.cache = newFrameCache(opts.FrameCacheBytes)
-	s.valueOptions = columncodec.Options{Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
+	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
 	s.encoders.New = func() any { return newFrameEncoder() }
 	return s, nil
 }

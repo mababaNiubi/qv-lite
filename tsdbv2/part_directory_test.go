@@ -71,12 +71,13 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	}
 	body := archive[archiveHeaderSize : archiveHeaderSize+p.size]
 	second := archive[archiveHeaderSize+p.size:]
-	if len(second) < archiveHeaderSize+partHeaderSize || second[archiveHeaderSize+4] != 2 {
+	if len(second) < archiveHeaderSize+partHeaderSize || second[archiveHeaderSize+4] != partVersion ||
+		binary.LittleEndian.Uint32(second[archiveHeaderSize+72:]) != 0 {
 		t.Fatal("expected a plain directory after the compressed extent in the same archive")
 	}
 	field := binary.LittleEndian
 	stored, raw := field.Uint32(body[64:]), field.Uint32(body[72:])
-	if body[4] != 3 || stored == 0 || stored*2 >= raw {
+	if body[4] != partVersion || stored == 0 || stored*2 >= raw {
 		t.Fatalf("directory version %d, stored %d bytes, raw %d", body[4], stored, raw)
 	}
 	reopened, err := Open(dir, opts)

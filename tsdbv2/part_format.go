@@ -18,7 +18,8 @@ import (
 const (
 	partMagic        = "QVP2"
 	plainDirVersion  = 2 // QVC columns, uncompressed directory
-	partVersion      = 3 // QVC columns, zstd directory with an explicit raw size
+	zstdDirVersion   = 3 // QVC columns, zstd directory with an explicit raw size
+	partVersion      = 4 // QVC framed decimal tiles, with either directory representation
 	partHeaderSize   = 80
 	partFrameHeader  = 13
 	partFooterSize   = 32
@@ -39,16 +40,13 @@ type partLayout struct {
 	dirOff    int64
 	dirLen    uint32
 	dirCRC    uint32
-	dirRawLen uint32 // zero for a version 2 extent
+	dirRawLen uint32 // zero for an uncompressed directory
 }
 
 func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
 	h := make([]byte, partHeaderSize)
 	copy(h, partMagic)
-	h[4], h[5] = plainDirVersion, codec
-	if l.dirRawLen != 0 {
-		h[4] = partVersion
-	}
+	h[4], h[5] = partVersion, codec
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.pid)
 	le.PutUint64(h[16:], ref.id)
@@ -90,7 +88,7 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	}
 	// The magic, version and header checksum form the common QVP2 envelope.
 	// Trust the version only after verifying it was read intact.
-	if h[4] != plainDirVersion && h[4] != partVersion {
+	if h[4] < plainDirVersion || h[4] > partVersion {
 		return partLayout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
 	if le.Uint64(h[8:]) != ref.pid || le.Uint64(h[16:]) != ref.id {
@@ -103,9 +101,10 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 		return partLayout{}, errCorrupt
 	}
 	var rawLen uint32
-	if h[4] == partVersion {
+	if h[4] >= zstdDirVersion {
 		rawLen = le.Uint32(h[72:])
-		if length == 0 || rawLen <= length || rawLen > maxCompressedDirectoryRaw {
+		if rawLen == 0 && h[4] == zstdDirVersion ||
+			rawLen != 0 && (length == 0 || rawLen <= length || rawLen > maxCompressedDirectoryRaw) {
 			return partLayout{}, errCorrupt
 		}
 	}

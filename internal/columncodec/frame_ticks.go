@@ -45,7 +45,13 @@ func appendShortFrameConstant(dst []byte, word uint64, rows int, o Options) ([]b
 
 func (e *Encoder) appendFramedFloats(dst []byte, words []uint64, o Options) ([]byte, bool) {
 	if o.Decimal {
-		return e.appendFrameTicks(dst, words, o.Places)
+		data, ok := e.appendFrameTicks(dst, words, o.Places)
+		if ok {
+			return data, true
+		}
+		// A decimal sensor may have rounded to Float32 before widening.
+		// The same hint applies; the writer checks every promoted word.
+		return e.appendBinary32Decimal(data, words, o.Places)
 	}
 	if len(words) < 4 {
 		return dst, false

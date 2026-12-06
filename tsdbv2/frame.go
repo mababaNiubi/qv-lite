@@ -42,11 +42,16 @@ func roundValue(v, mul float64) (rounded float64, n int64, scaled bool) {
 		return v, 0, false
 	}
 	r := math.Round(v * mul)
-	rounded = r / mul
-	if r >= -maxScaled && r < maxScaled && !(rounded == 0 && math.Signbit(rounded)) {
+	if r >= -maxScaled && r < maxScaled {
+		rounded = r / mul
+		if rounded == 0 && math.Signbit(rounded) {
+			return rounded, 0, false
+		}
 		return rounded, int64(r), true
 	}
-	return rounded, 0, false
+	// Scaling can overflow or quiet a NaN. The raw column carries the
+	// original bits whenever the value exceeds the scaled representation.
+	return v, 0, false
 }
 
 // frameBuilder reuses its column buffers across frames.

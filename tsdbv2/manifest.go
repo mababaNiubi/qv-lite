@@ -103,7 +103,10 @@ type manifest struct {
 func readManifest(path string) (*manifest, error) {
 	m := &manifest{path: path, tornAt: -1}
 	data, err := os.ReadFile(path)
-	if err != nil && !os.IsNotExist(err) {
+	if os.IsNotExist(err) {
+		err = checkNewTable(path)
+	}
+	if err != nil {
 		return nil, err
 	}
 	m.live = make(map[partRef]struct{})

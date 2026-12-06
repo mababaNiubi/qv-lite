@@ -14,11 +14,11 @@ import (
 // Open owns every handle assigned to db and closes them all on failure.
 func (db *DB) recover() error {
 	var err error
-	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"))
+	db.man, err = readManifest(filepath.Join(db.dir, "MANIFEST"))
 	if err != nil {
 		return err
 	}
-	db.man, err = readManifest(filepath.Join(db.dir, "MANIFEST"))
+	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"))
 	if err != nil {
 		return err
 	}

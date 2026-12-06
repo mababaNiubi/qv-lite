@@ -119,7 +119,7 @@ func openCatalog(path string) (*catalog, error) {
 	}
 	c.cache.Store(newSeriesCache(1024))
 	data, err := os.ReadFile(path)
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil {
 		return nil, err
 	}
 	off := 0
@@ -142,7 +142,7 @@ func openCatalog(path string) (*catalog, error) {
 		}
 		off += 8 + n
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return nil, err
 	}

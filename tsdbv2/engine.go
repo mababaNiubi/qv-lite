@@ -25,6 +25,7 @@ type Sample struct {
 
 var (
 	ErrTagNotFound = errors.New("tsdbv2: tag not found")
+	ErrTagTooLong  = errors.New("tsdbv2: tag name exceeds the catalog record length")
 	ErrExpired     = errors.New("tsdbv2: point is older than the retention")
 	// Timestamps are Unix nanoseconds starting at the epoch.
 	ErrNegativeTime = errors.New("tsdbv2: timestamp before the Unix epoch")

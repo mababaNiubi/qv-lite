@@ -3,6 +3,7 @@ package tsdbv2
 import (
 	"encoding/binary"
 	"hash/maphash"
+	"io"
 	"math"
 	"os"
 	"runtime"
@@ -10,9 +11,8 @@ import (
 	"sync/atomic"
 )
 
-// maxSeriesName bounds a series name so a corrupt record length cannot make
-// the replay reader trust an absurd size.
-const maxSeriesName = 4096
+// The catalog record length includes the four-byte series ID.
+const maxSeriesName = math.MaxUint32 - 4
 
 var hashSeed = maphash.MakeSeed()
 
@@ -124,10 +124,11 @@ func openCatalog(path string) (*catalog, error) {
 	}
 	off := 0
 	for off+8 <= len(data) {
-		n := int(binary.LittleEndian.Uint32(data[off:]))
-		if n < 4 || n > maxSeriesName || off+8+n > len(data) {
+		length := binary.LittleEndian.Uint32(data[off:])
+		if length < 4 || uint64(length) > uint64(len(data)-off-8) {
 			break
 		}
+		n := int(length)
 		body := data[off+8 : off+8+n]
 		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) {
 			break
@@ -151,6 +152,10 @@ func openCatalog(path string) (*catalog, error) {
 			f.Close()
 			return nil, err
 		}
+	}
+	if _, err := f.Seek(int64(off), io.SeekStart); err != nil {
+		f.Close()
+		return nil, err
 	}
 	c.f = f
 	c.rebuildCache()

@@ -38,6 +38,9 @@ func (db *DB) WriteBatch(pts []Point) error {
 		if pts[i].Timestamp < 0 {
 			return ErrNegativeTime
 		}
+		if uint64(len(pts[i].Tag)) > maxSeriesName {
+			return ErrTagTooLong
+		}
 	}
 	return db.enqueue(pts)
 }

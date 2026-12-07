@@ -1,0 +1,228 @@
+package tsdbv2
+
+import (
+	"bytes"
+	"fmt"
+)
+
+// The stock writer still encodes every row. These observations never participate
+// in a writer decision. Only a completed merge enters the ledger.
+var mergeProbe *mergeLedger
+
+type mergeLedger struct {
+	Phase    string
+	Events   []mergeEvent
+	trigger  *part
+	previous map[partRef]bool
+}
+
+type mergeEvent struct {
+	Phase                                                                        string
+	PID, OutputID                                                                uint64
+	Parts, InputFrames, OutputFrames                                             int
+	InputRows, OutputRows, OldRows, PreviouslyMergedRows                         int64
+	FrameBytes, ExtentBytes                                                      int64
+	ContiguousBytes, DirectoryBytes, IdenticalBytes, DirectoryIdenticalBytes     int64
+	ContiguousFrames, DirectoryFrames, IdenticalFrames, DirectoryIdenticalFrames int
+}
+
+type auditFrame struct {
+	firstGroup, endGroup                       int
+	rows, size, visited, accepted, outputStart int64
+	pieces                                     int
+	conflict                                   bool
+}
+
+type mergeAudit struct {
+	parts           []*part
+	frames          map[*part][]auditFrame
+	cutoff, emitted int64
+	last            *auditFrame
+}
+
+func describeFrames(p *part) []auditFrame {
+	frames := make([]auditFrame, len(p.foff))
+	for i, start := range p.foff {
+		end := p.dirOff
+		if i+1 < len(p.foff) {
+			end = p.foff[i+1]
+		}
+		frames[i].size = end - start // stored payload and its 13-byte header
+	}
+	for i, index := range p.dir.frame {
+		f := &frames[index]
+		if f.rows == 0 {
+			f.firstGroup = i
+		}
+		f.endGroup = i + 1
+		f.rows += int64(p.dir.rows[i])
+	}
+	return frames
+}
+
+func newMergeAudit(parts []*part, cutoff int64) *mergeAudit {
+	a := &mergeAudit{parts: parts, cutoff: cutoff, frames: make(map[*part][]auditFrame, len(parts))}
+	for _, p := range parts {
+		a.frames[p] = describeFrames(p)
+	}
+	return a
+}
+
+// Each callback is one prefix of one input run. Track source frames in actual
+// output order, including both sides of an equal-key conflict. Nothing is sampled.
+func (a *mergeAudit) visit(c *partCursor, ts []int64, first int, out *mergeOutput) {
+	p := c.reader.part
+	f := &a.frames[p][p.dir.frame[c.entry-1]]
+	f.visited += int64(len(ts))
+	if first == len(ts) {
+		return
+	}
+	if out.have && out.sid == c.sid() && ts[first] == out.last {
+		f.conflict = true
+		a.last.conflict = true
+		first++
+	}
+	if first == len(ts) {
+		return
+	}
+	if f.accepted == 0 {
+		f.outputStart = a.emitted
+	}
+	if f != a.last {
+		f.pieces++
+	}
+	n := int64(len(ts) - first)
+	f.accepted += n
+	a.emitted += n
+	a.last = f
+}
+
+func before(sid1 uint32, ts1 int64, sid2 uint32, ts2 int64) bool {
+	return sid1 < sid2 || sid1 == sid2 && ts1 < ts2
+}
+
+// A sufficient proof using only the existing index. A mixed group's lowest
+// timestamp may belong to another SID, so an overlap of bounds is inconclusive.
+func (a *mergeAudit) directoryAllows(p *part, f *auditFrame) bool {
+	d := &p.dir
+	first, last := f.firstGroup, f.endGroup-1
+	for _, ts := range d.tsLo[first:f.endGroup] {
+		if ts < a.cutoff {
+			return false
+		}
+	}
+	for _, other := range a.parts {
+		if other == p {
+			continue
+		}
+		od := &other.dir
+		for i := range od.n {
+			if od.tsHi[i] < a.cutoff {
+				continue
+			}
+			if !before(od.sidHi[i], od.tsHi[i], d.sidLo[first], d.tsLo[first]) &&
+				!before(d.sidHi[last], d.tsHi[last], od.sidLo[i], od.tsLo[i]) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func sameFrameDirectory(p, q *part, f, g *auditFrame) bool {
+	if f.endGroup-f.firstGroup != g.endGroup-g.firstGroup {
+		return false
+	}
+	a, b := &p.dir, &q.dir
+	for i := f.firstGroup; i < f.endGroup; i++ {
+		j := g.firstGroup + i - f.firstGroup
+		if a.sidLo[i] != b.sidLo[j] || a.sidHi[i] != b.sidHi[j] || a.tsLo[i] != b.tsLo[j] ||
+			a.tsHi[i] != b.tsHi[j] || a.rows[i] != b.rows[j] || a.off[i] != b.off[j] || a.rawLen[i] != b.rawLen[j] {
+			return false
+		}
+	}
+	return true
+}
+
+func equalStoredFrames(p, q *part, i, j int, n int64) (bool, error) {
+	left, right := make([]byte, n), make([]byte, n)
+	if _, err := p.f.ReadAt(left, p.foff[i]); err != nil {
+		return false, err
+	}
+	if _, err := q.f.ReadAt(right, q.foff[j]); err != nil {
+		return false, err
+	}
+	return bytes.Equal(left, right), nil
+}
+
+func (a *mergeAudit) finish(merged *part) error {
+	e := mergeEvent{Phase: mergeProbe.Phase, PID: merged.pid, OutputID: merged.id, Parts: len(a.parts), OutputRows: int64(merged.rows)}
+	out := describeFrames(merged)
+	e.OutputFrames = len(out)
+	starts := make(map[int64]int, len(out))
+	var start int64
+	for i, f := range out {
+		starts[start] = i
+		start += f.rows
+	}
+	if e.OutputRows != a.emitted || start != a.emitted {
+		return fmt.Errorf("merge output rows %d, observed %d, directory %d", e.OutputRows, a.emitted, start)
+	}
+	triggerSeen := false
+	for _, p := range a.parts {
+		triggerSeen = triggerSeen || p == mergeProbe.trigger
+		e.ExtentBytes += p.size + archiveHeaderSize
+		fs := a.frames[p]
+		e.InputFrames += len(fs)
+		for i := range fs {
+			f := &fs[i]
+			e.InputRows += f.rows
+			e.FrameBytes += f.size
+			if p != mergeProbe.trigger {
+				e.OldRows += f.accepted
+			}
+			if mergeProbe.previous[partRef{id: p.id, pid: p.pid}] {
+				e.PreviouslyMergedRows += f.accepted
+			}
+			if p.maxTs >= a.cutoff && f.visited != f.rows {
+				return fmt.Errorf("cursor visited %d of %d rows", f.visited, f.rows)
+			}
+			continuous := f.accepted == f.rows && f.pieces == 1 && !f.conflict
+			cert := a.directoryAllows(p, f)
+			if cert && !continuous {
+				return fmt.Errorf("directory accepted a split, trimmed or conflicting frame")
+			}
+			if !continuous {
+				continue
+			}
+			e.ContiguousBytes += f.size
+			e.ContiguousFrames++
+			if cert {
+				e.DirectoryBytes += f.size
+				e.DirectoryFrames++
+			}
+			j, ok := starts[f.outputStart]
+			if !ok || out[j].rows != f.rows || out[j].size != f.size || !sameFrameDirectory(p, merged, f, &out[j]) {
+				continue
+			}
+			match, err := equalStoredFrames(p, merged, i, j, f.size)
+			if err != nil {
+				return err
+			}
+			if match {
+				e.IdenticalBytes += f.size
+				e.IdenticalFrames++
+				if cert {
+					e.DirectoryIdenticalBytes += f.size
+					e.DirectoryIdenticalFrames++
+				}
+			}
+		}
+	}
+	if mergeProbe.Phase == "online" && !triggerSeen {
+		return fmt.Errorf("triggering flush missing from merge")
+	}
+	mergeProbe.previous[partRef{id: merged.id, pid: merged.pid}] = true
+	mergeProbe.Events = append(mergeProbe.Events, e)
+	return nil
+}

@@ -1,0 +1,107 @@
+package tsdbv2
+
+import (
+	"io"
+	"slices"
+)
+
+// Only a single caller queries an immutable, reopened database in the read study.
+// The write study runs in a different process with queryProbe always nil.
+var queryProbe *queryCost
+
+// Capture takes place in its own untimed traversal. Repeated physical misses
+// refer to one immutable byte slice and retain their original playback order.
+var capture *workset
+
+type storedFrame struct {
+	codec byte
+	data  []byte
+}
+
+type savedRun struct {
+	base int64
+	run  encodedRun
+}
+
+type workset struct {
+	frames []storedFrame
+	runs   []savedRun
+	seen   map[struct {
+		p *part
+		i int
+	}]storedFrame
+}
+
+func (w *workset) frame(p *part, i int, codec byte, payload []byte) {
+	key := struct {
+		p *part
+		i int
+	}{p, i}
+	if w.seen == nil {
+		w.seen = make(map[struct {
+			p *part
+			i int
+		}]storedFrame)
+	}
+	f, ok := w.seen[key]
+	if !ok {
+		f = storedFrame{codec, slices.Clone(payload)}
+		w.seen[key] = f
+	}
+	w.frames = append(w.frames, f)
+}
+
+func (w *workset) run(base int64, run encodedRun) {
+	run.times, run.values = slices.Clone(run.times), slices.Clone(run.values)
+	w.runs = append(w.runs, savedRun{base, run})
+}
+
+type queryCost struct {
+	APINS, ReadNS, ZstdNS, CopyNS, CRCNS, TimeNS, ValueNS int64
+	Groups, Entries, Runs, DecodedRows                    int
+	Reads, FileBytes, Expanded, ZstdFrames, RawFrames     int
+	SharedHits, LocalHits                                 int
+}
+
+func probeStart() int64 {
+	if queryProbe == nil {
+		return 0
+	}
+	return monotonicNanos()
+}
+
+func probeReadAt(reader io.ReaderAt, dst []byte, off int64) (int, error) {
+	q := queryProbe
+	if q == nil {
+		return reader.ReadAt(dst, off)
+	}
+	start := monotonicNanos()
+	n, err := reader.ReadAt(dst, off)
+	q.ReadNS += monotonicNanos() - start
+	q.Reads++
+	q.FileBytes += n
+	return n, err
+}
+
+func (q *queryCost) expanded(start int64, codec byte, size int) {
+	ns := monotonicNanos() - start
+	if codec == codecZstd {
+		q.ZstdNS += ns
+		q.ZstdFrames++
+	} else {
+		q.CopyNS += ns
+		q.RawFrames++
+	}
+	q.Expanded += size
+}
+
+func probeCRC(raw []byte) uint32 {
+	q := queryProbe
+	if q == nil {
+		return crc32c(raw)
+	}
+	start := monotonicNanos()
+	sum := crc32c(raw)
+	q.CRCNS += monotonicNanos() - start
+	return sum
+}

@@ -60,6 +60,8 @@ table/
 
 在相同行组和帧切点下，压实时间戳采用常见步长与例外时，各批量的持续吞吐、最终整库大小、四点窗口、首次末值和长范围实测见[六组实采对照](testdata/batchdiag/clock_steps/RESULTS.md)。
 
+当前 V2 的四点窗口实际解码行数、千序列首次末值耗时、在线压实重编旧点数与完整帧可复用比例见[读帧与压实测量](testdata/batchdiag/frame_cost/RESULTS.md)。
+
 ```powershell
 go test ./tsdbv2 -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1

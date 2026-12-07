@@ -1,0 +1,39 @@
+package tsdbv2
+
+import "encoding/binary"
+
+// The secondary stream uses exactly the same QVC options as the primary.
+// Its encoded length occupies four bytes in the mixed run. Both are inside the outer frame.
+func (g *groupBuilder) appendSecondary(dst []byte, values []float64) ([]byte, error) {
+	b := &g.split
+	b.secondary = b.secondary[:0]
+	for _, i := range b.pos {
+		b.secondary = append(b.secondary, values[i])
+	}
+	start := len(dst)
+	out, err := g.valueEncoder.append(dst, b.secondary)
+	if err != nil {
+		return nil, err
+	}
+	return binary.LittleEndian.AppendUint32(out, uint32(len(out)-start)), nil
+}
+
+func (s *splitReader) separateStreams(payload []byte, count int, encoded bool) (main, raw []byte, err error) {
+	if !encoded {
+		if len(payload) <= 8*count {
+			return nil, nil, errCorrupt
+		}
+		end := len(payload) - 8*count
+		return payload[:end], payload[end:], nil
+	}
+	if len(payload) < 4 {
+		return nil, nil, errCorrupt
+	}
+	tail := len(payload) - 4
+	size := int(binary.LittleEndian.Uint32(payload[tail:]))
+	if size <= 0 || size >= tail {
+		return nil, nil, errCorrupt
+	}
+	s.secondary, err = decodeValueColumn(payload[tail-size:tail], count, s.secondary)
+	return payload[:tail-size], nil, err
+}

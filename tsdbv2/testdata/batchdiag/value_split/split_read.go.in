@@ -1,0 +1,150 @@
+package tsdbv2
+
+import (
+	"encoding/binary"
+	"math"
+	"slices"
+)
+
+type splitReader struct {
+	main       []float64
+	a, b       []int64
+	exceptions []bool
+}
+
+func takeNumber(p *[]byte, limit int) (int, bool) {
+	n, k := binary.Uvarint(*p)
+	if k <= 0 || n > uint64(limit) {
+		return 0, false
+	}
+	*p = (*p)[k:]
+	return int(n), true
+}
+
+func (s *splitReader) readPositions(p *[]byte, n, count int) error {
+	if len(*p) == 0 {
+		return errCorrupt
+	}
+	s.exceptions = slices.Grow(s.exceptions[:0], n)[:n]
+	clear(s.exceptions)
+	mode := (*p)[0]
+	*p = (*p)[1:]
+	switch mode {
+	case positionsDelta:
+		last := -1
+		for range count {
+			gap, ok := takeNumber(p, n-1-last)
+			if !ok || gap == 0 {
+				return errCorrupt
+			}
+			last += gap
+			s.exceptions[last] = true
+		}
+	case positionsBitmap:
+		size := (n + 7) / 8
+		if len(*p) < size {
+			return errCorrupt
+		}
+		mask := (*p)[:size]
+		*p = (*p)[size:]
+		if n%8 != 0 && mask[size-1]>>uint(n%8) != 0 {
+			return errCorrupt
+		}
+		got := 0
+		for i := range n {
+			if mask[i/8]&(1<<uint(i%8)) != 0 {
+				s.exceptions[i] = true
+				got++
+			}
+		}
+		if got != count {
+			return errCorrupt
+		}
+	case positionsStride:
+		first, ok := takeNumber(p, n-1)
+		stride, valid := takeNumber(p, n-1)
+		if !ok || !valid || count < 2 || stride == 0 || stride > (n-1-first)/(count-1) {
+			return errCorrupt
+		}
+		for j := range count {
+			s.exceptions[first+j*stride] = true
+		}
+	default:
+		return errCorrupt
+	}
+	return nil
+}
+
+func clockValues(input []byte, base int64, n int, dst []int64) ([]int64, error) {
+	out, rest, err := decodeTimeBlock(input, base, n, dst[:0])
+	if err != nil || len(rest) != 0 || len(out) != n {
+		return nil, errCorrupt
+	}
+	return out, nil
+}
+
+func (s *scratchRows) decodeSplitRun(base int64, r encodedRun) error {
+	kind, p := r.values[0], r.values[1:]
+	n := r.rows
+	k, ok := takeNumber(&p, n-1)
+	if !ok || k == 0 {
+		return errCorrupt
+	}
+	z := &s.split
+	var err error
+	switch kind {
+	case ordinalColumn:
+		if err = z.readPositions(&p, n, k); err != nil {
+			return err
+		}
+		s.ts, err = clockValues(r.times, base, n, s.ts)
+	case clockColumn:
+		off, ok := takeNumber(&p, len(r.clocks))
+		size, valid := takeNumber(&p, len(r.clocks)-off)
+		if !ok || !valid || size == 0 {
+			return errCorrupt
+		}
+		z.a, err = clockValues(r.times, base, n-k, z.a)
+		if err == nil {
+			z.b, err = clockValues(r.clocks[off:off+size], base, k, z.b)
+		}
+		s.ts = slices.Grow(s.ts[:0], n)[:n]
+	default:
+		return errCorrupt
+	}
+	if err != nil || len(p) <= 8*k {
+		return errCorrupt
+	}
+	end := len(p) - 8*k
+	z.main, err = decodeValueColumn(p[:end], n-k, z.main)
+	if err != nil {
+		return err
+	}
+	tail := p[end:]
+	s.val = slices.Grow(s.val[:0], n)[:n]
+	a, b := 0, 0
+	for i := range n {
+		var exception bool
+		if kind == ordinalColumn {
+			exception = z.exceptions[i]
+		} else {
+			exception = b < k && (a == len(z.a) || z.b[b] < z.a[a])
+			if exception {
+				s.ts[i] = z.b[b]
+			} else {
+				s.ts[i] = z.a[a]
+			}
+		}
+		if s.ts[i] < 0 || i > 0 && s.ts[i] <= s.ts[i-1] {
+			return errCorrupt
+		}
+		if exception {
+			s.val[i] = math.Float64frombits(binary.LittleEndian.Uint64(tail[b*8:]))
+			b++
+		} else {
+			s.val[i] = z.main[a]
+			a++
+		}
+	}
+	return nil
+}

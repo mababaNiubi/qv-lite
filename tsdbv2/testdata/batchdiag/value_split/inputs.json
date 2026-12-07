@@ -1,0 +1,57 @@
+{
+  "room6": {
+    "column": "RH_6",
+    "url": "https://archive.ics.uci.edu/static/public/374/appliances+energy+prediction.zip",
+    "first": "2016-01-11 17:00:00",
+    "last": "2016-05-27 18:00:00",
+    "rows": 19735,
+    "start": 0,
+    "limit": 19735,
+    "source_sha": "2820bf712ad0275cb18b85a05250926100d8e65ebb9f4d2d016ca91ea152a25d",
+    "data_sha": "8d8e915e43a326f5be7d1f22fc18d39e7bb78a4f9b2fccf0f577167b47c80a19"
+  },
+  "voltage": {
+    "column": "Voltage",
+    "url": "https://archive.ics.uci.edu/static/public/235/individual+household+electric+power+consumption.zip",
+    "first": "2007-10-25 05:24:00",
+    "last": "2008-01-24 05:55:00",
+    "rows": 131068,
+    "start": 450000,
+    "limit": 131072,
+    "source_sha": "4259c9d7ece5dbee9ab8d53682baac68d791c864f0f64a52b4043cb3b90894b7",
+    "data_sha": "14248eb29b3ad7dad248f43ec2f4c7787fe78271db5033965c9fa38b6a5897fc"
+  },
+  "oil": {
+    "column": "OT",
+    "url": "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/ETTm2.csv",
+    "first": "2016-09-24 08:00:00",
+    "last": "2018-06-26 19:45:00",
+    "rows": 61488,
+    "start": 8192,
+    "limit": 65536,
+    "source_sha": "db973ca252c6410a30d0469b13d696cf919648d0f3fd588c60f03fdbdbadd1fd",
+    "data_sha": "78dd31eebe79be73c556bfa6d7197b2325d024fdcf80abd0a96a9888fff895f2"
+  },
+  "air": {
+    "column": "air_temperature",
+    "url": "https://dods.ndbc.noaa.gov/thredds/fileServer/data/stdmet/41009/41009h2024.nc",
+    "first": "2024-01-01 00:00:00",
+    "last": "2024-12-31 23:50:00",
+    "rows": 52599,
+    "start": 0,
+    "limit": null,
+    "source_sha": "76d6af91609080e8350a1643c48321aced6c9a3c2c704c2e8aee0dea86ebeb66",
+    "data_sha": "ceb833f961c0f77b146e844de1e8c4c7cb3e59f11bc92f2262dae9ee93e53fbc"
+  },
+  "ec2": {
+    "column": "value",
+    "url": "https://raw.githubusercontent.com/numenta/NAB/master/data/realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+    "first": "2014-02-14 14:30:00",
+    "last": "2014-02-28 14:25:00",
+    "rows": 4032,
+    "start": 0,
+    "limit": null,
+    "source_sha": "ab446fbd8b9f37507eb2fdb06315826d8daeef02e241133ce06e0ee571ba53d9",
+    "data_sha": "d4b82d723aee1de5d450cbab4decd50e1b9eb77822f8dba6688daacf8bfefdc5"
+  }
+}

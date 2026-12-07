@@ -1,0 +1,142 @@
+package tsdbv2
+
+import (
+	"encoding/binary"
+	"math"
+	"slices"
+)
+
+// Only installed in an exported research checkout. Normal QVC columns start with 'Q'.
+const (
+	ordinalColumn  byte = 0xf3
+	clockColumn    byte = 0xf4
+	positionsDelta byte = iota
+	positionsBitmap
+	positionsStride
+)
+
+type splitWriter struct {
+	layout                  byte
+	wroteSplit              bool
+	main                    []float64
+	pos                     []int
+	firstClock, secondClock []int64
+	order                   []byte
+}
+
+// A fixed lossless reference model for comparing physical layouts. Both arms
+// use this exact predicate; neither receives a station name or an error budget.
+func onGrid(v float64) bool {
+	tick := math.Round(v * 1000)
+	return math.Abs(tick) < 1<<53 && !(tick == 0 && math.Signbit(v)) &&
+		math.Float64bits(tick/1000) == math.Float64bits(v)
+}
+
+func (g *groupBuilder) appendRunColumns(ts []int64, values []float64) (int, int, error) {
+	b := &g.split
+	if b.layout != 0 && len(values) > 1 {
+		b.pos = b.pos[:0]
+		for i, v := range values {
+			if !onGrid(v) {
+				b.pos = append(b.pos, i)
+			}
+		}
+		if len(b.pos) > 0 && len(b.pos) < len(values) {
+			return g.appendMixed(ts, values)
+		}
+	}
+	payload, err := g.valueEncoder.append(g.vals, values)
+	if err != nil {
+		return 0, 0, err
+	}
+	g.vals = payload
+	off, n := g.addVector(ts)
+	return off, n, nil
+}
+
+func (g *groupBuilder) appendMixed(ts []int64, values []float64) (int, int, error) {
+	b := &g.split
+	b.main = b.main[:0]
+	b.firstClock, b.secondClock = b.firstClock[:0], b.secondClock[:0]
+	next := 0
+	for i, v := range values {
+		if next < len(b.pos) && b.pos[next] == i {
+			if b.layout == clockColumn {
+				b.secondClock = append(b.secondClock, ts[i])
+			}
+			next++
+			continue
+		}
+		b.main = append(b.main, v)
+		if b.layout == clockColumn {
+			b.firstClock = append(b.firstClock, ts[i])
+		}
+	}
+	out := append(g.vals, b.layout)
+	out = binary.AppendUvarint(out, uint64(len(b.pos)))
+	var timeOff, timeLen int
+	if b.layout == ordinalColumn {
+		timeOff, timeLen = g.addVector(ts)
+		b.order = b.positionBytes(b.order[:0], len(ts))
+		out = append(out, b.order...)
+	} else {
+		timeOff, timeLen = g.addVector(b.firstClock)
+		off, n := g.addVector(b.secondClock)
+		out = binary.AppendUvarint(out, uint64(off))
+		out = binary.AppendUvarint(out, uint64(n))
+	}
+	// The exception tail has exactly 8*n bytes, so the main stream needs no length header.
+	out, err := g.valueEncoder.append(out, b.main)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, i := range b.pos {
+		out = binary.LittleEndian.AppendUint64(out, math.Float64bits(values[i]))
+	}
+	g.vals = out
+	b.wroteSplit = true
+	return timeOff, timeLen, nil
+}
+
+// Select the shortest actual index body. A periodic index includes its two varints.
+func (b *splitWriter) positionBytes(dst []byte, n int) []byte {
+	var tmp [binary.MaxVarintLen64]byte
+	total, previous := 0, -1
+	stride := 0
+	regular := len(b.pos) > 1
+	if regular {
+		stride = b.pos[1] - b.pos[0]
+	}
+	for j, i := range b.pos {
+		total += binary.PutUvarint(tmp[:], uint64(i-previous))
+		if j > 0 && i-previous != stride {
+			regular = false
+		}
+		previous = i
+	}
+	bitmap := (n + 7) / 8
+	if regular {
+		size := binary.PutUvarint(tmp[:], uint64(b.pos[0])) + binary.PutUvarint(tmp[:], uint64(stride))
+		if size <= min(total, bitmap) {
+			dst = binary.AppendUvarint(append(dst, positionsStride), uint64(b.pos[0]))
+			return binary.AppendUvarint(dst, uint64(stride))
+		}
+	}
+	if bitmap < total {
+		dst = append(dst, positionsBitmap)
+		start := len(dst)
+		dst = slices.Grow(dst, bitmap)[:start+bitmap]
+		clear(dst[start:])
+		for _, i := range b.pos {
+			dst[start+i/8] |= 1 << uint(i%8)
+		}
+		return dst
+	}
+	dst = append(dst, positionsDelta)
+	previous = -1
+	for _, i := range b.pos {
+		dst = binary.AppendUvarint(dst, uint64(i-previous))
+		previous = i
+	}
+	return dst
+}

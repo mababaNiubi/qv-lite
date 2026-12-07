@@ -1,0 +1,166 @@
+package tsdbv2
+
+import (
+	"errors"
+	"math"
+	"os"
+	"os/exec"
+	"slices"
+	"testing"
+	"time"
+)
+
+func researchValues(n int) ([]int64, []float64) {
+	ts, vs := make([]int64, n), make([]float64, n)
+	for i := range ts {
+		ts[i] = int64(i+1) * int64(time.Second)
+		vs[i] = float64(i%31-15) / 10
+		if i%11 == 3 {
+			vs[i] = math.Float64frombits(math.Float64bits(vs[i]) + 1)
+		}
+	}
+	vs[6] = math.Float64frombits(1 << 63)
+	vs[12] = math.Float64frombits(0x7ff8000000001234)
+	vs[18] = math.Inf(-1)
+	return ts, vs
+}
+func TestResearchRun(t *testing.T) {
+	ts, vs := researchValues(512)
+	for _, mode := range []byte{ordinalColumn, clockColumn} {
+		g := newGroupBuilder()
+		g.split.layout = mode
+		for sid := 1; sid <= 3; sid++ {
+			if err := g.addRun(uint32(sid), ts, vs); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var raw []byte
+		g.appendTo(&raw)
+		seen := 0
+		err := decodeGroup(raw, false, 0, func(sid uint32, times []int64, values []float64) {
+			seen++
+			if !slices.Equal(times, ts) {
+				t.Fatal("time order", sid)
+			}
+			for i, v := range values {
+				if math.Float64bits(v) != math.Float64bits(vs[i]) {
+					t.Fatal("float bits", sid, i)
+				}
+			}
+		}, new(scratchRows))
+		if err != nil || seen != 3 {
+			t.Fatal(seen, err)
+		}
+		group, err := openRowGroup(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, err := group.next()
+		if err != nil || run.values[0] != mode {
+			t.Fatal("missing split", err)
+		}
+		for _, bad := range [][]byte{{mode, 0}, {mode, 0xff, 0xff}, {mode, 2, 255}, run.values[:len(run.values)-1]} {
+			damaged := run
+			damaged.values = bad
+			if new(scratchRows).decodeSplitRun(group.base, damaged) == nil {
+				t.Fatalf("accepted bad run %x", bad[:min(4, len(bad))])
+			}
+		}
+	}
+}
+func TestResearchPositions(t *testing.T) {
+	for _, ix := range [][]int{{3}, {0, 7, 14, 21, 28, 35, 42, 49, 56, 63}, {1, 2, 5, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31, 34, 35, 38, 39, 42, 43, 46, 47, 50, 51, 54, 55, 58, 59, 62, 63}} {
+		w := splitWriter{pos: ix}
+		body := w.positionBytes(nil, 64)
+		var z splitReader
+		if err := z.readPositions(&body, 64, len(ix)); err != nil || len(body) != 0 {
+			t.Fatal(err)
+		}
+		for i, v := range z.exceptions {
+			if v != slices.Contains(ix, i) {
+				t.Fatal(i, ix)
+			}
+		}
+	}
+}
+func TestResearchCrashChild(t *testing.T) {
+	root := os.Getenv("QV_RESEARCH_CRASH_DIR")
+	if root == "" {
+		t.Skip("child")
+	}
+	db, err := Open(root, Options{Sync: Synced, PartitionInterval: 24 * time.Hour, FlushInterval: -1, MaxParts: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.ResearchConfigure(os.Getenv("QV_RESEARCH_ARM"), nil)
+	ts, vs := researchValues(96)
+	for g := 0; g < 3; g++ {
+		for i := g * 32; i < (g+1)*32; i++ {
+			if err := db.Write("a", ts[i], vs[i]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.Flush(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.WriteBatch([]Point{{"a", ts[15], 0.123456789}, {"a", ts[15] + 1, math.Float64frombits(1 << 63)}, {"a", ts[95] + 1, 17.25}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	os.Exit(31)
+}
+func TestResearchCrashAndMerge(t *testing.T) {
+	for _, arm := range []string{"ordinal", "dual", "cold-ordinal", "cold-dual"} {
+		t.Run(arm, func(t *testing.T) {
+			root := t.TempDir()
+			cmd := exec.Command(os.Args[0], "-test.run=^TestResearchCrashChild$", "-test.v")
+			cmd.Env = append(os.Environ(), "QV_RESEARCH_CRASH_DIR="+root, "QV_RESEARCH_ARM="+arm)
+			output, err := cmd.CombinedOutput()
+			var status *exec.ExitError
+			if !errors.As(err, &status) || status.ExitCode() != 31 {
+				t.Fatalf("%v %s", err, output)
+			}
+			db, err := Open(root, Options{Sync: Synced, PartitionInterval: 24 * time.Hour})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			rows, err := db.Query("a", 0, math.MaxInt64)
+			if err != nil || len(rows) != 98 {
+				t.Fatal(len(rows), err)
+			}
+			ts, vs := researchValues(96)
+			ts = slices.Insert(ts, 16, ts[15]+1)
+			vs = slices.Insert(vs, 16, math.Float64frombits(1<<63))
+			ts = append(ts, ts[len(ts)-1]+1)
+			vs = append(vs, 17.25)
+			vs[15] = 0.123456789
+			for i, r := range rows {
+				if r.Tms != ts[i] || math.Float64bits(r.V) != math.Float64bits(vs[i]) {
+					t.Fatal(i, r)
+				}
+			}
+			last, ok, err := db.QueryLatest("a")
+			if err != nil || !ok || last != rows[len(rows)-1] {
+				t.Fatal(last, err)
+			}
+			layout, err := db.ResearchLayout()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (arm == "ordinal" || arm == "dual") && layout.SplitRows != 96 {
+				t.Fatal(layout)
+			}
+			if _, err := db.Expire(ts[48]); err != nil {
+				t.Fatal(err)
+			}
+			remain, err := db.Query("a", 0, math.MaxInt64)
+			if err != nil || len(remain) != len(ts)-48 {
+				t.Fatal(len(remain), err)
+			}
+		})
+	}
+}

@@ -1,0 +1,39 @@
+package main
+
+import (
+	"encoding/binary"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+)
+
+// Panel files store names and a time-ordered row stream. Missing observations
+// keep their original gaps. Tags on coincident timestamps keep source column order.
+func loadPanel(name string)*dataset {
+	f,err:=os.Open(filepath.Join(os.Getenv("QV_PANEL_FIELDS"),name+".bin"));check(err)
+	defer f.Close()
+	raw,err:=io.ReadAll(f);check(err)
+	if len(raw)<16||string(raw[:4])!="PAN1"{panic("panel header")}
+	nt:=int(binary.LittleEndian.Uint32(raw[4:]))
+	n:=int(binary.LittleEndian.Uint64(raw[8:]))
+	if nt<1||nt>128||n<nt||n>len(raw)/20{panic("panel counts")}
+	d:=newData(name,nt,n)
+	raw=raw[16:]
+	for i:=range nt{
+		if len(raw)<2{panic("panel tags")}
+		k:=int(binary.LittleEndian.Uint16(raw));raw=raw[2:]
+		if k<1||k>len(raw){panic("panel tag length")}
+		d.tags[i]=string(raw[:k]);raw=raw[k:]
+	}
+	if len(raw)!=20*n{panic("panel rows")}
+	for len(raw)>0{
+		ts:=int64(binary.LittleEndian.Uint64(raw))
+		id:=int(binary.LittleEndian.Uint32(raw[8:]))
+		if id>=nt {panic("panel tag id")}
+		d.add(id,ts,math.Float64frombits(binary.LittleEndian.Uint64(raw[12:])))
+		raw=raw[20:]
+	}
+	for _,h:=range d.history {if len(h)<4 {panic("empty panel field")}}
+	return d
+}

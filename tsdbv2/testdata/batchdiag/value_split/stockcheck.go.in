@@ -1,0 +1,33 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"time"
+
+	v2 "github.com/mababaNiubi/qv-lite/tsdbv2"
+)
+
+func check(err error){if err!=nil{panic(err)}}
+func main(){
+	cmd,shape,root:=os.Args[1],os.Args[2],os.Args[3]
+	d:=loadData(shape)
+	db,err:=v2.Open(root,v2.Options{Sync:v2.SyncBuffered,PartitionInterval:31*24*time.Hour,FlushInterval:-1})
+	if cmd=="reject" {
+		if !errors.Is(err,v2.ErrUnsupportedPartVersion){panic(fmt.Sprintf("stock open returned %v",err))}
+		fmt.Println("old reader rejected experimental extent");return
+	}
+	check(err)
+	if cmd=="write" {
+		for lo:=0;lo<len(d.points);lo+=512 {check(db.WriteBatch(d.points[lo:min(len(d.points),lo+512)]))}
+		check(db.Flush())
+	}
+	for id,h:=range d.history {
+		got,e:=db.Query(d.tags[id],0,math.MaxInt64);check(e)
+		if len(got)!=len(h){panic("stock count")}
+		for i,p:=range got {if p.Tms!=h[i].Tms||math.Float64bits(p.V)!=math.Float64bits(h[i].V){panic("stock values")}}
+	}
+	check(db.Close())
+}

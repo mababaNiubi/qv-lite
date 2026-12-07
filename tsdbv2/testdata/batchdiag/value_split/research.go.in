@@ -1,0 +1,143 @@
+package tsdbv2
+
+import "sync/atomic"
+
+type splitControl struct {
+	direct, cold byte
+	yieldToFlush bool
+	observe      func(string)
+	choices      ResearchChoices
+}
+type ResearchChoices struct {
+	Trials, Chosen, Skipped, PlainBytes, CandidateBytes, ChosenBytes int64
+}
+
+func (db *DB) ResearchConfigure(name string, observe func(string)) {
+	s := &db.parts.experiment
+	s.observe = observe
+	switch name {
+	case "v2":
+	case "ordinal":
+		s.direct = ordinalColumn
+	case "dual":
+		s.direct = clockColumn
+	case "cold-ordinal":
+		s.cold = ordinalColumn
+	case "cold-dual":
+		s.cold = clockColumn
+	case "budget-ordinal":
+		s.cold, s.yieldToFlush = ordinalColumn, true
+	case "budget-dual":
+		s.cold, s.yieldToFlush = clockColumn, true
+	default:
+		panic("unknown experiment arm")
+	}
+}
+func (db *DB) researchColdLayout() byte {
+	s := &db.parts.experiment
+	if s.cold != 0 && s.yieldToFlush {
+		db.mu.Lock()
+		waiting := len(db.sealedQ) > 0
+		db.mu.Unlock()
+		if waiting {
+			s.choices.Skipped++
+			return 0
+		}
+	}
+	return s.cold
+}
+func (s *partStore) observeSplit(event string) {
+	if s.experiment.observe != nil {
+		s.experiment.observe(event)
+	}
+}
+func (db *DB) ResearchChoices() ResearchChoices { return db.parts.experiment.choices }
+func (db *DB) ResearchPin() func()              { s := db.acquire(); return func() { db.release(s) } }
+func (db *DB) ResearchBarrier() error           { return db.waitIngest() }
+func (db *DB) ResearchQueue() (int, int) {
+	db.ingest.mu.Lock()
+	pending := db.ingest.pending
+	db.ingest.mu.Unlock()
+	db.mu.Lock()
+	sealed := len(db.sealedQ)
+	if db.flushing {
+		sealed++
+	}
+	db.mu.Unlock()
+	return pending, sealed
+}
+
+type ResearchLayout struct {
+	Parts, Frames, Groups, Runs, Rows, Ordinal, Dual, SplitRows, Exceptions, PositionsBytes, VectorBytes, ValueBytes int
+}
+
+func (db *DB) ResearchLayout() (ResearchLayout, error) {
+	s := db.acquire()
+	defer db.release(s)
+	out := ResearchLayout{Parts: len(s.parts)}
+	var buf readBuf
+	for _, p := range s.parts {
+		out.Frames += len(p.foff)
+		out.Groups += p.dir.n
+		frame := int32(-1)
+		var raw []byte
+		for i := range p.dir.n {
+			g := p.dir.group(i)
+			if g.frame != frame {
+				var err error
+				raw, err = p.frame(int(g.frame), &buf)
+				if err != nil {
+					return out, err
+				}
+				frame = g.frame
+			}
+			if g.off < 0 || g.rawLen < 0 || int64(g.off)+int64(g.rawLen) > int64(len(raw)) {
+				return out, errCorrupt
+			}
+			group, err := openRowGroup(raw[g.off : g.off+g.rawLen])
+			if err != nil {
+				return out, err
+			}
+			out.VectorBytes += len(group.vectors)
+			out.ValueBytes += len(group.values)
+			for group.remaining > 0 {
+				run, err := group.next()
+				if err != nil || len(run.values) == 0 {
+					return out, errCorrupt
+				}
+				out.Runs++
+				out.Rows += run.rows
+				kind := run.values[0]
+				if kind != ordinalColumn && kind != clockColumn {
+					continue
+				}
+				p := run.values[1:]
+				k, ok := takeNumber(&p, run.rows-1)
+				if !ok || k == 0 {
+					return out, errCorrupt
+				}
+				out.Exceptions += k
+				out.SplitRows += run.rows
+				if kind == clockColumn {
+					out.Dual++
+					continue
+				}
+				out.Ordinal++
+				before := len(p)
+				if err := buf.rows.split.readPositions(&p, run.rows, k); err != nil {
+					return out, err
+				}
+				out.PositionsBytes += before - len(p)
+			}
+		}
+	}
+	return out, nil
+}
+
+var measureReads atomic.Bool
+var expandedBytes atomic.Int64
+
+func ResearchReadMeter(enable bool) int64 {
+	measureReads.Store(enable)
+	return expandedBytes.Swap(0)
+}

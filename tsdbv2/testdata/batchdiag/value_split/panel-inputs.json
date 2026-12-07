@@ -1,0 +1,70 @@
+{
+  "building-all": {
+    "rows": 355230,
+    "series": {
+      "T1": 19735,
+      "RH_1": 19735,
+      "T2": 19735,
+      "RH_2": 19735,
+      "T3": 19735,
+      "RH_3": 19735,
+      "T4": 19735,
+      "RH_4": 19735,
+      "T5": 19735,
+      "RH_5": 19735,
+      "T6": 19735,
+      "RH_6": 19735,
+      "T7": 19735,
+      "RH_7": 19735,
+      "T8": 19735,
+      "RH_8": 19735,
+      "T9": 19735,
+      "RH_9": 19735
+    },
+    "omitted": [],
+    "first_ns": 1452531600000000000,
+    "last_ns": 1464372000000000000,
+    "data_sha": "c26b35228e5bc30758d064b6c9971fbaebd1749d52dc458040d4f5a61e3b5ac7",
+    "sources": {
+      "file": "energydata_complete.csv",
+      "sha256": "2820bf712ad0275cb18b85a05250926100d8e65ebb9f4d2d016ca91ea152a25d"
+    }
+  },
+  "buoy-bundle": {
+    "rows": 219911,
+    "series": {
+      "sea_surface_temperature": 52204,
+      "wind_spd": 52506,
+      "gust": 52506,
+      "air_pressure": 52440,
+      "wave_height": 10255
+    },
+    "omitted": [
+      "air_temperature"
+    ],
+    "first_ns": 1640995200000000000,
+    "last_ns": 1672530600000000000,
+    "data_sha": "b3d075edf24ca0120e2353f402901e16b4983b406f54bbd94730c69da3990de0",
+    "sources": {
+      "url": "https://dods.ndbc.noaa.gov/thredds/fileServer/data/stdmet/46026/46026h2022.nc",
+      "sha256": "6d6effec53d37cb096ef766d4210330bc7dc98c436d9516040ab338c90150801"
+    }
+  },
+  "all-five": {
+    "rows": 268922,
+    "series": {
+      "room6": 19735,
+      "voltage": 131068,
+      "oil": 61488,
+      "air": 52599,
+      "ec2": 4032
+    },
+    "omitted": [],
+    "first_ns": 1193289840000000000,
+    "last_ns": 1735689000000000000,
+    "data_sha": "1db41b1797abd32571ac2bc0d8e63550478d8a91580c87cfe98b32ac1a1142b6",
+    "sources": {
+      "base_manifest": "b2bb7772950e1f741f8c366d9d98de61559877c21a618e36fc95ace611e907d3"
+    }
+  }
+}

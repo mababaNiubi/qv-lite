@@ -1,0 +1,6 @@
+*.py text eol=lf
+*.go text eol=lf
+*.go.in text eol=lf
+*.json text eol=crlf
+*.md text eol=lf
+*.zip binary

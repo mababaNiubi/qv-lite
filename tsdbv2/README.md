@@ -56,6 +56,8 @@ table/
 
 系统回归的复现条件、参考模型、并发场景、全批量实测和验证边界见[时序库系统测试](SYSTEM_TESTS.md)。
 
+统一压实后的整库字节、实采与高基数短序列的实际读帧数，以及有界抽样识别刻度和时间规律的误判见[终态归档研究](testdata/batchdiag/archive_profile/README.md)。
+
 ```powershell
 go test ./tsdbv2 -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1

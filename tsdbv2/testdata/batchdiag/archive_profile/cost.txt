@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: github.com/mababaNiubi/qv-lite/internal/columncodec
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkArchiveFeatureCost/512/sample         	  203625	      1650 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/512/sample         	  223393	      1447 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/512/sample         	  241921	      1852 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/512/verify-known   	   26743	     11338 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/512/verify-known   	   30674	      9652 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/512/verify-known   	   32023	      9646 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/sample        	  202652	      1596 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/sample        	  215150	      1419 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/sample        	  236806	      1287 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/verify-known  	    4389	    139694 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/verify-known  	    2866	    123115 ns/op	       0 B/op	       0 allocs/op
+BenchmarkArchiveFeatureCost/4096/verify-known  	    2684	    146267 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/columncodec	7.193s

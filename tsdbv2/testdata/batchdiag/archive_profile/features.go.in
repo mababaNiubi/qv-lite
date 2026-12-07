@@ -1,0 +1,173 @@
+package columncodec
+
+import (
+	"math"
+	"math/rand/v2"
+)
+
+// Only the diagnostic overlay builds this file. Pilot observations nominate
+// a clock step and a reversible decimal representation. Confirmation uses a
+// separate PRNG stream; sampling is uniform with replacement over edges.
+const pilotEdges, confirmEdges = 4, 29
+
+type featureGuess struct {
+	clock, grid bool
+	step        int64
+	places      int
+	widened     bool
+	probes      int
+}
+
+func gridMatch(v float64, scale float64, widened bool) bool {
+	word := math.Float64bits(v)
+	_, ref, ok := tickReference(word, scale)
+	if widened {
+		ref = widenedFloat32(math.Float64frombits(ref))
+	}
+	return ok && word == ref
+}
+
+type featureSampler struct{ pilot, confirm rand.PCG }
+
+func (s *featureSampler) sample(ts []int64, values []float64, seed uint64) featureGuess {
+	n := len(ts)
+	if n-1 <= pilotEdges+confirmEdges {
+		return featureGuess{} // use the existing short-run encoder directly
+	}
+	s.pilot.Seed(seed, 1)
+	pilot := rand.New(&s.pilot)
+	var words [pilotEdges + 1]float64
+	words[0] = values[0]
+	g := featureGuess{clock: true, probes: pilotEdges}
+	for j := range pilotEdges {
+		i := 1 + pilot.IntN(n-1)
+		words[j+1] = values[i]
+		step := ts[i] - ts[i-1]
+		if j == 0 {
+			g.step = step
+		}
+		g.clock = g.clock && step == g.step
+	}
+	for p := 0; p <= 7 && !g.grid; p++ {
+		scale := math.Pow10(p)
+		exact, widened := true, true
+		for _, v := range words {
+			exact = exact && gridMatch(v, scale, false)
+			widened = widened && gridMatch(v, scale, true)
+			if !exact && !widened {
+				break
+			}
+		}
+		if exact || widened {
+			g.grid, g.places, g.widened = true, p, !exact
+		}
+	}
+	s.confirm.Seed(seed, 2)
+	confirm := rand.New(&s.confirm)
+	scale := math.Pow10(g.places)
+	for j := 0; j < confirmEdges && (g.clock || g.grid); j++ {
+		i := 1 + confirm.IntN(n-1)
+		g.probes++
+		g.clock = g.clock && ts[i]-ts[i-1] == g.step
+		g.grid = g.grid && gridMatch(values[i], scale, g.widened)
+	}
+	return g
+}
+
+type ResearchFeatureCounts struct {
+	sampler                                              featureSampler
+	LongRuns, ShortRuns, EligibleEdges, SampledEdges     int
+	ClockAccepted, ClockFalse, ClockMissedAtTenPercent   int
+	GridAccepted, GridFalse, GridMissedAtTenPercent      int
+	GridFalseRows, ClockFalseEdges                       int
+	GridPossible, GridMissed, ClockPossible, ClockMissed int
+	FixedFourAccepted, FixedFourFalse                    int
+}
+
+func allOnGrid(values []float64) bool {
+	for p := 0; p <= 7; p++ {
+		exact, wide := true, true
+		scale := math.Pow10(p)
+		for _, v := range values {
+			exact = exact && gridMatch(v, scale, false)
+			wide = wide && gridMatch(v, scale, true)
+			if !exact && !wide {
+				break
+			}
+		}
+		if exact || wide {
+			return true
+		}
+	}
+	return false
+}
+
+// The oracle is for auditing predictions offline. Its rows never feed the guess.
+func (out *ResearchFeatureCounts) Audit(ts []int64, values []float64, seed uint64) {
+	g := out.sampler.sample(ts, values, seed)
+	if g.probes == 0 {
+		out.ShortRuns++
+		return
+	}
+	out.LongRuns++
+	out.EligibleEdges += len(ts) - 1
+	out.SampledEdges += g.probes
+	scale := math.Pow10(g.places)
+	badClock, badGrid := 0, 0
+	sameStep := true
+	for i, value := range values {
+		if i > 0 && ts[i]-ts[i-1] != ts[1]-ts[0] {
+			sameStep = false
+		}
+		if i > 0 && g.clock && ts[i]-ts[i-1] != g.step {
+			badClock++
+		}
+		if g.grid && !gridMatch(value, scale, g.widened) {
+			badGrid++
+		}
+	}
+	if g.clock {
+		out.ClockAccepted++
+	}
+	if g.grid {
+		out.GridAccepted++
+	}
+	if badClock > 0 {
+		out.ClockFalse++
+		out.ClockFalseEdges += badClock
+	}
+	if badGrid > 0 {
+		out.GridFalse++
+		out.GridFalseRows += badGrid
+	}
+	if 10*badClock >= len(ts)-1 {
+		out.ClockMissedAtTenPercent++
+	}
+	if 10*badGrid >= len(ts)-1 {
+		out.GridMissedAtTenPercent++
+	}
+	if sameStep {
+		out.ClockPossible++
+		if !g.clock || badClock != 0 {
+			out.ClockMissed++
+		}
+	}
+	if g.grid && badGrid == 0 {
+		out.GridPossible++
+	} else if allOnGrid(values) {
+		out.GridPossible++
+		out.GridMissed++
+	}
+	// These are exactly the four positions frameScale uses without a hint.
+	n := len(values)
+	fixed := [4]uint64{math.Float64bits(values[0]), math.Float64bits(values[n/3]), math.Float64bits(values[2*n/3]), math.Float64bits(values[n-1])}
+	if places, widened, ok := frameScale(fixed[:]); ok {
+		out.FixedFourAccepted++
+		for _, v := range values {
+			if !gridMatch(v, math.Pow10(int(places)), widened) {
+				out.FixedFourFalse++
+				break
+			}
+		}
+	}
+}

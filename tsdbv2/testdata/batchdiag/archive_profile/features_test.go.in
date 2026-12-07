@@ -1,0 +1,117 @@
+package columncodec
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+)
+
+var archiveProbeSink featureGuess
+
+// One fixed, exactly representable stream. The reference checks the same
+// two already-known hypotheses; the bounded probe also nominates them.
+func BenchmarkArchiveFeatureCost(b *testing.B) {
+	for _, n := range []int{512, 4096} {
+		ts := make([]int64, n)
+		values := make([]float64, n)
+		for i := range ts {
+			ts[i] = int64(i) * 1000
+			values[i] = float64(121+i%47) / 10
+		}
+		b.Run(strconv.Itoa(n)+"/sample", func(b *testing.B) {
+			b.ReportAllocs()
+			var seed uint64
+			var sampler featureSampler
+			for b.Loop() {
+				archiveProbeSink = sampler.sample(ts, values, seed)
+				seed++
+			}
+		})
+		b.Run(strconv.Itoa(n)+"/verify-known", func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				clock, grid := true, gridMatch(values[0], 10, false)
+				for i := 1; i < len(ts) && (clock || grid); i++ {
+					clock = clock && ts[i]-ts[i-1] == 1000
+					grid = grid && gridMatch(values[i], 10, false)
+				}
+				archiveProbeSink = featureGuess{clock: clock, grid: grid}
+			}
+		})
+	}
+}
+
+func TestArchiveProfileSampling(t *testing.T) {
+	const n = 512
+	ts := make([]int64, n)
+	for i := range ts {
+		ts[i] = int64(i)
+	}
+	values := make([]float64, n)
+	var sampler featureSampler
+	if allocs := testing.AllocsPerRun(32, func() { archiveProbeSink = sampler.sample(ts, values, 17) }); allocs != 0 {
+		t.Fatalf("feature probe allocates %.0f times per run", allocs)
+	}
+	summary := map[string]ResearchFeatureCounts{}
+	for _, kind := range []string{"decimal", "float32", "rare", "frequent", "negative-zero", "nan"} {
+		v := make([]float64, n)
+		for i := range v {
+			v[i] = float64(100+(i%37)) / 10
+			switch kind {
+			case "float32":
+				v[i] = float64(float32(v[i]))
+			case "rare":
+				if i%100 == 42 {
+					v[i] = math.Nextafter(v[i], math.Inf(1))
+				}
+			case "frequent":
+				if i%8 == 2 {
+					v[i] = math.Nextafter(v[i], math.Inf(1))
+				}
+			case "negative-zero":
+				v[i] = math.Copysign(0, -1)
+			case "nan":
+				v[i] = math.Float64frombits(0x7ff8000000000042)
+			}
+		}
+		var c ResearchFeatureCounts
+		for seed := uint64(0); seed < 256; seed++ {
+			c.Audit(ts, v, seed)
+		}
+		if c.SampledEdges > 33*c.LongRuns || c.ClockAccepted != 256 || c.ClockFalse != 0 {
+			t.Fatalf("%s: %+v", kind, c)
+		}
+		switch kind {
+		case "decimal", "float32":
+			if c.GridPossible != 256 || c.GridAccepted-c.GridFalse != 256 {
+				t.Fatalf("%s: %+v", kind, c)
+			}
+		case "negative-zero", "nan":
+			if c.GridPossible != 0 || c.GridAccepted != 0 {
+				t.Fatalf("%s: %+v", kind, c)
+			}
+		case "rare", "frequent":
+			if c.GridPossible != 0 || c.GridAccepted != c.GridFalse {
+				t.Fatalf("%s: %+v", kind, c)
+			}
+		}
+		summary[kind] = c
+	}
+	var short ResearchFeatureCounts
+	short.Audit(ts[:16], make([]float64, 16), 1)
+	if short.ShortRuns != 1 || short.SampledEdges != 0 {
+		t.Fatal(short)
+	}
+	if root := os.Getenv("QV_PROFILE_OUTPUT"); root != "" {
+		b, err := json.MarshalIndent(summary, "", "  ")
+		if err == nil {
+			err = os.WriteFile(filepath.Join(root, "controls.json"), b, 0644)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}

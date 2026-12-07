@@ -11,30 +11,58 @@ import (
 // Each part writer owns a valueColumnEncoder. Its scratch may be reused as
 // soon as Append has copied the encoded run into the row group's value area.
 type valueColumnEncoder struct {
+	kind    columncodec.Kind
 	options columncodec.Options
 	encoder columncodec.Encoder
 	words   []uint64
 }
 
+// Legacy float-only writers and unconfigured test builders use the zero kind.
+func scalarKind(kind columncodec.Kind) columncodec.Kind {
+	if kind == 0 {
+		return columncodec.Float64
+	}
+	return kind
+}
+
+func (e *valueColumnEncoder) appendWords(dst []byte, words []uint64) ([]byte, error) {
+	return e.encoder.Append(dst, columncodec.Column{Kind: scalarKind(e.kind), Words: words}, e.options)
+}
+
 func (e *valueColumnEncoder) append(dst []byte, values []float64) ([]byte, error) {
+	if scalarKind(e.kind) != columncodec.Float64 {
+		return dst, columncodec.ErrColumn
+	}
 	e.words = slices.Grow(e.words[:0], len(values))[:len(values)]
 	for i, value := range values {
 		e.words[i] = math.Float64bits(value)
 	}
-	return e.encoder.Append(dst, columncodec.Column{Kind: columncodec.Float64, Words: e.words}, e.options)
+	return e.appendWords(dst, e.words)
+}
+
+func decodeValueWords(payload []byte, rows int, kind columncodec.Kind) ([]uint64, error) {
+	column, err := columncodec.DecodeRows(payload, rows)
+	if err != nil {
+		return nil, fmt.Errorf("%w: value column: %w", errCorrupt, err)
+	}
+	if column.Kind != scalarKind(kind) || column.Valid != nil {
+		return nil, fmt.Errorf("%w: expected dense kind %d, found %d", errCorrupt, scalarKind(kind), column.Kind)
+	}
+	return column.Words, nil
+}
+
+func floatValues(dst []float64, words []uint64) []float64 {
+	dst = slices.Grow(dst[:0], len(words))[:len(words)]
+	for i, word := range words {
+		dst[i] = math.Float64frombits(word)
+	}
+	return dst
 }
 
 func decodeValueColumn(payload []byte, rows int, dst []float64) ([]float64, error) {
-	column, err := columncodec.DecodeRows(payload, rows)
+	words, err := decodeValueWords(payload, rows, columncodec.Float64)
 	if err != nil {
-		return dst, fmt.Errorf("%w: value column: %w", errCorrupt, err)
+		return dst, err
 	}
-	if column.Kind != columncodec.Float64 || column.Valid != nil {
-		return dst, fmt.Errorf("%w: expected a dense Float64 value column", errCorrupt)
-	}
-	dst = slices.Grow(dst[:0], rows)[:rows]
-	for i, word := range column.Words {
-		dst[i] = math.Float64frombits(word)
-	}
-	return dst, nil
+	return floatValues(dst, words), nil
 }

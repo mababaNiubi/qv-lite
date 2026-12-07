@@ -12,7 +12,7 @@ import (
 //	base varint | 0 | rows uvarint | runs uvarint | run-table len | vectors len | values len
 //	run table:  series delta, rows, vector offset, vector len, values len
 //	vectors:    time blocks, first timestamp relative to base
-//	values:     one complete Float64 QVC per run
+//	values:     one dense QVC column of the table's kind per run
 
 type vecRef struct {
 	off, n int
@@ -91,11 +91,25 @@ func (g *groupBuilder) addVector(ts []int64) (int, int) {
 // addRun appends one run. Series ids must arrive strictly increasing and
 // timestamps must increase within the run.
 func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) error {
-	aoff := len(g.vals)
 	values, err := g.valueEncoder.append(g.vals, val)
 	if err != nil {
 		return err
 	}
+	g.finishRun(sid, ts, values)
+	return nil
+}
+
+func (g *groupBuilder) addWords(sid uint32, ts []int64, words []uint64) error {
+	values, err := g.valueEncoder.appendWords(g.vals, words)
+	if err != nil {
+		return err
+	}
+	g.finishRun(sid, ts, values)
+	return nil
+}
+
+func (g *groupBuilder) finishRun(sid uint32, ts []int64, values []byte) {
+	aoff := len(g.vals)
 	g.vals = values
 	lastTs := ts[len(ts)-1]
 	if g.runs == 0 {
@@ -120,7 +134,6 @@ func (g *groupBuilder) addRun(sid uint32, ts []int64, val []float64) error {
 	g.lastSid = sid
 	g.runs++
 	g.rows += len(ts)
-	return nil
 }
 
 // appendTo writes the finished group to *dst and returns its offset and

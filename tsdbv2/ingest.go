@@ -1,6 +1,7 @@
 package tsdbv2
 
 import (
+	"math"
 	"runtime"
 	"sync"
 )
@@ -13,9 +14,9 @@ const coalescedFrameRows = 256
 // already, so the worker does no hash lookup. The points are copied,
 // because a caller reuses its slice as soon as WriteBatch returns.
 type ingestPoint struct {
-	s   *series
-	ts  int64
-	val float64
+	s    *series
+	ts   int64
+	word uint64
 }
 
 // ingestBlock is a run of points passed from the writers to the worker in
@@ -87,6 +88,28 @@ type ingest struct {
 // refused as a whole: backpressure is waited for before anything is
 // copied.
 func (db *DB) enqueue(pts []Point) error {
+	blk, err := db.reserveBatch(len(pts))
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		s := db.resolveSeries(pts[i].Tag)
+		blk.pts = append(blk.pts, ingestPoint{s: s, ts: pts[i].Timestamp, word: math.Float64bits(pts[i].Value)})
+	}
+	db.acceptBatch(blk, len(pts))
+	return nil
+}
+
+func (db *DB) resolveSeries(tag string) *series {
+	s := db.cat.resolve(tag)
+	if s == nil {
+		return db.cat.create(tag)
+	}
+	return s
+}
+
+// reserveBatch holds ingest.mu until acceptBatch publishes the owned input.
+func (db *DB) reserveBatch(n int) (*ingestBlock, error) {
 	in := &db.ingest
 	in.mu.Lock()
 	for len(in.queue) >= in.maxQueued && in.err == nil {
@@ -94,24 +117,22 @@ func (db *DB) enqueue(pts []Point) error {
 	}
 	if err := in.err; err != nil {
 		in.mu.Unlock()
-		return err
+		return nil, err
 	}
 	blk := in.active
-	if blk == nil || len(blk.pts)+len(pts) > cap(blk.pts) {
+	if blk == nil || len(blk.pts)+n > cap(blk.pts) {
 		db.freezeLocked()
-		blk = db.takeBlockLocked(len(pts))
+		blk = db.takeBlockLocked(n)
 		in.active = blk
 	}
-	for i := range pts {
-		s := db.cat.resolve(pts[i].Tag)
-		if s == nil {
-			s = db.cat.create(pts[i].Tag)
-		}
-		blk.pts = append(blk.pts, ingestPoint{s: s, ts: pts[i].Timestamp, val: pts[i].Value})
-	}
+	return blk, nil
+}
+
+func (db *DB) acceptBatch(blk *ingestBlock, n int) {
+	in := &db.ingest
 	blk.endBatch()
 	in.seq++
-	in.pending += len(pts)
+	in.pending += n
 	if len(blk.pts) >= in.blockPoints {
 		db.freezeLocked()
 	}
@@ -121,7 +142,6 @@ func (db *DB) enqueue(pts []Point) error {
 		in.cond.Signal()
 	}
 	in.mu.Unlock()
-	return nil
 }
 
 // freezeLocked moves the active block to the queue and reports whether

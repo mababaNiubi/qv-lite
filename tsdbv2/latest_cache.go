@@ -1,7 +1,6 @@
 package tsdbv2
 
 import (
-	"math"
 	"runtime"
 	"sync/atomic"
 )
@@ -9,7 +8,7 @@ import (
 // For a bounded miss, row.Tms is an upper bound on this series in the
 // committed extents. Only an exact entry supplies a value to a reader.
 type committedEntry struct {
-	row       Sample
+	row       wordSample
 	boundOnly bool
 }
 
@@ -32,7 +31,7 @@ func (c *committedCache) store(gen uint64, entry committedEntry) {
 		}
 		if c.seq.CompareAndSwap(seq, seq|1) {
 			c.ts.Store(entry.row.Tms)
-			c.val.Store(math.Float64bits(entry.row.V))
+			c.val.Store(entry.row.V)
 			c.boundOnly.Store(entry.boundOnly)
 			c.gen.Store(gen)
 			c.seq.Store(seq + 2)
@@ -52,7 +51,7 @@ func (c *committedCache) load(gen uint64) (committedEntry, bool) {
 			continue
 		}
 		entry := committedEntry{
-			row:       Sample{Tms: c.ts.Load(), V: math.Float64frombits(c.val.Load())},
+			row:       wordSample{Tms: c.ts.Load(), V: c.val.Load()},
 			boundOnly: c.boundOnly.Load(),
 		}
 		cached := c.gen.Load()

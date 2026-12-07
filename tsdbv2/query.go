@@ -2,13 +2,48 @@ package tsdbv2
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"sort"
 )
 
+type wordSample struct {
+	Tms int64
+	V   uint64
+}
+
+func (s wordSample) floatSample() Sample { return Sample{s.Tms, math.Float64frombits(s.V)} }
+func (s Sample) timestamp() int64        { return s.Tms }
+func (s wordSample) timestamp() int64    { return s.Tms }
+
+// The timestamp index and source priority are shared by fixed-width types.
+// Build each result in its final representation while visiting its source.
+type rangeProjection[S timestamped] struct {
+	memory func(row) S
+	disk   func(*part, uint32, int64, int64, []S, *readBuf) ([]S, error)
+}
+
+var floatProjection = rangeProjection[Sample]{
+	memory: func(r row) Sample { return Sample{r.ts, math.Float64frombits(r.word)} },
+	disk:   (*part).read,
+}
+
+var wordProjection = rangeProjection[wordSample]{
+	memory: func(r row) wordSample { return wordSample{r.ts, r.word} },
+	disk:   (*part).readWords,
+}
+
 // Query returns the rows of tag in [start, end], ordered by timestamp. When
 // several sources hold the same timestamp the newest one wins.
 func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
+	return floatProjection.query(db, tag, start, end)
+}
+
+func (db *DB) queryWords(tag string, start, end int64) ([]wordSample, error) {
+	return wordProjection.query(db, tag, start, end)
+}
+
+func (p rangeProjection[S]) query(db *DB, tag string, start, end int64) ([]S, error) {
 	db.filesMu.RLock()
 	defer db.filesMu.RUnlock()
 	if err := db.errClosed(); err != nil {
@@ -26,24 +61,28 @@ func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
 	}
 	snap := db.acquire()
 	defer db.release(snap)
-	return db.query(snap, s.id, start, end)
+	return p.readSnapshot(db, snap, s.id, start, end)
 }
 
 // query merges the sources newest first: the active memtable, the sealed
 // ones, then the parts. Each source is read without touching any other.
 // The query reuses a single set of frame buffers across all sources.
 func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, error) {
+	return floatProjection.readSnapshot(db, snap, sid, start, end)
+}
+
+func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, start, end int64) ([]S, error) {
 	start = max(start, snap.expireBefore)
 	if start > end {
 		return nil, nil
 	}
 	b := borrowReadBuf(db.parts.cache)
 	defer b.recycle()
-	var local [8][]Sample
+	var local [8][]S
 	srcs := local[:0]
 	addMemtable := func(m *memtable, active bool) {
 		if rows, runs, unordered, dup, ok := m.lookup(sid, active); ok {
-			if found := appendRows(nil, rows, runs, start, end, unordered, dup); len(found) > 0 {
+			if found := p.appendRows(nil, rows, runs, start, end, unordered, dup); len(found) > 0 {
 				srcs = append(srcs, found)
 			}
 		}
@@ -55,14 +94,14 @@ func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, err
 	// The cutoff makes start nonnegative, and the range is nonempty.
 	lo, hi := partitionOf(start, db.opts.PartitionInterval), partitionOf(end, db.opts.PartitionInterval)
 	first := sort.Search(len(snap.parts), func(i int) bool { return snap.parts[i].pid >= lo })
-	for _, p := range snap.parts[first:] {
-		if p.pid > hi {
+	for _, part := range snap.parts[first:] {
+		if part.pid > hi {
 			break
 		}
-		if p.maxTs < start || p.minTs > end {
+		if part.maxTs < start || part.minTs > end {
 			continue
 		}
-		found, err := p.read(sid, start, end, nil, b)
+		found, err := p.disk(part, sid, start, end, nil, b)
 		if err != nil {
 			return nil, err
 		}
@@ -91,6 +130,10 @@ func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, err
 // whose runs are not tracked, because there were too many of them, is
 // looked at row by row.
 func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unordered, dup bool) []Sample {
+	return floatProjection.appendRows(dst, rows, runs, start, end, unordered, dup)
+}
+
+func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start, end int64, unordered, dup bool) []S {
 	n0 := len(dst)
 	if len(rows) == 0 {
 		return dst
@@ -98,7 +141,7 @@ func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unorde
 	if unordered && len(runs) == 0 {
 		for i := range rows {
 			if rows[i].ts >= start && rows[i].ts <= end {
-				dst = append(dst, Sample{Tms: rows[i].ts, V: rows[i].val})
+				dst = append(dst, p.memory(rows[i]))
 			}
 		}
 	} else {
@@ -110,7 +153,7 @@ func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unorde
 			lo, hi := runWindow(rows[from:to], start, end)
 			dst = slices.Grow(dst, hi-lo)
 			for _, r := range rows[from+lo : from+hi] {
-				dst = append(dst, Sample{Tms: r.ts, V: r.val})
+				dst = append(dst, p.memory(r))
 			}
 			if to == len(rows) {
 				break
@@ -119,14 +162,14 @@ func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unorde
 		}
 	}
 	if unordered {
-		slices.SortStableFunc(dst[n0:], func(a, b Sample) int { return cmp.Compare(a.Tms, b.Tms) })
+		slices.SortStableFunc(dst[n0:], func(a, b S) int { return cmp.Compare(a.timestamp(), b.timestamp()) })
 	}
 	if unordered || dup {
 		// A stable sort keeps arrival order among equal timestamps, so the
 		// last of them is the newest.
 		n := n0
 		for i := n0; i < len(dst); i++ {
-			if n > n0 && dst[n-1].Tms == dst[i].Tms {
+			if n > n0 && dst[n-1].timestamp() == dst[i].timestamp() {
 				dst[n-1] = dst[i]
 			} else {
 				dst[n] = dst[i]

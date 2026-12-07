@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 func TestSharedCheckpointProtectsCatalogPrefix(t *testing.T) {
@@ -93,7 +95,7 @@ func TestSharedCheckpointProtectsCatalogPrefix(t *testing.T) {
 
 func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 	dir := t.TempDir()
-	table, err := openSharedTable(dir, Options{}, 7, &Database{})
+	table, err := openSharedTable(dir, Options{}, 7, columncodec.Float64, &Database{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +121,7 @@ func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 		t.Fatal("failed to recover new tag, live rows or shared checkpoint")
 	}
 	rows := table.active.bufs.get(0).rows
-	if rows[0].ts != 11 || !math.Signbit(rows[0].val) || rows[1] != (row{10, 2}) {
+	if rows[0].ts != 11 || !math.Signbit(rows[0].floatValue()) || rows[1] != floatRow(10, 2) {
 		t.Fatalf("unexpected recovered values %v", rows)
 	}
 	if err := table.applySharedRecord(6, withName("humidity")); !errors.Is(err, errCorrupt) {
@@ -129,7 +131,7 @@ func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 
 func TestManagedTableOpenedAlone(t *testing.T) {
 	dir := t.TempDir()
-	table, err := openSharedTable(dir, Options{}, 17, &Database{})
+	table, err := openSharedTable(dir, Options{}, 17, columncodec.Float64, &Database{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +147,7 @@ func TestManagedTableOpenedAlone(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "wal")); !os.IsNotExist(err) {
 		t.Fatalf("standalone open created a private WAL: %v", err)
 	}
-	if _, err := openSharedTable(dir, Options{}, 18, &Database{}); !errors.Is(err, errCorrupt) {
+	if _, err := openSharedTable(dir, Options{}, 18, columncodec.Float64, &Database{}); !errors.Is(err, errCorrupt) {
 		t.Fatalf("opening with a different table ID returned %v", err)
 	}
 }

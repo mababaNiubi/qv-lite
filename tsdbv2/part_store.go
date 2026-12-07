@@ -14,6 +14,7 @@ import (
 // partStore owns the files and compression resources shared by flush,
 // merge and recovery. The manifest decides which of these files are live.
 type partStore struct {
+	kind         columncodec.Kind
 	root         string
 	archives     *archiveStore
 	cache        *frameCache
@@ -66,7 +67,10 @@ func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 	id := s.nextID.Add(1) - 1
 	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: newPartImage(s.archives.dir), groupRows: flushGroupRows}
 	pw.g = newGroupBuilder()
-	pw.g.valueEncoder.options = s.valueOptions
+	pw.g.valueEncoder.kind = scalarKind(s.kind)
+	if pw.g.valueEncoder.kind == columncodec.Float64 {
+		pw.g.valueEncoder.options = s.valueOptions
+	}
 	pw.write(make([]byte, partHeaderSize)) // placeholder, written for real by finish
 	return pw
 }

@@ -45,9 +45,9 @@ func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch) erro
 		n := min(len(rows), pw.groupRoom())
 		ts, val := buf.ts[:n], buf.val[:n]
 		for i, r := range rows[:n] {
-			ts[i], val[i] = r.ts, r.val
+			ts[i], val[i] = r.ts, r.word
 		}
-		if err := pw.g.addRun(sid, ts, val); err != nil {
+		if err := pw.g.addWords(sid, ts, val); err != nil {
 			return err
 		}
 		rows = rows[n:]
@@ -119,7 +119,7 @@ func (pw *partWriter) finish() error {
 	}
 	if pw.err == nil {
 		dir, rawLen := pw.store.storeDirectory(&pw.dir, pw.compLens)
-		pw.layout = partLayout{rows: pw.rows, frames: uint32(pw.frames),
+		pw.layout = partLayout{kind: pw.store.kind, rows: pw.rows, frames: uint32(pw.frames),
 			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir), dirRawLen: rawLen}
 		pw.write(dir)
 		pw.write(pw.layout.footer())

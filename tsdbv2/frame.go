@@ -117,6 +117,17 @@ func (f *frameBuilder) reset(base int64, rows int) {
 
 // add appends one row. With scaled set, n is the value times 10^scale.
 func (f *frameBuilder) add(sid uint32, ts int64, scaled bool, n int64, v float64) {
+	f.addCoordinates(sid, ts)
+	if scaled {
+		f.vals.varint(n)
+	} else {
+		f.mask[f.rows>>6] |= 1 << (f.rows & 63)
+		f.raw.uint64(math.Float64bits(v))
+	}
+	f.rows++
+}
+
+func (f *frameBuilder) addCoordinates(sid uint32, ts int64) {
 	f.sid.varint(int64(sid) - int64(f.prev))
 	f.prev = sid
 	d := ts - f.base
@@ -130,13 +141,6 @@ func (f *frameBuilder) add(sid uint32, ts int64, scaled bool, n int64, v float64
 		}
 		f.time.varint(d)
 	}
-	if scaled {
-		f.vals.varint(n)
-	} else {
-		f.mask[f.rows>>6] |= 1 << (f.rows & 63)
-		f.raw.uint64(math.Float64bits(v))
-	}
-	f.rows++
 }
 
 // finish lays the frame out in dst: header, then the payload.

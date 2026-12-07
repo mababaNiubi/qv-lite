@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"math"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
-const sharedFloatSchema uint32 = 1
+// Revision of the managed table definition. The catalog stores the value kind.
+const sharedScalarSchema uint32 = 1
 
 // ErrManagedTable prevents a detached table from being opened with an empty
 // private WAL while some of its rows are still in its parent database's log.
@@ -16,17 +19,21 @@ var ErrManagedTable = errors.New("tsdbv2: table belongs to a shared-WAL database
 type sharedTable struct {
 	owner        *Database
 	id           uint32
+	kind         columncodec.Kind
 	nextDeclared uint32             // IDs allocated in admission order, declared on first publication
 	byID         map[uint32]*series // temporary recovery state
 	scratch      scratchRows
 	cutoff       int64
 }
 
-func openSharedTable(dir string, opts Options, id uint32, owner *Database) (*DB, error) {
+func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind, owner *Database) (*DB, error) {
 	if owner == nil || id == 0 {
 		return nil, fmt.Errorf("invalid shared table ID %d or missing database", id)
 	}
-	return openTableEngine(dir, opts, nil, &sharedTable{id: id, owner: owner})
+	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool {
+		return nil, fmt.Errorf("unsupported shared table storage kind %d", kind)
+	}
+	return openTableEngine(dir, opts, nil, &sharedTable{id: id, owner: owner, kind: kind})
 }
 
 // The leading zero length is reserved in the standalone SERIES format.
@@ -134,7 +141,7 @@ func (db *DB) appendShared(touched []*seriesBuf) error {
 		return err
 	}
 	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(buf)-start))
-	records := [1]sharedRecord{{TableID: state.id, Schema: sharedFloatSchema, Payload: buf}}
+	records := [1]sharedRecord{{TableID: state.id, Schema: sharedScalarSchema, Payload: buf}}
 	if err := state.owner.journal.append(records[:]); err != nil {
 		db.fail(err)
 		return err
@@ -163,12 +170,12 @@ func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
 		return err
 	}
 	var missing bool
-	restore := func(id uint32, ts int64, value float64) {
+	restore := func(id uint32, ts int64, word uint64) {
 		s := state.byID[id]
 		if s == nil || ts < 0 {
 			missing = true
 		} else if ts >= state.cutoff {
-			db.active.append(s, ts, value)
+			db.active.appendWord(s, ts, word)
 		}
 	}
 	for frames := payload[:split]; len(frames) > 0; {
@@ -180,7 +187,13 @@ func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
 		if size == 0 || uint64(size) > uint64(len(frames)) {
 			return errCorrupt
 		}
-		if err := decodeFrameColumns(frames[:size], restore, &state.scratch); err != nil {
+		var err error
+		if state.kind == columncodec.Float64 {
+			err = decodeFrameColumns(frames[:size], func(id uint32, ts int64, v float64) { restore(id, ts, math.Float64bits(v)) }, &state.scratch)
+		} else {
+			err = decodeScalarFrame(frames[:size], state.kind, restore, &state.scratch)
+		}
+		if err != nil {
 			return err
 		}
 		if missing {

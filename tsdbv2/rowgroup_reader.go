@@ -3,6 +3,8 @@ package tsdbv2
 import (
 	"encoding/binary"
 	"math"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 type encodedRun struct {
@@ -92,8 +94,16 @@ func (g *rowGroupReader) next() (encodedRun, error) {
 
 // runVisitor receives scratch slices valid until the next decoded run.
 type runVisitor func(sid uint32, ts []int64, val []float64)
+type wordVisitor func(sid uint32, ts []int64, val []uint64)
 
 func decodeGroup(raw []byte, filter bool, sid uint32, visit runVisitor, s *scratchRows) error {
+	return decodeGroupWords(raw, filter, sid, columncodec.Float64, func(id uint32, ts []int64, words []uint64) {
+		s.val = floatValues(s.val, words)
+		visit(id, ts, s.val)
+	}, s)
+}
+
+func decodeGroupWords(raw []byte, filter bool, sid uint32, kind columncodec.Kind, visit wordVisitor, s *scratchRows) error {
 	g, err := openRowGroup(raw)
 	if err != nil {
 		return err
@@ -109,21 +119,29 @@ func decodeGroup(raw []byte, filter bool, sid uint32, visit runVisitor, s *scrat
 		if filter && run.sid < sid {
 			continue
 		}
-		if err := s.decodePartRun(g.base, run); err != nil {
+		words, err := s.decodePartWords(g.base, run, kind)
+		if err != nil {
 			return err
 		}
-		visit(run.sid, s.ts, s.val)
+		visit(run.sid, s.ts, words)
 	}
 	return nil
 }
 
 func (s *scratchRows) decodePartRun(base int64, run encodedRun) error {
+	words, err := s.decodePartWords(base, run, columncodec.Float64)
+	if err == nil {
+		s.val = floatValues(s.val, words)
+	}
+	return err
+}
+
+func (s *scratchRows) decodePartWords(base int64, run encodedRun, kind columncodec.Kind) ([]uint64, error) {
 	var rest []byte
 	var err error
 	s.ts, rest, err = decodeTimeBlock(run.times, base, run.rows, s.ts[:0])
 	if err != nil || len(rest) != 0 {
-		return errCorrupt
+		return nil, errCorrupt
 	}
-	s.val, err = decodeValueColumn(run.values, run.rows, s.val)
-	return err
+	return decodeValueWords(run.values, run.rows, kind)
 }

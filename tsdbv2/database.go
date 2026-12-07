@@ -149,7 +149,11 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 	opts := d.opts
 	opts.FloatPrecision = def.Precision
 	opts.PartitionInterval = def.Partition
-	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, d)
+	kind, err := TableKind(def.Kind).codecKind()
+	if err != nil {
+		return nil, err
+	}
+	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, kind, d)
 	if err != nil {
 		return nil, err
 	}
@@ -160,6 +164,32 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 // CreateFloatTable creates a float table with zero (lossless) or 1–7 decimal
 // places. Precision and partition duration are recovered from the catalog.
 func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, error) {
+	t, err := d.createTable(name, FloatKind, precision)
+	if err != nil {
+		return nil, err
+	}
+	return floatTableView{t}, nil
+}
+
+// CreateTable creates a managed scalar table. Float tables created here use
+// the store's V2 precision setting; CreateFloatTable accepts an explicit one.
+func (d *Database) CreateTable(name string, logical TableKind) (ValueTable, error) {
+	kind, err := logical.codecKind()
+	if err != nil {
+		return nil, err
+	}
+	precision := 0
+	if logical == FloatKind {
+		precision = d.opts.FloatPrecision
+	}
+	t, err := d.createTable(name, logical, precision)
+	if err != nil {
+		return nil, err
+	}
+	return valueTableView{t, kind}, nil
+}
+
+func (d *Database) createTable(name string, logical TableKind, precision int) (*DB, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
@@ -172,7 +202,8 @@ func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, err
 	if err != nil {
 		return nil, err
 	}
-	def.Schema, def.Precision, def.Partition = sharedFloatSchema, precision, d.opts.PartitionInterval
+	def.Kind, def.Schema = string(logical), sharedScalarSchema
+	def.Precision, def.Partition = precision, d.opts.PartitionInterval
 	t, err := d.load(def)
 	if err != nil {
 		return nil, err
@@ -196,11 +227,28 @@ func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, err
 		t.closeFiles()
 		return nil, err
 	}
-	return floatTableView{t}, nil
+	return t, nil
 }
 
 // FloatTable obtains a handle to an existing table.
 func (d *Database) FloatTable(name string) (FloatTable, error) {
+	t, err := d.table(name, FloatKind)
+	if err != nil {
+		return nil, err
+	}
+	return floatTableView{t}, nil
+}
+
+// Table obtains a handle which returns values with the declared table type.
+func (d *Database) Table(name string) (ValueTable, error) {
+	t, err := d.table(name, "")
+	if err != nil {
+		return nil, err
+	}
+	return valueTableView{t, t.shared.kind}, nil
+}
+
+func (d *Database) table(name string, want TableKind) (*DB, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
@@ -210,8 +258,11 @@ func (d *Database) FloatTable(name string) (FloatTable, error) {
 	if !ok {
 		return nil, ErrCatalogNotFound
 	}
+	if want != "" && string(want) != def.Kind {
+		return nil, fmt.Errorf("%w: table %q is %s", ErrTableKind, name, def.Kind)
+	}
 	if t := d.open[def.ID]; t != nil {
-		return floatTableView{t}, nil
+		return t, nil
 	}
 	t, err := d.load(def)
 	if err != nil {
@@ -222,7 +273,7 @@ func (d *Database) FloatTable(name string) (FloatTable, error) {
 		t.closeFiles()
 		return nil, err
 	}
-	return floatTableView{t}, nil
+	return t, nil
 }
 
 func (d *Database) flushTableByID(id uint32) error {

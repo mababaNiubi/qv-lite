@@ -15,7 +15,7 @@ func TestAppendRowsWindow(t *testing.T) {
 	ordered := func(n int) []row {
 		rows := make([]row, n)
 		for i := range rows {
-			rows[i] = row{ts: testBase + int64(2*i), val: float64(i)}
+			rows[i] = floatRow(testBase+int64(2*i), float64(i))
 		}
 		return rows
 	}
@@ -46,8 +46,8 @@ func TestAppendRowsWindow(t *testing.T) {
 			t.Fatalf("%s: %d rows, want %d", name, len(got), len(want))
 		}
 		for i := range want {
-			if got[i].Tms != want[i].ts || got[i].V != want[i].val {
-				t.Fatalf("%s: row %d is (%d, %v), want (%d, %v)", name, i, got[i].Tms, got[i].V, want[i].ts, want[i].val)
+			if got[i].Tms != want[i].ts || got[i].V != want[i].floatValue() {
+				t.Fatalf("%s: row %d is (%d, %v), want (%d, %v)", name, i, got[i].Tms, got[i].V, want[i].ts, want[i].floatValue())
 			}
 		}
 	}
@@ -84,7 +84,7 @@ func TestAppendRowsWindow(t *testing.T) {
 
 	// Rows with repeated timestamps are still in order for the search, but
 	// the duplicates are resolved newest-wins once the flag is set.
-	dup := []row{{testBase, 1}, {testBase, 2}, {testBase + 2, 3}, {testBase + 2, 4}, {testBase + 4, 5}}
+	dup := []row{floatRow(testBase, 1), floatRow(testBase, 2), floatRow(testBase+2, 3), floatRow(testBase+2, 4), floatRow(testBase+4, 5)}
 	got := appendRows(nil, dup, nil, testBase, testBase+4, false, true)
 	if len(got) != 3 || got[0].V != 2 || got[1].V != 4 || got[2].V != 5 {
 		t.Fatalf("duplicates resolved to %+v", got)
@@ -99,7 +99,7 @@ func TestAppendRowsWindow(t *testing.T) {
 	// are resolved whenever either flag is set, which is what makes that
 	// case right. The rows arrive 4, 0, 2, 6, 2: runs begin at 0 and 2,
 	// then again at the second 2.
-	late := []row{{testBase + 4, 1}, {testBase, 2}, {testBase + 2, 3}, {testBase + 6, 4}, {testBase + 2, 5}}
+	late := []row{floatRow(testBase+4, 1), floatRow(testBase, 2), floatRow(testBase+2, 3), floatRow(testBase+6, 4), floatRow(testBase+2, 5)}
 	for _, runs := range [][]int32{nil, {1, 4}} {
 		for _, dup := range []bool{false, true} {
 			for _, s := range []span{{testBase, testBase + 10}, {testBase + 2, testBase + 2}, {testBase + 3, testBase + 5}, {testBase, testBase + 1}, {testBase + 6, testBase + 6}} {
@@ -123,7 +123,7 @@ func TestAppendRowsWindow(t *testing.T) {
 					t.Fatalf("runs %v, dup %v, window %+v: %d rows, want %d: %+v", runs, dup, s, len(got), len(unique), got)
 				}
 				for i := range unique {
-					if got[i].Tms != unique[i].ts || got[i].V != unique[i].val {
+					if got[i].Tms != unique[i].ts || got[i].V != unique[i].floatValue() {
 						t.Fatalf("runs %v, dup %v, window %+v: row %d is %+v, want %+v", runs, dup, s, i, got[i], unique[i])
 					}
 				}

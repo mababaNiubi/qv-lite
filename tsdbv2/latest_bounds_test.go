@@ -97,7 +97,8 @@ func TestQueryLatestPrunesExtentsWithinPartition(t *testing.T) {
 	}
 	// A concurrent reader of this generation can have an earlier memory
 	// candidate. It still needs the actual archived value at timestamp 9.
-	got, ok, err = db.committedAfter(db.snap.Load(), db.cat.resolve("meter"), 8)
+	word, ok, err := db.committedAfter(db.snap.Load(), db.cat.resolve("meter"), 8)
+	got = word.floatSample()
 	if err != nil || !ok || got != (Sample{9, 1}) || oldReads.reads == 0 {
 		t.Fatalf("looser bound: archived row %v, found %t, err %v, older reads %d", got, ok, err, oldReads.reads)
 	}

@@ -56,6 +56,9 @@ func (h cursorHeap) prefix(ts []int64) int {
 func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 	heads := make(cursorHeap, 0, len(parts))
 	for _, p := range parts {
+		if scalarKind(p.kind) != scalarKind(w.store.kind) {
+			return errCorrupt
+		}
 		if p.maxTs < cutoff {
 			continue
 		}
@@ -100,19 +103,19 @@ type mergeOutput struct {
 	have bool
 	room int
 	ts   []int64
-	val  []float64
+	val  []uint64
 }
 
 func (o *mergeOutput) flush() error {
 	if len(o.ts) == 0 {
 		return nil
 	}
-	err := o.w.g.addRun(o.sid, o.ts, o.val)
+	err := o.w.g.addWords(o.sid, o.ts, o.val)
 	o.ts, o.val = o.ts[:0], o.val[:0]
 	return err
 }
 
-func (o *mergeOutput) add(sid uint32, ts []int64, val []float64) error {
+func (o *mergeOutput) add(sid uint32, ts []int64, val []uint64) error {
 	if len(ts) == 0 {
 		return nil
 	}

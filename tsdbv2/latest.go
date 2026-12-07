@@ -5,17 +5,22 @@ import "sort"
 // QueryLatest waits for previously accepted writes, then returns the
 // newest visible sample. Memory wins ties with archived samples.
 func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
+	row, ok, err := db.queryLatestWord(tag)
+	return row.floatSample(), ok, err
+}
+
+func (db *DB) queryLatestWord(tag string) (wordSample, bool, error) {
 	db.filesMu.RLock()
 	defer db.filesMu.RUnlock()
 	if err := db.errClosed(); err != nil {
-		return Sample{}, false, err
+		return wordSample{}, false, err
 	}
 	if err := db.waitIngest(); err != nil {
-		return Sample{}, false, err
+		return wordSample{}, false, err
 	}
 	s := db.cat.resolve(tag)
 	if s == nil {
-		return Sample{}, false, ErrTagNotFound
+		return wordSample{}, false, ErrTagNotFound
 	}
 	snap := db.acquire()
 	defer db.release(snap)
@@ -31,15 +36,15 @@ func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 		}
 	}
 	if !ok || best.Tms < snap.expireBefore {
-		return Sample{}, false, nil
+		return wordSample{}, false, nil
 	}
 	return best, ok, nil
 }
 
-func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (Sample, bool, error) {
+func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (wordSample, bool, error) {
 	if entry, ok := s.last.load(snap.commitGen); ok {
 		if entry.row.Tms <= after {
-			return Sample{}, false, nil
+			return wordSample{}, false, nil
 		}
 		if !entry.boundOnly {
 			return entry.row, true, nil
@@ -51,7 +56,7 @@ func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (Sample, bo
 	if err == nil {
 		entry := committedEntry{row: row}
 		if !found {
-			entry = committedEntry{row: Sample{Tms: after}, boundOnly: true}
+			entry = committedEntry{row: wordSample{Tms: after}, boundOnly: true}
 		}
 		s.last.store(snap.commitGen, entry)
 	}
@@ -60,11 +65,11 @@ func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (Sample, bo
 
 // Time partitions are disjoint. Within the newest matching partition,
 // inspect extents newest first so an equal timestamp keeps its last write.
-func latestCommitted(s *snapshot, sid uint32, after int64, b *readBuf) (Sample, bool, error) {
+func latestCommitted(s *snapshot, sid uint32, after int64, b *readBuf) (wordSample, bool, error) {
 	for end := len(s.parts); end > 0; {
 		pid := s.parts[end-1].pid
 		begin := sort.Search(end, func(i int) bool { return s.parts[i].pid >= pid })
-		var best Sample
+		var best wordSample
 		found := false
 		lower := after
 		for _, p := range s.parts[begin:end] {
@@ -72,9 +77,9 @@ func latestCommitted(s *snapshot, sid uint32, after int64, b *readBuf) (Sample, 
 				continue
 			}
 			// p.maxTs > lower, so the inclusive bound fits even at MaxInt64.
-			r, ok, err := p.latest(sid, lower+1, b)
+			r, ok, err := p.latestWord(sid, lower+1, b)
 			if err != nil {
-				return Sample{}, false, err
+				return wordSample{}, false, err
 			}
 			if ok {
 				best, found, lower = r, true, r.Tms
@@ -85,11 +90,11 @@ func latestCommitted(s *snapshot, sid uint32, after int64, b *readBuf) (Sample, 
 		}
 		end = begin
 	}
-	return Sample{}, false, nil
+	return wordSample{}, false, nil
 }
 
-func latestInMemtables(snap *snapshot, sid uint32) (Sample, bool) {
-	best, ok := Sample{}, false
+func latestInMemtables(snap *snapshot, sid uint32) (wordSample, bool) {
+	best, ok := wordSample{}, false
 	if rows, runs, unordered, _, found := snap.active.lookup(sid, true); found {
 		best, ok = lastRow(rows, runs, unordered)
 	}
@@ -108,9 +113,9 @@ func latestInMemtables(snap *snapshot, sid uint32) (Sample, bool) {
 // among them. Each run rises, so only its last row can be a buffer's
 // newest, and the runs are looked at in arrival order. A buffer whose runs
 // are not tracked is read row by row.
-func lastRow(rows []row, runs []int32, unordered bool) (Sample, bool) {
+func lastRow(rows []row, runs []int32, unordered bool) (wordSample, bool) {
 	if len(rows) == 0 {
-		return Sample{}, false
+		return wordSample{}, false
 	}
 	best := -1
 	consider := func(i int) {
@@ -129,5 +134,5 @@ func lastRow(rows []row, runs []int32, unordered bool) (Sample, bool) {
 		}
 		consider(len(rows) - 1)
 	}
-	return Sample{Tms: rows[best].ts, V: rows[best].val}, true
+	return wordSample{Tms: rows[best].ts, V: rows[best].word}, true
 }

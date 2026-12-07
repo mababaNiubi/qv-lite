@@ -1,15 +1,18 @@
 package tsdbv2
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"sync/atomic"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // part is an immutable extent pinned by snapshots. Its reader addresses only the QVP2 body.
 type part struct {
+	kind         columncodec.Kind
 	path         string
 	id, pid      uint64
 	f            io.ReaderAt
@@ -91,6 +94,10 @@ func (p *part) loadIndex() error {
 }
 
 func (p *part) indexFrames(layout partLayout, lengths []int32) error {
+	p.kind = scalarKind(layout.kind)
+	if p.store != nil && p.kind != scalarKind(p.store.kind) {
+		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, scalarKind(p.store.kind))
+	}
 	if len(lengths) != int(layout.frames) {
 		return errCorrupt
 	}

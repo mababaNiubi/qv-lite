@@ -13,7 +13,7 @@ type partCursor struct {
 	entry  int        // next directory entry to load
 	runs   []mergeRun // runs of the loaded row group
 	ts     []int64    // their rows, concatenated
-	val    []float64
+	val    []uint64
 	pos    int // consumed rows in the current run
 	cur    int // run handed out next
 }
@@ -27,7 +27,7 @@ func (c *partCursor) load() error {
 			return nil
 		}
 		c.runs, c.ts, c.val = c.runs[:0], c.ts[:0], c.val[:0]
-		err := c.reader.visitGroup(dir.group(c.entry), false, 0, func(sid uint32, ts []int64, val []float64) {
+		err := c.reader.visitWords(dir.group(c.entry), false, 0, func(sid uint32, ts []int64, val []uint64) {
 			c.runs = append(c.runs, mergeRun{sid, len(c.ts), len(ts)})
 			c.ts = append(c.ts, ts...)
 			c.val = append(c.val, val...)
@@ -45,7 +45,7 @@ func (c *partCursor) ok() bool { return c.cur < len(c.runs) }
 
 func (c *partCursor) sid() uint32 { return c.runs[c.cur].sid }
 
-func (c *partCursor) rows() ([]int64, []float64) {
+func (c *partCursor) rows() ([]int64, []uint64) {
 	r := c.runs[c.cur]
 	return c.ts[r.off+c.pos : r.off+r.n], c.val[r.off+c.pos : r.off+r.n]
 }

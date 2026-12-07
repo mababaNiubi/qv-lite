@@ -62,14 +62,14 @@ func TestOrderedRows(t *testing.T) {
 		rows := make([]row, 0, n2+1)
 		for i := 0; i < n2; i++ {
 			if i == at {
-				rows = append(rows, row{ts: int64(at) / 2, val: -1})
+				rows = append(rows, floatRow(int64(at)/2, -1))
 			}
-			rows = append(rows, row{ts: int64(i), val: float64(i)})
+			rows = append(rows, floatRow(int64(i), float64(i)))
 		}
 		want := sortedRows(nil, rows)
 		got := scratch.orderedRows(rows, []int32{int32(at)}, true)
 		at2 := at / 2
-		if !slices.Equal(got, want) || len(got) != n2 || got[at2].val != -1 || got[at2].ts != int64(at2) {
+		if !slices.Equal(got, want) || len(got) != n2 || got[at2].floatValue() != -1 || got[at2].ts != int64(at2) {
 			t.Fatalf("late row at %d: %d rows (want %d), equal to the sort: %v, row %d is %+v", at, len(got), n2, slices.Equal(got, want), at2, got[at2])
 		}
 	}
@@ -126,10 +126,10 @@ func TestOrderedRowsCost(t *testing.T) {
 				}
 				v := float64(r*per + i)
 				if dup && i%3 == 2 {
-					rows = append(rows, row{ts: rows[len(rows)-1].ts, val: v})
+					rows = append(rows, floatRow(rows[len(rows)-1].ts, v))
 					continue
 				}
-				rows = append(rows, row{ts: ts, val: v})
+				rows = append(rows, floatRow(ts, v))
 			}
 			if r+1 < k {
 				runs = append(runs, int32(len(rows)))

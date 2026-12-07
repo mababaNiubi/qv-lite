@@ -17,7 +17,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 	buf := &db.flushBuf
 	if buf.ts == nil {
 		buf.ts = make([]int64, defaultGroupRows)
-		buf.val = make([]float64, defaultGroupRows)
+		buf.val = make([]uint64, defaultGroupRows)
 	}
 	for _, series := range m.bufs.sorted() {
 		rows := m.rowsForFlush(series, cutoff, buf)
@@ -70,7 +70,7 @@ const maxFlushSortRows = (32<<20)/16 + 2048
 type flushScratch struct {
 	ordered []row
 	ts      []int64
-	val     []float64
+	val     []uint64
 }
 
 // orderedRows returns the rows in timestamp order with equal timestamps

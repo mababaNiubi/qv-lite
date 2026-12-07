@@ -22,6 +22,7 @@ func (db *DB) recover() error {
 	if db.shared != nil {
 		id = db.shared.id
 		db.parts.durable = true
+		db.parts.kind = db.shared.kind
 	}
 	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"), id, db.man.seriesBytes)
 	if err != nil {

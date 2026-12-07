@@ -1,5 +1,11 @@
 package tsdbv2
 
+import (
+	"math"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+)
+
 // Stages a benchmark may leave out of the write path, to price one stage
 // as the difference between two runs. Not for anything else.
 const (
@@ -100,27 +106,17 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 // series delta, time and value to the frame. It returns the block's list
 // of touched series, grown by the series of this batch.
 func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*seriesBuf) []*seriesBuf {
+	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+		return db.appendScalarBatch(m, pts, blockTouched)
+	}
 	mul := db.precMul
 	f := &db.frameB
 	f.reset(pts[0].ts, len(pts))
 	encode := db.ablate&ablateFrame == 0
 	for i := range pts {
 		p := &pts[i]
-		b := m.buffer(p.s, !db.noBufCache)
-		if n := len(b.wrows); n > 0 {
-			switch {
-			case p.ts < b.wrows[n-1].ts:
-				b.noteBreak(n)
-			case p.ts == b.wrows[n-1].ts:
-				b.wDup = true
-			}
-		}
-		v, n, scaled := roundValue(p.val, mul)
-		b.wrows = append(b.wrows, row{p.ts, v})
-		if b.block != m.block {
-			b.block = m.block
-			blockTouched = append(blockTouched, b)
-		}
+		v, n, scaled := roundValue(math.Float64frombits(p.word), mul)
+		blockTouched = m.appendUnpublished(p.s, floatRow(p.ts, v), !db.noBufCache, blockTouched)
 		if encode {
 			f.add(p.s.id, p.ts, scaled, n, v)
 		}
@@ -140,6 +136,24 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 	m.rows += len(pts)
 	m.bytes += int64(len(pts)) * 16
 	return blockTouched
+}
+
+func (m *memtable) appendUnpublished(s *series, r row, cache bool, touched []*seriesBuf) []*seriesBuf {
+	b := m.buffer(s, cache)
+	if n := len(b.wrows); n > 0 {
+		switch {
+		case r.ts < b.wrows[n-1].ts:
+			b.noteBreak(n)
+		case r.ts == b.wrows[n-1].ts:
+			b.wDup = true
+		}
+	}
+	b.wrows = append(b.wrows, r)
+	if b.block != m.block {
+		b.block = m.block
+		touched = append(touched, b)
+	}
+	return touched
 }
 
 // drain hands the block's frames to the WAL in one write and then publishes

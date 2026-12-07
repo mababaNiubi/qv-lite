@@ -24,6 +24,7 @@ var (
 type catalogDefinition struct {
 	ID        uint32        `json:"id"`
 	Name      string        `json:"name"`
+	Kind      string        `json:"kind,omitempty"` // logical table type; Schema identifies its format revision
 	Schema    uint32        `json:"schema,omitempty"`
 	Precision int           `json:"precision,omitempty"`
 	Partition time.Duration `json:"partition_ns,omitempty"`
@@ -129,10 +130,11 @@ func (r *namedRegistry) read(header string) error {
 			return errCorrupt
 		}
 		if r.tables {
-			if d.Schema != sharedFloatSchema || d.Precision < 0 || d.Precision > maxScale || d.Partition <= 0 || len(d.Identity) != 0 {
+			_, kindErr := TableKind(d.Kind).codecKind()
+			if kindErr != nil || d.Schema != sharedScalarSchema || d.Precision < 0 || d.Precision > maxScale || (d.Kind != string(FloatKind) && d.Precision != 0) || d.Partition <= 0 || len(d.Identity) != 0 {
 				return fmt.Errorf("unsupported table definition %+v", d)
 			}
-		} else if d.Schema != 0 || d.Precision != 0 || d.Partition != 0 || len(d.Identity) != 16 {
+		} else if d.Kind != "" || d.Schema != 0 || d.Precision != 0 || d.Partition != 0 || len(d.Identity) != 16 {
 			return errCorrupt
 		}
 		r.entries[d.Name] = d

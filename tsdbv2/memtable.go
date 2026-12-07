@@ -1,6 +1,7 @@
 package tsdbv2
 
 import (
+	"math"
 	"sync"
 	"time"
 )
@@ -11,9 +12,12 @@ import (
 // tenth of the worker's cost at a thousand tags and a fifth at a hundred
 // thousand with the tags arriving in any order.
 type row struct {
-	ts  int64
-	val float64
+	ts   int64
+	word uint64 // float bits, signed integer bits, or a boolean 0/1
 }
+
+func floatRow(ts int64, value float64) row { return row{ts, math.Float64bits(value)} }
+func (r row) floatValue() float64          { return math.Float64frombits(r.word) }
 
 // seriesBuf is one series' rows in a memtable. The published slice holds
 // the rows whose WAL frame is written, so readers may look at them: a
@@ -174,6 +178,10 @@ func (m *memtable) detach() {
 // append restores a WAL row. Recovery is single-threaded, so the row and
 // its ordering flags can be published as soon as it is stored.
 func (m *memtable) append(s *series, ts int64, val float64) {
+	m.appendWord(s, ts, math.Float64bits(val))
+}
+
+func (m *memtable) appendWord(s *series, ts int64, word uint64) {
 	b := m.bufs.get(s.id)
 	if b == nil {
 		b = m.bufs.alloc(m, s)
@@ -187,7 +195,7 @@ func (m *memtable) append(s *series, ts int64, val float64) {
 			b.dup = true
 		}
 	}
-	b.wrows = append(b.wrows, row{ts, val})
+	b.wrows = append(b.wrows, row{ts, word})
 	b.rows, b.runs = b.wrows, b.publishedRuns()
 	b.unordered = b.unordered || b.wUnordered
 	m.rows++

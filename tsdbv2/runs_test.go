@@ -3,6 +3,7 @@ package tsdbv2
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"math/rand"
 	"slices"
 	"testing"
@@ -24,14 +25,14 @@ func windowRows(rows []row, start, end int64, unordered, dup bool) []Sample {
 			}
 		}
 		for ts, i := range latest {
-			out = append(out, Sample{Tms: ts, V: rows[i].val})
+			out = append(out, Sample{Tms: ts, V: rows[i].floatValue()})
 		}
 		slices.SortFunc(out, func(a, b Sample) int { return cmp.Compare(a.Tms, b.Tms) })
 		return out
 	}
 	for _, r := range rows {
 		if r.ts >= start && r.ts <= end {
-			out = append(out, Sample{Tms: r.ts, V: r.val})
+			out = append(out, Sample{Tms: r.ts, V: r.floatValue()})
 		}
 	}
 	if !slices.IsSortedFunc(out, func(a, b Sample) int { return cmp.Compare(a.Tms, b.Tms) }) {
@@ -52,7 +53,7 @@ func newestRow(rows []row) (Sample, bool) {
 	if best < 0 {
 		return Sample{}, false
 	}
-	return Sample{Tms: rows[best].ts, V: rows[best].val}, true
+	return Sample{Tms: rows[best].ts, V: rows[best].floatValue()}, true
 }
 
 // checkBuffer compares what the reader gets from a published buffer with
@@ -93,7 +94,7 @@ func checkBuffer(t *testing.T, rows []row, runs []int32, unordered, dup bool, rn
 	}
 	got, ok := lastRow(rows, runs, unordered)
 	want, has := newestRow(rows)
-	if ok != has || got != want {
+	if ok != has || got.floatSample() != want {
 		t.Fatalf("newest row %+v, %v; want %+v, %v\nrows %+v", got, ok, want, has, rows)
 	}
 }
@@ -189,7 +190,7 @@ func TestRunsByArrival(t *testing.T) {
 			}
 			pts := make([]ingestPoint, len(a))
 			for i, p := range a {
-				pts[i] = ingestPoint{s: ss[p.series], ts: p.ts, val: float64(i)}
+				pts[i] = ingestPoint{s: ss[p.series], ts: p.ts, word: math.Float64bits(float64(i))}
 			}
 			if iter%4 == 3 {
 				// Through the queue and the worker goroutine.
@@ -197,7 +198,7 @@ func TestRunsByArrival(t *testing.T) {
 				for i := 0; i < len(pts); {
 					batch = batch[:0]
 					for len(batch) < 1+rng.Intn(40) && i < len(pts) {
-						batch = append(batch, Point{Tag: pts[i].s.name, Timestamp: pts[i].ts, Value: pts[i].val})
+						batch = append(batch, Point{Tag: pts[i].s.name, Timestamp: pts[i].ts, Value: math.Float64frombits(pts[i].word)})
 						i++
 					}
 					if err := db.WriteBatch(batch); err != nil {
@@ -249,7 +250,7 @@ func TestRunsByArrival(t *testing.T) {
 					}
 				}
 				want, has := newestRow(rows)
-				if got, ok := latestInMemtables(snap, s.id); ok != has || got != want {
+				if got, ok := latestInMemtables(snap, s.id); ok != has || got.floatSample() != want {
 					t.Fatalf("iteration %d, series %d: newest %+v, %v; want %+v, %v", iter, k, got, ok, want, has)
 				}
 			}

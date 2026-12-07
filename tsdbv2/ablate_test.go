@@ -195,7 +195,7 @@ func TestWritePathParts(t *testing.T) {
 	t.Logf("  buffer lookup plus two appends      %5.1f", per(func() {
 		i++
 		buf = m.buffer(got, false)
-		buf.wrows = append(buf.wrows, row{int64(i), v})
+		buf.wrows = append(buf.wrows, floatRow(int64(i), v))
 	}))
 }
 

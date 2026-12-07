@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // QVP2 extent layout. Each frame carries whole row groups. The sparse
@@ -20,6 +22,7 @@ const (
 	plainDirVersion  = 2 // QVC columns, uncompressed directory
 	zstdDirVersion   = 3 // QVC columns, zstd directory with an explicit raw size
 	partVersion      = 5 // contiguous value columns and aligned or periodic QVC ticks; v4 used explicit offsets
+	typedPartVersion = 6 // byte 6 names the shared scalar QVC kind
 	partHeaderSize   = 80
 	partFrameHeader  = 13
 	partFooterSize   = 32
@@ -35,6 +38,7 @@ const (
 var ErrUnsupportedPartVersion = errors.New("tsdbv2: unsupported part version")
 
 type partLayout struct {
+	kind      columncodec.Kind
 	rows      uint64
 	frames    uint32
 	dirOff    int64
@@ -47,6 +51,9 @@ func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
 	h := make([]byte, partHeaderSize)
 	copy(h, partMagic)
 	h[4], h[5] = partVersion, codec
+	if kind := scalarKind(l.kind); kind != columncodec.Float64 {
+		h[4], h[6] = typedPartVersion, byte(kind)
+	}
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.pid)
 	le.PutUint64(h[16:], ref.id)
@@ -88,8 +95,15 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	}
 	// The magic, version and header checksum form the common QVP2 envelope.
 	// Trust the version only after verifying it was read intact.
-	if h[4] < plainDirVersion || h[4] > partVersion {
+	if h[4] < plainDirVersion || h[4] > typedPartVersion {
 		return partLayout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
+	}
+	kind := columncodec.Float64
+	if h[4] == typedPartVersion {
+		kind = columncodec.Kind(h[6])
+		if kind != columncodec.Int64 && kind != columncodec.Bool {
+			return partLayout{}, fmt.Errorf("%w %d kind %d in %s", ErrUnsupportedPartVersion, h[4], kind, path)
+		}
 	}
 	if le.Uint64(h[8:]) != ref.pid || le.Uint64(h[16:]) != ref.id {
 		return partLayout{}, fmt.Errorf("tsdbv2: extent identity mismatch in %s", path)
@@ -116,6 +130,6 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 		le.Uint64(foot[4:]) != uint64(off) || le.Uint32(foot[12:]) != length {
 		return partLayout{}, errCorrupt
 	}
-	return partLayout{rows: le.Uint64(h[24:]), frames: le.Uint32(h[68:]),
+	return partLayout{kind: kind, rows: le.Uint64(h[24:]), frames: le.Uint32(h[68:]),
 		dirOff: off, dirLen: length, dirCRC: le.Uint32(foot[16:]), dirRawLen: rawLen}, nil
 }

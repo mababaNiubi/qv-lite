@@ -16,12 +16,12 @@ func TestShortSeriesBufferAllocations(t *testing.T) {
 		for i := range tags {
 			b := m.buffer(&tags[i], false)
 			for ts := range 4 {
-				b.wrows = append(b.wrows, row{int64(ts), float64(i)})
+				b.wrows = append(b.wrows, floatRow(int64(ts), float64(i)))
 			}
 		}
 		for i := range tags {
 			rows := m.bufs.get(tags[i].id).wrows
-			if len(rows) != 4 || rows[0].val != float64(i) || rows[3] != (row{3, float64(i)}) {
+			if len(rows) != 4 || rows[0].floatValue() != float64(i) || rows[3] != (floatRow(3, float64(i))) {
 				t.Fatalf("series %d shares or lost its initial rows: %v", i, rows)
 			}
 		}
@@ -43,7 +43,7 @@ func TestMemtableSeriesLookup(t *testing.T) {
 		}
 		for _, id := range ids {
 			rows, _, _, _, ok := m.lookup(id, true)
-			if !ok || len(rows) != 1 || rows[0] != (row{1, float64(id)}) {
+			if !ok || len(rows) != 1 || rows[0] != (floatRow(1, float64(id))) {
 				t.Fatalf("series %d after inserting %v: %v", id, ids, rows)
 			}
 		}
@@ -70,7 +70,7 @@ func BenchmarkMemtableShortSeries(b *testing.B) {
 				m := newMemtable()
 				for i := range tags {
 					buf := m.buffer(&tags[i], true)
-					buf.wrows = append(buf.wrows, row{1, float64(i)})
+					buf.wrows = append(buf.wrows, floatRow(1, float64(i)))
 				}
 				m.detach()
 			}

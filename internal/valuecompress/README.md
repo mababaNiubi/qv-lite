@@ -51,7 +51,7 @@ func recordRoundTrip(c columncodec.Column, opt columncodec.Options) (columncodec
 51 56 43 01 03 00 00 80 04   完整原文
 ```
 
-已有段文件封装时，`AppendZstdFrame(dst, src, compressLiterals)` 可以直接给上层提供标准帧。当前 `tsdb.ZstdCompressor` 复用这个入口，文件层继续管理段头和索引。[固定字节及损坏检查](packet_test.go) · [段文件压缩器](../../tsdb/block_compressor.go)
+已有文件封装时，`AppendZstdFrame(dst, src, compressLiterals)` 可以直接给上层提供标准帧。现场回放工具用这个入口对照两种设置。V2 的分区写入器自行压缩包含时间和值的完整数据帧，帧头、校验和索引由分区格式管理。[固定字节及损坏检查](packet_test.go) · [回放工具](../../cmd/tscompressbench/zstd_cooperative_probe_test.go) · [V2 帧压缩](../../tsdbv2/part_compression.go)
 
 ## 怎么选 Zstd 设置
 

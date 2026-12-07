@@ -483,7 +483,7 @@ func TestTemporalShapeFiles(t *testing.T) {
 		t.Fatalf("invalid manifest: %v", err)
 	}
 	var results []temporalResult
-	frameCompressor := tsdb.ZstdCompressor{CompressLiterals: os.Getenv("QV_TEMPORAL_ZSTD_LITERALS") == "1"}
+	compressLiterals := os.Getenv("QV_TEMPORAL_ZSTD_LITERALS") == "1"
 	for _, src := range sources {
 		kind, ok := map[string]columnType{"float": floatColumn, "int": integerColumn, "bool": boolColumn}[src.Kind]
 		if !ok || int(src.Places) >= len(decimalScales) {
@@ -549,7 +549,7 @@ func TestTemporalShapeFiles(t *testing.T) {
 					}
 					size := temporalSize{}
 					path := filepath.Join(tmp, c.name+".tsb")
-					captured := &zstdCapturedFrames{ZstdCompressor: frameCompressor}
+					captured := &zstdCapturedFrames{compressLiterals: compressLiterals}
 					size.File = checkFramedProbe(t, c, work, stamps, step, path, captured)
 					for i, frame := range captured.compressed {
 						seq, lit, _, err := inspectZstdFrame(frame)

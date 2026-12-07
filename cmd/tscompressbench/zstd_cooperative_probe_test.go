@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/mababaNiubi/qv-lite/internal/valuecompress"
 	"github.com/mababaNiubi/qv-lite/tsdb"
 )
 
@@ -258,11 +259,12 @@ func decodeTickTile(tile []uint64, base uint64, delta bool, scale float64) {
 
 type zstdCapturedFrames struct {
 	tsdb.ZstdCompressor
+	compressLiterals   bool
 	frames, compressed [][]byte
 }
 
 func (c *zstdCapturedFrames) Encode(raw []byte) []byte {
-	encoded := c.ZstdCompressor.Encode(raw)
+	encoded := valuecompress.AppendZstdFrame(nil, raw, c.compressLiterals)
 	c.frames = append(c.frames, bytes.Clone(raw))
 	c.compressed = append(c.compressed, encoded)
 	return encoded

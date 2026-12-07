@@ -39,7 +39,7 @@ func panelData(t *testing.T, name string) *profileData {
 		Tags  uint32
 		Rows  uint64
 	}
-	if err := binary.Read(r, binary.LittleEndian, &h); err != nil || string(h.Magic[:]) != "PAN1" || h.Tags == 0 || h.Tags > 128 || h.Rows > uint64(r.Len()/20) {
+	if err := binary.Read(r, binary.LittleEndian, &h); err != nil || string(h.Magic[:]) != "PAN1" || h.Tags == 0 || uint64(h.Tags) > h.Rows || h.Rows > uint64(r.Len()/20) {
 		t.Fatal("invalid panel header", err)
 	}
 	d := &profileData{tags: make([]string, h.Tags), series: make([][]Sample, h.Tags), points: make([]Point, 0, h.Rows)}

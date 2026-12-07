@@ -1,0 +1,185 @@
+{
+  "partition_days": 31,
+  "batch": 8192,
+  "float_precision": 0,
+  "sources": {
+    "bdg": {
+      "url": "https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/9b97ccbe90096aff42ed4fd6493bf7ae692d7118/data/meters/raw/electricity.csv",
+      "source_sha256": "039d909d8981e2d69eaeb366144e6ab7e84fa5e7e216aee42bddd95384a66418",
+      "source_bytes": 174239039,
+      "excluded_q1": {
+        "blank": 268859
+      },
+      "panels": {
+        "bdg-2016-01": {
+          "tags": 1525,
+          "rows": 1126124,
+          "panel_sha256": "c6c296b6d3681cc83a921279d83b6d04025afd72a8074e1b632a37b707565be2"
+        },
+        "bdg-2016-q1": {
+          "tags": 1531,
+          "rows": 3177493,
+          "panel_sha256": "ed8632f3c51c0614d01fbefae5fe1041df1fc625e4cc8550f7b4d9f158a824a7"
+        }
+      }
+    },
+    "ghcn": {
+      "url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/2024.csv.gz",
+      "source_sha256": "807cd480a20580f092907570391c80d81949d55297e7b787a03d9925a8ac8413",
+      "source_bytes": 178608178,
+      "excluded_q1": {
+        "quality_or_missing": 2027
+      },
+      "panels": {
+        "ghcn-2024-01": {
+          "tags": 13265,
+          "rows": 372938,
+          "panel_sha256": "ce4bee1e318cf44ce1c1581f32e13bbd112f0f547be1f3eaef03df5e9e84ae3a"
+        },
+        "ghcn-2024-q1": {
+          "tags": 13412,
+          "rows": 1093403,
+          "panel_sha256": "42344d35204126f1fc6382494cc2f048125280e635cbacd1b7cae8b5de2d8f48"
+        }
+      }
+    }
+  },
+  "cohorts": [
+    {
+      "cohort": "bdg-2016-01",
+      "build": {
+        "go": "go version go1.26.5 windows/amd64",
+        "engine_commit": "1a5f59583d547a298d13d795946066496c4742fe"
+      },
+      "visible_points": 1126124,
+      "series": 1525,
+      "label_bytes": 30272,
+      "mean_label_bytes": 19.85049180327869,
+      "mean_points_per_series": 738.4419672131147,
+      "series_fraction_final": 0.017526027261827056,
+      "series_bytes_per_point": 0.04313201743324891,
+      "final_bytes_per_point": 2.4610264944180216,
+      "disk": {
+        "final": 2771421,
+        "allocated": 2777112,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 2722831,
+        "files": 4,
+        "data_files": 2,
+        "MANIFEST": 18,
+        "SERIES": 48572
+      },
+      "panel_sha256": "c6c296b6d3681cc83a921279d83b6d04025afd72a8074e1b632a37b707565be2",
+      "files_sha256": {
+        "data/p541-000000000005.qvp": "9d5b7099f028ea90475a70720b3b235df9c33f4c5cc314dfc5c2860d9e21d21a",
+        "data/p542-000000000006.qvp": "6b6e49d37bb63abe67cea03b8479b9a4aaa29a3b8a6e7d1f0b597e824c81995f",
+        "MANIFEST": "2cb473c047885ebd87ac595660a717093dd7d33bfba6b62eaac2cabf5c3a6d33",
+        "SERIES": "fa57a33264a6235d9aa51d47f846fb6d5a613c15f6cc0de62558e9288a2bc39e"
+      }
+    },
+    {
+      "cohort": "bdg-2016-q1",
+      "build": {
+        "go": "go version go1.26.5 windows/amd64",
+        "engine_commit": "1a5f59583d547a298d13d795946066496c4742fe"
+      },
+      "visible_points": 3177493,
+      "series": 1531,
+      "label_bytes": 30396,
+      "mean_label_bytes": 19.8536903984324,
+      "mean_points_per_series": 2075.4363161332462,
+      "series_fraction_final": 0.006399900893923165,
+      "series_bytes_per_point": 0.015347948838911683,
+      "final_bytes_per_point": 2.398154142275058,
+      "disk": {
+        "final": 7620118,
+        "allocated": 7630872,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 7571326,
+        "files": 6,
+        "data_files": 4,
+        "MANIFEST": 24,
+        "SERIES": 48768
+      },
+      "panel_sha256": "ed8632f3c51c0614d01fbefae5fe1041df1fc625e4cc8550f7b4d9f158a824a7",
+      "files_sha256": {
+        "data/p541-000000000010.qvp": "649c78e7a4111617cfa6095ad28691f5e337e69cc7f523b8948aaf40d9938683",
+        "data/p542-000000000011.qvp": "c3550492e5902d7c54efec2f9c1fffb57e9029d24d9d03c29935bba3ab5cde83",
+        "data/p543-000000000012.qvp": "323a2c7271168dd482e564a44d1b95d1478241fbd9b4786bbb53c88b360f5833",
+        "data/p544-000000000013.qvp": "080961957a80e913f9e048f39da1aa5ec85fcf3630a3cd11b40ffb37358d7382",
+        "MANIFEST": "3581874de32c2057029ad8b15f1bfcc2017bfe932bb9202137d50ee2bdc378a6",
+        "SERIES": "0ea34cedfe2212d55b25af6e6228af21b92c498b71233eed52b58b3ebe25e32b"
+      }
+    },
+    {
+      "cohort": "ghcn-2024-01",
+      "build": {
+        "go": "go version go1.26.5 windows/amd64",
+        "engine_commit": "1a5f59583d547a298d13d795946066496c4742fe"
+      },
+      "visible_points": 372938,
+      "series": 13265,
+      "label_bytes": 145915,
+      "mean_label_bytes": 11.0,
+      "mean_points_per_series": 28.114436486995853,
+      "series_fraction_final": 0.3799042192348496,
+      "series_bytes_per_point": 0.8180850436265545,
+      "final_bytes_per_point": 2.153398151971641,
+      "disk": {
+        "final": 803084,
+        "allocated": 811032,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 497972,
+        "files": 4,
+        "data_files": 2,
+        "MANIFEST": 17,
+        "SERIES": 305095
+      },
+      "panel_sha256": "ce4bee1e318cf44ce1c1581f32e13bbd112f0f547be1f3eaef03df5e9e84ae3a",
+      "files_sha256": {
+        "data/p636-000000000004.qvp": "dc10ff179e08860963e7d920759085d6c0443ca1275f87e702c724fa9e11c166",
+        "data/p637-000000000005.qvp": "ad9efbff966ce4afdc768aae5a2216196109bf6441bf2914b9613b43951214c2",
+        "MANIFEST": "a7e35ed65dd025fc0d76ecd031733e48cb5eee9562cbc81bbc71df59c9fe948a",
+        "SERIES": "547106641348528dd97596f3181a5d135aa4c148083600b4506d5576af68565b"
+      }
+    },
+    {
+      "cohort": "ghcn-2024-q1",
+      "build": {
+        "go": "go version go1.26.5 windows/amd64",
+        "engine_commit": "1a5f59583d547a298d13d795946066496c4742fe"
+      },
+      "visible_points": 1093403,
+      "series": 13412,
+      "label_bytes": 147532,
+      "mean_label_bytes": 11.0,
+      "mean_points_per_series": 81.524232031017,
+      "series_fraction_final": 0.18251851360978116,
+      "series_bytes_per_point": 0.2821247060781798,
+      "final_bytes_per_point": 1.5457319945162031,
+      "disk": {
+        "final": 1690108,
+        "allocated": 1699864,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 1381608,
+        "files": 6,
+        "data_files": 4,
+        "MANIFEST": 24,
+        "SERIES": 308476
+      },
+      "panel_sha256": "42344d35204126f1fc6382494cc2f048125280e635cbacd1b7cae8b5de2d8f48",
+      "files_sha256": {
+        "data/p636-000000000008.qvp": "bbc28620d15319cbcaee5de86f3bf792c7059b632f160bb5b036333fe437fe03",
+        "data/p637-000000000009.qvp": "3de2afe2b4cca67c5afe85d5f930fa5d8c0d10993ac087a4cd254508a0d596fe",
+        "data/p638-000000000010.qvp": "da5f69f223ee2d8994b41576d81d138f14eaaa193b73671534ad082d79e7c8e1",
+        "data/p639-000000000011.qvp": "9d33391219de633cd1cbd6f606589eb4cbccf97145c2e92058fdaf89d1738cde",
+        "MANIFEST": "cff892031b82f6f5c478f45d41a3bd3f3ced0e8fdc4ca13fa022be33d764762f",
+        "SERIES": "e1abe72dbd8532cfd16fc09018f15c528516878f352986c4544b38279dd24a90"
+      }
+    }
+  ]
+}

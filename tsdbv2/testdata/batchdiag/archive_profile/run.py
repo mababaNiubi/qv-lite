@@ -103,6 +103,16 @@ def disk(job, result):
     return out
 
 
+def write_overlay(base):
+    codec = REPO/"internal/columncodec"
+    overlay = {str(STORE/("profile_diag_"+f.name)): str(f) for f in HERE.glob("*_test.go")}
+    overlay[str(codec/"archive_diagnostic.go")] = str(HERE/"features.go.in")
+    overlay[str(codec/"archive_diagnostic_test.go")] = str(HERE/"features_test.go.in")
+    path = base/"overlay.json"
+    path.write_text(json.dumps({"Replace": overlay}), encoding="utf-8")
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--panels", type=Path)
@@ -117,12 +127,7 @@ def main():
         source, out = base/"input", base/"out"
         source.mkdir()
         out.mkdir()
-        codec = REPO/"internal/columncodec"
-        overlay = {str(STORE/("profile_diag_"+f.name)): str(f) for f in HERE.glob("*_test.go")}
-        overlay[str(codec/"archive_diagnostic.go")] = str(HERE/"features.go.in")
-        overlay[str(codec/"archive_diagnostic_test.go")] = str(HERE/"features_test.go.in")
-        overlay_path = base/"overlay.json"
-        overlay_path.write_text(json.dumps({"Replace": overlay}), encoding="utf-8")
+        overlay_path = write_overlay(base)
         env = dict(os.environ, QV_PROFILE_OUTPUT=str(out), QV_PROFILE_INPUT=str(source), GOMAXPROCS="4", GOWORK="off")
         if args.cost_only:
             result = subprocess.check_output(

@@ -1,0 +1,532 @@
+{
+  "environment": {
+    "binary_sha256": "b527e0eb097e9416128625a93a69e9b29871a3ab6e7a32ab722da243ae73206b",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "go_version": "go version go1.26.5 windows/amd64",
+    "commit": "97ac4db83e1932900ad3ebf9e958743605c64a15",
+    "procs": 4,
+    "logical_cpus": 8,
+    "gogc": 100,
+    "gomemlimit": "off",
+    "rounds": 1,
+    "test_cases": [
+      "single",
+      "many",
+      "cold"
+    ],
+    "fixture_sha256": {
+      "acceptance_test.go.in": "71926b47de9b8fd05e8277b63a0105b887ca9f09596c3830422daf1f92d90fa1",
+      "fixture_test.go.in": "7128c9b3cd655050e8df74f06d36d53ab975b6d1a798ec1af78763177dd9a8a4",
+      "queries_test.go.in": "f894382b27099025f4fdcfe7fe785c24d3042a3b6ba99cb097b4f556fb96a32e"
+    }
+  },
+  "jobs": [
+    {
+      "Mode": "private",
+      "Scenario": "single",
+      "Tables": 1,
+      "Points": 512000,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 267892400,
+        "PublishedNS": 267892400,
+        "CaptureNS": 1097200,
+        "DrainedNS": 336509200,
+        "BeforeFlushWALBytes": 4942111
+      },
+      "FinalizeNS": 77842500,
+      "FinalQVPBytes": 17292,
+      "Queries": {
+        "FirstLatestSweepNS": 30471900,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 29342200,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 1011600,
+          "MaxNS": 5238700
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 2539800,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 997900,
+          "MaxNS": 1014500
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 22153300,
+          "P50NS": 0,
+          "P95NS": 1013500,
+          "P99NS": 2581000,
+          "MaxNS": 2908900
+        },
+        "VerifiedPoints": 512000,
+        "SHA256": "3c72af2b17578454b1291ddb1f1f47ad020df0f5f5a3af75a248f70661231a8f"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "qvp": {
+            "files": 1,
+            "bytes": 17292,
+            "allocated": 20480
+          },
+          "MANIFEST": {
+            "files": 1,
+            "bytes": 14,
+            "allocated": 16
+          },
+          "SERIES": {
+            "files": 1,
+            "bytes": 22000,
+            "allocated": 24576
+          },
+          "wal": {
+            "files": 1,
+            "bytes": 20,
+            "allocated": 24
+          }
+        },
+        "final": {
+          "files": 3,
+          "bytes": 39306,
+          "allocated": 45072
+        },
+        "bytes_per_point": 0.07676953125,
+        "metadata_bytes": 22014
+      }
+    },
+    {
+      "Mode": "shared",
+      "Scenario": "single",
+      "Tables": 1,
+      "Points": 512000,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 166001100,
+        "PublishedNS": 166001100,
+        "CaptureNS": 998100,
+        "DrainedNS": 223062900,
+        "BeforeFlushWALBytes": 4468035
+      },
+      "FinalizeNS": 69352900,
+      "FinalQVPBytes": 17292,
+      "Queries": {
+        "FirstLatestSweepNS": 17513800,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 17513800,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 598700,
+          "MaxNS": 1012700
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 2459600,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 512200,
+          "MaxNS": 1014100
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 7361300,
+          "P50NS": 0,
+          "P95NS": 575900,
+          "P99NS": 1014000,
+          "MaxNS": 1016800
+        },
+        "VerifiedPoints": 512000,
+        "SHA256": "3c72af2b17578454b1291ddb1f1f47ad020df0f5f5a3af75a248f70661231a8f"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "CATALOG": {
+            "files": 1,
+            "bytes": 81,
+            "allocated": 88
+          },
+          "qvp": {
+            "files": 1,
+            "bytes": 17292,
+            "allocated": 20480
+          },
+          "MANIFEST": {
+            "files": 1,
+            "bytes": 18,
+            "allocated": 24
+          },
+          "SERIES": {
+            "files": 1,
+            "bytes": 22016,
+            "allocated": 24576
+          },
+          "TABLES": {
+            "files": 1,
+            "bytes": 126,
+            "allocated": 128
+          },
+          "wal": {
+            "files": 1,
+            "bytes": 20,
+            "allocated": 24
+          },
+          "HEAD": {
+            "files": 1,
+            "bytes": 16,
+            "allocated": 16
+          }
+        },
+        "final": {
+          "files": 6,
+          "bytes": 39549,
+          "allocated": 45312
+        },
+        "bytes_per_point": 0.077244140625,
+        "metadata_bytes": 22257
+      }
+    },
+    {
+      "Mode": "shared",
+      "Scenario": "many",
+      "Tables": 8,
+      "Points": 512000,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 86334500,
+        "PublishedNS": 86334500,
+        "CaptureNS": 3193100,
+        "DrainedNS": 218769000,
+        "BeforeFlushWALBytes": 5442822
+      },
+      "FinalizeNS": 265772100,
+      "FinalQVPBytes": 22367,
+      "Queries": {
+        "FirstLatestSweepNS": 12927300,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 12927300,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 511500,
+          "MaxNS": 1562600
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 1637200,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 534400,
+          "MaxNS": 591600
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 5920700,
+          "P50NS": 0,
+          "P95NS": 557100,
+          "P99NS": 671500,
+          "MaxNS": 702900
+        },
+        "VerifiedPoints": 512000,
+        "SHA256": "c86a4fd3d92e05a45a5ff2a6a1f8a5256bfebb6c545aec837aa29e1b37ae533e"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "CATALOG": {
+            "files": 1,
+            "bytes": 81,
+            "allocated": 88
+          },
+          "qvp": {
+            "files": 8,
+            "bytes": 22367,
+            "allocated": 36864
+          },
+          "MANIFEST": {
+            "files": 8,
+            "bytes": 136,
+            "allocated": 192
+          },
+          "SERIES": {
+            "files": 8,
+            "bytes": 22128,
+            "allocated": 32768
+          },
+          "TABLES": {
+            "files": 1,
+            "bytes": 784,
+            "allocated": 4096
+          },
+          "wal": {
+            "files": 1,
+            "bytes": 20,
+            "allocated": 24
+          },
+          "HEAD": {
+            "files": 1,
+            "bytes": 16,
+            "allocated": 16
+          }
+        },
+        "final": {
+          "files": 27,
+          "bytes": 45512,
+          "allocated": 74024
+        },
+        "bytes_per_point": 0.088890625,
+        "metadata_bytes": 23145
+      }
+    },
+    {
+      "Mode": "private",
+      "Scenario": "many",
+      "Tables": 8,
+      "Points": 512000,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 326884800,
+        "PublishedNS": 327402600,
+        "CaptureNS": 5575900,
+        "DrainedNS": 424696900,
+        "BeforeFlushWALBytes": 6719768
+      },
+      "FinalizeNS": 718583500,
+      "FinalQVPBytes": 22367,
+      "Queries": {
+        "FirstLatestSweepNS": 13061300,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 12393900,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 512100,
+          "MaxNS": 1017000
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 1621900,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 607800,
+          "MaxNS": 1014100
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 4200000,
+          "P50NS": 0,
+          "P95NS": 352300,
+          "P99NS": 657900,
+          "MaxNS": 1008200
+        },
+        "VerifiedPoints": 512000,
+        "SHA256": "c86a4fd3d92e05a45a5ff2a6a1f8a5256bfebb6c545aec837aa29e1b37ae533e"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "qvp": {
+            "files": 8,
+            "bytes": 22367,
+            "allocated": 36864
+          },
+          "MANIFEST": {
+            "files": 8,
+            "bytes": 112,
+            "allocated": 128
+          },
+          "SERIES": {
+            "files": 8,
+            "bytes": 22000,
+            "allocated": 32768
+          },
+          "wal": {
+            "files": 8,
+            "bytes": 160,
+            "allocated": 192
+          }
+        },
+        "final": {
+          "files": 24,
+          "bytes": 44479,
+          "allocated": 69760
+        },
+        "bytes_per_point": 0.086873046875,
+        "metadata_bytes": 22112
+      }
+    },
+    {
+      "Mode": "private",
+      "Scenario": "cold",
+      "Tables": 17,
+      "Points": 513024,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 271954600,
+        "PublishedNS": 271954600,
+        "CaptureNS": 13696000,
+        "DrainedNS": 389003000,
+        "BeforeFlushWALBytes": 4013785
+      },
+      "FinalizeNS": 1060520100,
+      "FinalQVPBytes": 21758,
+      "Queries": {
+        "FirstLatestSweepNS": 46471400,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 45455100,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 890000,
+          "MaxNS": 21631500
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 19098300,
+          "P50NS": 0,
+          "P95NS": 511700,
+          "P99NS": 1020400,
+          "MaxNS": 13828500
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 24831700,
+          "P50NS": 0,
+          "P95NS": 509800,
+          "P99NS": 7522200,
+          "MaxNS": 12934500
+        },
+        "VerifiedPoints": 513024,
+        "SHA256": "5acf6e7bf8d35d121c0d7c9975ebc09038042c0eaa56dcecd025e39c4da2571a"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "qvp": {
+            "files": 17,
+            "bytes": 21758,
+            "allocated": 24960
+          },
+          "MANIFEST": {
+            "files": 17,
+            "bytes": 222,
+            "allocated": 272
+          },
+          "SERIES": {
+            "files": 17,
+            "bytes": 24816,
+            "allocated": 27392
+          },
+          "wal": {
+            "files": 17,
+            "bytes": 14356,
+            "allocated": 65560
+          }
+        },
+        "final": {
+          "files": 51,
+          "bytes": 46796,
+          "allocated": 52624
+        },
+        "bytes_per_point": 0.09121600548902195,
+        "metadata_bytes": 25038
+      }
+    },
+    {
+      "Mode": "shared",
+      "Scenario": "cold",
+      "Tables": 17,
+      "Points": 513024,
+      "GOMAXPROCS": 4,
+      "Write": {
+        "AcceptedNS": 590109400,
+        "PublishedNS": 590571400,
+        "CaptureNS": 591400,
+        "DrainedNS": 869510300,
+        "BeforeFlushWALBytes": 5238778
+      },
+      "FinalizeNS": 1103620100,
+      "FinalQVPBytes": 21758,
+      "Queries": {
+        "FirstLatestSweepNS": 89660800,
+        "FirstLatestPerCall": {
+          "Count": 1000,
+          "SumNS": 89660800,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 1513500,
+          "MaxNS": 23896900
+        },
+        "FourPoint": {
+          "Count": 128,
+          "SumNS": 4603400,
+          "P50NS": 0,
+          "P95NS": 0,
+          "P99NS": 508400,
+          "MaxNS": 3588800
+        },
+        "LongRange": {
+          "Count": 128,
+          "SumNS": 23174100,
+          "P50NS": 0,
+          "P95NS": 529100,
+          "P99NS": 4031300,
+          "MaxNS": 10223900
+        },
+        "VerifiedPoints": 513024,
+        "SHA256": "5acf6e7bf8d35d121c0d7c9975ebc09038042c0eaa56dcecd025e39c4da2571a"
+      },
+      "round": 1,
+      "storage": {
+        "categories": {
+          "CATALOG": {
+            "files": 1,
+            "bytes": 81,
+            "allocated": 88
+          },
+          "qvp": {
+            "files": 17,
+            "bytes": 21758,
+            "allocated": 24960
+          },
+          "MANIFEST": {
+            "files": 17,
+            "bytes": 290,
+            "allocated": 408
+          },
+          "SERIES": {
+            "files": 17,
+            "bytes": 25088,
+            "allocated": 27648
+          },
+          "TABLES": {
+            "files": 1,
+            "bytes": 1638,
+            "allocated": 4096
+          },
+          "wal": {
+            "files": 1,
+            "bytes": 20,
+            "allocated": 24
+          },
+          "HEAD": {
+            "files": 1,
+            "bytes": 16,
+            "allocated": 16
+          }
+        },
+        "final": {
+          "files": 54,
+          "bytes": 48871,
+          "allocated": 57216
+        },
+        "bytes_per_point": 0.0952606505738523,
+        "metadata_bytes": 27113
+      }
+    }
+  ]
+}

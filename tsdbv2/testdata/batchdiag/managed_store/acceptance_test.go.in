@@ -1,0 +1,317 @@
+package tsdbv2
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"testing"
+	"time"
+)
+
+type managedHandles struct {
+	store   *Store
+	engines []*DB
+	tables  []FloatTable
+	walDirs []string
+	closed  bool
+}
+
+func openManagedHandles(t *testing.T, root, mode string, n int, create bool, opts Options) *managedHandles {
+	t.Helper()
+	h := new(managedHandles)
+	t.Cleanup(func() {
+		if !h.closed {
+			_ = h.close()
+		}
+	})
+	var db *Database
+	var err error
+	switch mode {
+	case "shared":
+		h.store, err = OpenStore(root, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if create {
+			db, err = h.store.CreateDatabase("plant")
+		} else {
+			db, err = h.store.Database("plant")
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.walDirs = []string{filepath.Join(db.dir, "wal")}
+	case "private":
+	default:
+		t.Fatalf("unknown mode %q", mode)
+	}
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("table-%03d", i)
+		var table FloatTable
+		var engine *DB
+		if mode == "shared" {
+			if create {
+				table, err = db.CreateFloatTable(name, 0)
+			} else {
+				table, err = db.FloatTable(name)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			engine = db.open[db.registry.entries[name].ID]
+		} else {
+			dir := filepath.Join(root, name)
+			engine, err = Open(dir, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			table = engine
+			h.walDirs = append(h.walDirs, filepath.Join(dir, "wal"))
+		}
+		h.engines = append(h.engines, engine)
+		h.tables = append(h.tables, table)
+	}
+	return h
+}
+
+func (h *managedHandles) close() error {
+	if h.closed {
+		return nil
+	}
+	h.closed = true
+	if h.store != nil {
+		return h.store.Close()
+	}
+	var err error
+	for _, db := range h.engines {
+		err = errors.Join(err, db.Close())
+	}
+	return err
+}
+
+type managedWriteTimes struct {
+	AcceptedNS, PublishedNS, CaptureNS, DrainedNS int64 // all except CaptureNS start at first producer release
+	BeforeFlushWALBytes                           int64
+}
+
+func runManagedWrites(t *testing.T, h *managedHandles, plan []managedCaseTable) managedWriteTimes {
+	t.Helper()
+	var ready, workers, prefilled sync.WaitGroup
+	for _, p := range plan {
+		if p.cold {
+			prefilled.Add(1)
+		}
+	}
+	start := make(chan struct{})
+	half := make(chan struct{})
+	var halfway sync.Once
+	errs := make(chan error, len(plan))
+	for i, p := range plan {
+		ready.Add(1)
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			ready.Done()
+			<-start
+			write := func(lo, hi int) error { return h.tables[i].WriteBatch(p.rows[lo:hi]) }
+			lo := 0
+			if p.cold {
+				lo = min(p.batch, len(p.rows))
+				err := write(0, lo)
+				if err == nil {
+					err = h.engines[i].waitIngest()
+				}
+				prefilled.Done()
+				if err != nil {
+					errs <- err
+					return
+				}
+				<-half
+			} else {
+				if i == 0 {
+					defer halfway.Do(func() { close(half) })
+				}
+				prefilled.Wait()
+			}
+			for lo < len(p.rows) {
+				end := min(lo+p.batch, len(p.rows))
+				if err := write(lo, end); err != nil {
+					errs <- err
+					return
+				}
+				if i == 0 && end >= len(p.rows)/2 {
+					halfway.Do(func() { close(half) })
+				}
+				lo = end
+			}
+		}()
+	}
+	ready.Wait()
+	runtime.GC()
+	began := time.Now()
+	close(start)
+	workers.Wait()
+	result := managedWriteTimes{AcceptedNS: time.Since(began).Nanoseconds()}
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, db := range h.engines {
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result.PublishedNS = time.Since(began).Nanoseconds()
+	sampleStart := time.Now()
+	// One sample, not a peak. Avoid a periodic filesystem walker on the
+	// measured volume. A concurrent automatic checkpoint can retire a file.
+	for _, dir := range h.walDirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			if !walSegmentName(e.Name()) {
+				continue
+			}
+			info, err := e.Info()
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			result.BeforeFlushWALBytes += info.Size()
+		}
+	}
+	result.CaptureNS = time.Since(sampleStart).Nanoseconds()
+	done := make(chan error, len(plan))
+	for _, tab := range h.tables {
+		go func() {
+			err := tab.Flush()
+			if err == nil {
+				err = tab.Sync()
+			}
+			done <- err
+		}()
+	}
+	var err error
+	for range h.tables {
+		err = errors.Join(err, <-done)
+	}
+	result.DrainedNS = time.Since(began).Nanoseconds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+func finalizeManagedTable(t *testing.T, db *DB) {
+	t.Helper()
+	// The workload stays in one partition, and every writer is drained.
+	// Force that partition through its final merged representation even if
+	// it contains only one part. Production retirement frees its old file.
+	db.mergeMu.Lock()
+	defer db.mergeMu.Unlock()
+	limit := db.opts.MaxParts
+	defer func() { db.opts.MaxParts = limit }()
+	db.opts.MaxParts = 0
+	if err := db.mergeIfNeededLocked(0); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func finalManagedLayout(t *testing.T, h *managedHandles, plan []managedCaseTable) int64 {
+	t.Helper()
+	var bytes int64
+	for i, db := range h.engines {
+		s := db.acquire()
+		if len(s.parts) != 1 {
+			db.release(s)
+			t.Fatalf("table %d live parts=%d", i, len(s.parts))
+		}
+		p := s.parts[0]
+		rows := p.rows
+		size := p.size
+		span, ok := db.parts.archives.lookup(partRef{id: p.id, pid: p.pid})
+		db.release(s)
+		if !ok || span.off != archiveHeaderSize || rows != uint64(len(plan[i].rows)) || span.size != size {
+			t.Fatalf("table %d unexpected live extent/rows: %d", i, rows)
+		}
+		info, err := os.Stat(span.file.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Size() != size+archiveHeaderSize {
+			t.Fatalf("unreclaimed extent bytes in %s", span.file.path)
+		}
+		bytes += info.Size()
+	}
+	return bytes
+}
+
+type managedCaseResult struct {
+	Mode, Scenario             string
+	Tables, Points, GOMAXPROCS int
+	Write                      managedWriteTimes
+	FinalizeNS, FinalQVPBytes  int64
+	Queries                    managedQueries
+}
+
+func TestManagedWALAcceptance(t *testing.T) {
+	job := os.Getenv("QV_MANAGED_JOB")
+	if job == "" {
+		t.Skip("run managed_store/measure.py")
+	}
+	mode, scenario := os.Getenv("QV_MANAGED_MODE"), os.Getenv("QV_MANAGED_CASE")
+	plan := managedFixture(t, scenario)
+	root := filepath.Join(job, "db")
+	opts := Options{FloatPrecision: 0, PartitionInterval: time.Hour, FlushInterval: -1, MemtableBytes: 4 << 20, Sync: Synced, SyncInterval: 50 * time.Millisecond, MaxParts: 32}
+	h := openManagedHandles(t, root, mode, len(plan), true, opts)
+	res := managedCaseResult{Mode: mode, Scenario: scenario, Tables: len(plan), GOMAXPROCS: runtime.GOMAXPROCS(0)}
+	for _, p := range plan {
+		res.Points += len(p.rows)
+	}
+	res.Write = runManagedWrites(t, h, plan)
+	begin := time.Now()
+	for _, db := range h.engines {
+		finalizeManagedTable(t, db)
+	}
+	if err := h.close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, db := range h.engines {
+		// Both backends finish with one manifest record. Managed checkpoints
+		// keep the SERIES coverage in that record for future recovery.
+		m, err := readManifest(filepath.Join(db.dir, "MANIFEST"))
+		if err != nil || m.tornAt >= 0 || len(m.live) != 1 {
+			t.Fatalf("manifest before final rewrite: %v", err)
+		}
+		if err = m.compact(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res.FinalizeNS = time.Since(begin).Nanoseconds()
+	h = openManagedHandles(t, root, mode, len(plan), false, opts)
+	res.FinalQVPBytes = finalManagedLayout(t, h, plan)
+	res.Queries = runManagedQueries(t, h.tables, plan)
+	if res.Points != res.Queries.VerifiedPoints {
+		t.Fatalf("verified %d of %d", res.Queries.VerifiedPoints, res.Points)
+	}
+	if err := h.close(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.MarshalIndent(res, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(job, "result.json"), data, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

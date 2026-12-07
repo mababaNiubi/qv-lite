@@ -1,0 +1,55 @@
+package tsdbv2
+
+import (
+	"fmt"
+	"testing"
+	"time"
+)
+
+type managedCaseTable struct {
+	rows          []Point
+	names         []string
+	rounds, batch int
+	cold          bool
+}
+
+func managedPoint(table, tag, round int) (int64, float64) {
+	// Fixed-rate, quantized readings with periodic steps. Integers divided by
+	// eight are exactly representable and distinguish equal tag names in tables.
+	count := table*8000 + tag*13 + (round/16)%11 + (round%61)*2
+	return int64(time.Second) * int64(round), float64(count) / 8
+}
+
+func managedFixture(t *testing.T, scenario string) []managedCaseTable {
+	t.Helper()
+	var plan []managedCaseTable
+	add := func(tags, rounds, batch int, cold bool) {
+		tab := managedCaseTable{names: make([]string, tags), rounds: rounds, batch: batch, cold: cold, rows: make([]Point, 0, tags*rounds)}
+		for i := range tab.names {
+			tab.names[i] = fmt.Sprintf("meter-%04d", i)
+		}
+		for r := 0; r < rounds; r++ {
+			for id, tag := range tab.names {
+				ts, val := managedPoint(len(plan), id, r)
+				tab.rows = append(tab.rows, Point{tag, ts, val})
+			}
+		}
+		plan = append(plan, tab)
+	}
+	switch scenario {
+	case "single":
+		add(1000, 512, 512, false)
+	case "many":
+		for i := 0; i < 8; i++ {
+			add(125, 512, 16, false)
+		}
+	case "cold":
+		add(1000, 512, 512, false)
+		for i := 0; i < 16; i++ {
+			add(8, 8, 16, true)
+		}
+	default:
+		t.Fatalf("unknown managed scenario %q", scenario)
+	}
+	return plan
+}

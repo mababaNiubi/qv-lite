@@ -1,0 +1,130 @@
+package tsdbv2
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"math"
+	"slices"
+	"testing"
+	"time"
+)
+
+type managedQuantiles struct {
+	Count                             int
+	SumNS, P50NS, P95NS, P99NS, MaxNS int64
+}
+
+func managedQuantile(samples []int64) managedQuantiles {
+	slices.Sort(samples)
+	q := managedQuantiles{Count: len(samples)}
+	for _, n := range samples {
+		q.SumNS += n
+	}
+	quant := func(p int) int64 { return samples[(len(samples)*p+99)/100-1] }
+	q.P50NS, q.P95NS, q.P99NS, q.MaxNS = quant(50), quant(95), quant(99), samples[len(samples)-1]
+	return q
+}
+
+type managedQueries struct {
+	FirstLatestSweepNS                       int64
+	FirstLatestPerCall, FourPoint, LongRange managedQuantiles
+	VerifiedPoints                           int
+	SHA256                                   string
+}
+
+type managedSeries struct{ table, id int }
+
+func verifyManagedRange(t *testing.T, ref managedSeries, first int, got []Sample, want int) {
+	t.Helper()
+	if len(got) != want {
+		t.Fatalf("table %d tag %d rows %d, want %d", ref.table, ref.id, len(got), want)
+	}
+	for i, s := range got {
+		ts, v := managedPoint(ref.table, ref.id, first+i)
+		if s.Tms != ts || math.Float64bits(s.V) != math.Float64bits(v) {
+			t.Fatalf("table %d tag %d at %d got %+v, want %d/%g", ref.table, ref.id, first+i, s, ts, v)
+		}
+	}
+}
+
+func runManagedQueries(t *testing.T, tables []FloatTable, plan []managedCaseTable) managedQueries {
+	t.Helper()
+	var res managedQueries
+	var all, hot []managedSeries
+	for k, p := range plan {
+		for id := range p.names {
+			ref := managedSeries{k, id}
+			all = append(all, ref)
+			if !p.cold {
+				hot = append(hot, ref)
+			}
+		}
+	}
+	if len(all) < 1000 || len(hot) < 128 {
+		t.Fatal("insufficient distinct series in benchmark plan")
+	}
+	// Exactly 1000 different table+tag pairs, before any data query on this
+	// reopened database. The OS page cache has not been evicted.
+	var times [1000]int64
+	var results [1000]Sample
+	var schedule [1000]managedSeries
+	for i := range schedule {
+		schedule[i] = all[(i*677%1000)*len(all)/1000]
+	}
+	start := time.Now()
+	for i, ref := range schedule {
+		before := time.Now()
+		got, ok, err := tables[ref.table].QueryLatest(plan[ref.table].names[ref.id])
+		times[i] = time.Since(before).Nanoseconds()
+		if err != nil || !ok {
+			t.Fatalf("latest %+v: %t %v", ref, ok, err)
+		}
+		results[i] = got
+	}
+	res.FirstLatestSweepNS = time.Since(start).Nanoseconds()
+	for i, ref := range schedule {
+		verifyManagedRange(t, ref, plan[ref.table].rounds-1, results[i:i+1], 1)
+	}
+	res.FirstLatestPerCall = managedQuantile(times[:])
+	window := func(long bool) managedQuantiles {
+		var samples [128]int64
+		for i := range samples {
+			ref := hot[i*677%len(hot)]
+			p := plan[ref.table]
+			first, n := (i*37)%(p.rounds-3), 4
+			if long {
+				first, n = 0, p.rounds
+			}
+			before := time.Now()
+			got, err := tables[ref.table].Query(p.names[ref.id], int64(first)*int64(time.Second), int64(first+n-1)*int64(time.Second))
+			samples[i] = time.Since(before).Nanoseconds()
+			if err != nil {
+				t.Fatal(err)
+			}
+			verifyManagedRange(t, ref, first, got, n)
+		}
+		return managedQuantile(samples[:])
+	}
+	res.FourPoint, res.LongRange = window(false), window(true)
+	hash := sha256.New()
+	var record [24]byte
+	for _, ref := range all {
+		p := plan[ref.table]
+		got, err := tables[ref.table].Query(p.names[ref.id], 0, int64(p.rounds-1)*int64(time.Second))
+		if err != nil {
+			t.Fatal(err)
+		}
+		verifyManagedRange(t, ref, 0, got, p.rounds)
+		binary.LittleEndian.PutUint32(record[:], uint32(ref.table))
+		binary.LittleEndian.PutUint32(record[4:], uint32(ref.id))
+		for _, s := range got {
+			binary.LittleEndian.PutUint64(record[8:], uint64(s.Tms))
+			binary.LittleEndian.PutUint64(record[16:], math.Float64bits(s.V))
+			hash.Write(record[:])
+		}
+		res.VerifiedPoints += len(got)
+	}
+	res.SHA256 = hex.EncodeToString(hash.Sum(nil))
+	return res
+}

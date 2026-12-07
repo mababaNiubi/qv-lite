@@ -1,0 +1,15 @@
+package tsdbv2
+
+// Only the focused benchmark overlays this call at the two public read
+// barriers. Its queries all run on the same foreground goroutine.
+var pairBarrier func(string, int64, int64)
+
+func pairStudyWait(db *DB, family string) error {
+	if pairBarrier == nil {
+		return db.waitIngest()
+	}
+	start := monotonicNanos()
+	err := db.waitIngest()
+	pairBarrier(family, start, monotonicNanos())
+	return err
+}

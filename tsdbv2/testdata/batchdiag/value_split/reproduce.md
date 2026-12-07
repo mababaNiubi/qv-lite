@@ -2,7 +2,7 @@
 
 将这个目录复制到可写的实验目录，例如仓库内已忽略的 bin/audit/v2spike/value-split-layout。所有试验使用新进程和新建数据库。依赖为 Windows/amd64、Go 1.26.5、Python 3.11 以上。读取 NOAA 原始资料需要 Python netCDF4，本机也支持在 QV_FIELD_DATA_DIR/python-netcdf 中加载它。Go 引擎使用基线 go.mod 中已有的依赖。
 
-从实验目录运行以下 PowerShell 命令。Git 仓库需含基线 be68ee3fa53bd1c9910942f147d6c3bc22d70f1f。
+复制时带上目录内的 `go.mod`，让主仓库的 `go build ./...` 跳过实验驱动。`build.py` 会把驱动复制到已装入研究接口的基线副本中编译。从实验目录运行以下 PowerShell 命令。Git 仓库需含基线 be68ee3fa53bd1c9910942f147d6c3bc22d70f1f。
 
 ```powershell
 $repo = 'C:\Users\Administrator\GolandProjects\qv-lite'

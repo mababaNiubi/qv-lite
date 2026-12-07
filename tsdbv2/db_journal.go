@@ -1,0 +1,251 @@
+package tsdbv2
+
+import (
+	"errors"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+func databaseWALLimits(opts Options) (segment, soft, hard int64) {
+	hard = opts.WALBudgetBytes
+	if hard <= 0 {
+		hard = 4 * defaultWALSize
+	}
+	return max(1, min(defaultWALSize, hard/4)), hard - hard/4, hard
+}
+
+type journalWrite struct {
+	records []sharedRecord
+	done    chan error
+}
+
+// Each table has at most one writer in the append queue. A ready table can
+// always submit a whole batch, even if a preceding group exceeded its target.
+// Table workers own the records until the append result comes back.
+type dbJournal struct {
+	wal        *sharedWAL
+	flush      func(uint32) error
+	soft, hard int64
+	writes     chan journalWrite
+	pressure   chan struct{}
+	stopWatch  chan struct{}
+	watchers   sync.WaitGroup
+	stopWrite  chan struct{}
+	writeDone  chan struct{}
+	stopOnce   sync.Once
+	failure    atomic.Pointer[dbFailure]
+	stopping   atomic.Bool
+	admission  *sync.Cond
+}
+
+func newDBJournal(w *sharedWAL, opts Options, flush func(uint32) error) *dbJournal {
+	_, soft, hard := databaseWALLimits(opts)
+	j := &dbJournal{
+		wal: w, soft: soft, hard: hard, flush: flush,
+		writes: make(chan journalWrite), pressure: make(chan struct{}, 1),
+		stopWatch: make(chan struct{}),
+		stopWrite: make(chan struct{}), writeDone: make(chan struct{}),
+		admission: sync.NewCond(new(sync.Mutex)),
+	}
+	go j.writeLoop()
+	j.watchers.Go(j.flushUnderPressure)
+	if opts.Sync == Synced {
+		j.watchers.Go(func() { j.syncPeriodically(opts.SyncInterval) })
+	}
+	return j
+}
+
+func (j *dbJournal) fail(err error) error {
+	if err != nil && j.failure.CompareAndSwap(nil, &dbFailure{err}) {
+		j.wakeWriters()
+	}
+	return err
+}
+
+func (j *dbJournal) admissionError() error {
+	if f := j.failure.Load(); f != nil {
+		return f.err
+	}
+	if j.stopping.Load() {
+		return ErrClosed
+	}
+	return nil
+}
+
+// A waiting caller has no ticket or table lock. Previously accepted writes
+// and the targeted flush can therefore complete without waiting on it.
+func (j *dbJournal) admit() error {
+	if j.wal.retainedSize() < j.hard {
+		return j.admissionError()
+	}
+	j.admission.L.Lock()
+	defer j.admission.L.Unlock()
+	for {
+		if err := j.admissionError(); err != nil {
+			return err
+		}
+		size, blocker := j.wal.pressure()
+		if size < j.hard || blocker == 0 {
+			return nil
+		}
+		j.checkPressure()
+		j.admission.Wait()
+	}
+}
+
+func (j *dbJournal) wakeWriters() {
+	j.admission.L.Lock()
+	j.admission.Broadcast()
+	j.admission.L.Unlock()
+}
+
+func (j *dbJournal) append(records []sharedRecord) error {
+	if f := j.failure.Load(); f != nil {
+		return f.err
+	}
+	req := journalWrite{records, make(chan error, 1)}
+	select {
+	case <-j.stopWrite:
+		return ErrClosed
+	case j.writes <- req:
+		return <-req.done
+	}
+}
+
+func writeSize(req journalWrite) int {
+	n := 0
+	for _, r := range req.records {
+		n += len(r.Payload)
+	}
+	return n
+}
+
+func (j *dbJournal) writeLoop() {
+	defer close(j.writeDone)
+	var group []journalWrite
+	var records []sharedRecord
+	for {
+		var first journalWrite
+		select {
+		case <-j.stopWrite:
+			return
+		case first = <-j.writes:
+		}
+		group = append(group[:0], first)
+		size := writeSize(first)
+	collect:
+		for size < 1<<20 && len(group) < 64 {
+			select {
+			case next := <-j.writes:
+				group = append(group, next)
+				size += writeSize(next)
+			default:
+				break collect
+			}
+		}
+		batch := first.records
+		if len(group) > 1 {
+			for _, req := range group {
+				records = append(records, req.records...)
+			}
+			batch = records
+		}
+		var err error
+		if f := j.failure.Load(); f != nil {
+			err = f.err
+		} else {
+			err = j.fail(j.wal.append(batch))
+		}
+		if err == nil {
+			j.checkPressure()
+		}
+		for _, req := range group {
+			if len(group) > 1 {
+				copy(req.records, batch[:len(req.records)])
+				batch = batch[len(req.records):]
+			}
+			req.done <- err
+		}
+		clear(group)
+		clear(records)
+		records = records[:0]
+	}
+}
+
+func (j *dbJournal) checkPressure() {
+	size := j.wal.retainedSize()
+	if size >= j.soft {
+		select {
+		case j.pressure <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (j *dbJournal) checkpoint(tableID uint32, through uint64) error {
+	if err := j.wal.checkpoint(tableID, through); err != nil {
+		return j.fail(err)
+	}
+	j.checkPressure()
+	j.wakeWriters()
+	return nil
+}
+
+func (j *dbJournal) sync() error {
+	if f := j.failure.Load(); f != nil {
+		return f.err
+	}
+	return j.fail(j.wal.sync())
+}
+
+func (j *dbJournal) syncPeriodically(interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-j.stopWatch:
+			return
+		case <-ticker.C:
+			if j.sync() != nil {
+				return
+			}
+		}
+	}
+}
+
+func (j *dbJournal) flushUnderPressure() {
+	for {
+		select {
+		case <-j.stopWatch:
+			return
+		case <-j.pressure:
+			size, table := j.wal.pressure()
+			if table != 0 && size >= j.soft {
+				if j.fail(j.flush(table)) != nil {
+					return
+				}
+			}
+		}
+	}
+}
+
+func (j *dbJournal) stopPressure() {
+	j.stopOnce.Do(func() {
+		j.stopping.Store(true)
+		j.wakeWriters()
+		close(j.stopWatch)
+	})
+	j.watchers.Wait()
+}
+
+func (j *dbJournal) close() error {
+	j.stopPressure()
+	close(j.stopWrite)
+	<-j.writeDone
+	err := j.wal.close()
+	if f := j.failure.Load(); f != nil {
+		return errors.Join(f.err, err)
+	}
+	return err
+}

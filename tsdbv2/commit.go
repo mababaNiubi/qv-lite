@@ -30,6 +30,11 @@ func (db *DB) commit(m *memtable) error {
 	// A durable checkpoint can retire the WAL. Persist the names for
 	// every series in this memtable before its IDs become authoritative.
 	if db.synced() {
+		if db.shared != nil {
+			if err := db.cat.flushPending(); err != nil {
+				return err
+			}
+		}
 		if err := db.cat.sync(); err != nil {
 			return err
 		}
@@ -79,7 +84,12 @@ func (db *DB) commit(m *memtable) error {
 		return err
 	}
 	m.detach()
-	if err := db.wal.truncateBefore(m.maxSeq); err != nil {
+	if db.shared != nil {
+		err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
+	} else {
+		err = db.wal.truncateBefore(m.maxSeq)
+	}
+	if err != nil {
 		return err
 	}
 	if err := db.hook(StepWALTruncated); err != nil {
@@ -101,6 +111,11 @@ func (db *DB) publishFlush(m *memtable, parts []*part) ([]*part, error) {
 	defer db.mergeMu.Unlock()
 	cutoff := db.snap.Load().expireBefore
 	rec := &manRecord{watermark: m.maxSeq}
+	if db.shared != nil {
+		// Only the managed flush worker writes SERIES. It synced this prefix
+		// before encoding parts; later admissions can only add pending names.
+		rec.seriesBytes = db.cat.fileBytes
+	}
 	kept := make([]*part, 0, len(parts))
 	for _, p := range parts {
 		if p.maxTs < cutoff {

@@ -52,10 +52,11 @@ type DB struct {
 	opts  Options
 	owner io.Closer
 
-	cat   *catalog
-	wal   *wal
-	man   *manifest
-	parts *partStore
+	cat    *catalog
+	wal    *wal
+	shared *sharedTable
+	man    *manifest
+	parts  *partStore
 
 	noBufCache bool // benchmark switch: resolve the buffer through the map
 	ablate     int  // benchmark switch: stages a benchmark leaves out
@@ -115,6 +116,10 @@ func Open(dir string, opts Options) (*DB, error) {
 }
 
 func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
+	return openTableEngine(dir, opts, profile, nil)
+}
+
+func openTableEngine(dir string, opts Options, profile *ingestProfile, shared *sharedTable) (*DB, error) {
 	opts.setDefaults()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -123,11 +128,9 @@ func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, sub := range []string{"wal", "data"} {
-		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
-			_ = owner.Close()
-			return nil, err
-		}
+	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o755); err != nil {
+		_ = owner.Close()
+		return nil, err
 	}
 	parts, err := openPartStore(dir, opts)
 	if err != nil {
@@ -135,7 +138,7 @@ func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
 		return nil, err
 	}
 	db := &DB{
-		dir: dir, opts: opts, parts: parts, owner: owner,
+		dir: dir, opts: opts, parts: parts, owner: owner, shared: shared,
 		quit: make(chan struct{}),
 	}
 	db.cond = sync.NewCond(&db.mu)
@@ -151,7 +154,9 @@ func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
 		db.closeFiles()
 		return nil, err
 	}
-	db.startWorkers()
+	if shared == nil {
+		db.startWorkers()
+	}
 	return db, nil
 }
 
@@ -164,13 +169,15 @@ func (db *DB) startWorkers() {
 		db.done.Add(1)
 		go db.ageLoop()
 	}
-	if db.opts.Sync == Synced {
+	if db.shared == nil && db.opts.Sync == Synced {
 		db.done.Add(1)
 		go db.syncLoop()
 	}
 }
 
-func (db *DB) synced() bool { return db.opts.Sync == Synced }
+// A shared log can be reclaimed by another table's checkpoint. Every managed
+// checkpoint must survive loss of power even when periodic WAL sync is off.
+func (db *DB) synced() bool { return db.shared != nil || db.opts.Sync == Synced }
 
 // Sync waits for the worker and synchronizes the series records and live WAL segments.
 func (db *DB) Sync() error {
@@ -182,7 +189,12 @@ func (db *DB) Sync() error {
 	if err := db.waitIngest(); err != nil {
 		return err
 	}
-	err := db.wal.syncAfter(db.cat.sync)
+	var err error
+	if db.shared != nil {
+		err = db.shared.owner.journal.sync()
+	} else {
+		err = db.wal.syncAfter(db.cat.sync)
+	}
 	db.fail(err)
 	return err
 }

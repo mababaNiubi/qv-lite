@@ -1,0 +1,254 @@
+package tsdbv2
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+// FloatTable is a table handle owned by its Store. WriteBatch, Sync and the
+// query publication barrier have the same contract as the standalone engine.
+type FloatTable interface {
+	Write(tag string, ts int64, val float64) error
+	WriteBatch([]Point) error
+	Sync() error
+	Flush() error
+	Query(tag string, start, end int64) ([]Sample, error)
+	QueryLatest(tag string) (Sample, bool, error)
+	Expire(t int64) (int, error)
+}
+
+// A view exposes only table operations; the shared journal's lifetime belongs
+// to the database, including when a caller keeps an old handle past Close.
+type floatTableView struct{ FloatTable }
+
+type Database struct {
+	mu       sync.Mutex
+	dir      string
+	opts     Options
+	registry *namedRegistry
+	journal  *dbJournal
+	open     map[uint32]*DB
+	closed   bool
+}
+
+// openDatabase recovers the database log once and opens table engines only
+// for live replay records. Other tables pay only the manifest read on startup.
+func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, error) {
+	d := &Database{dir: dir, opts: opts, registry: reg, open: make(map[uint32]*DB)}
+	started := make(map[uint32]bool)
+	ok := false
+	defer func() {
+		if ok {
+			return
+		}
+		if d.journal != nil {
+			d.journal.stopPressure()
+		}
+		for id, t := range d.open {
+			if started[id] {
+				t.abandon()
+			} else {
+				t.closeFiles()
+			}
+		}
+		if d.journal != nil {
+			d.journal.close()
+		}
+		reg.owner.Close()
+	}()
+
+	defs := make(map[uint32]catalogDefinition, len(reg.entries))
+	marks := make(map[uint32]uint64, len(reg.entries))
+	for _, def := range reg.entries {
+		td := catalogChild(dir, "t", def.ID)
+		// A published table always has its identity marker and manifest.
+		// Validate even a cold table before using its checkpoint to retire WAL.
+		watermark, err := catalogTableWatermark(td, def.ID)
+		if err != nil {
+			return nil, err
+		}
+		defs[def.ID] = def
+		marks[def.ID] = watermark
+	}
+	walDir := filepath.Join(dir, "wal")
+	if err := os.MkdirAll(walDir, 0755); err != nil {
+		return nil, err
+	}
+	size, _, _ := databaseWALLimits(opts)
+	wal, err := openSharedWAL(walDir, size, marks, func(r sharedRecord) error {
+		def, exists := defs[r.TableID]
+		if !exists || def.Schema != r.Schema {
+			return fmt.Errorf("tsdbv2: unknown table or schema at database WAL sequence %d", r.LSN)
+		}
+		t, err := d.load(def)
+		if err != nil {
+			return err
+		}
+		return t.applySharedRecord(r.LSN, r.Payload)
+	})
+	if err != nil {
+		return nil, err
+	}
+	// The coordinator can request a flush before the first foreground caller.
+	// Serialize requests with finishing recovery and starting table workers.
+	d.mu.Lock()
+	d.journal = newDBJournal(wal, opts, d.flushTableByID)
+	for id, t := range d.open {
+		if err = t.startShared(); err != nil {
+			d.mu.Unlock()
+			return nil, err
+		}
+		started[id] = true
+	}
+	d.mu.Unlock()
+	d.journal.checkPressure()
+	ok = true
+	return d, nil
+}
+
+func catalogTableWatermark(dir string, id uint32) (uint64, error) {
+	manifestPath := filepath.Join(dir, "MANIFEST")
+	if _, err := os.Stat(manifestPath); err != nil {
+		return 0, err
+	}
+	m, err := readManagedManifest(manifestPath)
+	if err != nil {
+		return 0, err
+	}
+	path := filepath.Join(dir, "SERIES")
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	if uint64(info.Size()) < m.seriesBytes {
+		return 0, fmt.Errorf("%s: checkpoint requires %d bytes, found %d: %w", path, m.seriesBytes, info.Size(), errCorrupt)
+	}
+	var header [sharedSeriesHeader]byte
+	if _, err = io.ReadFull(f, header[:]); err == nil {
+		_, err = seriesHeaderOffset(header[:], id)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", path, err)
+	}
+	return m.watermark, nil
+}
+
+func (d *Database) load(def catalogDefinition) (*DB, error) {
+	if t := d.open[def.ID]; t != nil {
+		return t, nil
+	}
+	opts := d.opts
+	opts.FloatPrecision = def.Precision
+	opts.PartitionInterval = def.Partition
+	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, d)
+	if err != nil {
+		return nil, err
+	}
+	d.open[def.ID] = t
+	return t, nil
+}
+
+// CreateFloatTable creates a float table with zero (lossless) or 1–7 decimal
+// places. Precision and partition duration are recovered from the catalog.
+func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed {
+		return nil, ErrClosed
+	}
+	if precision < 0 || precision > maxScale {
+		return nil, fmt.Errorf("tsdbv2: invalid V2 float precision %d", precision)
+	}
+	def, dir, err := d.registry.allocate(d.dir, "t", name)
+	if err != nil {
+		return nil, err
+	}
+	def.Schema, def.Precision, def.Partition = sharedFloatSchema, precision, d.opts.PartitionInterval
+	t, err := d.load(def)
+	if err != nil {
+		return nil, err
+	}
+	// Empty metadata files and marker must exist before the table name can
+	// appear in a synced catalog. No client or log writer sees this ID yet.
+	if err = t.cat.sync(); err == nil {
+		err = t.man.sync()
+	}
+	if err == nil {
+		err = syncDir(dir)
+	}
+	if err == nil {
+		err = d.registry.publish(def)
+	}
+	if err == nil {
+		err = t.startShared()
+	}
+	if err != nil {
+		delete(d.open, def.ID)
+		t.closeFiles()
+		return nil, err
+	}
+	return floatTableView{t}, nil
+}
+
+// FloatTable obtains a handle to an existing table.
+func (d *Database) FloatTable(name string) (FloatTable, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed {
+		return nil, ErrClosed
+	}
+	def, ok := d.registry.entries[name]
+	if !ok {
+		return nil, ErrCatalogNotFound
+	}
+	if t := d.open[def.ID]; t != nil {
+		return floatTableView{t}, nil
+	}
+	t, err := d.load(def)
+	if err != nil {
+		return nil, err
+	}
+	if err = t.startShared(); err != nil {
+		delete(d.open, def.ID)
+		t.closeFiles()
+		return nil, err
+	}
+	return floatTableView{t}, nil
+}
+
+func (d *Database) flushTableByID(id uint32) error {
+	d.mu.Lock()
+	t := d.open[id]
+	closed := d.closed
+	d.mu.Unlock()
+	if closed {
+		// Shutdown owns the flush once it has stopped this pressure callback.
+		return nil
+	}
+	if t == nil {
+		return fmt.Errorf("tsdbv2: missing dirty table %d", id)
+	}
+	return t.Flush()
+}
+
+func (d *Database) close() error {
+	d.mu.Lock()
+	d.closed = true
+	tables := d.open
+	d.mu.Unlock()
+	d.journal.stopPressure()
+	var err error
+	for _, t := range tables {
+		err = errors.Join(err, t.Close())
+	}
+	return errors.Join(err, d.journal.close(), d.registry.owner.Close())
+}

@@ -1,4 +1,19 @@
-# V2 单表浮点后端
+# V2 存储后端
+
+## 多库多表入口
+
+`OpenStore(root, opts)` 打开实例目录。`store.CreateDatabase("厂区A")` 建库，`database.CreateFloatTable("温度", 2)` 创建按两位小数写入的浮点表。重开时分别调用 `store.Database("厂区A")` 和 `database.FloatTable("温度")`。拿到表句柄后可以直接调用 `WriteBatch([]Point{...})`、`Query`、`QueryLatest`、`Sync` 和 `Flush`。实例统一调用 `store.Close()` 排干写入并关闭句柄。各入口均返回错误，调用方应检查接收、同步及关闭的结果。[实例入口](store.go) · [库表入口](database.go) · [含子进程退出与恢复的示例](store_test.go)
+
+```text
+root/CATALOG
+root/db-1/TABLES
+root/db-1/wal/                        同库各表共享的日志和回收起点
+root/db-1/t-1/{SERIES,MANIFEST,data/}  表的序列、检查点与 QVP 分区文件
+```
+
+表的精度和分区时长保存在 TABLES。共享 WAL 记录包含表 ID 和新 tag 的声明，查询等待本表发布；刷盘后根据各表检查点回收日志。单独复制表目录会遗漏仍在库级 WAL 里的数据。开发阶段、各类型接入顺序及压实后整库大小的统计口径见[开发计划](../docs/STORAGE_V2_DEVELOPMENT_PLAN.md)。
+
+## 独立浮点表入口
 
 一个数据目录对应一张表。每行是 tag、Unix 纪元起的非负纳秒时间戳和一个 `float64` 值。同一 tag 同一时间戳以最后一次写入为准。Go 应用通过 `tsdbv2.Open` 打开后端。现有 HTTP 服务的 `/api/v1` 入口使用 `tsdb.DB`。[打开表](engine.go) · [HTTP 服务初始化](../server/server.go) · [可运行的入库示例](#动手看一批数据入库)
 

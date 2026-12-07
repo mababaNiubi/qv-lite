@@ -12,6 +12,10 @@ const (
 )
 
 type Options struct {
+	// WALBudgetBytes controls retained shared WAL bytes per named database.
+	// Zero selects four normal WAL segments. Already accepted batches can
+	// temporarily exceed this admission threshold.
+	WALBudgetBytes int64
 	// PartitionInterval is the length of one time partition. Expiry drops
 	// whole partitions.
 	PartitionInterval time.Duration

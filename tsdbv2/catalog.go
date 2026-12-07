@@ -51,13 +51,14 @@ type seriesCache struct {
 // with the series count. Records are appended to the SERIES file, each with
 // a CRC, and reach the OS before the WAL frame that first references them.
 type catalog struct {
-	shards  []catalogShard
-	cache   atomic.Pointer[seriesCache]
-	nextID  atomic.Uint32
-	f       *os.File
-	mu      sync.Mutex
-	pending []byte // series records not yet handed to the OS
-	dirty   bool   // records written since the last fsync
+	shards    []catalogShard
+	cache     atomic.Pointer[seriesCache]
+	nextID    atomic.Uint32
+	f         *os.File
+	mu        sync.Mutex
+	pending   []byte // series records not yet handed to the OS
+	dirty     bool   // records written since the last fsync
+	fileBytes uint64 // advanced only by the writer that flushes pending names
 }
 
 const catalogShards = 256
@@ -66,7 +67,7 @@ func newSeriesCache(size int) *seriesCache {
 	return &seriesCache{slot: make([]atomic.Pointer[series], size), mask: uint64(size - 1)}
 }
 
-func openCatalog(path string) (*catalog, error) {
+func openCatalog(path string, managedID uint32, required uint64) (*catalog, error) {
 	c := &catalog{shards: make([]catalogShard, catalogShards)}
 	for i := range c.shards {
 		c.shards[i].m = make(map[string]*series)
@@ -76,26 +77,46 @@ func openCatalog(path string) (*catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	off := 0
+	if uint64(len(data)) < required {
+		return nil, errCorrupt
+	}
+	off, err := seriesHeaderOffset(data, managedID)
+	if err != nil {
+		return nil, err
+	}
 	for off+8 <= len(data) {
 		length := binary.LittleEndian.Uint32(data[off:])
+		if managedID != 0 && length < 4 {
+			return nil, errCorrupt
+		}
 		if length < 4 || uint64(length) > uint64(len(data)-off-8) {
 			break
 		}
 		n := int(length)
 		body := data[off+8 : off+8+n]
 		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) {
+			if managedID != 0 {
+				return nil, errCorrupt
+			}
 			break
 		}
 		id := binary.LittleEndian.Uint32(body[:4])
 		s := &series{id: id, name: string(body[4:])}
 		sh := &c.shards[hashTag(s.name)&(catalogShards-1)]
+		if managedID != 0 && (id != c.nextID.Load() || sh.m[s.name] != nil ||
+			(uint64(off) < required && required < uint64(off+8+n))) {
+			return nil, errCorrupt
+		}
 		sh.m[s.name] = s
 		if id >= c.nextID.Load() {
 			c.nextID.Store(id + 1)
 		}
 		off += 8 + n
 	}
+	if uint64(off) < required {
+		return nil, errCorrupt
+	}
+	c.fileBytes = uint64(off)
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return nil, err
@@ -194,7 +215,8 @@ func (c *catalog) flushPending() error {
 	if len(c.pending) == 0 {
 		return nil
 	}
-	_, err := c.f.Write(c.pending)
+	n, err := c.f.Write(c.pending)
+	c.fileBytes += uint64(n)
 	c.pending = c.pending[:0]
 	c.dirty = true
 	return err

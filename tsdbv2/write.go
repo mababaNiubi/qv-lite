@@ -23,6 +23,11 @@ func (db *DB) WriteBatch(pts []Point) error {
 	if err := db.err(); err != nil {
 		return err
 	}
+	if db.shared != nil {
+		if err := db.shared.owner.journal.admit(); err != nil {
+			return err
+		}
+	}
 	limit := db.snap.Load().expireBefore
 	if db.opts.Retention > 0 {
 		limit = max(limit, db.now()-int64(db.opts.Retention))
@@ -120,18 +125,20 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 			f.add(p.s.id, p.ts, scaled, n, v)
 		}
 	}
-	seq := db.frameSeq + 1
-	if encode {
-		db.walBuf = f.finish(db.walBuf, seq, db.opts.FloatPrecision)
+	if db.shared != nil {
+		db.walBuf = f.finishShared(db.walBuf, db.opts.FloatPrecision)
 	} else {
-		// Benchmark only: a header plus as many padding bytes as a real
-		// frame has, so that the write volume does not change.
-		db.walBuf = append(db.walBuf, make([]byte, walFrameHeader+len(pts)*10)...)
+		db.frameSeq++
+		if encode {
+			db.walBuf = f.finish(db.walBuf, db.frameSeq, db.opts.FloatPrecision)
+		} else {
+			// Benchmark only: keep the size while omitting the encoding.
+			db.walBuf = append(db.walBuf, make([]byte, walFrameHeader+len(pts)*10)...)
+		}
+		m.maxSeq = db.frameSeq
 	}
-	db.frameSeq = seq
 	m.rows += len(pts)
 	m.bytes += int64(len(pts)) * 16
-	m.maxSeq = seq
 	return blockTouched
 }
 
@@ -143,6 +150,9 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 func (db *DB) drain(touched []*seriesBuf) error {
 	if len(db.walBuf) == 0 {
 		return nil
+	}
+	if db.shared != nil {
+		return db.appendShared(touched)
 	}
 	// Series records reach the OS before the frames that reference them.
 	if err := db.cat.flushPending(); err != nil {

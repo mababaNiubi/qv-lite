@@ -141,6 +141,17 @@ func (f *frameBuilder) add(sid uint32, ts int64, scaled bool, n int64, v float64
 
 // finish lays the frame out in dst: header, then the payload.
 func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
+	start := len(dst)
+	dst = append(dst, 0, 0, 0, 0, 0, 0, 0, 0, walFrameColumns, 0, 0, 0, 0, 0, 0, 0, 0)
+	binary.LittleEndian.PutUint64(dst[start+9:], seq)
+	dst = f.appendColumns(dst, scale)
+	frame := dst[start:]
+	binary.LittleEndian.PutUint32(frame, uint32(len(frame)-8))
+	binary.LittleEndian.PutUint32(frame[4:], crc32c(frame[8:]))
+	return dst
+}
+
+func (f *frameBuilder) appendColumns(dst []byte, scale int) []byte {
 	hasScaled, hasRaw := f.vals.n != 0, f.raw.n != 0
 	var flags byte
 	if f.time.n == 0 {
@@ -152,9 +163,6 @@ func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
 	if hasRaw {
 		flags |= colRaw
 	}
-	start := len(dst)
-	dst = append(dst, 0, 0, 0, 0, 0, 0, 0, 0, walFrameColumns, 0, 0, 0, 0, 0, 0, 0, 0)
-	binary.LittleEndian.PutUint64(dst[start+9:], seq)
 	dst = binary.AppendVarint(dst, f.base)
 	dst = binary.AppendUvarint(dst, uint64(f.rows))
 	dst = append(dst, flags)
@@ -170,9 +178,6 @@ func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
 	}
 	dst = append(dst, f.vals.b[:f.vals.n]...)
 	dst = append(dst, f.raw.b[:f.raw.n]...)
-	frame := dst[start:]
-	binary.LittleEndian.PutUint32(frame, uint32(len(frame)-8))
-	binary.LittleEndian.PutUint32(frame[4:], crc32c(frame[8:]))
 	return dst
 }
 
@@ -275,6 +280,10 @@ func decodeFrameColumns(b []byte, replay func(sid uint32, ts int64, val float64)
 		vals[i] = math.Float64frombits(binary.LittleEndian.Uint64(b))
 		b = b[8:]
 	}
+	if len(b) != 0 {
+		return errCorrupt
+	}
+	s.sid, s.ts, s.val = sids, times, vals
 	for i := range vals {
 		replay(sids[i], times[i], vals[i])
 	}

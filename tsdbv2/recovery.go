@@ -14,11 +14,16 @@ import (
 // Open owns every handle assigned to db and closes them all on failure.
 func (db *DB) recover() error {
 	var err error
-	db.man, err = readManifest(filepath.Join(db.dir, "MANIFEST"))
+	db.man, err = readManifestFile(filepath.Join(db.dir, "MANIFEST"), db.shared != nil)
 	if err != nil {
 		return err
 	}
-	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"))
+	var id uint32
+	if db.shared != nil {
+		id = db.shared.id
+		db.parts.durable = true
+	}
+	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"), id, db.man.seriesBytes)
 	if err != nil {
 		return err
 	}
@@ -34,6 +39,9 @@ func (db *DB) recover() error {
 	}
 	if err := db.parts.removeOrphans(db.man.live); err != nil {
 		return err
+	}
+	if db.shared != nil {
+		return db.prepareSharedReplay()
 	}
 	cutoff := db.man.expireBefore
 	if db.opts.Retention > 0 {
@@ -108,7 +116,11 @@ func (db *DB) replayWAL(cutoff int64) error {
 			db.droppedRows++ // the series record was lost
 		}
 	}
-	w, err := openWAL(filepath.Join(db.dir, "wal"), defaultWALSize, db.man.watermark, replay)
+	dir := filepath.Join(db.dir, "wal")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	w, err := openWAL(dir, defaultWALSize, db.man.watermark, replay)
 	if err != nil {
 		return err
 	}

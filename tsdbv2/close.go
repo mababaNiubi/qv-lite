@@ -90,6 +90,9 @@ func (db *DB) syncAll() error {
 	if err := db.man.sync(); err != nil {
 		return err
 	}
+	if db.shared != nil {
+		return db.shared.owner.journal.sync()
+	}
 	return db.wal.sync()
 }
 

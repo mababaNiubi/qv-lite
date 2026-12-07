@@ -5,6 +5,8 @@ import (
 	"sync"
 )
 
+const maxPartFrameRaw = 4 * defaultFrameRaw
+
 // readBuf carries frame and row-group scratch across the extents of one
 // query. Merge cursors own separate buffers and bypass the query cache.
 type readBuf struct {
@@ -23,7 +25,7 @@ func borrowReadBuf(cache *frameCache) *readBuf {
 
 func (b *readBuf) recycle() {
 	b.cache = nil
-	if cap(b.comp) <= 1<<20 && cap(b.raw) <= 4*defaultFrameRaw {
+	if cap(b.comp) <= 1<<20 && cap(b.raw) <= maxPartFrameRaw {
 		readBufs.Put(b)
 	}
 }
@@ -67,7 +69,7 @@ func (p *part) frame(i int, b *readBuf) ([]byte, error) {
 	}
 	rawLen := int64(binary.LittleEndian.Uint32(b.comp[0:]))
 	compLen := int64(binary.LittleEndian.Uint32(b.comp[4:]))
-	if compLen < 0 || rawLen < 0 || rawLen > 4*defaultFrameRaw || compLen != int64(len(b.comp))-partFrameHeader ||
+	if compLen < 0 || rawLen < 0 || rawLen > maxPartFrameRaw || compLen != int64(len(b.comp))-partFrameHeader ||
 		off+partFrameHeader+compLen > p.dirOff {
 		return nil, errCorrupt
 	}

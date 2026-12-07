@@ -101,7 +101,7 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	kind := columncodec.Float64
 	if h[4] == typedPartVersion {
 		kind = columncodec.Kind(h[6])
-		if kind != columncodec.Int64 && kind != columncodec.Bool {
+		if kind != columncodec.Int64 && kind != columncodec.Bool && kind != columncodec.String {
 			return partLayout{}, fmt.Errorf("%w %d kind %d in %s", ErrUnsupportedPartVersion, h[4], kind, path)
 		}
 	}

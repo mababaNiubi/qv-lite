@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 	"github.com/mababaNiubi/variant"
@@ -13,14 +14,16 @@ import (
 type TableKind string
 
 const (
-	FloatKind TableKind = "float"
-	IntKind   TableKind = "int"
-	BoolKind  TableKind = "bool"
+	FloatKind  TableKind = "float"
+	IntKind    TableKind = "int"
+	BoolKind   TableKind = "bool"
+	StringKind TableKind = "string"
 )
 
 var ErrTableKind = errors.New("tsdbv2: unsupported or mismatched table kind")
 var ErrValueType = errors.New("tsdbv2: value cannot be converted to table type")
 var ErrIntegerRange = errors.New("tsdbv2: signed integer out of range")
+var ErrTextTooLong = errors.New("tsdbv2: string exceeds maximum stored byte length")
 
 func (k TableKind) codecKind() (columncodec.Kind, error) {
 	switch k {
@@ -30,6 +33,8 @@ func (k TableKind) codecKind() (columncodec.Kind, error) {
 		return columncodec.Int64, nil
 	case BoolKind:
 		return columncodec.Bool, nil
+	case StringKind:
+		return columncodec.String, nil
 	default:
 		return 0, fmt.Errorf("%w: %q", ErrTableKind, k)
 	}
@@ -85,6 +90,17 @@ func (v valueTableView) sample(s wordSample) ValueSample {
 }
 
 func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, error) {
+	if v.kind == columncodec.String {
+		texts, err := v.engine.queryText(tag, start, end)
+		if err != nil || len(texts) == 0 {
+			return nil, err
+		}
+		out := make([]ValueSample, len(texts))
+		for i, s := range texts {
+			out[i] = ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}
+		}
+		return out, nil
+	}
 	words, err := v.engine.queryWords(tag, start, end)
 	if err != nil || len(words) == 0 {
 		return nil, err
@@ -97,11 +113,43 @@ func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, erro
 }
 
 func (v valueTableView) QueryLatest(tag string) (ValueSample, bool, error) {
+	if v.kind == columncodec.String {
+		s, ok, err := v.engine.queryLatestText(tag)
+		if err != nil || !ok {
+			return ValueSample{}, ok, err
+		}
+		return ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}, true, nil
+	}
 	s, ok, err := v.engine.queryLatestWord(tag)
 	if err != nil || !ok {
 		return ValueSample{}, ok, err
 	}
 	return v.sample(s), true, nil
+}
+
+// Fixed string tables accept scalar text conversions. Maps and lists have
+// their own logical types. The limit applies after conversion, in bytes.
+func valueText(v variant.Variant) (string, error) {
+	var text string
+	switch v.Type() {
+	case variant.TypeString, variant.TypeBool, variant.TypeInt64:
+		text = v.AsString()
+	case variant.TypeUInt64:
+		u, _ := v.AsUInt64()
+		text = strconv.FormatUint(u, 10)
+	case variant.TypeFloat64:
+		f, _ := v.AsFloat64()
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return "", ErrValueType
+		}
+		text = v.AsString()
+	default:
+		return "", ErrValueType
+	}
+	if len(text) > MaxTextBytes {
+		return "", ErrTextTooLong
+	}
+	return text, nil
 }
 
 // valueWord is the public conversion boundary. Words above it in the write,

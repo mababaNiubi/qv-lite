@@ -41,14 +41,27 @@ func (e *valueColumnEncoder) append(dst []byte, values []float64) ([]byte, error
 }
 
 func decodeValueWords(payload []byte, rows int, kind columncodec.Kind) ([]uint64, error) {
+	if kind == columncodec.String {
+		return nil, errCorrupt
+	}
+	col, err := decodeDenseColumn(payload, rows, kind)
+	return col.Words, err
+}
+
+func decodeDenseColumn(payload []byte, rows int, kind columncodec.Kind) (columncodec.Column, error) {
 	column, err := columncodec.DecodeRows(payload, rows)
 	if err != nil {
-		return nil, fmt.Errorf("%w: value column: %w", errCorrupt, err)
+		return columncodec.Column{}, fmt.Errorf("%w: value column: %w", errCorrupt, err)
 	}
 	if column.Kind != scalarKind(kind) || column.Valid != nil {
-		return nil, fmt.Errorf("%w: expected dense kind %d, found %d", errCorrupt, scalarKind(kind), column.Kind)
+		return columncodec.Column{}, fmt.Errorf("%w: expected dense kind %d, found %d", errCorrupt, scalarKind(kind), column.Kind)
 	}
-	return column.Words, nil
+	for _, v := range column.Text {
+		if len(v) > MaxTextBytes {
+			return columncodec.Column{}, fmt.Errorf("%w: stored text length %d", errCorrupt, len(v))
+		}
+	}
+	return column, nil
 }
 
 func floatValues(dst []float64, words []uint64) []float64 {

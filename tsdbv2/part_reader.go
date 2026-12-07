@@ -61,6 +61,13 @@ func (r *partReader) visitGroup(g groupRef, filter bool, sid uint32, visit runVi
 }
 
 func (r *partReader) visitWords(g groupRef, filter bool, sid uint32, visit wordVisitor) error {
+	if r.part.kind == columncodec.String {
+		return errCorrupt
+	}
+	return r.visitColumns(g, filter, sid, func(sid uint32, times []int64, c columncodec.Column) { visit(sid, times, c.Words) })
+}
+
+func (r *partReader) visitColumns(g groupRef, filter bool, sid uint32, visit columnVisitor) error {
 	if r.frame != g.frame || r.raw == nil {
 		raw, err := r.part.frame(int(g.frame), r.buf)
 		if err != nil {
@@ -72,17 +79,17 @@ func (r *partReader) visitWords(g groupRef, filter bool, sid uint32, visit wordV
 	if off < 0 || size <= 0 || off > len(r.raw) || size > len(r.raw)-off {
 		return fmt.Errorf("tsdbv2: part %s frame %d group offset %d length %d: %w", r.part.path, g.frame, off, size, errCorrupt)
 	}
-	if err := decodeGroupWords(r.raw[off:off+size], filter, sid, r.part.kind, visit, &r.buf.rows); err != nil {
+	if err := decodeGroupColumns(r.raw[off:off+size], filter, sid, r.part.kind, visit, &r.buf.rows); err != nil {
 		return fmt.Errorf("tsdbv2: part %s frame %d: %w", r.part.path, g.frame, err)
 	}
 	return nil
 }
 
-func (p *part) visitSeriesWords(sid uint32, start, end int64, b *readBuf, visit wordVisitor) error {
+func (p *part) visitSeriesColumns(sid uint32, start, end int64, b *readBuf, visit columnVisitor) error {
 	var local [8]groupRef
 	r := newPartReader(p, b)
 	for _, group := range p.hits(sid, start, end, local[:0]) {
-		if err := r.visitWords(group, true, sid, visit); err != nil {
+		if err := r.visitColumns(group, true, sid, visit); err != nil {
 			return err
 		}
 	}
@@ -93,24 +100,41 @@ func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]S
 	if scalarKind(p.kind) != columncodec.Float64 {
 		return dst, errCorrupt
 	}
-	return readPartSamples(p, sid, start, end, dst, b, partFloatSample)
+	return readPartSamples(p, sid, start, end, dst, b, columnWords, partFloatSample)
 }
 
-func partFloatSample(t int64, w uint64) Sample    { return Sample{Tms: t, V: math.Float64frombits(w)} }
-func partWordSample(t int64, w uint64) wordSample { return wordSample{Tms: t, V: w} }
+func partFloatSample(t int64, w uint64) Sample        { return Sample{Tms: t, V: math.Float64frombits(w)} }
+func partWordSample(t int64, w uint64) wordSample     { return wordSample{Tms: t, V: w} }
+func partTextSample(t int64, value string) textSample { return textSample{Tms: t, V: value} }
+func columnWords(c columncodec.Column) []uint64       { return c.Words }
+func columnText(c columncodec.Column) []string        { return c.Text }
 
 func (p *part) readWords(sid uint32, start, end int64, dst []wordSample, b *readBuf) ([]wordSample, error) {
-	return readPartSamples(p, sid, start, end, dst, b, partWordSample)
+	if p.kind == columncodec.String {
+		return dst, errCorrupt
+	}
+	return readPartSamples(p, sid, start, end, dst, b, columnWords, partWordSample)
 }
 
-func readPartSamples[S any](p *part, sid uint32, start, end int64, dst []S, b *readBuf, sample func(int64, uint64) S) ([]S, error) {
+func (p *part) readText(sid uint32, start, end int64, dst []textSample, b *readBuf) ([]textSample, error) {
+	if p.kind != columncodec.String {
+		return dst, errCorrupt
+	}
+	return readPartSamples(p, sid, start, end, dst, b, columnText, partTextSample)
+}
+
+func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) ([]S, error) {
 	// For a fully covered single-series extent the index knows the exact
 	// count. Bound speculative allocation even when reading a damaged file.
 	if p.dir.singleSeries(sid) && start <= p.minTs && end >= p.maxTs {
-		const maxReserveRows = (32 << 20) / 16
+		maxReserveRows := uint64((32 << 20) / 16)
+		if p.kind == columncodec.String {
+			maxReserveRows = (32 << 20) / 24
+		}
 		dst = slices.Grow(dst, int(min(p.rows, maxReserveRows)))
 	}
-	err := p.visitSeriesWords(sid, start, end, b, func(_ uint32, ts []int64, val []uint64) {
+	err := p.visitSeriesColumns(sid, start, end, b, func(_ uint32, ts []int64, c columncodec.Column) {
+		val := values(c)
 		for i, t := range ts {
 			if t >= start && t <= end {
 				dst = append(dst, sample(t, val[i]))
@@ -129,6 +153,21 @@ func (p *part) latest(sid uint32, cutoff int64, b *readBuf) (Sample, bool, error
 }
 
 func (p *part) latestWord(sid uint32, cutoff int64, b *readBuf) (wordSample, bool, error) {
+	if p.kind == columncodec.String {
+		return wordSample{}, false, errCorrupt
+	}
+	return latestPartSample(p, sid, cutoff, b, columnWords, partWordSample)
+}
+
+func (p *part) latestText(sid uint32, cutoff int64, b *readBuf) (textSample, bool, error) {
+	if p.kind != columncodec.String {
+		return textSample{}, false, errCorrupt
+	}
+	return latestPartSample(p, sid, cutoff, b, columnText, partTextSample)
+}
+
+func latestPartSample[S, V any](p *part, sid uint32, cutoff int64, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) (S, bool, error) {
+	var zero S
 	d := &p.dir
 	end := sort.Search(d.n, func(i int) bool { return d.sidLo[i] > sid })
 	reader := newPartReader(p, b)
@@ -136,17 +175,17 @@ func (p *part) latestWord(sid uint32, cutoff int64, b *readBuf) (wordSample, boo
 		if d.tsHi[i] < cutoff {
 			continue
 		}
-		var best wordSample
+		var best S
 		found := false
-		err := reader.visitWords(d.group(i), true, sid, func(_ uint32, ts []int64, val []uint64) {
+		err := reader.visitColumns(d.group(i), true, sid, func(_ uint32, ts []int64, c columncodec.Column) {
 			last := len(ts) - 1
 			if ts[last] >= cutoff {
-				best, found = wordSample{Tms: ts[last], V: val[last]}, true
+				best, found = sample(ts[last], values(c)[last]), true
 			}
 		})
 		if err != nil || found {
 			return best, found, err
 		}
 	}
-	return wordSample{}, false, nil
+	return zero, false, nil
 }

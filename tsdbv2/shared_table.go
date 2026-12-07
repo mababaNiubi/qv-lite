@@ -30,7 +30,7 @@ func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind,
 	if owner == nil || id == 0 {
 		return nil, fmt.Errorf("invalid shared table ID %d or missing database", id)
 	}
-	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool {
+	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && kind != columncodec.String {
 		return nil, fmt.Errorf("unsupported shared table storage kind %d", kind)
 	}
 	return openTableEngine(dir, opts, nil, &sharedTable{id: id, owner: owner, kind: kind})
@@ -149,6 +149,12 @@ func (db *DB) appendShared(touched []*seriesBuf) error {
 	db.active.maxSeq = records[0].LSN
 	db.active.publishAll(touched)
 	db.walBuf = buf[:0]
+	if state.kind == columncodec.String && int64(cap(buf)) > db.opts.MemtableBytes {
+		// An exceptional atomic batch may exceed the usual byte target.
+		// Keep its published rows, release its oversized encoding scratch.
+		db.walBuf = nil
+		db.frameB = frameBuilder{}
+	}
 	return nil
 }
 
@@ -188,9 +194,12 @@ func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
 			return errCorrupt
 		}
 		var err error
-		if state.kind == columncodec.Float64 {
+		switch state.kind {
+		case columncodec.Float64:
 			err = decodeFrameColumns(frames[:size], func(id uint32, ts int64, v float64) { restore(id, ts, math.Float64bits(v)) }, &state.scratch)
-		} else {
+		case columncodec.String:
+			err = db.replayTextFrame(frames[:size])
+		default:
 			err = decodeScalarFrame(frames[:size], state.kind, restore, &state.scratch)
 		}
 		if err != nil {

@@ -23,8 +23,10 @@ type ingestPoint struct {
 // one piece.
 type ingestBlock struct {
 	pts       []ingestPoint
-	frameEnds []int // exclusive ends in pts
-	batches   int   // admission acknowledgements carried by this block
+	texts     []string // string tables only; parallel to pts until the worker publishes
+	textBytes int64    // retained text bytes and per-point storage at admission
+	frameEnds []int    // exclusive ends in pts
+	batches   int      // admission acknowledgements carried by this block
 }
 
 func (b *ingestBlock) endBatch() {
@@ -88,7 +90,7 @@ type ingest struct {
 // refused as a whole: backpressure is waited for before anything is
 // copied.
 func (db *DB) enqueue(pts []Point) error {
-	blk, err := db.reserveBatch(len(pts))
+	blk, err := db.reserveBatch(len(pts), 0)
 	if err != nil {
 		return err
 	}
@@ -109,7 +111,7 @@ func (db *DB) resolveSeries(tag string) *series {
 }
 
 // reserveBatch holds ingest.mu until acceptBatch publishes the owned input.
-func (db *DB) reserveBatch(n int) (*ingestBlock, error) {
+func (db *DB) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
 	in := &db.ingest
 	in.mu.Lock()
 	for len(in.queue) >= in.maxQueued && in.err == nil {
@@ -120,7 +122,7 @@ func (db *DB) reserveBatch(n int) (*ingestBlock, error) {
 		return nil, err
 	}
 	blk := in.active
-	if blk == nil || len(blk.pts)+n > cap(blk.pts) {
+	if blk == nil || len(blk.pts)+n > cap(blk.pts) || textBytes > 0 && blk.textBytes+textBytes > db.opts.MemtableBytes {
 		db.freezeLocked()
 		blk = db.takeBlockLocked(n)
 		in.active = blk
@@ -133,7 +135,7 @@ func (db *DB) acceptBatch(blk *ingestBlock, n int) {
 	blk.endBatch()
 	in.seq++
 	in.pending += n
-	if len(blk.pts) >= in.blockPoints {
+	if len(blk.pts) >= in.blockPoints || blk.textBytes > 0 && blk.textBytes >= db.opts.MemtableBytes {
 		db.freezeLocked()
 	}
 	// An awake worker looks at the queue before it sleeps, so only a
@@ -168,10 +170,17 @@ func (db *DB) takeBlockLocked(n int) *ingestBlock {
 	return &ingestBlock{pts: make([]ingestPoint, 0, max(n, in.blockPoints))}
 }
 
-// recycleLocked puts a processed block back. Its points only name series
-// the catalog owns, so there is nothing to clear.
+// A recycled block may retain its small slice of headers, but must release
+// every string. The memtable now owns those values for its query snapshots.
 func (db *DB) recycleLocked(blk *ingestBlock) {
 	in := &db.ingest
+	if len(blk.texts) > 0 {
+		clear(blk.texts)
+		if cap(blk.texts) > in.blockPoints || cap(blk.pts) > in.blockPoints {
+			return
+		}
+		blk.texts, blk.textBytes = blk.texts[:0], 0
+	}
 	blk.pts, blk.frameEnds, blk.batches = blk.pts[:0], blk.frameEnds[:0], 0
 	if len(in.free) < 2 {
 		in.free = append(in.free, blk)

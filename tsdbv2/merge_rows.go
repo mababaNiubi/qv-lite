@@ -3,6 +3,8 @@ package tsdbv2
 import (
 	"container/heap"
 	"slices"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // Cursors are ordered by series, timestamp, and newest extent on ties.
@@ -80,7 +82,7 @@ func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 		if ts[0] < cutoff {
 			first, _ = slices.BinarySearch(ts[:n], cutoff)
 		}
-		if err := out.add(c.sid(), ts[first:n], val[first:n]); err != nil {
+		if err := out.add(c.sid(), ts[first:n], sliceRunColumn(val, first, n)); err != nil {
 			return err
 		}
 		if err := c.advance(n); err != nil {
@@ -115,12 +117,13 @@ func (o *mergeOutput) flush() error {
 	return err
 }
 
-func (o *mergeOutput) add(sid uint32, ts []int64, val []uint64) error {
+func (o *mergeOutput) add(sid uint32, ts []int64, values columncodec.Column) error {
 	if len(ts) == 0 {
 		return nil
 	}
 	if o.have && sid == o.sid && ts[0] == o.last {
-		ts, val = ts[1:], val[1:]
+		values = sliceRunColumn(values, 1, len(ts))
+		ts = ts[1:]
 	}
 	if len(ts) == 0 {
 		return nil
@@ -131,6 +134,10 @@ func (o *mergeOutput) add(sid uint32, ts []int64, val []uint64) error {
 		}
 	}
 	o.have, o.sid, o.last = true, sid, ts[len(ts)-1]
+	if values.Kind == columncodec.String {
+		return o.w.addText(sid, ts, values.Text)
+	}
+	val := values.Words
 	for len(ts) > 0 {
 		if len(o.ts) == 0 {
 			o.room = o.w.groupRoom()

@@ -12,6 +12,17 @@ type wordSample struct {
 	V   uint64
 }
 
+// MaxTextBytes bounds one stored text field in bytes. The writer can fit a
+// single maximum-size value and its QVC/index overhead in the read-frame limit.
+const MaxTextBytes = defaultFrameRaw
+
+type textSample struct {
+	Tms int64
+	V   string
+}
+
+func (s textSample) timestamp() int64 { return s.Tms }
+
 func (s wordSample) floatSample() Sample { return Sample{s.Tms, math.Float64frombits(s.V)} }
 func (s Sample) timestamp() int64        { return s.Tms }
 func (s wordSample) timestamp() int64    { return s.Tms }
@@ -19,18 +30,29 @@ func (s wordSample) timestamp() int64    { return s.Tms }
 // The timestamp index and source priority are shared by fixed-width types.
 // Build each result in its final representation while visiting its source.
 type rangeProjection[S timestamped] struct {
-	memory func(row) S
+	memory func(row, []string) S
+	text   func(*memtable) []string
 	disk   func(*part, uint32, int64, int64, []S, *readBuf) ([]S, error)
 }
 
 var floatProjection = rangeProjection[Sample]{
-	memory: func(r row) Sample { return Sample{r.ts, math.Float64frombits(r.word)} },
+	memory: func(r row, _ []string) Sample { return Sample{r.ts, math.Float64frombits(r.word)} },
 	disk:   (*part).read,
 }
 
 var wordProjection = rangeProjection[wordSample]{
-	memory: func(r row) wordSample { return wordSample{r.ts, r.word} },
+	memory: func(r row, _ []string) wordSample { return wordSample{r.ts, r.word} },
 	disk:   (*part).readWords,
+}
+
+var textProjection = rangeProjection[textSample]{
+	memory: func(r row, values []string) textSample { return textSample{r.ts, values[r.word]} },
+	disk:   (*part).readText,
+	text:   (*memtable).textSnapshot,
+}
+
+func (db *DB) queryText(tag string, start, end int64) ([]textSample, error) {
+	return textProjection.query(db, tag, start, end)
 }
 
 // Query returns the rows of tag in [start, end], ordered by timestamp. When
@@ -82,7 +104,11 @@ func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, sta
 	srcs := local[:0]
 	addMemtable := func(m *memtable, active bool) {
 		if rows, runs, unordered, dup, ok := m.lookup(sid, active); ok {
-			if found := p.appendRows(nil, rows, runs, start, end, unordered, dup); len(found) > 0 {
+			var values []string
+			if p.text != nil {
+				values = p.text(m)
+			}
+			if found := p.appendRows(nil, rows, runs, start, end, unordered, dup, values); len(found) > 0 {
 				srcs = append(srcs, found)
 			}
 		}
@@ -130,10 +156,10 @@ func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, sta
 // whose runs are not tracked, because there were too many of them, is
 // looked at row by row.
 func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unordered, dup bool) []Sample {
-	return floatProjection.appendRows(dst, rows, runs, start, end, unordered, dup)
+	return floatProjection.appendRows(dst, rows, runs, start, end, unordered, dup, nil)
 }
 
-func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start, end int64, unordered, dup bool) []S {
+func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start, end int64, unordered, dup bool, values []string) []S {
 	n0 := len(dst)
 	if len(rows) == 0 {
 		return dst
@@ -141,7 +167,7 @@ func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start,
 	if unordered && len(runs) == 0 {
 		for i := range rows {
 			if rows[i].ts >= start && rows[i].ts <= end {
-				dst = append(dst, p.memory(rows[i]))
+				dst = append(dst, p.memory(rows[i], values))
 			}
 		}
 	} else {
@@ -153,7 +179,7 @@ func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start,
 			lo, hi := runWindow(rows[from:to], start, end)
 			dst = slices.Grow(dst, hi-lo)
 			for _, r := range rows[from+lo : from+hi] {
-				dst = append(dst, p.memory(r))
+				dst = append(dst, p.memory(r, values))
 			}
 			if to == len(rows) {
 				break

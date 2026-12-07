@@ -95,6 +95,8 @@ type memtable struct {
 	mu         sync.RWMutex
 	bufs       memSeries
 	pubTouched []*seriesBuf // series of the current block, reused
+	wtexts     []string     // append-only values owned by the writer; row.word is the index
+	texts      []string     // prefix published together with its rows, guarded by mu
 	rows       int
 	bytes      int64
 	maxSeq     uint64 // highest WAL frame sequence whose rows are here
@@ -134,6 +136,9 @@ func (m *memtable) lookup(sid uint32, locked bool) (rows []row, runs []int32, un
 // lock is taken once for the whole block, not once per series.
 func (m *memtable) publishAll(touched []*seriesBuf) {
 	m.mu.Lock()
+	if m.wtexts != nil {
+		m.texts = m.wtexts[:len(m.wtexts):len(m.wtexts)]
+	}
 	for _, b := range touched {
 		n := len(b.wrows)
 		b.rows, b.runs = b.wrows[:n:n], b.publishedRuns()
@@ -142,6 +147,14 @@ func (m *memtable) publishAll(touched []*seriesBuf) {
 		b.dup = b.dup || b.wDup
 	}
 	m.mu.Unlock()
+}
+
+// Call after capturing the rows. The writer may have published further
+// values, but never changes the bytes or indices of the captured prefix.
+func (m *memtable) textSnapshot() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.texts
 }
 
 // buffer returns the memtable's buffer for s.id, creating it on first use.

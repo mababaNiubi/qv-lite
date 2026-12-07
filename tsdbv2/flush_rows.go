@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // encodeMemtable splits the memtable by partition and packs every
@@ -15,6 +17,10 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 	var writers []*partWriter
 	byPid := make(map[uint64]*partWriter)
 	buf := &db.flushBuf
+	var texts []string
+	if db.parts.kind == columncodec.String {
+		texts = m.textSnapshot()
+	}
 	if buf.ts == nil {
 		buf.ts = make([]int64, defaultGroupRows)
 		buf.val = make([]uint64, defaultGroupRows)
@@ -36,7 +42,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 				byPid[pid] = w
 				writers = append(writers, w)
 			}
-			if err := w.addMemRows(series.id, rows[i:j], buf); err != nil {
+			if err := w.addMemRows(series.id, rows[i:j], buf, texts); err != nil {
 				return writers, err
 			}
 			i = j
@@ -71,6 +77,7 @@ type flushScratch struct {
 	ordered []row
 	ts      []int64
 	val     []uint64
+	text    []string
 }
 
 // orderedRows returns the rows in timestamp order with equal timestamps

@@ -95,15 +95,16 @@ func (g *rowGroupReader) next() (encodedRun, error) {
 // runVisitor receives scratch slices valid until the next decoded run.
 type runVisitor func(sid uint32, ts []int64, val []float64)
 type wordVisitor func(sid uint32, ts []int64, val []uint64)
+type columnVisitor func(sid uint32, ts []int64, column columncodec.Column)
 
 func decodeGroup(raw []byte, filter bool, sid uint32, visit runVisitor, s *scratchRows) error {
-	return decodeGroupWords(raw, filter, sid, columncodec.Float64, func(id uint32, ts []int64, words []uint64) {
-		s.val = floatValues(s.val, words)
+	return decodeGroupColumns(raw, filter, sid, columncodec.Float64, func(id uint32, ts []int64, values columncodec.Column) {
+		s.val = floatValues(s.val, values.Words)
 		visit(id, ts, s.val)
 	}, s)
 }
 
-func decodeGroupWords(raw []byte, filter bool, sid uint32, kind columncodec.Kind, visit wordVisitor, s *scratchRows) error {
+func decodeGroupColumns(raw []byte, filter bool, sid uint32, kind columncodec.Kind, visit columnVisitor, s *scratchRows) error {
 	g, err := openRowGroup(raw)
 	if err != nil {
 		return err
@@ -119,29 +120,29 @@ func decodeGroupWords(raw []byte, filter bool, sid uint32, kind columncodec.Kind
 		if filter && run.sid < sid {
 			continue
 		}
-		words, err := s.decodePartWords(g.base, run, kind)
+		values, err := s.decodePartColumn(g.base, run, kind)
 		if err != nil {
 			return err
 		}
-		visit(run.sid, s.ts, words)
+		visit(run.sid, s.ts, values)
 	}
 	return nil
 }
 
 func (s *scratchRows) decodePartRun(base int64, run encodedRun) error {
-	words, err := s.decodePartWords(base, run, columncodec.Float64)
+	values, err := s.decodePartColumn(base, run, columncodec.Float64)
 	if err == nil {
-		s.val = floatValues(s.val, words)
+		s.val = floatValues(s.val, values.Words)
 	}
 	return err
 }
 
-func (s *scratchRows) decodePartWords(base int64, run encodedRun, kind columncodec.Kind) ([]uint64, error) {
+func (s *scratchRows) decodePartColumn(base int64, run encodedRun, kind columncodec.Kind) (columncodec.Column, error) {
 	var rest []byte
 	var err error
 	s.ts, rest, err = decodeTimeBlock(run.times, base, run.rows, s.ts[:0])
 	if err != nil || len(rest) != 0 {
-		return nil, errCorrupt
+		return columncodec.Column{}, errCorrupt
 	}
-	return decodeValueWords(run.values, run.rows, kind)
+	return decodeDenseColumn(run.values, run.rows, kind)
 }

@@ -75,7 +75,11 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	}
 	start := 0
 	for _, end := range blk.frameEnds {
-		blockTouched = db.appendBatch(m, blk.pts[start:end], blockTouched)
+		if len(blk.texts) > 0 {
+			blockTouched = db.appendTextBatch(m, blk.pts[start:end], blk.texts[start:end], blockTouched)
+		} else {
+			blockTouched = db.appendBatch(m, blk.pts[start:end], blockTouched)
+		}
 		start = end
 	}
 	if profile != nil {

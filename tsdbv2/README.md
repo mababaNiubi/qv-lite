@@ -19,6 +19,8 @@ root/db-1/t-1/{SERIES,MANIFEST,data/}  表的序列、检查点与 QVP 分区文
 
 核算托管库的最终占用时，整库清单还包括 CATALOG、TABLES 和发生过日志回收的库所需的恢复起点 HEAD。HEAD 有两个 16 字节的交替槽，单列它的长度便于核对。运行期的 `.wal` 段另计。做备份必须带上仍有恢复作用的日志和 HEAD。Windows 上的进程退出回归覆盖进程重启；设备断电时的恢复能力还取决于文件系统与磁盘对同步写的保证。
 
+文本表用 `database.CreateTable("运行状态", tsdbv2.StringKind)` 创建。每个值最多 `tsdbv2.MaxTextBytes`（65,536 字节），任何超限值都会让整批返回 `ErrTextTooLong`。空串与内嵌零字节可往返；布尔输入按 V1 转成 "1" 或 "0"，无符号整数保留完整十进制表示。文本存入分区文件里的 QVC String 列，只有命中的帧需要解压。V2 的可建表类型不包含 Json。[字符串与类型转换](typed_table.go) · [写入示例和边界](typed_string_test.go)
+
 ## 独立浮点表入口
 
 一个数据目录对应一张表。每行是 tag、Unix 纪元起的非负纳秒时间戳和一个 `float64` 值。同一 tag 同一时间戳以最后一次写入为准。Go 应用通过 `tsdbv2.Open` 打开后端。现有 HTTP 服务的 `/api/v1` 入口使用 `tsdb.DB`。[打开表](engine.go) · [HTTP 服务初始化](../server/server.go) · [可运行的入库示例](#动手看一批数据入库)

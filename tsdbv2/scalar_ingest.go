@@ -24,6 +24,9 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 	if db.opts.Retention > 0 {
 		limit = max(limit, db.now()-int64(db.opts.Retention))
 	}
+	if db.shared.kind == columncodec.String {
+		return db.enqueueText(pts, limit)
+	}
 	words := make([]uint64, len(pts))
 	for i, p := range pts {
 		if limit > 0 && p.Timestamp < limit {
@@ -41,7 +44,7 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 		}
 		words[i] = v
 	}
-	b, err := db.reserveBatch(len(pts))
+	b, err := db.reserveBatch(len(pts), 0)
 	if err != nil {
 		return err
 	}
@@ -75,8 +78,7 @@ func (db *DB) appendScalarBatch(m *memtable, pts []ingestPoint, touched []*serie
 	return touched
 }
 
-func (f *frameBuilder) finishScalar(dst []byte, kind columncodec.Kind) []byte {
-	start := len(dst)
+func (f *frameBuilder) appendScalarHeader(dst []byte, kind columncodec.Kind) []byte {
 	dst = binary.LittleEndian.AppendUint32(dst, 0)
 	flags := byte(0)
 	if f.time.n == 0 {
@@ -86,7 +88,12 @@ func (f *frameBuilder) finishScalar(dst []byte, kind columncodec.Kind) []byte {
 	dst = binary.AppendVarint(dst, f.base)
 	dst = binary.AppendUvarint(dst, uint64(f.rows))
 	dst = append(dst, f.sid.b[:f.sid.n]...)
-	dst = append(dst, f.time.b[:f.time.n]...)
+	return append(dst, f.time.b[:f.time.n]...)
+}
+
+func (f *frameBuilder) finishScalar(dst []byte, kind columncodec.Kind) []byte {
+	start := len(dst)
+	dst = f.appendScalarHeader(dst, kind)
 	if kind == columncodec.Int64 {
 		dst = append(dst, f.vals.b[:f.vals.n]...)
 	} else {
@@ -100,19 +107,19 @@ func (f *frameBuilder) finishScalar(dst []byte, kind columncodec.Kind) []byte {
 	return dst
 }
 
-func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int64, uint64), s *scratchRows) error {
+func (s *scratchRows) readScalarHeader(b []byte, kind columncodec.Kind) ([]byte, error) {
 	if len(b) < 2 || b[0] != byte(kind) || b[1]&^colTimeSame != 0 {
-		return errCorrupt
+		return nil, errCorrupt
 	}
 	same := b[1]&colTimeSame != 0
 	base, n := binary.Varint(b[2:])
 	if n <= 0 || base < 0 {
-		return errCorrupt
+		return nil, errCorrupt
 	}
 	b = b[2+n:]
 	rows, n := binary.Uvarint(b)
 	if n <= 0 || rows == 0 || rows > uint64(len(b)-n) {
-		return errCorrupt
+		return nil, errCorrupt
 	}
 	b = b[n:]
 	s.sid, s.ts = s.sid[:0], s.ts[:0]
@@ -120,7 +127,7 @@ func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int
 	for i := uint64(0); i < rows; i++ {
 		d, n := binary.Varint(b)
 		if n <= 0 || d < -prev || d > math.MaxUint32-prev {
-			return errCorrupt
+			return nil, errCorrupt
 		}
 		prev += d
 		s.sid = append(s.sid, uint32(prev))
@@ -131,13 +138,22 @@ func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int
 		if !same {
 			d, n := binary.Varint(b)
 			if n <= 0 || d < -base || d > math.MaxInt64-base {
-				return errCorrupt
+				return nil, errCorrupt
 			}
 			ts += d
 			b = b[n:]
 		}
 		s.ts = append(s.ts, ts)
 	}
+	return b, nil
+}
+
+func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int64, uint64), s *scratchRows) error {
+	b, err := s.readScalarHeader(b, kind)
+	if err != nil {
+		return err
+	}
+	rows := uint64(len(s.sid))
 	if kind == columncodec.Bool {
 		if uint64(len(b)) != (rows+7)/8 || (rows%8 != 0 && b[len(b)-1]>>(rows%8) != 0) {
 			return errCorrupt

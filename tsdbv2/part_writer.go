@@ -1,6 +1,10 @@
 package tsdbv2
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+	"fmt"
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+)
 
 type partWriter struct {
 	store     *partStore
@@ -16,6 +20,7 @@ type partWriter struct {
 	compLens  []int32
 	frames    int
 	g         groupBuilder
+	text      textRunBuffer
 	rows      uint64
 	dir       partDir
 	layout    partLayout
@@ -40,7 +45,10 @@ func (pw *partWriter) groupRoom() int {
 
 // addMemRows transposes just the rows that will go into the next group.
 // addRun on the group consumes both columns before either is reused.
-func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch) error {
+func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
+	if pw.store.kind == columncodec.String {
+		return pw.addMemText(sid, rows, buf, source)
+	}
 	for len(rows) > 0 {
 		n := min(len(rows), pw.groupRoom())
 		ts, val := buf.ts[:n], buf.val[:n]
@@ -80,6 +88,11 @@ func (pw *partWriter) emitFrame() {
 	if len(pw.raw) == 0 {
 		return
 	}
+	if len(pw.raw) > maxPartFrameRaw {
+		pw.err = fmt.Errorf("tsdbv2: frame of %d bytes exceeds reader limit %d", len(pw.raw), maxPartFrameRaw)
+		pw.raw = pw.raw[:0]
+		return
+	}
 	pw.frames++ // directory entries use submission order, even while earlier jobs are in flight
 	if pw.pool != nil {
 		pw.raw = pw.pool.submit(pw, pw.raw)
@@ -110,6 +123,9 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 
 // finish completes the extent before publishing its bytes to the archive.
 func (pw *partWriter) finish() error {
+	if err := pw.flushText(); err != nil {
+		return err
+	}
 	pw.closeGroup()
 	if len(pw.raw) > 0 {
 		pw.emitFrame()

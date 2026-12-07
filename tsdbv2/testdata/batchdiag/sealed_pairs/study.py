@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent / "archive_profile"))
 from run import REPO, STORE, disk, write_overlay
 
 
-def build(source, dest, env, trace_wait):
+def build(source, dest, env, trace_wait, extra_overlay=None):
     dest.mkdir()
     overlay = write_overlay(dest)
     spec = json.loads(overlay.read_bytes())["Replace"]
@@ -38,6 +38,8 @@ def build(source, dest, env, trace_wait):
             instrumented = dest / name
             instrumented.write_text(code.replace("db.waitIngest()", f'pairStudyWait(db, "{family}")'), encoding="utf-8")
             spec[str(original)] = str(instrumented)
+    if extra_overlay is not None:
+        extra_overlay(source, dest, spec)
     overlay.write_text(json.dumps({"Replace": spec}), encoding="utf-8")
     binary = dest / "pair.test.exe"
     subprocess.run(["go", "test", "-p=1", "-overlay", str(overlay), "-c", "-o", str(binary), "./tsdbv2"],

@@ -1,0 +1,39 @@
+package tsdbv2
+
+// Only the diagnostic builds see these declarations. One ingest worker
+// records complete publications, and one foreground reader records targets.
+type visibilityTarget struct {
+	seq uint64
+	at  int64
+}
+
+type visibilityTrace struct {
+	start     int64
+	batches   int64
+	published [][2]int64            // cumulative admitted batches, elapsed nanoseconds
+	barriers  map[string][][4]int64 // target, wait start, target capture, wait end
+}
+
+var activeVisibilityTrace *visibilityTrace
+
+func observeBlockPublication(batches int) {
+	t := activeVisibilityTrace
+	if t != nil {
+		at := monotonicNanos() - t.start
+		t.batches += int64(batches)
+		t.published = append(t.published, [2]int64{t.batches, at})
+	}
+}
+
+func visibilityStudyWait(db *DB, family string) error {
+	t := activeVisibilityTrace
+	if t == nil {
+		return db.waitForStudyTarget()
+	}
+	var target visibilityTarget
+	start := monotonicNanos()
+	err := db.waitForStudyTarget(&target)
+	end := monotonicNanos()
+	t.barriers[family] = append(t.barriers[family], [4]int64{int64(target.seq), start - t.start, target.at - t.start, end - t.start})
+	return err
+}

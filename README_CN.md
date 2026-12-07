@@ -12,6 +12,8 @@
   <strong>中文</strong> | <a href="./README.md">English</a>
 </p>
 
+本页介绍 `tsdb` 引擎。使用 V2 Go 存储引擎请从 [V2 手册](docs/v2/README.md)进入。在仓库根目录运行 `go run ./docs/v2/example` 即可体验多库建表、写入、查询和重开。[示例源码](docs/v2/example/main.go)
+
 ## 目录
 
 - [特性](#特性)

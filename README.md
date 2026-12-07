@@ -12,6 +12,8 @@
   <a href="./README_CN.md">中文</a> | <strong>English</strong>
 </p>
 
+This README covers the `tsdb` engine. For the V2 Go storage engine, start with the [V2 handbook (中文)](docs/v2/README.md), or run the [multi-database example](docs/v2/example/main.go) with `go run ./docs/v2/example` from the repository root.
+
 ## Table of Contents
 
 - [Features](#features)

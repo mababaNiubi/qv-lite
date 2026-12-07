@@ -1,5 +1,7 @@
 # V2 存储后端
 
+完整说明见 [V2 存储引擎手册](../docs/v2/README.md)。第一次接入可以先看[多库写入与重开示例](../docs/v2/usage.md)。下面保留独立浮点后端的实现细节、历史测量和单表演示。
+
 ## 多库多表入口
 
 `OpenStore(root, opts)` 打开实例目录。`store.CreateDatabase("厂区A")` 建库，`database.CreateFloatTable("温度", 2)` 创建按两位小数写入的浮点表。重开时分别调用 `store.Database("厂区A")` 和 `database.FloatTable("温度")`。拿到表句柄后可以直接调用 `WriteBatch([]Point{...})`、`Query`、`QueryLatest`、`Sync` 和 `Flush`。实例统一调用 `store.Close()` 排干写入并关闭句柄。各入口均返回错误，调用方应检查接收、同步及关闭的结果。[实例入口](store.go) · [库表入口](database.go) · [含子进程退出与恢复的示例](store_test.go)

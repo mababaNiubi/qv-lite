@@ -1,0 +1,112 @@
+{
+  "base": "f17a07f",
+  "go": "go version go1.26.5 windows/amd64",
+  "gomaxprocs": 1,
+  "rows_per_frame": 512,
+  "benchtime": "400ms",
+  "order": [
+    "base",
+    "shipped",
+    "shipped",
+    "base"
+  ],
+  "runs": [
+    {
+      "arm": "base",
+      "results": {
+        "one_clock": {
+          "frames": 31896,
+          "ns_frame": 15989.0,
+          "bytes_frame": 0,
+          "allocs_frame": 0
+        },
+        "two_clocks": {
+          "frames": 20856,
+          "ns_frame": 21943.0,
+          "bytes_frame": 1,
+          "allocs_frame": 0
+        },
+        "changing": {
+          "frames": 14095,
+          "ns_frame": 31658.0,
+          "bytes_frame": 2,
+          "allocs_frame": 0
+        }
+      }
+    },
+    {
+      "arm": "shipped",
+      "results": {
+        "one_clock": {
+          "frames": 28365,
+          "ns_frame": 15602.0,
+          "bytes_frame": 0,
+          "allocs_frame": 0
+        },
+        "two_clocks": {
+          "frames": 26086,
+          "ns_frame": 21025.0,
+          "bytes_frame": 1,
+          "allocs_frame": 0
+        },
+        "changing": {
+          "frames": 15873,
+          "ns_frame": 30461.0,
+          "bytes_frame": 2,
+          "allocs_frame": 0
+        }
+      }
+    },
+    {
+      "arm": "shipped",
+      "results": {
+        "one_clock": {
+          "frames": 39393,
+          "ns_frame": 13107.0,
+          "bytes_frame": 0,
+          "allocs_frame": 0
+        },
+        "two_clocks": {
+          "frames": 26984,
+          "ns_frame": 23992.0,
+          "bytes_frame": 1,
+          "allocs_frame": 0
+        },
+        "changing": {
+          "frames": 18726,
+          "ns_frame": 27363.0,
+          "bytes_frame": 2,
+          "allocs_frame": 0
+        }
+      }
+    },
+    {
+      "arm": "base",
+      "results": {
+        "one_clock": {
+          "frames": 25744,
+          "ns_frame": 16603.0,
+          "bytes_frame": 0,
+          "allocs_frame": 0
+        },
+        "two_clocks": {
+          "frames": 26288,
+          "ns_frame": 18773.0,
+          "bytes_frame": 1,
+          "allocs_frame": 0
+        },
+        "changing": {
+          "frames": 19768,
+          "ns_frame": 25795.0,
+          "bytes_frame": 2,
+          "allocs_frame": 0
+        }
+      }
+    }
+  ],
+  "frame_sha256": {
+    "base": "504a95d464d946589de9a1f0c1aa6e75e286214064f27cf99631868f924c41b5",
+    "shipped": "e54fb9d201ac41f765b8d11397d90745dfdd5c729a069ee06d9be977d13c5fe4"
+  },
+  "old_regression": "frame_time_test.go:25: time column already contains 1 bytes before row 511"
+}

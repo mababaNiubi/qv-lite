@@ -1,0 +1,22 @@
+{
+  "base_cycles_by_order": [
+    376163670,
+    373567615
+  ],
+  "constant_frames": 17149,
+  "constant_rows": 8780126,
+  "current_cycles_by_order": [
+    326159333,
+    323370478
+  ],
+  "frames": 25889,
+  "points_by_order": [
+    6635520,
+    6619486
+  ],
+  "prefix_rows": 11013653,
+  "rows": 13255006,
+  "sha256": "5058538e70b94ea34f50646a463fe1a359a1d4f557d0b6908899725d85ed82d4",
+  "tile_points": 16384,
+  "wal_bytes": 138228100
+}

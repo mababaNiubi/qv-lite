@@ -58,18 +58,15 @@ func roundValue(v, mul float64) (rounded float64, n int64, scaled bool) {
 //
 // Each column is written at an index into a buffer that is kept at full
 // length, and a varint is laid out by hand rather than appended through
-// encoding/binary, which was a fifth of what encoding a row cost. A row
-// still takes three varints, one after the other, and each depends on the
-// length the last one left, so a varint is about 6 ns here against 1 ns
-// for the loop around it; collecting the rows first and encoding each
-// column in its own loop was tried and was slower.
+// encoding/binary. A row with a changing timestamp and a scaled value can
+// take three varints. Each column depends on its previous write position.
+// Collecting rows first and encoding each column in its own loop was slower.
 type frameBuilder struct {
 	sid, time, vals, raw col
 	mask                 []uint64
 	base                 int64
-	rows, raws, timed    int
+	rows                 int
 	prev                 uint32
-	hasScaled, hasRaw    bool
 }
 
 // col is one column's bytes: b is never shortened, and n is how much of it
@@ -115,8 +112,7 @@ func (f *frameBuilder) reset(base int64, rows int) {
 	}
 	f.mask = f.mask[:words]
 	clear(f.mask)
-	f.base, f.rows, f.raws, f.timed = base, 0, 0, 0
-	f.prev, f.hasScaled, f.hasRaw = 0, false, false
+	f.base, f.rows, f.prev = base, 0, 0
 }
 
 // add appends one row. With scaled set, n is the value times 10^scale.
@@ -124,32 +120,36 @@ func (f *frameBuilder) add(sid uint32, ts int64, scaled bool, n int64, v float64
 	f.sid.varint(int64(sid) - int64(f.prev))
 	f.prev = sid
 	d := ts - f.base
-	f.time.varint(d)
-	if d != 0 {
-		f.timed++
+	if f.time.n != 0 || d != 0 {
+		// An all-base frame omits this column. On its first change, the
+		// preceding deltas become one zero byte each in the existing format.
+		if f.time.n == 0 {
+			f.time.room(f.rows)
+			clear(f.time.b[:f.rows])
+			f.time.n = f.rows
+		}
+		f.time.varint(d)
 	}
 	if scaled {
-		f.hasScaled = true
 		f.vals.varint(n)
 	} else {
-		f.hasRaw = true
 		f.mask[f.rows>>6] |= 1 << (f.rows & 63)
 		f.raw.uint64(math.Float64bits(v))
-		f.raws++
 	}
 	f.rows++
 }
 
 // finish lays the frame out in dst: header, then the payload.
 func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
+	hasScaled, hasRaw := f.vals.n != 0, f.raw.n != 0
 	var flags byte
-	if f.timed == 0 {
+	if f.time.n == 0 {
 		flags |= colTimeSame
 	}
-	if f.hasScaled {
+	if hasScaled {
 		flags |= colScaled
 	}
-	if f.hasRaw {
+	if hasRaw {
 		flags |= colRaw
 	}
 	start := len(dst)
@@ -158,14 +158,12 @@ func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
 	dst = binary.AppendVarint(dst, f.base)
 	dst = binary.AppendUvarint(dst, uint64(f.rows))
 	dst = append(dst, flags)
-	if f.hasScaled {
+	if hasScaled {
 		dst = append(dst, byte(scale))
 	}
 	dst = append(dst, f.sid.b[:f.sid.n]...)
-	if flags&colTimeSame == 0 {
-		dst = append(dst, f.time.b[:f.time.n]...)
-	}
-	if f.hasScaled && f.hasRaw {
+	dst = append(dst, f.time.b[:f.time.n]...)
+	if hasScaled && hasRaw {
 		for _, w := range f.mask {
 			dst = binary.LittleEndian.AppendUint64(dst, w)
 		}

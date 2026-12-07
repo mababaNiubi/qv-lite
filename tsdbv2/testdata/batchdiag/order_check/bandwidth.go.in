@@ -1,0 +1,51 @@
+package tsdbv2
+
+import (
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const sharedWriteRate = 32 << 20 // bytes per second
+const writeBurst = 1 << 20
+
+type writeBudgetLane struct {
+	Calls, Bytes, WaitNS int64
+}
+
+type writeBudget struct {
+	mu   sync.Mutex
+	next int64 // scheduled completion in monotonic nanoseconds
+	WAL  writeBudgetLane
+	QVP  writeBudgetLane
+}
+
+var activeWriteBudget atomic.Pointer[writeBudget]
+
+// Reserve from one byte budget shared by both writers. Sleeping outside the
+// lock lets the other writer reserve its place. Idle credit has a fixed cap.
+func reserveWriteBytes(bytes int64, wal bool) {
+	b := activeWriteBudget.Load()
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	now := monotonicNanos()
+	end := max(b.next, now-writeBurst*1e9/sharedWriteRate) + (bytes*1e9+sharedWriteRate-1)/sharedWriteRate
+	b.next = end
+	lane := &b.QVP
+	if wal {
+		lane = &b.WAL
+	}
+	lane.Calls++
+	lane.Bytes += bytes
+	b.mu.Unlock()
+	if remaining := end - monotonicNanos(); remaining > 0 {
+		start := monotonicNanos()
+		time.Sleep(time.Duration(remaining))
+		elapsed := monotonicNanos() - start
+		b.mu.Lock()
+		lane.WaitNS += elapsed
+		b.mu.Unlock()
+	}
+}

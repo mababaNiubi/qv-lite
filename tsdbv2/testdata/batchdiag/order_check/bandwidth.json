@@ -1,0 +1,207 @@
+{
+  "engine": "f17a07fb732c454f989dc3e16d8c4d6818239ef0",
+  "go": "go version go1.26.5 windows/amd64",
+  "forecast": {
+    "source_sha256": "039d909d8981e2d69eaeb366144e6ab7e84fa5e7e216aee42bddd95384a66418",
+    "panel": {
+      "tags": 1552,
+      "rows": 13255006,
+      "panel_sha256": "d3e3bf31e94d1c4bd82eeb47d6fe43aba0fd61fa4045f7d0ea56f980c3a50c65"
+    },
+    "nonempty_hours": 8760,
+    "blanks": 568274,
+    "nonfinite": 0,
+    "partitions": 13,
+    "rows_per_auto_seal": [
+      2087840,
+      2099199
+    ],
+    "auto_seals": [
+      6,
+      6
+    ]
+  },
+  "rows": 13255006,
+  "checked": 13255006,
+  "ns": {
+    "feed": 5879097800,
+    "drain_ingest": 1002200,
+    "final_seal": 5700,
+    "finish_commits": 103409200,
+    "final_sync": 5795400,
+    "write_flush_sync": 5989310300
+  },
+  "stats": {
+    "Commits": 7,
+    "PartsWritten": 19,
+    "Merges": 0,
+    "PartBytes": 38671797,
+    "MergeBytes": 0,
+    "DamagedParts": 0
+  },
+  "natural_seals": [
+    {
+      "Rows": 2087936,
+      "Bytes": 33555200
+    },
+    {
+      "Rows": 2087936,
+      "Bytes": 33554624
+    },
+    {
+      "Rows": 2088960,
+      "Bytes": 33570432
+    },
+    {
+      "Rows": 2088960,
+      "Bytes": 33570240
+    },
+    {
+      "Rows": 2088960,
+      "Bytes": 33570144
+    },
+    {
+      "Rows": 2089984,
+      "Bytes": 33586528
+    }
+  ],
+  "final_seal_rows": 722270,
+  "admission": {
+    "calls": 25889,
+    "blocked": 6356,
+    "wait_ns": 4823301800,
+    "before_room_ns": 3662069800,
+    "after_room_ns": 1161232000,
+    "before_room_by_worker_ns": {
+      "rows and frame": 738272200,
+      "series": 22668900,
+      "wal append": 2668018200,
+      "publish": 163808000,
+      "auto seal": 36800
+    },
+    "before_room_unassigned_ns": 69265700,
+    "before_room_by_wal_ns": {
+      "wal lock": 986500,
+      "file write": 2661263400,
+      "rotate": 1024300
+    },
+    "before_room_sealed_full_ns": 0
+  },
+  "worker_ns": {
+    "seal lock": 1353800,
+    "rows and frame": 2234402500,
+    "series": 24572900,
+    "wal append": 2885055200,
+    "publish": 248983300,
+    "auto seal": 60900
+  },
+  "wal_detail_ns": {
+    "wal lock": 1616200,
+    "file write": 2873814100,
+    "rotate": 2213600
+  },
+  "wal_bytes": 138228100,
+  "admission_by_memtable": [
+    {
+      "before_room_ns": 459926100,
+      "by_worker_ns": {
+        "rows and frame": 89162800,
+        "series": 1032300,
+        "wal append": 339426600,
+        "publish": 22038600,
+        "auto seal": 12700
+      }
+    },
+    {
+      "before_room_ns": 651777000,
+      "by_worker_ns": {
+        "rows and frame": 136866100,
+        "series": 2239700,
+        "wal append": 482111300,
+        "publish": 22773900
+      }
+    },
+    {
+      "before_room_ns": 523393900,
+      "by_worker_ns": {
+        "rows and frame": 239068500,
+        "series": 182200,
+        "wal append": 233911500,
+        "publish": 32428000
+      }
+    },
+    {
+      "before_room_ns": 445416400,
+      "by_worker_ns": {
+        "rows and frame": 76988600,
+        "series": 1201100,
+        "wal append": 325094500,
+        "publish": 26527100
+      }
+    },
+    {
+      "before_room_ns": 558891800,
+      "by_worker_ns": {
+        "rows and frame": 89939400,
+        "series": 2743900,
+        "wal append": 430394700,
+        "publish": 27410500,
+        "auto seal": 13000
+      }
+    },
+    {
+      "before_room_ns": 679576500,
+      "by_worker_ns": {
+        "rows and frame": 78398600,
+        "series": 8794300,
+        "wal append": 558535500,
+        "publish": 24983000,
+        "auto seal": 11100
+      }
+    },
+    {
+      "before_room_ns": 343088100,
+      "by_worker_ns": {
+        "rows and frame": 27848200,
+        "series": 6475400,
+        "wal append": 298544100,
+        "publish": 7646900
+      }
+    }
+  ],
+  "wal_writes": 6521,
+  "sealed_queue": {
+    "blocks": 0,
+    "wait_ns": 0
+  },
+  "commits": {
+    "count": 7,
+    "during_feed_ns": 3316240500,
+    "total_ns": 3420646800
+  },
+  "disk": {
+    "final": 37735729,
+    "allocated": 37761080,
+    "wal": 20,
+    "wal_allocated": 24,
+    "data": 37686217,
+    "files": 15,
+    "data_files": 13,
+    "MANIFEST": 52,
+    "SERIES": 49460
+  },
+  "rate_bytes_s": 33554432,
+  "burst_bytes": 1048576,
+  "lanes": {
+    "WAL": {
+      "Calls": 6521,
+      "Bytes": 138228100,
+      "WaitNS": 2263484400
+    },
+    "QVP": {
+      "Calls": 19,
+      "Bytes": 38671797,
+      "WaitNS": 1040681200
+    }
+  }
+}

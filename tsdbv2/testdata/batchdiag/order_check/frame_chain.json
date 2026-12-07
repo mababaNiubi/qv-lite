@@ -1,0 +1,151 @@
+{
+  "base": "f17a07f",
+  "frame_sha256": "e114a9ce7de4699f805f187dcf3999bec15e2f50d4e85c2f735d05559f785afe",
+  "panel": {
+    "tags": 1552,
+    "rows": 13255006,
+    "panel_sha256": "d3e3bf31e94d1c4bd82eeb47d6fe43aba0fd61fa4045f7d0ea56f980c3a50c65"
+  },
+  "gomaxprocs": 4,
+  "go": "go version go1.26.5 windows/amd64",
+  "runs": [
+    {
+      "arm": "base",
+      "AdmitNS": 4872996300,
+      "Batch": 512,
+      "CPUNS": 5593750000,
+      "Checked": 13255006,
+      "Layout": {
+        "ArchiveBytes": 37686217,
+        "Parts": 13
+      },
+      "LoopCycles": 4277479979,
+      "Reads": {
+        "four": {
+          "Requests": 256,
+          "Rows": 1024,
+          "Frames": 239,
+          "FileBytes": 9823951,
+          "Expanded": 13364356,
+          "TotalNS": 35622400,
+          "P50NS": 107100,
+          "P99NS": 402100,
+          "MaxNS": 480200
+        },
+        "latest": {
+          "Requests": 1000,
+          "Rows": 1000,
+          "Frames": 124,
+          "FileBytes": 4593278,
+          "Expanded": 7021638,
+          "TotalNS": 30586000,
+          "P50NS": 10000,
+          "P99NS": 411900,
+          "MaxNS": 3024400
+        },
+        "long": {
+          "Requests": 128,
+          "Rows": 1094123,
+          "Frames": 1531,
+          "FileBytes": 65024467,
+          "Expanded": 87104288,
+          "TotalNS": 324051700,
+          "P50NS": 2237700,
+          "P99NS": 6211500,
+          "MaxNS": 6771100
+        }
+      },
+      "Rows": 13255006,
+      "Stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38669535,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "WallNS": 5115575900,
+      "Disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "FinalSHA256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18"
+    },
+    {
+      "arm": "current",
+      "AdmitNS": 2307004400,
+      "Batch": 512,
+      "CPUNS": 4921875000,
+      "Checked": 13255006,
+      "Layout": {
+        "ArchiveBytes": 37686217,
+        "Parts": 13
+      },
+      "LoopCycles": 3413535852,
+      "Reads": {
+        "four": {
+          "Requests": 256,
+          "Rows": 1024,
+          "Frames": 239,
+          "FileBytes": 9823951,
+          "Expanded": 13364356,
+          "TotalNS": 35898200,
+          "P50NS": 103600,
+          "P99NS": 368100,
+          "MaxNS": 604700
+        },
+        "latest": {
+          "Requests": 1000,
+          "Rows": 1000,
+          "Frames": 124,
+          "FileBytes": 4593278,
+          "Expanded": 7021638,
+          "TotalNS": 27735200,
+          "P50NS": 8400,
+          "P99NS": 387700,
+          "MaxNS": 2056200
+        },
+        "long": {
+          "Requests": 128,
+          "Rows": 1094123,
+          "Frames": 1531,
+          "FileBytes": 65024467,
+          "Expanded": 87104288,
+          "TotalNS": 299618100,
+          "P50NS": 2209400,
+          "P99NS": 5105400,
+          "MaxNS": 5500000
+        }
+      },
+      "Rows": 13255006,
+      "Stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38643110,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "WallNS": 2510906700,
+      "Disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "FinalSHA256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18"
+    }
+  ]
+}

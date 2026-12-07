@@ -14,10 +14,12 @@ import (
 type TableKind string
 
 const (
-	FloatKind  TableKind = "float"
-	IntKind    TableKind = "int"
-	BoolKind   TableKind = "bool"
-	StringKind TableKind = "string"
+	FloatKind     TableKind = "float"
+	IntKind       TableKind = "int"
+	BoolKind      TableKind = "bool"
+	StringKind    TableKind = "string"
+	UnknownKind   TableKind = "unknown"
+	StructureKind TableKind = "structure"
 )
 
 var ErrTableKind = errors.New("tsdbv2: unsupported or mismatched table kind")
@@ -35,6 +37,10 @@ func (k TableKind) codecKind() (columncodec.Kind, error) {
 		return columncodec.Bool, nil
 	case StringKind:
 		return columncodec.String, nil
+	case UnknownKind:
+		return compoundDynamic, nil
+	case StructureKind:
+		return compoundStructure, nil
 	default:
 		return 0, fmt.Errorf("%w: %q", ErrTableKind, k)
 	}
@@ -90,14 +96,18 @@ func (v valueTableView) sample(s wordSample) ValueSample {
 }
 
 func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, error) {
-	if v.kind == columncodec.String {
+	if variablePayload(v.kind) {
 		texts, err := v.engine.queryText(tag, start, end)
 		if err != nil || len(texts) == 0 {
 			return nil, err
 		}
 		out := make([]ValueSample, len(texts))
+		schema := v.engine.shared.schema.Load()
 		for i, s := range texts {
-			out[i] = ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}
+			out[i], err = v.textSample(s, schema)
+			if err != nil {
+				return nil, err
+			}
 		}
 		return out, nil
 	}
@@ -113,18 +123,27 @@ func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, erro
 }
 
 func (v valueTableView) QueryLatest(tag string) (ValueSample, bool, error) {
-	if v.kind == columncodec.String {
+	if variablePayload(v.kind) {
 		s, ok, err := v.engine.queryLatestText(tag)
 		if err != nil || !ok {
 			return ValueSample{}, ok, err
 		}
-		return ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}, true, nil
+		value, err := v.textSample(s, v.engine.shared.schema.Load())
+		return value, err == nil, err
 	}
 	s, ok, err := v.engine.queryLatestWord(tag)
 	if err != nil || !ok {
 		return ValueSample{}, ok, err
 	}
 	return v.sample(s), true, nil
+}
+
+func (v valueTableView) textSample(s textSample, schema *tableSchema) (ValueSample, error) {
+	if v.kind == columncodec.String {
+		return ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}, nil
+	}
+	value, err := unpackTableValue(schema, s.V)
+	return ValueSample{Tms: s.Tms, Value: value}, err
 }
 
 // Fixed string tables accept scalar text conversions. Maps and lists have

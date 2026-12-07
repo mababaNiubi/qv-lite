@@ -45,7 +45,7 @@ func (pw *partWriter) addMemText(sid uint32, rows []row, buf *flushScratch, sour
 // addText joins adjacent input slices for a series from either flush or
 // merge. A single oversized-for-target value gets its own group and frame.
 func (pw *partWriter) addText(sid uint32, ts []int64, values []string) error {
-	if len(ts) != len(values) || pw.store.kind != columncodec.String {
+	if len(ts) != len(values) || !variablePayload(pw.store.kind) {
 		return errCorrupt
 	}
 	r := &pw.text
@@ -61,8 +61,8 @@ func (pw *partWriter) addText(sid uint32, ts []int64, values []string) error {
 		n, cost := 0, 0
 		for n < min(room, len(ts)) {
 			size := len(values[n])
-			if size > MaxTextBytes {
-				return fmt.Errorf("tsdbv2: text exceeds %d bytes", MaxTextBytes)
+			if size > payloadLimit(pw.store.kind) {
+				return fmt.Errorf("tsdbv2: value exceeds %d bytes", payloadLimit(pw.store.kind))
 			}
 			next := size + textRowOverhead
 			if cost+next > budget && (n > 0 || len(r.ts) > 0 || pw.g.rows > 0) {
@@ -91,7 +91,14 @@ func (pw *partWriter) flushText() error {
 		return nil
 	}
 	g := &pw.g
-	values, err := g.valueEncoder.encoder.Append(g.vals, columncodec.Column{Kind: columncodec.String, Text: r.values}, g.valueEncoder.options)
+	var values []byte
+	var err error
+	if pw.store.kind == columncodec.String {
+		values, err = g.valueEncoder.encoder.Append(g.vals, columncodec.Column{Kind: columncodec.String, Text: r.values}, g.valueEncoder.options)
+	} else {
+		room := maxPartFrameRaw - g.rawLen() - textRunOverhead - 10*len(r.ts)
+		values, err = g.valueEncoder.appendCompound(g.vals, r.values, room)
+	}
 	if err == nil {
 		g.finishRun(r.sid, r.ts, values)
 	}

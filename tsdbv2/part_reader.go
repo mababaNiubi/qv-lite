@@ -61,7 +61,7 @@ func (r *partReader) visitGroup(g groupRef, filter bool, sid uint32, visit runVi
 }
 
 func (r *partReader) visitWords(g groupRef, filter bool, sid uint32, visit wordVisitor) error {
-	if r.part.kind == columncodec.String {
+	if variablePayload(r.part.kind) {
 		return errCorrupt
 	}
 	return r.visitColumns(g, filter, sid, func(sid uint32, times []int64, c columncodec.Column) { visit(sid, times, c.Words) })
@@ -110,14 +110,14 @@ func columnWords(c columncodec.Column) []uint64       { return c.Words }
 func columnText(c columncodec.Column) []string        { return c.Text }
 
 func (p *part) readWords(sid uint32, start, end int64, dst []wordSample, b *readBuf) ([]wordSample, error) {
-	if p.kind == columncodec.String {
+	if variablePayload(p.kind) {
 		return dst, errCorrupt
 	}
 	return readPartSamples(p, sid, start, end, dst, b, columnWords, partWordSample)
 }
 
 func (p *part) readText(sid uint32, start, end int64, dst []textSample, b *readBuf) ([]textSample, error) {
-	if p.kind != columncodec.String {
+	if !variablePayload(p.kind) {
 		return dst, errCorrupt
 	}
 	return readPartSamples(p, sid, start, end, dst, b, columnText, partTextSample)
@@ -128,7 +128,7 @@ func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b
 	// count. Bound speculative allocation even when reading a damaged file.
 	if p.dir.singleSeries(sid) && start <= p.minTs && end >= p.maxTs {
 		maxReserveRows := uint64((32 << 20) / 16)
-		if p.kind == columncodec.String {
+		if variablePayload(p.kind) {
 			maxReserveRows = (32 << 20) / 24
 		}
 		dst = slices.Grow(dst, int(min(p.rows, maxReserveRows)))
@@ -153,14 +153,14 @@ func (p *part) latest(sid uint32, cutoff int64, b *readBuf) (Sample, bool, error
 }
 
 func (p *part) latestWord(sid uint32, cutoff int64, b *readBuf) (wordSample, bool, error) {
-	if p.kind == columncodec.String {
+	if variablePayload(p.kind) {
 		return wordSample{}, false, errCorrupt
 	}
 	return latestPartSample(p, sid, cutoff, b, columnWords, partWordSample)
 }
 
 func (p *part) latestText(sid uint32, cutoff int64, b *readBuf) (textSample, bool, error) {
-	if p.kind != columncodec.String {
+	if !variablePayload(p.kind) {
 		return textSample{}, false, errCorrupt
 	}
 	return latestPartSample(p, sid, cutoff, b, columnText, partTextSample)

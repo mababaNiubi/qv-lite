@@ -24,7 +24,11 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 	if db.opts.Retention > 0 {
 		limit = max(limit, db.now()-int64(db.opts.Retention))
 	}
-	if db.shared.kind == columncodec.String {
+	if db.shared.kind == compoundStructure {
+		db.shared.schemaGate.RLock()
+		defer db.shared.schemaGate.RUnlock()
+	}
+	if variablePayload(db.shared.kind) {
 		return db.enqueueText(pts, limit)
 	}
 	words := make([]uint64, len(pts))

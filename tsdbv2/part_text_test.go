@@ -56,6 +56,16 @@ func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := seal(w)
+	// Both inputs are short. The final variable run is still buffered when
+	// the merge cursor reaches EOF.
+	tiny := s.newWriter(0, nil)
+	if err := tiny.addText(7, []int64{2}, []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	short, _, err := (&DB{parts: s}).mergeParts(0, []*part{b, seal(tiny)}, 0)
+	if err != nil || short == nil || short.rows != 2 {
+		t.Fatalf("lost short text merge: %v", err)
+	}
 	w = s.newWriter(0, nil)
 	w.merged = true
 	if err := mergeRows(w, []*part{a, b}, 0); err != nil {

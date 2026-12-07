@@ -29,6 +29,8 @@ type catalogDefinition struct {
 	Precision int           `json:"precision,omitempty"`
 	Partition time.Duration `json:"partition_ns,omitempty"`
 	Identity  []byte        `json:"identity,omitempty"` // database identity in the parent catalog and TABLES header
+	Fields    []Field       `json:"fields,omitempty"`   // initial table definition
+	Added     []Field       `json:"added,omitempty"`    // DDL delta for an existing structure
 }
 
 // The catalog doubles as the ownership lock. Only DDL appends to it.
@@ -123,22 +125,12 @@ func (r *namedRegistry) read(header string) error {
 		}
 		body := data[pos+frameHeader : pos+frameHeader+int(n)]
 		var d catalogDefinition
-		if crc32c(body) != binary.LittleEndian.Uint32(data[pos+4:]) || json.Unmarshal(body, &d) != nil || !validCatalogName(d.Name) || d.ID <= r.lastID {
+		if crc32c(body) != binary.LittleEndian.Uint32(data[pos+4:]) || json.Unmarshal(body, &d) != nil || !validCatalogName(d.Name) {
 			return errCorrupt
 		}
-		if _, ok := r.entries[d.Name]; ok {
-			return errCorrupt
+		if err = r.restoreDefinition(d); err != nil {
+			return err
 		}
-		if r.tables {
-			_, kindErr := TableKind(d.Kind).codecKind()
-			if kindErr != nil || d.Schema != sharedScalarSchema || d.Precision < 0 || d.Precision > maxScale || (d.Kind != string(FloatKind) && d.Precision != 0) || d.Partition <= 0 || len(d.Identity) != 0 {
-				return fmt.Errorf("unsupported table definition %+v", d)
-			}
-		} else if d.Kind != "" || d.Schema != 0 || d.Precision != 0 || d.Partition != 0 || len(d.Identity) != 16 {
-			return errCorrupt
-		}
-		r.entries[d.Name] = d
-		r.lastID = d.ID
 		pos += frameHeader + len(body)
 	}
 	if pos < len(data) {
@@ -185,7 +177,71 @@ func catalogChild(dir, prefix string, id uint32) string {
 	return filepath.Join(dir, fmt.Sprintf("%s-%d", prefix, id))
 }
 
+func (r *namedRegistry) restoreDefinition(d catalogDefinition) error {
+	old, exists := r.entries[d.Name]
+	if len(d.Added) > 0 {
+		if !r.tables || !exists || old.Kind != string(StructureKind) || old.ID != d.ID || old.Schema == math.MaxUint32 || d.Schema != old.Schema+1 || d.Kind != "" || len(d.Fields) > 0 || d.Precision != 0 || d.Partition != 0 || len(d.Identity) != 0 {
+			return errCorrupt
+		}
+		next, err := extendFields(old.Fields, d.Added, d.Schema)
+		if err != nil {
+			return err
+		}
+		old.Fields, old.Schema = next, d.Schema
+		r.entries[d.Name] = old
+		return nil
+	}
+	if exists || d.ID <= r.lastID {
+		return errCorrupt
+	}
+	if r.tables {
+		kind := TableKind(d.Kind)
+		_, kindErr := kind.codecKind()
+		if kindErr != nil || d.Schema != sharedScalarSchema || d.Precision < 0 || d.Precision > maxManagedPrecision || (kind != FloatKind && d.Precision != 0) || d.Partition <= 0 || len(d.Identity) != 0 || (kind != StructureKind && len(d.Fields) != 0) {
+			return fmt.Errorf("unsupported table definition %d (%s)", d.ID, d.Kind)
+		}
+		if kind == StructureKind {
+			fields, err := extendFields(nil, d.Fields, d.Schema)
+			if err != nil {
+				return err
+			}
+			d.Fields = fields
+		}
+	} else if d.Kind != "" || d.Schema != 0 || d.Precision != 0 || d.Partition != 0 || len(d.Identity) != 16 || len(d.Fields) != 0 {
+		return errCorrupt
+	}
+	r.entries[d.Name] = d
+	r.lastID = d.ID
+	return nil
+}
+
 func (r *namedRegistry) publish(d catalogDefinition) error {
+	// The new child's directory entry must be durable before its name.
+	if err := syncDir(filepath.Dir(r.file.Name())); err != nil {
+		r.failed = err
+		return err
+	}
+	if err := r.appendRecord(d); err != nil {
+		return err
+	}
+	r.entries[d.Name] = d
+	return nil
+}
+
+func (r *namedRegistry) extend(name string, rev uint32, add, merged []Field) error {
+	d := r.entries[name]
+	if err := r.appendRecord(catalogDefinition{ID: d.ID, Name: name, Schema: rev, Added: add}); err != nil {
+		return err
+	}
+	d.Fields, d.Schema = merged, rev
+	r.entries[name] = d
+	return nil
+}
+
+func (r *namedRegistry) appendRecord(d catalogDefinition) error {
+	if r.failed != nil {
+		return r.failed
+	}
 	body, err := json.Marshal(d)
 	if err != nil {
 		return err
@@ -197,16 +253,12 @@ func (r *namedRegistry) publish(d catalogDefinition) error {
 	buf = binary.LittleEndian.AppendUint32(buf, crc32c(body))
 	buf = binary.LittleEndian.AppendUint32(buf, crc32c(buf))
 	buf = append(buf, body...)
-	// Ensure the child directory entry exists durably before publishing it.
-	if err = syncDir(filepath.Dir(r.file.Name())); err == nil {
-		if _, err = r.file.Write(buf); err == nil {
-			err = r.file.Sync()
-		}
+	if _, err = r.file.Write(buf); err == nil {
+		err = r.file.Sync()
 	}
 	if err != nil {
 		r.failed = err
 		return err
 	}
-	r.entries[d.Name] = d
 	return nil
 }

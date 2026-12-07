@@ -3,28 +3,28 @@ package tsdbv2
 import (
 	"encoding/binary"
 	"fmt"
-	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 type partWriter struct {
-	store     *partStore
-	pool      *compressPool
-	pid, id   uint64
-	image     *partImage
-	groupRows int
-	merged    bool
-	pos       int64
-	raw       []byte // current frame, before compression
-	comp      []byte
-	fastFrame bool // previous completed frame saved less than 1/16 at the outer layer
-	compLens  []int32
-	frames    int
-	g         groupBuilder
-	text      textRunBuffer
-	rows      uint64
-	dir       partDir
-	layout    partLayout
-	err       error
+	schemaRevision uint32
+	store          *partStore
+	pool           *compressPool
+	pid, id        uint64
+	image          *partImage
+	groupRows      int
+	merged         bool
+	pos            int64
+	raw            []byte // current frame, before compression
+	comp           []byte
+	fastFrame      bool // previous completed frame saved less than 1/16 at the outer layer
+	compLens       []int32
+	frames         int
+	g              groupBuilder
+	text           textRunBuffer
+	rows           uint64
+	dir            partDir
+	layout         partLayout
+	err            error
 }
 
 func (pw *partWriter) write(p []byte) {
@@ -46,7 +46,7 @@ func (pw *partWriter) groupRoom() int {
 // addMemRows transposes just the rows that will go into the next group.
 // addRun on the group consumes both columns before either is reused.
 func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
-	if pw.store.kind == columncodec.String {
+	if variablePayload(pw.store.kind) {
 		return pw.addMemText(sid, rows, buf, source)
 	}
 	for len(rows) > 0 {
@@ -135,7 +135,7 @@ func (pw *partWriter) finish() error {
 	}
 	if pw.err == nil {
 		dir, rawLen := pw.store.storeDirectory(&pw.dir, pw.compLens)
-		pw.layout = partLayout{kind: pw.store.kind, rows: pw.rows, frames: uint32(pw.frames),
+		pw.layout = partLayout{kind: pw.store.kind, schemaRevision: pw.schemaRevision, rows: pw.rows, frames: uint32(pw.frames),
 			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir), dirRawLen: rawLen}
 		pw.write(dir)
 		pw.write(pw.layout.footer())

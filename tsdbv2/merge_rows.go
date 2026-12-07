@@ -110,7 +110,10 @@ type mergeOutput struct {
 
 func (o *mergeOutput) flush() error {
 	if len(o.ts) == 0 {
-		return nil
+		// A short variable-width run can still belong to the writer's byte
+		// staging buffer. Publish it to the group before mergeParts decides
+		// whether every input row expired.
+		return o.w.flushText()
 	}
 	err := o.w.g.addWords(o.sid, o.ts, o.val)
 	o.ts, o.val = o.ts[:0], o.val[:0]
@@ -134,7 +137,7 @@ func (o *mergeOutput) add(sid uint32, ts []int64, values columncodec.Column) err
 		}
 	}
 	o.have, o.sid, o.last = true, sid, ts[len(ts)-1]
-	if values.Kind == columncodec.String {
+	if variablePayload(values.Kind) {
 		return o.w.addText(sid, ts, values.Text)
 	}
 	val := values.Words

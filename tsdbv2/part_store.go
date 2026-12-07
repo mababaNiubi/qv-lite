@@ -14,18 +14,19 @@ import (
 // partStore owns the files and compression resources shared by flush,
 // merge and recovery. The manifest decides which of these files are live.
 type partStore struct {
-	kind         columncodec.Kind
-	root         string
-	archives     *archiveStore
-	cache        *frameCache
-	nextID       atomic.Uint64
-	decoder      *zstd.Decoder
-	encoders     sync.Pool
-	fastEncoders sync.Pool
-	durable      bool
-	workers      int
-	valueOptions columncodec.Options
-	noCompress   bool // raw-frame benchmark
+	schemaRevision atomic.Uint32
+	kind           columncodec.Kind
+	root           string
+	archives       *archiveStore
+	cache          *frameCache
+	nextID         atomic.Uint64
+	decoder        *zstd.Decoder
+	encoders       sync.Pool
+	fastEncoders   sync.Pool
+	durable        bool
+	workers        int
+	valueOptions   columncodec.Options
+	noCompress     bool // raw-frame benchmark
 }
 
 func openPartStore(dir string, opts Options) (*partStore, error) {
@@ -66,6 +67,9 @@ func partitionDir(root string, pid uint64) string {
 func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 	id := s.nextID.Add(1) - 1
 	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: newPartImage(s.archives.dir), groupRows: flushGroupRows}
+	if s.kind == compoundDynamic || s.kind == compoundStructure {
+		pw.schemaRevision = s.schemaRevision.Load()
+	}
 	pw.g = newGroupBuilder()
 	pw.g.valueEncoder.kind = scalarKind(s.kind)
 	if pw.g.valueEncoder.kind == columncodec.Float64 {

@@ -18,33 +18,35 @@ import (
 //	directory:  entries sorted by (series, timestamp), fields delta coded
 //	footer 32 B: magic, directory offset/length/crc, crc
 const (
-	partMagic        = "QVP2"
-	plainDirVersion  = 2 // QVC columns, uncompressed directory
-	zstdDirVersion   = 3 // QVC columns, zstd directory with an explicit raw size
-	partVersion      = 5 // contiguous value columns and aligned or periodic QVC ticks; v4 used explicit offsets
-	typedPartVersion = 6 // byte 6 names the shared scalar QVC kind
-	partHeaderSize   = 80
-	partFrameHeader  = 13
-	partFooterSize   = 32
-	codecNone        = 0
-	codecZstd        = 1
-	flushGroupRows   = 512
-	defaultGroupRows = 4096
-	defaultGroupRaw  = 32 << 10 // a row group closes at this encoded size
-	defaultFrameRaw  = 64 << 10 // the compression unit
+	partMagic           = "QVP2"
+	plainDirVersion     = 2 // QVC columns, uncompressed directory
+	zstdDirVersion      = 3 // QVC columns, zstd directory with an explicit raw size
+	partVersion         = 5 // contiguous value columns and aligned or periodic QVC ticks; v4 used explicit offsets
+	typedPartVersion    = 6 // byte 6 names the shared scalar QVC kind
+	compoundPartVersion = 7 // compound column run; footer byte 20 holds schema revision (u32)
+	partHeaderSize      = 80
+	partFrameHeader     = 13
+	partFooterSize      = 32
+	codecNone           = 0
+	codecZstd           = 1
+	flushGroupRows      = 512
+	defaultGroupRows    = 4096
+	defaultGroupRaw     = 32 << 10 // a row group closes at this encoded size
+	defaultFrameRaw     = 64 << 10 // the compression unit
 )
 
 // ErrUnsupportedPartVersion leaves the file available to a compatible reader.
 var ErrUnsupportedPartVersion = errors.New("tsdbv2: unsupported part version")
 
 type partLayout struct {
-	kind      columncodec.Kind
-	rows      uint64
-	frames    uint32
-	dirOff    int64
-	dirLen    uint32
-	dirCRC    uint32
-	dirRawLen uint32 // zero for an uncompressed directory
+	schemaRevision uint32
+	kind           columncodec.Kind
+	rows           uint64
+	frames         uint32
+	dirOff         int64
+	dirLen         uint32
+	dirCRC         uint32
+	dirRawLen      uint32 // zero for an uncompressed directory
 }
 
 func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
@@ -53,6 +55,9 @@ func (l partLayout) header(ref partRef, codec byte, d *partDir) []byte {
 	h[4], h[5] = partVersion, codec
 	if kind := scalarKind(l.kind); kind != columncodec.Float64 {
 		h[4], h[6] = typedPartVersion, byte(kind)
+		if kind == compoundDynamic || kind == compoundStructure {
+			h[4] = compoundPartVersion
+		}
 	}
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.pid)
@@ -80,6 +85,7 @@ func (l partLayout) footer() []byte {
 	le.PutUint64(f[4:], uint64(l.dirOff))
 	le.PutUint32(f[12:], l.dirLen)
 	le.PutUint32(f[16:], l.dirCRC)
+	le.PutUint32(f[20:], l.schemaRevision)
 	le.PutUint32(f[28:], crc32c(f[:28]))
 	return f
 }
@@ -95,10 +101,16 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 	}
 	// The magic, version and header checksum form the common QVP2 envelope.
 	// Trust the version only after verifying it was read intact.
-	if h[4] < plainDirVersion || h[4] > typedPartVersion {
+	if h[4] < plainDirVersion || h[4] > compoundPartVersion {
 		return partLayout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
 	kind := columncodec.Float64
+	if h[4] == compoundPartVersion {
+		kind = columncodec.Kind(h[6])
+		if kind != compoundDynamic && kind != compoundStructure {
+			return partLayout{}, fmt.Errorf("%w %d kind %d in %s", ErrUnsupportedPartVersion, h[4], kind, path)
+		}
+	}
 	if h[4] == typedPartVersion {
 		kind = columncodec.Kind(h[6])
 		if kind != columncodec.Int64 && kind != columncodec.Bool && kind != columncodec.String {
@@ -130,6 +142,13 @@ func readPartLayout(f io.ReaderAt, size int64, path string, ref partRef) (partLa
 		le.Uint64(foot[4:]) != uint64(off) || le.Uint32(foot[12:]) != length {
 		return partLayout{}, errCorrupt
 	}
-	return partLayout{kind: kind, rows: le.Uint64(h[24:]), frames: le.Uint32(h[68:]),
+	var revision uint32
+	if h[4] == compoundPartVersion {
+		revision = le.Uint32(foot[20:])
+		if revision == 0 {
+			return partLayout{}, errCorrupt
+		}
+	}
+	return partLayout{kind: kind, schemaRevision: revision, rows: le.Uint64(h[24:]), frames: le.Uint32(h[68:]),
 		dirOff: off, dirLen: length, dirCRC: le.Uint32(foot[16:]), dirRawLen: rawLen}, nil
 }

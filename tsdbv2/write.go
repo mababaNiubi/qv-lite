@@ -114,6 +114,9 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 		return db.appendScalarBatch(m, pts, blockTouched)
 	}
 	mul := db.precMul
+	// The existing float WAL has scale codes 0–7. Higher precision uses
+	// the normalized float bits in its raw section, including on replay.
+	walScaleFits := db.opts.FloatPrecision <= maxScale
 	f := &db.frameB
 	f.reset(pts[0].ts, len(pts))
 	encode := db.ablate&ablateFrame == 0
@@ -122,7 +125,7 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 		v, n, scaled := roundValue(math.Float64frombits(p.word), mul)
 		blockTouched = m.appendUnpublished(p.s, floatRow(p.ts, v), !db.noBufCache, blockTouched)
 		if encode {
-			f.add(p.s.id, p.ts, scaled, n, v)
+			f.add(p.s.id, p.ts, scaled && walScaleFits, n, v)
 		}
 	}
 	if db.shared != nil {

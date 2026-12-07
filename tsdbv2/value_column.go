@@ -41,7 +41,7 @@ func (e *valueColumnEncoder) append(dst []byte, values []float64) ([]byte, error
 }
 
 func decodeValueWords(payload []byte, rows int, kind columncodec.Kind) ([]uint64, error) {
-	if kind == columncodec.String {
+	if variablePayload(kind) {
 		return nil, errCorrupt
 	}
 	col, err := decodeDenseColumn(payload, rows, kind)
@@ -49,6 +49,9 @@ func decodeValueWords(payload []byte, rows int, kind columncodec.Kind) ([]uint64
 }
 
 func decodeDenseColumn(payload []byte, rows int, kind columncodec.Kind) (columncodec.Column, error) {
+	if kind == compoundDynamic || kind == compoundStructure {
+		return decodeCompound(payload, rows, kind)
+	}
 	column, err := columncodec.DecodeRows(payload, rows)
 	if err != nil {
 		return columncodec.Column{}, fmt.Errorf("%w: value column: %w", errCorrupt, err)

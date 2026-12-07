@@ -5,8 +5,6 @@ import (
 	"math"
 	"slices"
 	"time"
-
-	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
 // encodeMemtable splits the memtable by partition and packs every
@@ -18,7 +16,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 	byPid := make(map[uint64]*partWriter)
 	buf := &db.flushBuf
 	var texts []string
-	if db.parts.kind == columncodec.String {
+	if variablePayload(db.parts.kind) {
 		texts = m.textSnapshot()
 	}
 	if buf.ts == nil {

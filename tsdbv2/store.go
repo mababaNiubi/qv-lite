@@ -30,10 +30,13 @@ type databaseSlot struct {
 // OpenStore opens a managed multi-database root, or initializes an empty root.
 // Existing standalone float tables are opened through Open.
 func OpenStore(dir string, opts Options) (*Store, error) {
+	if opts.FloatPrecision < 0 || opts.FloatPrecision > maxManagedPrecision {
+		return nil, errors.New("tsdbv2: managed float precision must be between 0 and 19")
+	}
 	if opts.WALBudgetBytes < 0 {
 		return nil, errors.New("tsdbv2: negative database WAL budget")
 	}
-	opts.setDefaults()
+	opts.setTableDefaults(maxManagedPrecision)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, err
 	}

@@ -79,16 +79,25 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		return nil, err
 	}
 	size, _, _ := databaseWALLimits(opts)
+	// Compile historical layouts only for revisions still needed by the WAL.
+	type catalogRevision struct{ table, revision uint32 }
+	history := make(map[catalogRevision]*tableSchema)
 	wal, err := openSharedWAL(walDir, size, marks, func(r sharedRecord) error {
 		def, exists := defs[r.TableID]
-		if !exists || def.Schema != r.Schema {
+		if !exists || r.Schema == 0 || r.Schema > def.Schema {
 			return fmt.Errorf("tsdbv2: unknown table or schema at database WAL sequence %d", r.LSN)
 		}
 		t, err := d.load(def)
 		if err != nil {
 			return err
 		}
-		return t.applySharedRecord(r.LSN, r.Payload)
+		key := catalogRevision{r.TableID, r.Schema}
+		schema := history[key]
+		if schema == nil {
+			schema = t.shared.schema.Load().atRevision(r.Schema)
+			history[key] = schema
+		}
+		return t.applySharedRecordWithSchema(r.LSN, r.Payload, schema)
 	})
 	if err != nil {
 		return nil, err
@@ -153,7 +162,8 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, kind, d)
+	tableDef := schemaFor(TableKind(def.Kind), def.Schema, def.Fields)
+	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, kind, d, tableDef)
 	if err != nil {
 		return nil, err
 	}
@@ -161,10 +171,10 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 	return t, nil
 }
 
-// CreateFloatTable creates a float table with zero (lossless) or 1–7 decimal
+// CreateFloatTable creates a float table with zero (lossless) or 1–19 decimal
 // places. Precision and partition duration are recovered from the catalog.
 func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, error) {
-	t, err := d.createTable(name, FloatKind, precision)
+	t, err := d.createTable(name, FloatKind, precision, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -182,20 +192,20 @@ func (d *Database) CreateTable(name string, logical TableKind) (ValueTable, erro
 	if logical == FloatKind {
 		precision = d.opts.FloatPrecision
 	}
-	t, err := d.createTable(name, logical, precision)
+	t, err := d.createTable(name, logical, precision, nil)
 	if err != nil {
 		return nil, err
 	}
 	return valueTableView{t, kind}, nil
 }
 
-func (d *Database) createTable(name string, logical TableKind, precision int) (*DB, error) {
+func (d *Database) createTable(name string, logical TableKind, precision int, fields []Field) (*DB, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
 		return nil, ErrClosed
 	}
-	if precision < 0 || precision > maxScale {
+	if precision < 0 || precision > maxManagedPrecision {
 		return nil, fmt.Errorf("tsdbv2: invalid V2 float precision %d", precision)
 	}
 	def, dir, err := d.registry.allocate(d.dir, "t", name)
@@ -204,6 +214,7 @@ func (d *Database) createTable(name string, logical TableKind, precision int) (*
 	}
 	def.Kind, def.Schema = string(logical), sharedScalarSchema
 	def.Precision, def.Partition = precision, d.opts.PartitionInterval
+	def.Fields = fields
 	t, err := d.load(def)
 	if err != nil {
 		return nil, err

@@ -13,6 +13,9 @@ const stringHeaderBytes = int64(unsafe.Sizeof(""))
 
 func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 	values := make([]string, len(pts))
+	schema := db.shared.schema.Load()
+	var encoder compoundEncoder
+	var scratch []byte
 	// Account for the resolved queue rows, parallel string headers and their
 	// owned bytes when deciding whether unrelated batches may share a block.
 	size := int64(len(pts)) * (int64(unsafe.Sizeof(ingestPoint{})) + stringHeaderBytes)
@@ -26,7 +29,16 @@ func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 		if uint64(len(p.Tag)) > maxSeriesName {
 			return ErrTagTooLong
 		}
-		v, err := valueText(p.Value)
+		var v string
+		var err error
+		if db.shared.kind == columncodec.String {
+			v, err = valueText(p.Value)
+		} else {
+			scratch, err = encoder.pack(schema, p.Value, scratch[:0])
+			if err == nil {
+				v = string(scratch)
+			}
+		}
 		if err != nil {
 			return fmt.Errorf("point %d: %w", i, err)
 		}
@@ -41,7 +53,11 @@ func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 		blk.pts = append(blk.pts, ingestPoint{s: db.resolveSeries(p.Tag), ts: p.Timestamp})
 		// A substring of a caller's large input should retain only its value
 		// bytes while queued, in the memtable or kept by an old query.
-		blk.texts = append(blk.texts, strings.Clone(values[i]))
+		v := values[i]
+		if db.shared.kind == columncodec.String {
+			v = strings.Clone(v)
+		}
+		blk.texts = append(blk.texts, v)
 	}
 	blk.textBytes += size
 	db.acceptBatch(blk, len(pts))
@@ -61,7 +77,7 @@ func (db *DB) appendTextBatch(m *memtable, pts []ingestPoint, values []string, t
 		f.rows++
 	}
 	start := len(db.walBuf)
-	buf := f.appendScalarHeader(db.walBuf, columncodec.String)
+	buf := f.appendScalarHeader(db.walBuf, db.shared.kind)
 	for _, v := range values {
 		buf = binary.AppendUvarint(buf, uint64(len(v)))
 		buf = append(buf, v...)
@@ -75,15 +91,19 @@ func (db *DB) appendTextBatch(m *memtable, pts []ingestPoint, values []string, t
 }
 
 func (db *DB) replayTextFrame(frame []byte) error {
+	return db.replayPayloadFrame(frame, db.shared.schema.Load())
+}
+
+func (db *DB) replayPayloadFrame(frame []byte, schema *tableSchema) error {
 	state, m := db.shared, db.active
-	b, err := state.scratch.readScalarHeader(frame, columncodec.String)
+	b, err := state.scratch.readScalarHeader(frame, state.kind)
 	if err != nil {
 		return err
 	}
 	before := cap(m.wtexts)
 	for i, id := range state.scratch.sid {
 		size, n := binary.Uvarint(b)
-		if n <= 0 || size > MaxTextBytes || size > uint64(len(b)-n) {
+		if n <= 0 || size > uint64(payloadLimit(state.kind)) || size > uint64(len(b)-n) {
 			return errCorrupt
 		}
 		b = b[n:]
@@ -91,11 +111,21 @@ func (db *DB) replayTextFrame(frame []byte) error {
 		if s == nil {
 			return errCorrupt
 		}
+		var packed string
+		if state.kind != columncodec.String {
+			packed = string(b[:size])
+			if _, err := readTableCell(schema, packed, false); err != nil {
+				return err
+			}
+		}
 		if ts := state.scratch.ts[i]; ts >= state.cutoff {
 			// The journal owns b only during replay. Retain exactly this
 			// string, including an empty string, in the recovered memtable.
 			idx := len(m.wtexts)
-			m.wtexts = append(m.wtexts, string(b[:size]))
+			if state.kind == columncodec.String {
+				packed = string(b[:size])
+			}
+			m.wtexts = append(m.wtexts, packed)
 			m.bytes += int64(size)
 			m.appendWord(s, ts, uint64(idx))
 		}

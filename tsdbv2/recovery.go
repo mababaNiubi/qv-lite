@@ -23,6 +23,9 @@ func (db *DB) recover() error {
 		id = db.shared.id
 		db.parts.durable = true
 		db.parts.kind = db.shared.kind
+		if def := db.shared.schema.Load(); def != nil {
+			db.parts.schemaRevision.Store(def.Revision)
+		}
 	}
 	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"), id, db.man.seriesBytes)
 	if err != nil {

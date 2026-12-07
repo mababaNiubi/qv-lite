@@ -4,6 +4,7 @@ package tsdbv2
 import (
 	"errors"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -120,7 +121,11 @@ func openDB(dir string, opts Options, profile *ingestProfile) (*DB, error) {
 }
 
 func openTableEngine(dir string, opts Options, profile *ingestProfile, shared *sharedTable) (*DB, error) {
-	opts.setDefaults()
+	limit := maxScale
+	if shared != nil {
+		limit = maxManagedPrecision
+	}
+	opts.setTableDefaults(limit)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -148,7 +153,7 @@ func openTableEngine(dir string, opts Options, profile *ingestProfile, shared *s
 	db.now = func() int64 { return time.Now().UnixNano() }
 
 	if opts.FloatPrecision > 0 {
-		db.precMul = pow10[opts.FloatPrecision]
+		db.precMul = math.Pow10(opts.FloatPrecision)
 	}
 	if err := db.recover(); err != nil {
 		db.closeFiles()

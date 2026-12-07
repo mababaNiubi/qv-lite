@@ -41,7 +41,8 @@ type Options struct {
 	// (default 2048). A larger batch stays together. Queries wait for
 	// previously accepted blocks to reach the WAL and become visible.
 	IngestBlock int
-	// FloatPrecision is the decimal precision applied on write, from 0 to 7.
+	// FloatPrecision is the decimal precision applied on write. Standalone
+	// float tables support 0–7; named tables support 0–19.
 	// Zero keeps the original float64 bits. Reads see the same precision in
 	// memory, in the WAL, and in each part's QVC value columns.
 	FloatPrecision int
@@ -51,6 +52,12 @@ type Options struct {
 }
 
 func (o *Options) setDefaults() {
+	o.setTableDefaults(maxScale)
+}
+
+const maxManagedPrecision = 19
+
+func (o *Options) setTableDefaults(precisionLimit int) {
 	if o.FrameCacheBytes == 0 {
 		o.FrameCacheBytes = 4 << 20
 	}
@@ -70,7 +77,7 @@ func (o *Options) setDefaults() {
 		o.MaxParts = 32
 	}
 	o.CompressWorkers = min(max(o.CompressWorkers, 0), 32)
-	o.FloatPrecision = min(max(o.FloatPrecision, 0), maxScale)
+	o.FloatPrecision = min(max(o.FloatPrecision, 0), precisionLimit)
 	if o.IngestBlock <= 0 {
 		o.IngestBlock = 2048
 	}

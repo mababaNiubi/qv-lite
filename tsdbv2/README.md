@@ -21,6 +21,34 @@ root/db-1/t-1/{SERIES,MANIFEST,data/}  表的序列、检查点与 QVP 分区文
 
 文本表用 `database.CreateTable("运行状态", tsdbv2.StringKind)` 创建。每个值最多 `tsdbv2.MaxTextBytes`（65,536 字节），任何超限值都会让整批返回 `ErrTextTooLong`。空串与内嵌零字节可往返；布尔输入按 V1 转成 "1" 或 "0"，无符号整数保留完整十进制表示。文本存入分区文件里的 QVC String 列，只有命中的帧需要解压。V2 的可建表类型不包含 Json。[字符串与类型转换](typed_table.go) · [写入示例和边界](typed_string_test.go)
 
+### 动态值和固定结构怎样入库
+
+`database.CreateTable("状态事件", tsdbv2.UnknownKind)` 创建动态标量表。同一 tag 可以依次写入 float64、bool、int64、uint64 和短文本。范围查询的每一行及末值都保留各自的类型，包括完整的 uint64。具名浮点表和固定结构中的浮点字段可指定 1–19 位小数，0 表示保留原始浮点精度。接收超过 7 位的精度时，WAL 保存已经按表精度处理的浮点位。[类型转换](compound_value.go) · [精度恢复回归](managed_precision_test.go)
+
+以下代码中的 `database` 是已打开的具名库，`variant` 来自 `github.com/mababaNiubi/variant`。它在原表增加可选字段，继续使用创建时取得的句柄。
+
+```go
+status, err := database.CreateStructureTable("泵状态", []tsdbv2.Field{
+    {Name: "running", Kind: tsdbv2.BoolKind},
+})
+if err != nil { return err }
+err = status.Write("pump-01", 1, variant.NewValueMap(map[string]variant.Variant{
+    "running": variant.NewBool(false),
+}))
+if err != nil { return err }
+err = database.AddFields("泵状态", []tsdbv2.Field{{Name: "alarm", Kind: tsdbv2.StringKind}})
+if err != nil { return err }
+err = status.Write("pump-01", 2, variant.NewValueMap(map[string]variant.Variant{
+    "running": variant.NewBool(false), "alarm": variant.NewEmpty(),
+}))
+if err != nil { return err }
+return status.Sync()
+```
+
+查两个点时，第一个对象只有 `running=false`，第二个对象多了显式为空的 `alarm`。整个点按时间戳覆盖。字段在其父结构中的编号和类型一经登记就固定，嵌套结构也支持追加字段。用 `database.DescribeTable("泵状态")` 可以读到当前版本和字段定义。写入未声明的字段、单个文本超过 65,536 字节或完整结构点超过 131,072 字节，都会在登记新 tag 前拒绝整批。结构点按实际存储的类型、字段编号、长度和值计量，字段名只登记在模式中。[建表与追加字段](schema.go) · [写入与长度核算](compound_value.go) · [恢复与合并后的逐点示例](schema_test.go)
+
+一次写批使用同一模式版本。旧批先写入库级 WAL，新字段的定义写入并同步到 TABLES 后，后续批次才能使用它。归档仍在表原有的 QVP 分区文件内完成。结构或动态值的数据区使用 v7，尾部保存模式版本。相同类型的标量连续写成一列，混合类型使用每行 4 位的类型映射和各自的值列。结构字段共用父行的时间轴，出现位置和非空位置分别编码；极宽结构的列头放不进帧时，可回退为有界的紧凑行。查整行或执行合并时，由这些信息恢复类型、缺失键及显式空值。[数据区格式](part_format.go) · [动态类型列](compound_column.go) · [结构字段列](compound_column_fields.go)
+
 ## 独立浮点表入口
 
 一个数据目录对应一张表。每行是 tag、Unix 纪元起的非负纳秒时间戳和一个 `float64` 值。同一 tag 同一时间戳以最后一次写入为准。Go 应用通过 `tsdbv2.Open` 打开后端。现有 HTTP 服务的 `/api/v1` 入口使用 `tsdb.DB`。[打开表](engine.go) · [HTTP 服务初始化](../server/server.go) · [可运行的入库示例](#动手看一批数据入库)

@@ -95,6 +95,9 @@ func (p *part) loadIndex() error {
 
 func (p *part) indexFrames(layout partLayout, lengths []int32) error {
 	p.kind = scalarKind(layout.kind)
+	if (p.kind == compoundDynamic || p.kind == compoundStructure) && (layout.schemaRevision == 0 || p.store == nil || layout.schemaRevision > p.store.schemaRevision.Load()) {
+		return fmt.Errorf("tsdbv2: unknown schema revision %d in extent %s", layout.schemaRevision, p.path)
+	}
 	if p.store != nil && p.kind != scalarKind(p.store.kind) {
 		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, scalarKind(p.store.kind))
 	}

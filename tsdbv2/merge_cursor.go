@@ -57,7 +57,7 @@ func (c *partCursor) rows() ([]int64, columncodec.Column) {
 }
 
 func sliceRunColumn(col columncodec.Column, start, end int) columncodec.Column {
-	if col.Kind == columncodec.String {
+	if variablePayload(col.Kind) {
 		col.Text = col.Text[start:end]
 	} else {
 		col.Words = col.Words[start:end]

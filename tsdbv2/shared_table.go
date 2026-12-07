@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sync"
+	"sync/atomic"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
@@ -17,6 +19,8 @@ const sharedScalarSchema uint32 = 1
 var ErrManagedTable = errors.New("tsdbv2: table belongs to a shared-WAL database")
 
 type sharedTable struct {
+	schema       atomic.Pointer[tableSchema]
+	schemaGate   sync.RWMutex // admits structure batches under one immutable revision
 	owner        *Database
 	id           uint32
 	kind         columncodec.Kind
@@ -26,14 +30,18 @@ type sharedTable struct {
 	cutoff       int64
 }
 
-func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind, owner *Database) (*DB, error) {
+func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind, owner *Database, definition ...*tableSchema) (*DB, error) {
 	if owner == nil || id == 0 {
 		return nil, fmt.Errorf("invalid shared table ID %d or missing database", id)
 	}
-	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && kind != columncodec.String {
+	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && !variablePayload(kind) {
 		return nil, fmt.Errorf("unsupported shared table storage kind %d", kind)
 	}
-	return openTableEngine(dir, opts, nil, &sharedTable{id: id, owner: owner, kind: kind})
+	state := &sharedTable{id: id, owner: owner, kind: kind}
+	if len(definition) > 0 {
+		state.schema.Store(definition[0])
+	}
+	return openTableEngine(dir, opts, nil, state)
 }
 
 // The leading zero length is reserved in the standalone SERIES format.
@@ -141,7 +149,11 @@ func (db *DB) appendShared(touched []*seriesBuf) error {
 		return err
 	}
 	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(buf)-start))
-	records := [1]sharedRecord{{TableID: state.id, Schema: sharedScalarSchema, Payload: buf}}
+	revision := sharedScalarSchema
+	if def := state.schema.Load(); def != nil {
+		revision = def.Revision
+	}
+	records := [1]sharedRecord{{TableID: state.id, Schema: revision, Payload: buf}}
 	if err := state.owner.journal.append(records[:]); err != nil {
 		db.fail(err)
 		return err
@@ -149,7 +161,7 @@ func (db *DB) appendShared(touched []*seriesBuf) error {
 	db.active.maxSeq = records[0].LSN
 	db.active.publishAll(touched)
 	db.walBuf = buf[:0]
-	if state.kind == columncodec.String && int64(cap(buf)) > db.opts.MemtableBytes {
+	if variablePayload(state.kind) && int64(cap(buf)) > db.opts.MemtableBytes {
 		// An exceptional atomic batch may exceed the usual byte target.
 		// Keep its published rows, release its oversized encoding scratch.
 		db.walBuf = nil
@@ -159,6 +171,10 @@ func (db *DB) appendShared(touched []*seriesBuf) error {
 }
 
 func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
+	return db.applySharedRecordWithSchema(lsn, payload, db.shared.schema.Load())
+}
+
+func (db *DB) applySharedRecordWithSchema(lsn uint64, payload []byte, schema *tableSchema) error {
 	state := db.shared
 	if lsn <= db.man.watermark || lsn <= db.active.maxSeq || len(payload) < 4 {
 		return errCorrupt
@@ -197,8 +213,8 @@ func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
 		switch state.kind {
 		case columncodec.Float64:
 			err = decodeFrameColumns(frames[:size], func(id uint32, ts int64, v float64) { restore(id, ts, math.Float64bits(v)) }, &state.scratch)
-		case columncodec.String:
-			err = db.replayTextFrame(frames[:size])
+		case columncodec.String, compoundDynamic, compoundStructure:
+			err = db.replayPayloadFrame(frames[:size], schema)
 		default:
 			err = decodeScalarFrame(frames[:size], state.kind, restore, &state.scratch)
 		}

@@ -135,8 +135,43 @@ func TestPackagedValuePackets(t *testing.T) {
 	t.Logf("first-stage SHA-256 %x", digest.Sum(nil))
 }
 
-// Benchmark the value encoder and the same Zstd implementation used by the
-// database. Packet sizes include the optional plain representation and QVP
+func replayZstdEncoder(name string) func([]byte) []byte {
+	compressLiterals := name == "zstd-literals"
+	return func(raw []byte) []byte {
+		return valuecompress.AppendZstdFrame(nil, raw, compressLiterals)
+	}
+}
+
+func TestValueReplayZstdProfiles(t *testing.T) {
+	// Each aligned pair occurs once. Huffman coding can shrink the limited
+	// alphabet even though there are no four-byte matches for LZ to copy.
+	var raw []byte
+	for high := byte(0); high < 32; high++ {
+		for low := byte(32); low < 64; low++ {
+			raw = append(raw, high, low)
+		}
+	}
+	ref, err := newValuePacketCodec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ref.close()
+	standard, literal := ref.standard.EncodeAll(raw, nil), ref.literal.EncodeAll(raw, nil)
+	if bytes.Equal(standard, literal) {
+		t.Fatal("fixture must distinguish the two Zstd settings")
+	}
+	for _, tc := range []struct {
+		name string
+		want []byte
+	}{{"zstd", standard}, {"zstd-literals", literal}} {
+		if got := replayZstdEncoder(tc.name)(raw); !bytes.Equal(got, tc.want) {
+			t.Errorf("%s produced %d bytes, expected its %d-byte Zstd frame", tc.name, len(got), len(tc.want))
+		}
+	}
+}
+
+// Benchmark the value encoder and the value packet Zstd writers.
+// Packet sizes include the optional plain representation and QVP
 // framing. Timing covers the codec calls in memory, outside the file layer.
 func BenchmarkValueEncoderReplay(b *testing.B) {
 	for _, name := range []string{"zstd", "zstd-literals"} {
@@ -154,7 +189,8 @@ func benchmarkValueEncoderReplay(b *testing.B, name string) {
 	}
 	var packets []packet
 	var rows, fileBytes int
-	compressor := tsdb.CompressorByName(name)
+	encode := replayZstdEncoder(name)
+	decoder := tsdb.ZstdCompressor{}
 	digest := sha256.New()
 	for _, src := range sources {
 		kind, ok := map[string]columnType{"float": floatColumn, "int": integerColumn, "bool": boolColumn}[src.Kind]
@@ -175,13 +211,13 @@ func benchmarkValueEncoderReplay(b *testing.B, name string) {
 				if err != nil {
 					b.Fatal(src.Name, err)
 				}
-				frame := compressor.Encode(raw)
+				frame := encode(raw)
 				stored := appendShorterPacket(nil, raw, frame, packetZstd)
 				plain := raw
 				if stored[0] == packetPlain {
 					frame = nil
 				} else {
-					plain, err = compressor.Decode(frame)
+					plain, err = decoder.Decode(frame)
 					if err != nil || !bytes.Equal(plain, raw) {
 						b.Fatalf("%s: invalid Zstd round trip: %v", src.Name, err)
 					}
@@ -222,7 +258,7 @@ func benchmarkValueEncoderReplay(b *testing.B, name string) {
 						b.Fatal(err)
 					}
 					if stages == "QVC+Zstd" {
-						compressor.Encode(raw)
+						encode(raw)
 					}
 				}
 			}
@@ -236,7 +272,7 @@ func benchmarkValueEncoderReplay(b *testing.B, name string) {
 					raw := p.raw
 					if stages == "QVC+Zstd" && p.frame != nil {
 						var err error
-						if raw, err = compressor.Decode(p.frame); err != nil {
+						if raw, err = decoder.Decode(p.frame); err != nil {
 							b.Fatal(err)
 						}
 					}

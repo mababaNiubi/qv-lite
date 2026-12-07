@@ -1,0 +1,200 @@
+=== RUN   TestFieldBinary32Layouts
+=== RUN   TestFieldBinary32Layouts/ett1-HUFL-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-HUFL-reference present=8192 exact_decimal_scale=-1 exact_binary32=6206 within_one_step=8027 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-HUFL-reference present=8192 distinct=543 adjacent_repeats=385
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-reference 4096 columncodec-auto 63654 63758 26951 27030 3.300 549.81 698.20 1 4860 18704 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-reference columncodec-auto 102.25 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-reference 4096 columncodec-xor-widths 63654 63758 27405 27484 3.355 721.56 839.32 1 6843 13501 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-reference columncodec-xor-widths 93.20 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-reference 4096 binary32-xor-split 33672 33776 31963 32042 3.911 136.22 372.66 1 128 31567 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-reference binary32-xor-split 115.81 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-reference 4096 binary32-raw-split 42014 42118 21544 21623 2.640 576.30 589.44 1 4369 11999 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-reference binary32-raw-split 67.68 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-reference 4096 binary32-raw-rows 42014 42118 14514 14593 1.781 517.13 614.28 1 6262 3082 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-reference binary32-raw-rows 69.39 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett1-OT-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-OT-reference present=8192 exact_decimal_scale=-1 exact_binary32=5701 within_one_step=8068 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-OT-reference present=8192 distinct=263 adjacent_repeats=1013
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 columncodec-auto 58410 58514 26793 26872 3.280 402.69 556.33 1 2886 24475 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference columncodec-auto 130.44 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 columncodec-xor-widths 54905 55009 22653 22732 2.775 649.17 773.64 1 6299 8950 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference columncodec-xor-widths 101.30 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 binary32-xor-split 28728 28832 20872 20951 2.557 425.85 684.46 1 1199 20051 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference binary32-xor-split 112.66 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 binary32-raw-split 42014 42118 15350 15429 1.883 405.47 552.82 1 4686 5412 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference binary32-raw-split 67.68 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 binary32-raw-rows 42014 42118 10419 10498 1.281 350.33 447.41 1 5093 1247 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference binary32-raw-rows 67.00 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett1-HUFL-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-HUFL-unseen present=8192 exact_decimal_scale=-1 exact_binary32=6112 within_one_step=8128 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-HUFL-unseen present=8192 distinct=553 adjacent_repeats=508
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-unseen 4096 columncodec-auto 59722 59826 32508 32587 3.978 462.39 614.59 1 2198 31047 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-unseen columncodec-auto 133.69 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-unseen 4096 columncodec-xor-widths 59722 59826 30192 30271 3.695 765.44 1131.67 1 6437 16278 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-unseen columncodec-xor-widths 147.55 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-unseen 4096 binary32-xor-split 31081 31185 28919 28998 3.540 217.69 497.92 1 225 28273 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-unseen binary32-xor-split 121.06 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-unseen 4096 binary32-raw-split 42014 42118 19879 19958 2.436 560.28 557.17 1 4363 10319 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-unseen binary32-raw-split 54.88 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-unseen 4096 binary32-raw-rows 42014 42118 13744 13823 1.687 519.58 554.53 1 5876 2873 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-unseen binary32-raw-rows 67.40 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett1-OT-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-OT-unseen present=8192 exact_decimal_scale=-1 exact_binary32=5680 within_one_step=7859 byte_corrections=8192 max_byte_correction=5
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-OT-unseen present=8192 distinct=182 adjacent_repeats=1381
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-unseen 4096 columncodec-auto 59495 59599 30345 30424 3.714 629.69 811.36 1 2561 29599 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-unseen columncodec-auto 134.32 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-unseen 4096 columncodec-xor-widths 55983 56087 20131 20210 2.467 606.17 739.26 1 6034 6645 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-unseen columncodec-xor-widths 96.92 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-unseen 4096 binary32-xor-split 30069 30173 20110 20189 2.464 461.88 642.33 1 1640 17703 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-unseen binary32-xor-split 110.36 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-unseen 4096 binary32-raw-split 42014 42118 13274 13353 1.630 408.31 402.50 1 4516 4314 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-unseen binary32-raw-split 59.41 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-unseen 4096 binary32-raw-rows 42014 42118 9190 9269 1.131 298.34 381.98 1 4614 873 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-unseen binary32-raw-rows 54.89 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett2-HUFL-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-HUFL-reference present=8192 exact_decimal_scale=-1 exact_binary32=6371 within_one_step=8055 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-HUFL-reference present=8192 distinct=470 adjacent_repeats=309
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-reference 4096 columncodec-auto 58410 58514 30046 30125 3.677 443.99 665.54 1 2618 27223 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-reference columncodec-auto 108.72 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-reference 4096 columncodec-xor-widths 58410 58514 30207 30286 3.697 862.74 1096.79 1 7037 15682 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-reference columncodec-xor-widths 137.47 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-reference 4096 binary32-xor-split 30713 30817 26733 26812 3.273 166.52 332.93 1 124 28544 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-reference binary32-xor-split 113.30 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-reference 4096 binary32-raw-split 42014 42118 20904 20983 2.561 635.08 711.07 1 4591 11225 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-reference binary32-raw-split 61.20 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-reference 4096 binary32-raw-rows 42014 42118 13674 13753 1.679 558.67 607.75 1 6590 2326 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-reference binary32-raw-rows 57.74 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett2-OT-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-OT-reference present=8192 exact_decimal_scale=-1 exact_binary32=6764 within_one_step=8192 byte_corrections=8192 max_byte_correction=2
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-OT-reference present=8192 distinct=227 adjacent_repeats=3283
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 columncodec-auto 45744 45848 21650 21729 2.652 737.21 856.35 1 4901 17785 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference columncodec-auto 174.07 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 columncodec-xor-widths 39707 39811 12093 12172 1.486 367.35 479.52 1 3812 3875 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference columncodec-xor-widths 127.60 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 binary32-xor-split 27848 27952 12139 12218 1.491 404.44 539.99 1 2111 8256 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference binary32-xor-split 123.96 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 binary32-raw-split 42014 42118 10889 10968 1.339 300.07 438.41 1 3855 3115 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference binary32-raw-split 78.69 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 binary32-raw-rows 42014 42118 8059 8138 0.993 269.58 334.61 1 3818 1052 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference binary32-raw-rows 81.30 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett2-HUFL-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-HUFL-unseen present=8192 exact_decimal_scale=-1 exact_binary32=6461 within_one_step=8113 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-HUFL-unseen present=8192 distinct=622 adjacent_repeats=368
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 columncodec-auto 58410 58514 29173 29252 3.571 427.68 547.75 1 2417 27157 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen columncodec-auto 138.09 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 columncodec-xor-widths 58410 58514 29817 29896 3.649 802.32 953.59 1 7120 15284 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen columncodec-xor-widths 147.84 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 binary32-xor-split 29861 29965 25492 25571 3.121 136.82 315.04 1 248 26852 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen binary32-xor-split 105.35 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 binary32-raw-split 42014 42118 21242 21321 2.603 571.83 639.97 1 4490 11923 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen binary32-raw-split 71.35 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 binary32-raw-rows 42014 42118 14344 14423 1.761 469.66 520.73 1 6537 3077 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen binary32-raw-rows 71.06 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/ett2-OT-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-OT-unseen present=8192 exact_decimal_scale=-1 exact_binary32=6660 within_one_step=8121 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-OT-unseen present=8192 distinct=242 adjacent_repeats=3847
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 columncodec-auto 42017 42121 21354 21433 2.616 574.51 685.92 1 4341 15302 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen columncodec-auto 119.47 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 columncodec-xor-widths 38243 38347 11834 11913 1.454 309.14 490.66 1 3385 4516 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen columncodec-xor-widths 103.58 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 binary32-xor-split 29087 29191 11665 11744 1.434 277.58 488.48 1 2101 7581 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen binary32-xor-split 115.75 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 binary32-raw-split 42014 42118 10112 10191 1.244 248.85 345.40 1 3574 2960 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen binary32-raw-split 59.43 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 binary32-raw-rows 42014 42118 7635 7714 0.942 254.42 321.99 1 3478 1140 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen binary32-raw-rows 83.10 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/power-Global_active_power-holdout
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION power-Global_active_power-holdout present=8184 exact_decimal_scale=3 exact_binary32=40 within_one_step=40 byte_corrections=40 max_byte_correction=0
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS power-Global_active_power-holdout present=8184 distinct=1735 adjacent_repeats=1363
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-auto 10330 10434 8050 8129 0.992 79.97 271.20 1 53 9177 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE power-Global_active_power-holdout columncodec-auto 74.47 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-xor-widths 10330 10434 8050 8129 0.992 65.45 277.31 1 53 9177 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE power-Global_active_power-holdout columncodec-xor-widths 68.97 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-xor-split 10330 10434 8050 8129 0.992 73.87 291.35 1 53 9177 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE power-Global_active_power-holdout binary32-xor-split 76.91 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-raw-split 10330 10434 8050 8129 0.992 67.75 296.48 1 53 9177 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE power-Global_active_power-holdout binary32-raw-split 82.80 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-raw-rows 10330 10434 8050 8129 0.992 60.52 270.62 1 53 9177 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE power-Global_active_power-holdout binary32-raw-rows 75.32 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/appliances-RH_1-holdout
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION appliances-RH_1-holdout present=3072 exact_decimal_scale=-1 exact_binary32=284 within_one_step=284 byte_corrections=284 max_byte_correction=0
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS appliances-RH_1-holdout present=3072 distinct=793 adjacent_repeats=839
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-auto 19675 19779 15346 15425 5.021 877.52 976.68 1 649 15392 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-RH_1-holdout columncodec-auto 118.54 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-xor-widths 17160 17264 7935 8014 2.609 446.64 664.34 1 1662 4288 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-RH_1-holdout columncodec-xor-widths 102.24 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-xor-split 17160 17264 7935 8014 2.609 441.87 593.21 1 1662 4288 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-RH_1-holdout binary32-xor-split 105.49 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-raw-split 17160 17264 7935 8014 2.609 452.72 537.19 1 1662 4288 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-RH_1-holdout binary32-raw-split 99.86 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-raw-rows 17160 17264 7935 8014 2.609 538.01 551.83 1 1662 4288 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-RH_1-holdout binary32-raw-rows 98.60 cpu-cycles/row
+=== RUN   TestFieldBinary32Layouts/appliances-T6-holdout
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION appliances-T6-holdout present=3072 exact_decimal_scale=-1 exact_binary32=244 within_one_step=244 byte_corrections=244 max_byte_correction=0
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS appliances-T6-holdout present=3072 distinct=1146 adjacent_repeats=412
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-T6-holdout 1536 columncodec-auto 22090 22194 18370 18449 6.006 724.56 1182.94 1 644 17006 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-T6-holdout columncodec-auto 127.29 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-T6-holdout 1536 columncodec-xor-widths 21067 21171 11749 11828 3.850 659.02 768.10 1 2017 7233 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-T6-holdout columncodec-xor-widths 131.15 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-T6-holdout 1536 binary32-xor-split 21067 21171 11749 11828 3.850 722.55 928.28 1 2017 7233 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-T6-holdout binary32-xor-split 99.57 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-T6-holdout 1536 binary32-raw-split 21067 21171 11749 11828 3.850 660.72 781.53 1 2017 7233 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-T6-holdout binary32-raw-split 101.67 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP appliances-T6-holdout 1536 binary32-raw-rows 21067 21171 11749 11828 3.850 561.06 830.61 1 2017 7233 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE appliances-T6-holdout binary32-raw-rows 101.28 cpu-cycles/row
+--- PASS: TestFieldBinary32Layouts (21.33s)
+    --- PASS: TestFieldBinary32Layouts/ett1-HUFL-reference (1.21s)
+    --- PASS: TestFieldBinary32Layouts/ett1-OT-reference (1.34s)
+    --- PASS: TestFieldBinary32Layouts/ett1-HUFL-unseen (2.72s)
+    --- PASS: TestFieldBinary32Layouts/ett1-OT-unseen (2.49s)
+    --- PASS: TestFieldBinary32Layouts/ett2-HUFL-reference (2.33s)
+    --- PASS: TestFieldBinary32Layouts/ett2-OT-reference (1.74s)
+    --- PASS: TestFieldBinary32Layouts/ett2-HUFL-unseen (3.62s)
+    --- PASS: TestFieldBinary32Layouts/ett2-OT-unseen (1.37s)
+    --- PASS: TestFieldBinary32Layouts/power-Global_active_power-holdout (0.71s)
+    --- PASS: TestFieldBinary32Layouts/appliances-RH_1-holdout (0.62s)
+    --- PASS: TestFieldBinary32Layouts/appliances-T6-holdout (1.34s)
+=== RUN   TestFieldBinary32BoundedTiles
+=== RUN   TestFieldBinary32BoundedTiles/ett1-HUFL-bounded
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-HUFL-bounded present=8192 exact_decimal_scale=-1 exact_binary32=6134 within_one_step=8068 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-HUFL-bounded present=8192 distinct=596 adjacent_repeats=423
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-bounded 4096 columncodec-auto-512 60778 60882 34523 34602 4.224 519.35 691.28 1 2069 33490 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-bounded columncodec-auto-512 133.94 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-bounded 4096 binary32-raw-rows-512 42042 42146 14797 14876 1.816 501.31 615.64 1 6188 3364 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-bounded binary32-raw-rows-512 69.86 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-HUFL-bounded 4096 binary32-raw-rows-4096 42014 42118 14745 14824 1.810 559.60 615.23 1 6184 3342 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-HUFL-bounded binary32-raw-rows-4096 63.54 cpu-cycles/row
+=== RUN   TestFieldBinary32BoundedTiles/ett1-OT-bounded
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-OT-bounded present=8192 exact_decimal_scale=-1 exact_binary32=6424 within_one_step=8125 byte_corrections=8192 max_byte_correction=5
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-OT-bounded present=8192 distinct=250 adjacent_repeats=1232
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-bounded 4096 columncodec-auto-512 58278 58382 27992 28071 3.427 548.18 760.99 1 2909 25167 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-bounded columncodec-auto-512 120.75 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-bounded 4096 binary32-raw-rows-512 42042 42146 9967 10046 1.226 255.94 422.15 1 4848 1225 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-bounded binary32-raw-rows-512 57.90 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-bounded 4096 binary32-raw-rows-4096 42014 42118 9910 9989 1.219 292.67 433.56 1 4842 1202 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-bounded binary32-raw-rows-4096 75.35 cpu-cycles/row
+=== RUN   TestFieldBinary32BoundedTiles/ett2-HUFL-bounded
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-HUFL-bounded present=8192 exact_decimal_scale=-1 exact_binary32=5532 within_one_step=7877 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-HUFL-bounded present=8192 distinct=393 adjacent_repeats=383
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-bounded 4096 columncodec-auto-512 58528 58632 32141 32220 3.933 445.93 698.02 1 2433 30153 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-bounded columncodec-auto-512 125.87 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-bounded 4096 binary32-raw-rows-512 42042 42146 12993 13072 1.596 463.84 583.62 1 6327 1977 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-bounded binary32-raw-rows-512 56.58 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-bounded 4096 binary32-raw-rows-4096 42014 42118 12944 13023 1.590 420.43 560.77 1 6321 1961 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-bounded binary32-raw-rows-4096 73.39 cpu-cycles/row
+=== RUN   TestFieldBinary32BoundedTiles/ett2-OT-bounded
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-OT-bounded present=8192 exact_decimal_scale=-1 exact_binary32=5915 within_one_step=8052 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-OT-bounded present=8192 distinct=780 adjacent_repeats=3260
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-bounded 4096 columncodec-auto-512 46319 46423 23081 23160 2.827 554.40 756.77 1 4731 15423 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-bounded columncodec-auto-512 126.98 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-bounded 4096 binary32-raw-rows-512 42042 42146 10103 10182 1.243 278.83 383.50 1 3926 3509 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-bounded binary32-raw-rows-512 70.10 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-bounded 4096 binary32-raw-rows-4096 42014 42118 10059 10138 1.238 288.86 439.18 1 3922 3484 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-bounded binary32-raw-rows-4096 56.19 cpu-cycles/row
+--- PASS: TestFieldBinary32BoundedTiles (2.88s)
+    --- PASS: TestFieldBinary32BoundedTiles/ett1-HUFL-bounded (0.76s)
+    --- PASS: TestFieldBinary32BoundedTiles/ett1-OT-bounded (0.80s)
+    --- PASS: TestFieldBinary32BoundedTiles/ett2-HUFL-bounded (0.50s)
+    --- PASS: TestFieldBinary32BoundedTiles/ett2-OT-bounded (0.46s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	25.439s

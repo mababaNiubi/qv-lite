@@ -1,0 +1,56 @@
+=== RUN   TestFieldFloatDictionary
+=== RUN   TestFieldFloatDictionary/ett1-LULL-reference
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION ett1-LULL-reference dictionary_runs=2/2
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett1-LULL-reference 4096 raw-rows 66566 66670 9519 9634 1.176 140.55 187.79 2 6061 498 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett1-LULL-reference raw-rows 24.13 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett1-LULL-reference 4096 columncodec-reference 42042 42146 7181 7260 0.886 99.81 177.45 1 4035 360 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett1-LULL-reference columncodec-reference 49.27 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett1-LULL-reference 4096 raw-float-dictionary 10144 10248 5580 5659 0.691 54.85 115.73 1 422 6342 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett1-LULL-reference raw-float-dictionary 20.43 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett1-LULL-reference 4096 xor-float-dictionary 10094 10198 5788 5867 0.716 52.29 117.18 1 437 6528 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett1-LULL-reference xor-float-dictionary 25.97 cpu-cycles/row
+=== RUN   TestFieldFloatDictionary/ett2-HUFL-held-window
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION ett2-HUFL-held-window dictionary_runs=0/2
+=== RUN   TestFieldFloatDictionary/ett2-LULL-held-window
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION ett2-LULL-held-window dictionary_runs=2/2
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett2-LULL-held-window 4096 raw-rows 66566 66670 4580 4695 0.573 84.79 139.12 2 1745 857 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett2-LULL-held-window raw-rows 36.30 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett2-LULL-held-window 4096 columncodec-reference 42042 42146 3759 3838 0.469 68.88 125.81 1 1459 732 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett2-LULL-held-window columncodec-reference 35.24 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett2-LULL-held-window 4096 raw-float-dictionary 11185 11289 2966 3045 0.372 35.36 123.73 1 550 2462 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett2-LULL-held-window raw-float-dictionary 23.01 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ett2-LULL-held-window 4096 xor-float-dictionary 11079 11183 3023 3102 0.379 30.74 91.80 1 537 2600 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ett2-LULL-held-window xor-float-dictionary 24.04 cpu-cycles/row
+=== RUN   TestFieldFloatDictionary/ndbc41001-sea_surface_temperature-independent
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION ndbc41001-sea_surface_temperature-independent dictionary_runs=53/53
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 raw-rows 66254 69656 2992 3107 0.379 71.63 148.61 2 1470 473 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-sea_surface_temperature-independent raw-rows 43.68 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 columncodec-reference 5705 9107 2203 2282 0.279 42.80 320.42 1 514 1787 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-sea_surface_temperature-independent columncodec-reference 71.74 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 raw-float-dictionary 11592 14994 2401 2480 0.303 48.44 145.20 1 837 848 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-sea_surface_temperature-independent raw-float-dictionary 34.15 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 xor-float-dictionary 10649 14051 2393 2472 0.302 49.75 169.29 1 798 922 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-sea_surface_temperature-independent xor-float-dictionary 39.67 cpu-cycles/row
+=== RUN   TestFieldFloatDictionary/ndbc41001-wind_spd-independent
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION ndbc41001-wind_spd-independent dictionary_runs=6/6
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-wind_spd-independent 4096 raw-rows 66542 69944 12925 13040 1.592 334.08 434.15 2 7608 1996 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-wind_spd-independent raw-rows 50.76 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-wind_spd-independent 4096 columncodec-reference 6330 9732 5390 5469 0.668 47.28 257.19 1 67 5184 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-wind_spd-independent columncodec-reference 70.87 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-wind_spd-independent 4096 raw-float-dictionary 15809 19211 8460 8539 1.042 60.43 190.11 1 298 9001 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-wind_spd-independent raw-float-dictionary 29.86 cpu-cycles/row
+    field_float_dictionary_probe_test.go:57: ZSTD_COOP ndbc41001-wind_spd-independent 4096 xor-float-dictionary 12702 16104 8301 8380 1.023 61.79 189.61 1 203 8752 0 cpu-cycles/row
+    field_float_dictionary_probe_test.go:58: FIELD_DECODE ndbc41001-wind_spd-independent xor-float-dictionary 32.15 cpu-cycles/row
+=== RUN   TestFieldFloatDictionary/nab-ambient-value-control
+    field_float_dictionary_probe_test.go:38: FLOAT_DICTIONARY_SELECTION nab-ambient-value-control dictionary_runs=0/2
+--- PASS: TestFieldFloatDictionary (1.56s)
+    --- PASS: TestFieldFloatDictionary/ett1-LULL-reference (0.32s)
+    --- PASS: TestFieldFloatDictionary/ett2-HUFL-held-window (0.00s)
+    --- PASS: TestFieldFloatDictionary/ett2-LULL-held-window (0.33s)
+    --- PASS: TestFieldFloatDictionary/ndbc41001-sea_surface_temperature-independent (0.43s)
+    --- PASS: TestFieldFloatDictionary/ndbc41001-wind_spd-independent (0.37s)
+    --- PASS: TestFieldFloatDictionary/nab-ambient-value-control (0.00s)
+=== RUN   TestFieldFloatDictionaryRoundTrip
+--- PASS: TestFieldFloatDictionaryRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	2.027s

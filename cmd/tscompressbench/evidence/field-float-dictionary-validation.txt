@@ -1,0 +1,330 @@
+=== RUN   TestFieldFloatDictionaryValidation
+=== RUN   TestFieldFloatDictionaryValidation/ett1-LULL-reference
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett1-LULL-reference block=0 start=2016-12-18T16:00:00Z present=4096 distinct=55 reused=4041 adjacent=1262 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett1-LULL-reference block=1 start=2017-01-30T08:00:00Z present=4096 distinct=60 reused=4036 adjacent=1082 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett1-LULL-reference 4096 current-xdmi-lossless 43323 43427 17235 17314 2.114 177.67 339.42 1 4457 7336 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett1-LULL-reference current-xdmi-lossless 122.09 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett1-LULL-reference 4096 columncodec-reference 42036 42140 7181 7260 0.886 98.76 125.56 1 4035 357 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett1-LULL-reference columncodec-reference 25.34 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett1-LULL-reference 4096 same-tile-binary32 42008 42112 7107 7186 0.877 100.36 127.53 1 4027 332 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett1-LULL-reference same-tile-binary32 27.17 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett1-LULL-reference same-tile-binary32 25.15 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett1-LULL-reference 4096 float-dictionary 10160 10264 5587 5666 0.692 43.24 83.32 1 422 6348 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett1-LULL-reference float-dictionary 18.96 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett1-LULL-reference float-dictionary 37.44 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ett2-LULL-earlier
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-LULL-earlier block=0 start=2016-12-18T16:00:00Z present=4096 distinct=71 reused=4025 adjacent=3071 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-LULL-earlier block=1 start=2017-01-30T08:00:00Z present=4096 distinct=64 reused=4032 adjacent=3238 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-earlier 4096 current-xdmi-lossless 16833 16937 7760 7839 0.957 78.54 188.50 1 1310 5249 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-earlier current-xdmi-lossless 109.41 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-earlier 4096 columncodec-reference 32658 32762 4049 4128 0.504 75.84 150.32 1 1746 906 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-earlier columncodec-reference 32.82 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-earlier 4096 same-tile-binary32 42008 42112 3629 3708 0.453 49.98 93.97 1 1738 413 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-earlier same-tile-binary32 29.60 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-LULL-earlier same-tile-binary32 37.92 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-earlier 4096 float-dictionary 10320 10424 2774 2853 0.348 35.79 59.68 1 462 2535 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-earlier float-dictionary 27.18 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-LULL-earlier float-dictionary 30.23 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ett2-HUFL-earlier
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-HUFL-earlier block=0 start=2016-12-18T16:00:00Z present=4096 distinct=404 reused=3692 adjacent=207 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-HUFL-earlier block=1 start=2017-01-30T08:00:00Z present=4096 distinct=337 reused=3759 adjacent=195 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-earlier 4096 current-xdmi-lossless 54910 55014 34336 34415 4.201 412.67 654.38 1 5752 24178 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-earlier current-xdmi-lossless 109.43 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-earlier 4096 columncodec-reference 42036 42140 13223 13302 1.624 204.24 230.68 1 6500 2028 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-earlier columncodec-reference 31.39 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-earlier 4096 same-tile-binary32 42008 42112 13179 13258 1.618 215.26 278.06 1 6498 2007 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-earlier same-tile-binary32 31.64 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-HUFL-earlier same-tile-binary32 38.95 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-earlier 4096 float-dictionary 42008 42112 13179 13258 1.618 244.47 288.21 1 6498 2007 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-earlier float-dictionary 31.51 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-HUFL-earlier float-dictionary 64.33 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ett2-LULL-later
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-LULL-later block=0 start=2018-03-18T00:00:00Z present=4096 distinct=135 reused=3961 adjacent=3516 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-LULL-later block=1 start=2018-04-29T16:00:00Z present=4096 distinct=110 reused=3986 adjacent=3339 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-later 4096 current-xdmi-lossless 12291 12395 7212 7291 0.890 99.34 266.28 1 827 6121 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-later current-xdmi-lossless 94.26 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-later 4096 columncodec-reference 42036 42140 3755 3834 0.468 67.71 106.79 1 1459 729 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-later columncodec-reference 32.38 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-later 4096 same-tile-binary32 42008 42112 3696 3775 0.461 52.26 112.22 1 1443 711 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-later same-tile-binary32 29.91 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-LULL-later same-tile-binary32 45.29 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-LULL-later 4096 float-dictionary 11201 11305 2969 3048 0.372 37.85 58.76 1 550 2467 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-LULL-later float-dictionary 27.15 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-LULL-later float-dictionary 32.33 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ett2-HUFL-later
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-HUFL-later block=0 start=2018-03-18T00:00:00Z present=4096 distinct=351 reused=3745 adjacent=193 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ett2-HUFL-later block=1 start=2018-04-29T16:00:00Z present=4096 distinct=329 reused=3767 adjacent=190 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-later 4096 current-xdmi-lossless 56069 56173 36641 36720 4.482 497.19 995.34 1 5179 28053 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-later current-xdmi-lossless 144.96 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-later 4096 columncodec-reference 42036 42140 12994 13073 1.596 237.03 316.41 1 6327 1974 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-later columncodec-reference 33.85 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-later 4096 same-tile-binary32 42008 42112 12947 13026 1.590 243.42 263.12 1 6321 1958 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-later same-tile-binary32 28.82 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-HUFL-later same-tile-binary32 36.37 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ett2-HUFL-later 4096 float-dictionary 42008 42112 12947 13026 1.590 265.06 378.51 1 6321 1958 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ett2-HUFL-later float-dictionary 35.77 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ett2-HUFL-later float-dictionary 69.81 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ndbc41001-sea_surface_temperature-atlantic
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc41001-sea_surface_temperature-atlantic block=0 start=2023-08-17T02:00:00Z present=4069 distinct=28 reused=4041 adjacent=3402 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc41001-sea_surface_temperature-atlantic block=1 start=2023-09-14T15:00:00Z present=4072 distinct=31 reused=4041 adjacent=3702 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-atlantic 4096 current-xdmi-lossless 9082 12484 2548 2627 0.321 50.15 186.42 1 910 736 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-sea_surface_temperature-atlantic current-xdmi-lossless 114.46 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-atlantic 4096 columncodec-reference 4068 7470 1708 1787 0.218 30.79 229.26 1 309 1515 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-sea_surface_temperature-atlantic columncodec-reference 46.36 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-atlantic 4096 same-tile-binary32 33612 37014 2374 2453 0.299 45.63 112.11 1 1195 445 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-sea_surface_temperature-atlantic same-tile-binary32 37.03 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc41001-sea_surface_temperature-atlantic same-tile-binary32 52.59 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-atlantic 4096 float-dictionary 9661 13063 2014 2093 0.255 44.69 72.20 1 694 947 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-sea_surface_temperature-atlantic float-dictionary 41.08 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc41001-sea_surface_temperature-atlantic float-dictionary 35.15 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ndbc41001-wind_spd-atlantic
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc41001-wind_spd-atlantic block=0 start=2023-08-17T02:00:00Z present=4095 distinct=180 reused=3915 adjacent=551 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc41001-wind_spd-atlantic block=1 start=2023-09-14T15:00:00Z present=4093 distinct=173 reused=3920 adjacent=400 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-wind_spd-atlantic 4096 current-xdmi-lossless 52517 55919 16605 16684 2.037 267.68 603.31 1 6005 3132 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-wind_spd-atlantic current-xdmi-lossless 177.30 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-wind_spd-atlantic 4096 columncodec-reference 6236 9638 5362 5441 0.664 46.55 155.17 1 52 5184 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-wind_spd-atlantic columncodec-reference 46.58 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-wind_spd-atlantic 4096 same-tile-binary32 33800 37202 10532 10611 1.295 189.95 328.77 1 4038 2275 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-wind_spd-atlantic same-tile-binary32 39.41 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc41001-wind_spd-atlantic same-tile-binary32 52.56 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc41001-wind_spd-atlantic 4096 float-dictionary 12062 15464 8545 8624 1.053 34.83 141.80 1 206 9360 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc41001-wind_spd-atlantic float-dictionary 43.26 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc41001-wind_spd-atlantic float-dictionary 73.10 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ndbc46042-sea_surface_temperature-pacific
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc46042-sea_surface_temperature-pacific block=0 start=2023-01-29T10:50:00Z present=154 distinct=16 reused=138 adjacent=32 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc46042-sea_surface_temperature-pacific block=1 start=2023-02-26T21:40:00Z present=28 distinct=5 reused=23 adjacent=7 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-pacific 4096 current-xdmi-lossless 2594 4335 487 566 0.069 16.02 61.32 1 128 247 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-sea_surface_temperature-pacific current-xdmi-lossless 37.93 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-pacific 4096 columncodec-reference 1431 3172 526 605 0.074 15.37 38.17 1 97 395 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-sea_surface_temperature-pacific columncodec-reference 28.10 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-pacific 4096 same-tile-binary32 1776 3517 493 572 0.070 14.88 29.89 1 109 311 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-sea_surface_temperature-pacific same-tile-binary32 35.48 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc46042-sea_surface_temperature-pacific same-tile-binary32 14.84 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-pacific 4096 float-dictionary 1398 3139 493 572 0.070 13.93 29.53 1 97 344 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-sea_surface_temperature-pacific float-dictionary 39.25 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc46042-sea_surface_temperature-pacific float-dictionary 18.46 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/ndbc46042-wind_spd-pacific
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc46042-wind_spd-pacific block=0 start=2023-01-29T10:50:00Z present=4095 distinct=172 reused=3923 adjacent=372 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE ndbc46042-wind_spd-pacific block=1 start=2023-02-26T21:40:00Z present=4093 distinct=178 reused=3915 adjacent=418 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-wind_spd-pacific 4096 current-xdmi-lossless 53727 55468 17363 17442 2.129 382.06 886.26 1 6219 3345 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-wind_spd-pacific current-xdmi-lossless 191.02 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-wind_spd-pacific 4096 columncodec-reference 6508 8249 5518 5597 0.683 52.45 215.46 1 41 5378 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-wind_spd-pacific columncodec-reference 74.00 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-wind_spd-pacific 4096 same-tile-binary32 33800 35541 10833 10912 1.332 235.19 316.29 1 4073 2318 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-wind_spd-pacific same-tile-binary32 47.87 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc46042-wind_spd-pacific same-tile-binary32 77.44 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP ndbc46042-wind_spd-pacific 4096 float-dictionary 12038 13779 8550 8629 1.053 41.23 145.90 1 120 9278 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE ndbc46042-wind_spd-pacific float-dictionary 52.62 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE ndbc46042-wind_spd-pacific float-dictionary 103.71 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/nab-ambient-value-control
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE nab-ambient-value-control block=0 start=2013-08-17T00:00:00Z present=2048 distinct=2048 reused=0 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE nab-ambient-value-control block=1 start=2013-11-25T19:00:00Z present=2048 distinct=2048 reused=0 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-ambient-value-control 2048 current-xdmi-lossless 27801 29566 28074 28153 6.873 162.27 709.46 1 13 28018 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-ambient-value-control current-xdmi-lossless 199.44 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-ambient-value-control 2048 columncodec-reference 27466 29231 27935 28014 6.839 169.12 366.33 1 9 27888 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-ambient-value-control columncodec-reference 125.47 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-ambient-value-control 2048 same-tile-binary32 27414 29179 27574 27653 6.751 135.32 326.39 1 14 27513 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-ambient-value-control same-tile-binary32 153.26 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE nab-ambient-value-control same-tile-binary32 163.30 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-ambient-value-control 2048 float-dictionary 27414 29179 27574 27653 6.751 177.30 329.62 1 14 27513 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-ambient-value-control float-dictionary 172.05 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE nab-ambient-value-control float-dictionary 159.69 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/nab-cpu-value-control
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE nab-cpu-value-control block=0 start=2014-05-17T14:34:00Z present=2048 distinct=1383 reused=665 adjacent=2 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE nab-cpu-value-control block=1 start=2014-05-24T17:14:00Z present=2048 distinct=1351 reused=697 adjacent=5 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-cpu-value-control 2048 current-xdmi-lossless 30419 30523 27795 27874 6.805 796.57 1395.51 1 860 25512 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-cpu-value-control current-xdmi-lossless 243.60 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-cpu-value-control 2048 columncodec-reference 32298 32402 17394 17473 4.266 434.94 575.30 1 2903 10894 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-cpu-value-control columncodec-reference 64.25 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-cpu-value-control 2048 same-tile-binary32 31261 31365 20238 20317 4.960 546.64 790.70 1 2420 14605 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-cpu-value-control same-tile-binary32 77.65 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE nab-cpu-value-control same-tile-binary32 116.31 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP nab-cpu-value-control 2048 float-dictionary 31261 31365 20238 20317 4.960 565.49 894.13 1 2420 14605 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE nab-cpu-value-control float-dictionary 71.74 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE nab-cpu-value-control float-dictionary 115.77 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/power-Voltage-middle
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Voltage-middle block=0 start=2008-11-10T04:04:00Z present=4088 distinct=1118 reused=2970 adjacent=32 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Voltage-middle block=1 start=2008-11-13T00:20:00Z present=4096 distinct=1171 reused=2925 adjacent=24 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Voltage-middle 4096 current-xdmi-lossless 53685 53789 31437 31516 3.847 667.60 1096.72 1 6862 16280 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Voltage-middle current-xdmi-lossless 178.25 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Voltage-middle 4096 columncodec-reference 14244 14348 13283 13362 1.631 67.18 237.91 1 22 13195 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Voltage-middle columncodec-reference 62.62 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Voltage-middle 4096 same-tile-binary32 14018 14122 13123 13202 1.612 40.16 190.13 1 8 13081 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Voltage-middle same-tile-binary32 56.24 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Voltage-middle same-tile-binary32 131.14 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Voltage-middle 4096 float-dictionary 14018 14122 13123 13202 1.612 48.19 181.87 1 8 13081 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Voltage-middle float-dictionary 62.92 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Voltage-middle float-dictionary 156.36 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/power-Global_active_power-middle
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Global_active_power-middle block=0 start=2008-11-10T04:04:00Z present=4088 distinct=1339 reused=2749 adjacent=488 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Global_active_power-middle block=1 start=2008-11-13T00:20:00Z present=4096 distinct=1193 reused=2903 adjacent=875 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_active_power-middle 4096 current-xdmi-lossless 48164 48268 35348 35427 4.325 644.11 915.27 1 3818 25942 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_active_power-middle current-xdmi-lossless 181.22 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_active_power-middle 4096 columncodec-reference 10508 10612 8129 8208 1.002 57.75 251.36 1 48 9352 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_active_power-middle columncodec-reference 67.37 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_active_power-middle 4096 same-tile-binary32 10274 10378 7989 8068 0.985 62.60 235.28 1 54 9092 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_active_power-middle same-tile-binary32 75.36 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Global_active_power-middle same-tile-binary32 155.03 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_active_power-middle 4096 float-dictionary 10274 10378 7989 8068 0.985 53.17 252.50 1 54 9092 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_active_power-middle float-dictionary 67.76 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Global_active_power-middle float-dictionary 175.39 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/power-Global_intensity-middle
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Global_intensity-middle block=0 start=2008-11-10T04:04:00Z present=4088 distinct=108 reused=3980 adjacent=2430 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Global_intensity-middle block=1 start=2008-11-13T00:20:00Z present=4096 distinct=130 reused=3966 adjacent=2797 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_intensity-middle 4096 current-xdmi-lossless 22936 23040 8666 8745 1.068 178.94 469.36 1 2645 3123 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_intensity-middle current-xdmi-lossless 148.40 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_intensity-middle 4096 columncodec-reference 11712 11816 6047 6126 0.748 99.25 252.26 1 761 5114 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_intensity-middle columncodec-reference 77.14 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_intensity-middle 4096 same-tile-binary32 12050 12154 5599 5678 0.693 106.72 227.66 1 879 4248 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_intensity-middle same-tile-binary32 70.29 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Global_intensity-middle same-tile-binary32 144.69 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Global_intensity-middle 4096 float-dictionary 11137 11241 4292 4371 0.534 89.97 170.41 1 755 3262 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Global_intensity-middle float-dictionary 52.85 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Global_intensity-middle float-dictionary 77.78 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/power-Sub_metering_1-middle
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Sub_metering_1-middle block=0 start=2008-11-10T04:04:00Z present=4088 distinct=23 reused=4065 adjacent=3862 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE power-Sub_metering_1-middle block=1 start=2008-11-13T00:20:00Z present=4096 distinct=24 reused=4072 adjacent=3894 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Sub_metering_1-middle 4096 current-xdmi-lossless 5488 5592 1045 1124 0.137 27.76 176.02 1 335 414 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Sub_metering_1-middle current-xdmi-lossless 103.26 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Sub_metering_1-middle 4096 columncodec-reference 3136 3240 881 960 0.117 22.99 98.33 1 168 580 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Sub_metering_1-middle columncodec-reference 51.66 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Sub_metering_1-middle 4096 same-tile-binary32 2603 2707 1044 1123 0.137 20.36 103.53 1 67 1148 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Sub_metering_1-middle same-tile-binary32 52.13 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Sub_metering_1-middle same-tile-binary32 90.62 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP power-Sub_metering_1-middle 4096 float-dictionary 9608 9712 585 664 0.081 19.72 61.26 1 134 338 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE power-Sub_metering_1-middle float-dictionary 47.85 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE power-Sub_metering_1-middle float-dictionary 36.82 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/usgs-gage_height_ft-early
+    field_float_dictionary_validation_test.go:39: DICTIONARY_STEP usgs-gage_height_ft-early pairs=4091 off_grid=0 distinct_steps=5 counts=map[-2:29 -1:625 0:2809 1:601 2:27]
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-gage_height_ft-early block=0 start=2023-01-01T05:00:00Z present=2048 distinct=74 reused=1974 adjacent=1389 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-gage_height_ft-early block=1 start=2023-01-22T14:00:00Z present=2046 distinct=58 reused=1988 adjacent=1420 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-early 2048 current-xdmi-lossless 9403 11717 3718 3797 0.927 177.60 413.54 1 910 1745 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-early current-xdmi-lossless 159.53 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-early 2048 columncodec-reference 1884 4198 1122 1201 0.293 53.04 209.73 1 69 1271 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-early columncodec-reference 56.07 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-early 2048 same-tile-binary32 1752 4066 1079 1158 0.283 47.80 178.70 1 54 1260 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-early same-tile-binary32 67.13 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-gage_height_ft-early same-tile-binary32 146.44 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-early 2048 float-dictionary 5686 8000 2177 2256 0.551 85.57 173.10 1 497 1366 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-early float-dictionary 52.19 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-gage_height_ft-early float-dictionary 70.00 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/usgs-discharge_cfs-early
+    field_float_dictionary_validation_test.go:39: DICTIONARY_STEP usgs-discharge_cfs-early pairs=4092 off_grid=0 distinct_steps=25 counts=map[-200:3 -180:1 -170:7 -160:9 -150:5 -140:3 -100:144 -90:163 -80:193 -70:122 -50:3 -40:2 0:2809 50:3 70:122 80:190 90:144 100:142 140:4 150:3 160:10 170:5 180:2 190:2 200:1]
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-discharge_cfs-early block=0 start=2023-01-01T05:00:00Z present=2048 distinct=74 reused=1974 adjacent=1389 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-discharge_cfs-early block=1 start=2023-01-22T14:00:00Z present=2047 distinct=60 reused=1987 adjacent=1420 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-early 2048 current-xdmi-lossless 9564 11878 2921 3000 0.732 150.48 427.81 1 1062 1129 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-early current-xdmi-lossless 136.62 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-early 2048 columncodec-reference 7273 9587 4034 4113 1.004 152.75 388.29 1 396 4257 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-early columncodec-reference 85.64 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-early 2048 same-tile-binary32 6982 9296 4969 5048 1.232 137.68 407.44 1 154 6071 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-early same-tile-binary32 83.77 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-discharge_cfs-early same-tile-binary32 205.63 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-early 2048 float-dictionary 5703 8017 2089 2168 0.529 98.61 161.91 1 521 1264 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-early float-dictionary 50.51 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-discharge_cfs-early float-dictionary 71.42 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/usgs-gage_height_ft-late
+    field_float_dictionary_validation_test.go:39: DICTIONARY_STEP usgs-gage_height_ft-late pairs=4086 off_grid=0 distinct_steps=7 counts=map[-2:63 -1:749 0:2440 1:702 2:123 3:8 4:1]
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-gage_height_ft-late block=0 start=2023-02-13T09:00:00Z present=2048 distinct=242 reused=1806 adjacent=1219 used=true
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-gage_height_ft-late block=1 start=2023-03-06T22:30:00Z present=2042 distinct=210 reused=1832 adjacent=1221 used=true
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-late 2048 current-xdmi-lossless 11660 13998 5097 5176 1.264 221.14 590.87 1 1320 2256 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-late current-xdmi-lossless 177.94 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-late 2048 columncodec-reference 1940 4278 1326 1405 0.343 59.45 187.53 1 75 1399 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-late columncodec-reference 71.96 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-late 2048 same-tile-binary32 1800 4138 1276 1355 0.331 50.72 188.99 1 61 1379 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-late same-tile-binary32 78.61 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-gage_height_ft-late same-tile-binary32 134.88 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-gage_height_ft-late 2048 float-dictionary 8244 10582 3651 3730 0.911 166.15 243.32 1 668 2597 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-gage_height_ft-late float-dictionary 56.97 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-gage_height_ft-late float-dictionary 104.69 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/usgs-discharge_cfs-late
+    field_float_dictionary_validation_test.go:39: DICTIONARY_STEP usgs-discharge_cfs-late pairs=4092 off_grid=0 distinct_steps=32 counts=map[-300:22 -200:113 -190:2 -180:4 -170:8 -160:5 -140:3 -130:1 -110:2 -100:408 -90:109 -80:120 -70:12 -60:2 0:2451 10:2 70:8 80:134 90:123 100:357 130:2 140:2 150:2 160:1 170:11 180:5 190:2 200:134 210:1 300:37 400:7 500:2]
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-discharge_cfs-late block=0 start=2023-02-13T09:00:00Z present=2048 distinct=270 reused=1778 adjacent=1223 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE usgs-discharge_cfs-late block=1 start=2023-03-06T22:30:00Z present=2047 distinct=258 reused=1789 adjacent=1228 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-late 2048 current-xdmi-lossless 11906 14244 4416 4495 1.097 192.06 462.43 1 1517 2011 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-late current-xdmi-lossless 174.30 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-late 2048 columncodec-reference 9328 11666 3569 3648 0.891 154.97 419.75 1 829 2364 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-late columncodec-reference 115.90 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-late 2048 same-tile-binary32 9866 12204 2817 2896 0.707 155.48 339.15 1 1004 920 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-late same-tile-binary32 103.76 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-discharge_cfs-late same-tile-binary32 196.16 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP usgs-discharge_cfs-late 2048 float-dictionary 9866 12204 2817 2896 0.707 151.30 470.28 1 1004 920 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE usgs-discharge_cfs-late float-dictionary 87.20 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE usgs-discharge_cfs-late float-dictionary 242.85 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/binance-close-early
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-close-early block=0 start=2023-01-01T00:00:00Z present=4096 distinct=3642 reused=454 adjacent=4 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-close-early block=1 start=2023-01-03T20:16:00Z present=4096 distinct=3480 reused=616 adjacent=7 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-early 4096 current-xdmi-lossless 48943 49047 40141 40220 4.910 876.54 1359.21 1 3013 32717 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-early current-xdmi-lossless 220.10 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-early 4096 columncodec-reference 13100 13204 12185 12264 1.497 69.91 236.61 1 10 12130 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-early columncodec-reference 98.92 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-early 4096 same-tile-binary32 12858 12962 11921 12000 1.465 62.53 200.87 1 10 11874 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-early same-tile-binary32 76.88 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-close-early same-tile-binary32 153.43 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-early 4096 float-dictionary 12858 12962 11921 12000 1.465 48.84 236.83 1 10 11874 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-early float-dictionary 69.84 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-close-early float-dictionary 140.24 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/binance-volume-early
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-volume-early block=0 start=2023-01-01T00:00:00Z present=4096 distinct=4096 reused=0 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-volume-early block=1 start=2023-01-03T20:16:00Z present=4096 distinct=4096 reused=0 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-early 4096 current-xdmi-lossless 61347 61451 60449 60528 7.389 76.11 654.94 1 4 60417 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-early current-xdmi-lossless 249.42 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-early 4096 columncodec-reference 42148 42252 37636 37715 4.604 291.87 677.80 1 969 35328 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-early columncodec-reference 103.89 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-early 4096 same-tile-binary32 42022 42126 37590 37669 4.598 209.90 563.36 1 914 35547 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-early same-tile-binary32 98.12 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-volume-early same-tile-binary32 313.03 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-early 4096 float-dictionary 42022 42126 37590 37669 4.598 200.45 549.89 1 914 35547 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-early float-dictionary 96.30 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-volume-early float-dictionary 318.11 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/binance-close-late
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-close-late block=0 start=2023-01-21T00:00:00Z present=4096 distinct=3913 reused=183 adjacent=1 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-close-late block=1 start=2023-01-23T20:16:00Z present=4096 distinct=3963 reused=133 adjacent=4 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-late 4096 current-xdmi-lossless 51260 51364 42429 42508 5.189 906.41 1369.64 1 3016 35098 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-late current-xdmi-lossless 214.69 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-late 4096 columncodec-reference 15556 15660 14637 14716 1.796 62.68 232.00 1 6 14600 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-late columncodec-reference 76.28 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-late 4096 same-tile-binary32 15354 15458 14432 14511 1.771 52.26 227.27 1 7 14393 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-late same-tile-binary32 82.51 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-close-late same-tile-binary32 166.63 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-close-late 4096 float-dictionary 15354 15458 14432 14511 1.771 48.93 226.43 1 7 14393 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-close-late float-dictionary 91.91 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-close-late float-dictionary 161.52 cpu-cycles/row
+=== RUN   TestFieldFloatDictionaryValidation/binance-volume-late
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-volume-late block=0 start=2023-01-21T00:00:00Z present=4096 distinct=4096 reused=0 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: DICTIONARY_TILE binance-volume-late block=1 start=2023-01-23T20:16:00Z present=4096 distinct=4095 reused=1 adjacent=0 used=false
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-late 4096 current-xdmi-lossless 61185 61289 60286 60365 7.369 45.44 513.60 1 4 60254 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-late current-xdmi-lossless 184.39 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-late 4096 columncodec-reference 42148 42252 39881 39960 4.878 206.62 433.37 1 494 38569 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-late columncodec-reference 92.60 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-late 4096 same-tile-binary32 42022 42126 38345 38424 4.690 123.69 370.33 1 4 41091 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-late same-tile-binary32 86.14 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-volume-late same-tile-binary32 277.76 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: ZSTD_COOP binance-volume-late 4096 float-dictionary 42022 42126 38345 38424 4.690 113.19 424.72 1 4 41091 0 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: FIELD_DECODE binance-volume-late float-dictionary 88.24 cpu-cycles/row
+    field_float_dictionary_validation_test.go:39: DICTIONARY_ENCODE binance-volume-late float-dictionary 250.16 cpu-cycles/row
+--- PASS: TestFieldFloatDictionaryValidation (13.44s)
+    --- PASS: TestFieldFloatDictionaryValidation/ett1-LULL-reference (0.32s)
+    --- PASS: TestFieldFloatDictionaryValidation/ett2-LULL-earlier (0.31s)
+    --- PASS: TestFieldFloatDictionaryValidation/ett2-HUFL-earlier (0.39s)
+    --- PASS: TestFieldFloatDictionaryValidation/ett2-LULL-later (0.32s)
+    --- PASS: TestFieldFloatDictionaryValidation/ett2-HUFL-later (0.43s)
+    --- PASS: TestFieldFloatDictionaryValidation/ndbc41001-sea_surface_temperature-atlantic (0.33s)
+    --- PASS: TestFieldFloatDictionaryValidation/ndbc41001-wind_spd-atlantic (0.39s)
+    --- PASS: TestFieldFloatDictionaryValidation/ndbc46042-sea_surface_temperature-pacific (0.35s)
+    --- PASS: TestFieldFloatDictionaryValidation/ndbc46042-wind_spd-pacific (0.44s)
+    --- PASS: TestFieldFloatDictionaryValidation/nab-ambient-value-control (0.40s)
+    --- PASS: TestFieldFloatDictionaryValidation/nab-cpu-value-control (0.44s)
+    --- PASS: TestFieldFloatDictionaryValidation/power-Voltage-middle (0.47s)
+    --- PASS: TestFieldFloatDictionaryValidation/power-Global_active_power-middle (0.43s)
+    --- PASS: TestFieldFloatDictionaryValidation/power-Global_intensity-middle (0.38s)
+    --- PASS: TestFieldFloatDictionaryValidation/power-Sub_metering_1-middle (0.38s)
+    --- PASS: TestFieldFloatDictionaryValidation/usgs-gage_height_ft-early (0.41s)
+    --- PASS: TestFieldFloatDictionaryValidation/usgs-discharge_cfs-early (0.37s)
+    --- PASS: TestFieldFloatDictionaryValidation/usgs-gage_height_ft-late (0.39s)
+    --- PASS: TestFieldFloatDictionaryValidation/usgs-discharge_cfs-late (1.36s)
+    --- PASS: TestFieldFloatDictionaryValidation/binance-close-early (1.79s)
+    --- PASS: TestFieldFloatDictionaryValidation/binance-volume-early (0.80s)
+    --- PASS: TestFieldFloatDictionaryValidation/binance-close-late (0.61s)
+    --- PASS: TestFieldFloatDictionaryValidation/binance-volume-late (0.45s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	13.935s

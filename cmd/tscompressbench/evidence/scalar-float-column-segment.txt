@@ -1,0 +1,35 @@
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=10.5271ms/7.366ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=8.1317ms/7.9366ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=8.0313ms/7.5326ms rounded_bit_differences=0
+--- PASS: TestScalarFloatColumnCodecField (0.50s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.17s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.17s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.16s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=6.9273ms/7.2921ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=5.3773ms/8.1041ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=5.6538ms/6.1804ms rounded_bit_differences=0
+--- PASS: TestScalarFloatColumnCodecField (0.45s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.15s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.16s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.14s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=8.8689ms/10.576ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=8.8356ms/7.7035ms rounded_bit_differences=0
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:46: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=10.36ms/8.1771ms rounded_bit_differences=0
+--- PASS: TestScalarFloatColumnCodecField (0.57s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.17s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.21s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.19s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdb	2.521s

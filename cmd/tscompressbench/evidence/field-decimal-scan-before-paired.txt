@@ -1,0 +1,198 @@
+=== RUN   TestFieldDecimalScanCost
+=== RUN   TestFieldDecimalScanCost/usgs-gage_height_ft-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed auto f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 94.25 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 auto 1884 4198 1122 1201 0.293 34.22 113.04 1 69 1271 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed tick-repairs f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 66.46 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 tick-repairs 1884 4198 1122 1201 0.293 37.70 93.62 1 69 1271 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed binary32-decimal f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 64.58 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 binary32-decimal 1884 4198 1122 1201 0.293 40.99 112.83 1 69 1271 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/usgs-discharge_cfs-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed auto b102211d344d91d8c495a3f59f50e3ca4da233711ca825f87455aa072ca8b418 118.41 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 auto 6541 8855 3714 3793 0.926 102.18 206.51 1 323 4161 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed tick-repairs b102211d344d91d8c495a3f59f50e3ca4da233711ca825f87455aa072ca8b418 143.41 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 tick-repairs 6541 8855 3714 3793 0.926 100.39 180.21 1 323 4161 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed binary32-decimal 1c6946b21146679d5f455d78268e54b40a4281626df75e45ba0f724c1bf0d012 283.35 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 binary32-decimal 6351 8665 3623 3702 0.904 94.20 439.57 1 315 4009 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-sea_surface_temperature-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed auto 08a0eb1a745c1bc249b1b487f4a640d18a0239e72a692e0568b30a14ca3d6471 111.60 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 auto 10293 13695 3493 3572 0.436 90.66 190.66 1 1084 2882 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed tick-repairs dc21b791981e71466a010ce3ae2be4050545900e4b2ac6b77ab4d20eabf435b8 263.09 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 tick-repairs 12524 15926 3175 3254 0.397 71.92 380.91 1 946 1828 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed binary32-decimal f82493173ba9c5f673748e750f6bdb9c11b3bf24a84d0a89131bb4be418ca188 217.77 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 binary32-decimal 4068 7470 1708 1787 0.218 32.19 271.78 1 309 1515 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-wind_spd-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed auto 3948b90dd28702461b121da65d5837c89fcaf1765a0294b365bb46fd42c77031 148.29 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 auto 58812 62214 14065 14144 1.727 401.56 544.64 1 2405 12680 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed tick-repairs 1cabd946a781ed2b26fb18a869e8cc367029e17b3e807593b2276fdf68e0ecca 223.39 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 tick-repairs 14744 18146 8766 8845 1.080 183.92 493.62 1 1248 7181 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed binary32-decimal fd2fe86bc811fa409a7c46bbc253b59418244c1386386f2bef748fc533fa92ba 204.92 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 binary32-decimal 6236 9638 5362 5441 0.664 77.84 232.71 1 52 5184 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-air_pressure-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed auto 5fd09317aa5469e10a6430d14527837aa51c6d96eec884f0620f526d0bdf627b 127.89 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 auto 42929 46331 14740 14819 1.809 344.52 559.66 1 4474 9355 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed tick-repairs e3dda08307bf38387b6398b841c86869c867b74420cb64e77c7f2e3786ca2ce5 209.78 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 tick-repairs 13003 16405 6307 6386 0.780 117.87 419.51 1 1312 4685 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed binary32-decimal 0c88dfa847b9a85da85286b3b927c9ca63efdcb3d26780cbf639789f83d8fe88 134.33 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 binary32-decimal 4492 7894 2919 2998 0.366 23.11 144.67 1 61 3296 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/appliances-RH_1-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed auto 6af70afb3bf50363ef4dd14c7e7f61eae422f95f14667cb83c275983cf2e70e6 116.80 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 auto 19668 19772 15220 15299 4.980 403.36 610.39 1 687 15009 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed tick-repairs e174106530e71c39575535f118bd77d71fe26121f3854c457f8703f88e6b6cd1 182.57 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 tick-repairs 7826 7930 4895 4974 1.619 149.95 374.05 1 445 4516 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed binary32-decimal fdcc8f9924851a55855048e700adfc6344420d8eac4905b075fbc51aef8201f0 103.28 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 binary32-decimal 17507 17611 7996 8075 2.629 376.16 420.65 1 1667 4317 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/appliances-T6-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed auto 33551b01aad8d673b288fd114f9aae353f019dcb4df9374fb9b8a4479418331a 126.87 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 auto 22032 22136 19977 20056 6.529 280.45 502.53 1 370 19072 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed tick-repairs 450a338ab590f5f042edf84dbcba5a66d3780b9c8ba11a9310d47520e1c081d3 232.68 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 tick-repairs 9127 9231 6841 6920 2.253 192.36 404.31 1 371 6590 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed binary32-decimal 298f012d677522df15ae8b0aaebfb1d4888f4a9f157cbdc5f6dcc4028fe3ea39 116.74 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 binary32-decimal 21863 21967 13710 13789 4.489 764.82 724.11 1 1815 9494 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/nab-ambient-value-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed auto dc98c0128f3d6d6694302033f2a3e89d71ec8adc91759e8ba58386e0aab7f168 121.48 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 auto 20591 23177 20487 20566 6.695 219.17 326.08 1 23 20397 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed tick-repairs dcadf860facda251003807161d09138db632462bfb8482d5a2c1836ec0f2a5d7 125.78 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 tick-repairs 20591 23177 20487 20566 6.695 187.50 287.96 1 23 20397 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed binary32-decimal dcadf860facda251003807161d09138db632462bfb8482d5a2c1836ec0f2a5d7 153.94 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 binary32-decimal 20591 23177 20487 20566 6.695 178.44 362.69 1 23 20397 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/nab-cpu-value-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed auto ea8a7e3d1c5c871f94669966caee76ce22eb02a41506135e58aaa1fb6d1b703b 172.49 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 auto 21956 22060 20713 20792 6.768 341.09 652.59 1 249 20103 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed tick-repairs d939e2362b352b1bfeb3be6abd22c3f2345ceabb8205db6c263b54be04dc1b4a 194.55 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 tick-repairs 7962 8066 7428 7507 2.444 137.99 393.35 1 78 7205 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed binary32-decimal dcd4e9790d7c081a4324c8a6b30eebbc2ce878d42554e2e97ee528d974805e6c 202.02 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 binary32-decimal 21956 22060 19759 19838 6.458 923.82 1381.32 1 686 18001 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ett2-LULL-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed auto 94695cbf9a69e32914b6d5249ef26de72d442df2ec82485629a11947bb85fac2 102.78 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 auto 15342 15446 7669 7748 0.946 177.65 231.45 1 1486 4888 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed tick-repairs 2cf827f54ab447ed8a1b88ea214b6476d5ef02d3c3fe786048dcb2ebe51e5786 286.73 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 tick-repairs 17479 17583 8340 8419 1.028 164.57 514.83 1 869 7393 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed binary32-decimal fd70862193952dfa89143bab1e53165a326ff671cc5945880ed79badaabe751f 81.01 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 binary32-decimal 42036 42140 3755 3834 0.468 86.09 149.37 1 1459 729 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ett2-HUFL-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed auto 7d853eaefe9e4fdbb4fa0e7065d94f8aa92f0b7c317495d01cb7e459f250ab46 145.95 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 auto 58522 58626 32137 32216 3.933 355.30 550.13 1 2432 30149 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed tick-repairs 6d8673a26836d8f32189a87fa1083d5b31716ef1ad41ec83ba53e7443aa68419 278.88 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 tick-repairs 34133 34237 30253 30332 3.703 224.84 472.78 1 827 28341 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed binary32-decimal 1a1331da663d6f2d107f75d5c1cc53fb5f10be6398b0106c10b940f341d3905e 44.44 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 binary32-decimal 42036 42140 12994 13073 1.596 282.11 268.49 1 6327 1974 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/binance-close-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed auto 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 106.27 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 auto 15556 15660 14637 14716 1.796 37.77 130.38 1 6 14600 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed tick-repairs 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 112.33 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 tick-repairs 15556 15660 14637 14716 1.796 54.82 115.77 1 6 14600 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed binary32-decimal 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 102.53 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 binary32-decimal 15556 15660 14637 14716 1.796 47.78 172.57 1 6 14600 0 cpu-cycles/row
+--- PASS: TestFieldDecimalScanCost (4.30s)
+    --- PASS: TestFieldDecimalScanCost/usgs-gage_height_ft-fixed (0.23s)
+    --- PASS: TestFieldDecimalScanCost/usgs-discharge_cfs-fixed (0.24s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-sea_surface_temperature-fixed (0.30s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-wind_spd-fixed (0.67s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-air_pressure-fixed (0.36s)
+    --- PASS: TestFieldDecimalScanCost/appliances-RH_1-fixed (0.24s)
+    --- PASS: TestFieldDecimalScanCost/appliances-T6-fixed (0.29s)
+    --- PASS: TestFieldDecimalScanCost/nab-ambient-value-fixed (0.29s)
+    --- PASS: TestFieldDecimalScanCost/nab-cpu-value-fixed (0.37s)
+    --- PASS: TestFieldDecimalScanCost/ett2-LULL-fixed (0.31s)
+    --- PASS: TestFieldDecimalScanCost/ett2-HUFL-fixed (0.30s)
+    --- PASS: TestFieldDecimalScanCost/binance-close-fixed (0.26s)
+PASS
+=== RUN   TestFieldDecimalScanCost
+=== RUN   TestFieldDecimalScanCost/usgs-gage_height_ft-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed auto f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 153.36 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 auto 1884 4198 1122 1201 0.293 65.48 223.27 1 69 1271 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed tick-repairs f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 138.71 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 tick-repairs 1884 4198 1122 1201 0.293 66.93 218.78 1 69 1271 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-gage_height_ft-fixed binary32-decimal f702cb7db316520f5b93d2aae7f57e21e11e7c694966b8ee7dcd9d28bce2ef51 148.25 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-gage_height_ft-fixed 2048 binary32-decimal 1884 4198 1122 1201 0.293 59.40 145.86 1 69 1271 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/usgs-discharge_cfs-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed auto b102211d344d91d8c495a3f59f50e3ca4da233711ca825f87455aa072ca8b418 196.83 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 auto 6541 8855 3714 3793 0.926 155.12 418.10 1 323 4161 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed tick-repairs b102211d344d91d8c495a3f59f50e3ca4da233711ca825f87455aa072ca8b418 181.41 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 tick-repairs 6541 8855 3714 3793 0.926 189.84 419.39 1 323 4161 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN usgs-discharge_cfs-fixed binary32-decimal 1c6946b21146679d5f455d78268e54b40a4281626df75e45ba0f724c1bf0d012 349.88 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP usgs-discharge_cfs-fixed 2048 binary32-decimal 6351 8665 3623 3702 0.904 135.69 566.13 1 315 4009 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-sea_surface_temperature-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed auto 08a0eb1a745c1bc249b1b487f4a640d18a0239e72a692e0568b30a14ca3d6471 112.31 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 auto 10293 13695 3493 3572 0.436 102.68 220.19 1 1084 2882 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed tick-repairs dc21b791981e71466a010ce3ae2be4050545900e4b2ac6b77ab4d20eabf435b8 271.25 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 tick-repairs 12524 15926 3175 3254 0.397 89.71 398.04 1 946 1828 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-sea_surface_temperature-fixed binary32-decimal f82493173ba9c5f673748e750f6bdb9c11b3bf24a84d0a89131bb4be418ca188 199.16 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 binary32-decimal 4068 7470 1708 1787 0.218 38.92 345.98 1 309 1515 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-wind_spd-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed auto 3948b90dd28702461b121da65d5837c89fcaf1765a0294b365bb46fd42c77031 169.31 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 auto 58812 62214 14065 14144 1.727 543.94 654.64 1 2405 12680 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed tick-repairs 1cabd946a781ed2b26fb18a869e8cc367029e17b3e807593b2276fdf68e0ecca 250.26 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 tick-repairs 14744 18146 8766 8845 1.080 232.33 501.70 1 1248 7181 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-wind_spd-fixed binary32-decimal fd2fe86bc811fa409a7c46bbc253b59418244c1386386f2bef748fc533fa92ba 155.00 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 binary32-decimal 6236 9638 5362 5441 0.664 59.74 297.72 1 52 5184 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ndbc41001-air_pressure-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed auto 5fd09317aa5469e10a6430d14527837aa51c6d96eec884f0620f526d0bdf627b 170.58 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 auto 42929 46331 14740 14819 1.809 493.15 599.78 1 4474 9355 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed tick-repairs e3dda08307bf38387b6398b841c86869c867b74420cb64e77c7f2e3786ca2ce5 215.41 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 tick-repairs 13003 16405 6307 6386 0.780 133.78 535.85 1 1312 4685 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ndbc41001-air_pressure-fixed binary32-decimal 0c88dfa847b9a85da85286b3b927c9ca63efdcb3d26780cbf639789f83d8fe88 173.88 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 binary32-decimal 4492 7894 2919 2998 0.366 62.26 271.18 1 61 3296 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/appliances-RH_1-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed auto 6af70afb3bf50363ef4dd14c7e7f61eae422f95f14667cb83c275983cf2e70e6 171.97 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 auto 19668 19772 15220 15299 4.980 833.40 1158.89 1 687 15009 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed tick-repairs e174106530e71c39575535f118bd77d71fe26121f3854c457f8703f88e6b6cd1 220.42 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 tick-repairs 7826 7930 4895 4974 1.619 291.43 508.34 1 445 4516 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-RH_1-fixed binary32-decimal fdcc8f9924851a55855048e700adfc6344420d8eac4905b075fbc51aef8201f0 106.74 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-RH_1-fixed 1536 binary32-decimal 17507 17611 7996 8075 2.629 578.86 645.60 1 1667 4317 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/appliances-T6-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed auto 33551b01aad8d673b288fd114f9aae353f019dcb4df9374fb9b8a4479418331a 165.21 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 auto 22032 22136 19977 20056 6.529 522.40 900.38 1 370 19072 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed tick-repairs 450a338ab590f5f042edf84dbcba5a66d3780b9c8ba11a9310d47520e1c081d3 279.73 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 tick-repairs 9127 9231 6841 6920 2.253 371.50 590.28 1 371 6590 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN appliances-T6-fixed binary32-decimal 298f012d677522df15ae8b0aaebfb1d4888f4a9f157cbdc5f6dcc4028fe3ea39 169.26 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP appliances-T6-fixed 1536 binary32-decimal 21863 21967 13710 13789 4.489 1015.79 1009.94 1 1815 9494 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/nab-ambient-value-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed auto dc98c0128f3d6d6694302033f2a3e89d71ec8adc91759e8ba58386e0aab7f168 157.58 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 auto 20591 23177 20487 20566 6.695 228.31 431.10 1 23 20397 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed tick-repairs dcadf860facda251003807161d09138db632462bfb8482d5a2c1836ec0f2a5d7 150.68 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 tick-repairs 20591 23177 20487 20566 6.695 279.71 515.90 1 23 20397 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-ambient-value-fixed binary32-decimal dcadf860facda251003807161d09138db632462bfb8482d5a2c1836ec0f2a5d7 178.77 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-ambient-value-fixed 1536 binary32-decimal 20591 23177 20487 20566 6.695 270.16 438.51 1 23 20397 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/nab-cpu-value-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed auto ea8a7e3d1c5c871f94669966caee76ce22eb02a41506135e58aaa1fb6d1b703b 194.29 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 auto 21956 22060 20713 20792 6.768 390.31 535.28 1 249 20103 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed tick-repairs d939e2362b352b1bfeb3be6abd22c3f2345ceabb8205db6c263b54be04dc1b4a 184.22 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 tick-repairs 7962 8066 7428 7507 2.444 153.74 325.60 1 78 7205 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN nab-cpu-value-fixed binary32-decimal dcd4e9790d7c081a4324c8a6b30eebbc2ce878d42554e2e97ee528d974805e6c 161.89 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP nab-cpu-value-fixed 1536 binary32-decimal 21956 22060 19759 19838 6.458 949.23 1164.75 1 686 18001 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ett2-LULL-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed auto 94695cbf9a69e32914b6d5249ef26de72d442df2ec82485629a11947bb85fac2 130.19 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 auto 15342 15446 7669 7748 0.946 216.71 371.16 1 1486 4888 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed tick-repairs 2cf827f54ab447ed8a1b88ea214b6476d5ef02d3c3fe786048dcb2ebe51e5786 329.95 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 tick-repairs 17479 17583 8340 8419 1.028 155.25 584.72 1 869 7393 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-LULL-fixed binary32-decimal fd70862193952dfa89143bab1e53165a326ff671cc5945880ed79badaabe751f 63.08 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-LULL-fixed 4096 binary32-decimal 42036 42140 3755 3834 0.468 108.77 161.21 1 1459 729 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/ett2-HUFL-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed auto 7d853eaefe9e4fdbb4fa0e7065d94f8aa92f0b7c317495d01cb7e459f250ab46 138.41 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 auto 58522 58626 32137 32216 3.933 585.92 867.93 1 2432 30149 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed tick-repairs 6d8673a26836d8f32189a87fa1083d5b31716ef1ad41ec83ba53e7443aa68419 340.73 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 tick-repairs 34133 34237 30253 30332 3.703 394.25 659.52 1 827 28341 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN ett2-HUFL-fixed binary32-decimal 1a1331da663d6f2d107f75d5c1cc53fb5f10be6398b0106c10b940f341d3905e 59.29 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP ett2-HUFL-fixed 4096 binary32-decimal 42036 42140 12994 13073 1.596 603.55 593.48 1 6327 1974 0 cpu-cycles/row
+=== RUN   TestFieldDecimalScanCost/binance-close-fixed
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed auto 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 185.86 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 auto 15556 15660 14637 14716 1.796 55.24 236.37 1 6 14600 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed tick-repairs 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 135.78 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 tick-repairs 15556 15660 14637 14716 1.796 56.31 232.66 1 6 14600 0 cpu-cycles/row
+    field_decimal_scan_test.go:36: DECIMAL_SCAN binance-close-fixed binary32-decimal 50371ce34b1877a7560764f559efbc0b463169bc185f39f458ad9097a6a0735f 147.25 cpu-cycles/row
+    field_decimal_scan_test.go:36: ZSTD_COOP binance-close-fixed 4096 binary32-decimal 15556 15660 14637 14716 1.796 37.68 211.40 1 6 14600 0 cpu-cycles/row
+--- PASS: TestFieldDecimalScanCost (11.01s)
+    --- PASS: TestFieldDecimalScanCost/usgs-gage_height_ft-fixed (0.25s)
+    --- PASS: TestFieldDecimalScanCost/usgs-discharge_cfs-fixed (0.44s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-sea_surface_temperature-fixed (3.33s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-wind_spd-fixed (1.46s)
+    --- PASS: TestFieldDecimalScanCost/ndbc41001-air_pressure-fixed (0.70s)
+    --- PASS: TestFieldDecimalScanCost/appliances-RH_1-fixed (0.46s)
+    --- PASS: TestFieldDecimalScanCost/appliances-T6-fixed (0.61s)
+    --- PASS: TestFieldDecimalScanCost/nab-ambient-value-fixed (0.80s)
+    --- PASS: TestFieldDecimalScanCost/nab-cpu-value-fixed (0.40s)
+    --- PASS: TestFieldDecimalScanCost/ett2-LULL-fixed (0.45s)
+    --- PASS: TestFieldDecimalScanCost/ett2-HUFL-fixed (1.00s)
+    --- PASS: TestFieldDecimalScanCost/binance-close-fixed (0.33s)
+PASS

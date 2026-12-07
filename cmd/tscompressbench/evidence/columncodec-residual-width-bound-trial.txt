@@ -1,0 +1,40 @@
+startup before 450259116 cycles
+startup after 360643631 cycles
+startup after 314144406 cycles
+startup before 398959865 cycles
+benchmark iterations=32768, operations per iteration=512; process cycles with median startup subtracted
+ResidualEncoding/one-byte before 16856.44 cpu-cycles/512-inputs 35974 elapsed-ns/512-inputs
+ResidualEncoding/one-byte after 16105.86 cpu-cycles/512-inputs 14024 elapsed-ns/512-inputs
+ResidualEncoding/one-byte after 15246.54 cpu-cycles/512-inputs 9596 elapsed-ns/512-inputs
+ResidualEncoding/one-byte before 17803.56 cpu-cycles/512-inputs 21363 elapsed-ns/512-inputs
+median ResidualEncoding/one-byte 17330.00 15676.20 -9.5%
+ResidualEncoding/two-bytes before 18407.82 cpu-cycles/512-inputs 19838 elapsed-ns/512-inputs
+ResidualEncoding/two-bytes after 16807.26 cpu-cycles/512-inputs 10984 elapsed-ns/512-inputs
+ResidualEncoding/two-bytes after 19662.09 cpu-cycles/512-inputs 96810 elapsed-ns/512-inputs
+ResidualEncoding/two-bytes before 17900.10 cpu-cycles/512-inputs 64608 elapsed-ns/512-inputs
+median ResidualEncoding/two-bytes 18153.96 18234.67 +0.4%
+ResidualEncoding/one-exception before 15905.12 cpu-cycles/512-inputs 34621 elapsed-ns/512-inputs
+ResidualEncoding/one-exception after 20588.09 cpu-cycles/512-inputs 103953 elapsed-ns/512-inputs
+ResidualEncoding/one-exception after 21139.13 cpu-cycles/512-inputs 68414 elapsed-ns/512-inputs
+ResidualEncoding/one-exception before 16867.07 cpu-cycles/512-inputs 37125 elapsed-ns/512-inputs
+median ResidualEncoding/one-exception 16386.09 20863.61 +27.3%
+ResidualEncoding/eight-bytes before 40949.64 cpu-cycles/512-inputs 69310 elapsed-ns/512-inputs
+ResidualEncoding/eight-bytes after 45186.88 cpu-cycles/512-inputs 170562 elapsed-ns/512-inputs
+ResidualEncoding/eight-bytes after 43655.65 cpu-cycles/512-inputs 60879 elapsed-ns/512-inputs
+ResidualEncoding/eight-bytes before 40858.56 cpu-cycles/512-inputs 134665 elapsed-ns/512-inputs
+median ResidualEncoding/eight-bytes 40904.10 44421.27 +8.6%
+ResidualEncoding/packed before 10671.66 cpu-cycles/512-inputs 28401 elapsed-ns/512-inputs
+ResidualEncoding/packed after 11534.85 cpu-cycles/512-inputs 17424 elapsed-ns/512-inputs
+ResidualEncoding/packed after 11990.97 cpu-cycles/512-inputs 16511 elapsed-ns/512-inputs
+ResidualEncoding/packed before 10607.78 cpu-cycles/512-inputs 16929 elapsed-ns/512-inputs
+median ResidualEncoding/packed 10639.72 11762.91 +10.6%
+Binary32Tick/on-grid before 30454.10 cpu-cycles/512-inputs 116250 elapsed-ns/512-inputs
+Binary32Tick/on-grid after 27729.53 cpu-cycles/512-inputs 31857 elapsed-ns/512-inputs
+Binary32Tick/on-grid after 28224.05 cpu-cycles/512-inputs 36915 elapsed-ns/512-inputs
+Binary32Tick/on-grid before 29071.15 cpu-cycles/512-inputs 26263 elapsed-ns/512-inputs
+median Binary32Tick/on-grid 29762.62 27976.79 -6.0%
+Binary32Tick/off-grid before 30620.73 cpu-cycles/512-inputs 54682 elapsed-ns/512-inputs
+Binary32Tick/off-grid after 27975.37 cpu-cycles/512-inputs 23384 elapsed-ns/512-inputs
+Binary32Tick/off-grid after 27755.58 cpu-cycles/512-inputs 73437 elapsed-ns/512-inputs
+Binary32Tick/off-grid before 29490.96 cpu-cycles/512-inputs 52499 elapsed-ns/512-inputs
+median Binary32Tick/off-grid 30055.85 27865.47 -7.3%

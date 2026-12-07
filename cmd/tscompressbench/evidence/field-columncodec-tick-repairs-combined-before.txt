@@ -1,0 +1,48 @@
+=== RUN   TestFieldColumnCodecTickRepairs
+=== RUN   TestFieldColumnCodecTickRepairs/appliances-RH_1-reference
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION appliances-RH_1-reference byte_identical_blocks=0/2
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-RH_1-reference 1536 columncodec-xor-rows-512 19564 19668 10121 10200 3.320 223.20 278.76 1 1498 6753 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-RH_1-reference columncodec-xor-rows-512 108.53 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-RH_1-reference 1536 columncodec-tick-repairs-512 7868 7972 4798 4877 1.588 139.61 176.31 1 470 4341 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-RH_1-reference columncodec-tick-repairs-512 75.56 cpu-cycles/row
+=== RUN   TestFieldColumnCodecTickRepairs/appliances-T6-reference
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION appliances-T6-reference byte_identical_blocks=0/2
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-T6-reference 1536 columncodec-xor-rows-512 22122 22226 11706 11785 3.836 285.40 413.75 1 1901 7355 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-T6-reference columncodec-xor-rows-512 94.53 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-T6-reference 1536 columncodec-tick-repairs-512 9150 9254 6508 6587 2.144 98.60 235.82 1 448 6080 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-T6-reference columncodec-tick-repairs-512 77.28 cpu-cycles/row
+=== RUN   TestFieldColumnCodecTickRepairs/appliances-RH_1-holdout
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION appliances-RH_1-holdout byte_identical_blocks=0/2
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-xor-rows-512 19672 19776 9301 9380 3.053 242.08 328.35 1 1536 5929 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-RH_1-holdout columncodec-xor-rows-512 94.58 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-tick-repairs-512 7830 7934 4897 4976 1.620 110.17 186.10 1 447 4514 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-RH_1-holdout columncodec-tick-repairs-512 72.61 cpu-cycles/row
+=== RUN   TestFieldColumnCodecTickRepairs/appliances-T6-holdout
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION appliances-T6-holdout byte_identical_blocks=0/2
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-T6-holdout 1536 columncodec-xor-rows-512 22036 22140 13588 13667 4.449 386.51 530.59 1 1739 9508 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-T6-holdout columncodec-xor-rows-512 109.06 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP appliances-T6-holdout 1536 columncodec-tick-repairs-512 9131 9235 6850 6929 2.256 153.20 258.63 1 372 6594 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE appliances-T6-holdout columncodec-tick-repairs-512 100.26 cpu-cycles/row
+=== RUN   TestFieldColumnCodecTickRepairs/nab-ambient-value-independent
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION nab-ambient-value-independent byte_identical_blocks=2/2
+    field_tick_repairs_probe_test.go:61: TICK_REPAIR_STAGE_COST nab-ambient-value-independent columncodec-xor-rows-512 124.79 cpu-cycles/row
+    field_tick_repairs_probe_test.go:61: TICK_REPAIR_STAGE_COST nab-ambient-value-independent columncodec-tick-repairs-512 107.83 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP nab-ambient-value-independent 1536 columncodec-xor-rows-512 20595 23181 20490 20569 6.696 166.39 221.28 1 23 20400 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE nab-ambient-value-independent columncodec-xor-rows-512 101.71 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP nab-ambient-value-independent 1536 columncodec-tick-repairs-512 20595 23181 20490 20569 6.696 146.42 222.10 1 23 20400 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE nab-ambient-value-independent columncodec-tick-repairs-512 108.62 cpu-cycles/row
+=== RUN   TestFieldColumnCodecTickRepairs/nab-cpu-value-independent
+    field_tick_repairs_probe_test.go:50: TICK_REPAIR_SELECTION nab-cpu-value-independent byte_identical_blocks=0/2
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP nab-cpu-value-independent 1536 columncodec-xor-rows-512 23980 24084 14293 14372 4.678 321.30 456.05 1 1961 9864 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE nab-cpu-value-independent columncodec-xor-rows-512 64.25 cpu-cycles/row
+    field_tick_repairs_probe_test.go:70: ZSTD_COOP nab-cpu-value-independent 1536 columncodec-tick-repairs-512 8286 8390 7323 7402 2.410 106.51 192.20 1 20 7889 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:71: FIELD_DECODE nab-cpu-value-independent columncodec-tick-repairs-512 79.41 cpu-cycles/row
+--- PASS: TestFieldColumnCodecTickRepairs (1.00s)
+    --- PASS: TestFieldColumnCodecTickRepairs/appliances-RH_1-reference (0.16s)
+    --- PASS: TestFieldColumnCodecTickRepairs/appliances-T6-reference (0.14s)
+    --- PASS: TestFieldColumnCodecTickRepairs/appliances-RH_1-holdout (0.15s)
+    --- PASS: TestFieldColumnCodecTickRepairs/appliances-T6-holdout (0.15s)
+    --- PASS: TestFieldColumnCodecTickRepairs/nab-ambient-value-independent (0.20s)
+    --- PASS: TestFieldColumnCodecTickRepairs/nab-cpu-value-independent (0.15s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	1.604s

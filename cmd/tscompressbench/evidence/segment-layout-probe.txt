@@ -1,0 +1,49 @@
+=== RUN   TestSegmentLayoutProbe
+=== RUN   TestSegmentLayoutProbe/singleton_tags
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags current records=10000 rows_per_record=1 tsb=49191 idx=360024 total=409215 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags compressed-current-idx records=10000 rows_per_record=1 tsb=49191 idx=49646 total=98837 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags compact-idx records=10000 rows_per_record=1 tsb=49191 idx=89060 total=138251 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags compressed-idx records=10000 rows_per_record=1 tsb=49191 idx=1101 total=50292 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags frame-directory records=10000 rows_per_record=1 tsb=95261 idx=78678 total=173939 frames=3 p95_payload_bytes=65520 p95_expanded_bytes=65520 crossing=0 dir_raw=89070 dir_stored=89070
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags compressed-directory records=10000 rows_per_record=1 tsb=7618 idx=78678 total=86296 frames=3 p95_payload_bytes=65520 p95_expanded_bytes=97941 crossing=0 dir_raw=89070 dir_stored=1427
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT singleton_tags bounded-directory-and-index records=10000 rows_per_record=1 tsb=8632 idx=27766 total=36398 frames=5 p95_payload_bytes=43830 p95_expanded_bytes=65523 crossing=0 dir_raw=89091 dir_stored=1946
+=== RUN   TestSegmentLayoutProbe/irregular_singletons
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons current records=10000 rows_per_record=1 tsb=223060 idx=360024 total=583084 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons compressed-current-idx records=10000 rows_per_record=1 tsb=223060 idx=145880 total=368940 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons compact-idx records=10000 rows_per_record=1 tsb=223060 idx=109211 total=332271 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons compressed-idx records=10000 rows_per_record=1 tsb=223060 idx=109231 total=332291 frames=9 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=8 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons frame-directory records=10000 rows_per_record=1 tsb=185293 idx=99102 total=284395 frames=3 p95_payload_bytes=65520 p95_expanded_bytes=65520 crossing=0 dir_raw=109663 dir_stored=109663
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons compressed-directory records=10000 rows_per_record=1 tsb=150749 idx=99102 total=249851 frames=3 p95_payload_bytes=65520 p95_expanded_bytes=105442 crossing=0 dir_raw=109663 dir_stored=75119
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT irregular_singletons bounded-directory-and-index records=10000 rows_per_record=1 tsb=150465 idx=98866 total=249331 frames=5 p95_payload_bytes=40734 p95_expanded_bytes=65534 crossing=0 dir_raw=109688 dir_stored=75211
+=== RUN   TestSegmentLayoutProbe/short_series
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series current records=4000 rows_per_record=8 tsb=19495 idx=144024 total=163519 frames=4 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=3 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series compressed-current-idx records=4000 rows_per_record=8 tsb=19495 idx=18722 total=38217 frames=4 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=3 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series compact-idx records=4000 rows_per_record=8 tsb=19495 idx=47632 total=67127 frames=4 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=3 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series compressed-idx records=4000 rows_per_record=8 tsb=19495 idx=448 total=19943 frames=4 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=3 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series frame-directory records=4000 rows_per_record=8 tsb=50363 idx=43378 total=93741 frames=2 p95_payload_bytes=65516 p95_expanded_bytes=65516 crossing=0 dir_raw=47635 dir_stored=47635
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series compressed-directory records=4000 rows_per_record=8 tsb=3361 idx=43378 total=46739 frames=2 p95_payload_bytes=65516 p95_expanded_bytes=100976 crossing=0 dir_raw=47635 dir_stored=633
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT short_series bounded-directory-and-index records=4000 rows_per_record=8 tsb=3798 idx=8512 total=12310 frames=3 p95_payload_bytes=42504 p95_expanded_bytes=65513 crossing=0 dir_raw=47644 dir_stored=827
+=== RUN   TestSegmentLayoutProbe/dense_regular
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular current records=128 rows_per_record=4096 tsb=3702 idx=4632 total=8334 frames=3 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=2 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular compressed-current-idx records=128 rows_per_record=4096 tsb=3702 idx=931 total=4633 frames=3 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=2 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular compact-idx records=128 rows_per_record=4096 tsb=3702 idx=1792 total=5494 frames=3 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=2 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular compressed-idx records=128 rows_per_record=4096 tsb=3702 idx=462 total=4164 frames=3 p95_payload_bytes=65536 p95_expanded_bytes=65536 crossing=2 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular frame-directory records=128 rows_per_record=4096 tsb=4188 idx=1410 total=5598 frames=3 p95_payload_bytes=65512 p95_expanded_bytes=65512 crossing=0 dir_raw=1823 dir_stored=1823
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular compressed-directory records=128 rows_per_record=4096 tsb=2989 idx=1410 total=4399 frames=3 p95_payload_bytes=65512 p95_expanded_bytes=66307 crossing=0 dir_raw=1823 dir_stored=624
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_regular bounded-directory-and-index records=128 rows_per_record=4096 tsb=3079 idx=414 total=3493 frames=3 p95_payload_bytes=64339 p95_expanded_bytes=65120 crossing=0 dir_raw=1823 dir_stored=632
+=== RUN   TestSegmentLayoutProbe/dense_float_noise
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise current records=48 rows_per_record=6400 tsb=2029080 idx=1752 total=2030832 frames=31 p95_payload_bytes=131072 p95_expanded_bytes=131072 crossing=30 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise compressed-current-idx records=48 rows_per_record=6400 tsb=2029080 idx=561 total=2029641 frames=31 p95_payload_bytes=131072 p95_expanded_bytes=131072 crossing=30 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise compact-idx records=48 rows_per_record=6400 tsb=2029080 idx=729 total=2029809 frames=31 p95_payload_bytes=131072 p95_expanded_bytes=131072 crossing=30 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise compressed-idx records=48 rows_per_record=6400 tsb=2029080 idx=362 total=2029442 frames=31 p95_payload_bytes=131072 p95_expanded_bytes=131072 crossing=30 dir_raw=0 dir_stored=0
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise frame-directory records=48 rows_per_record=6400 tsb=2029055 idx=538 total=2029593 frames=48 p95_payload_bytes=42218 p95_expanded_bytes=42218 crossing=0 dir_raw=1056 dir_stored=1056
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise compressed-directory records=48 rows_per_record=6400 tsb=2029055 idx=538 total=2029593 frames=48 p95_payload_bytes=42218 p95_expanded_bytes=42218 crossing=0 dir_raw=1056 dir_stored=1056
+    segment_layout_probe_test.go:85: SEGMENT_LAYOUT dense_float_noise bounded-directory-and-index records=48 rows_per_record=6400 tsb=2029055 idx=171 total=2029226 frames=48 p95_payload_bytes=42218 p95_expanded_bytes=42218 crossing=0 dir_raw=1056 dir_stored=1056
+--- PASS: TestSegmentLayoutProbe (5.63s)
+    --- PASS: TestSegmentLayoutProbe/singleton_tags (0.95s)
+    --- PASS: TestSegmentLayoutProbe/irregular_singletons (1.75s)
+    --- PASS: TestSegmentLayoutProbe/short_series (1.92s)
+    --- PASS: TestSegmentLayoutProbe/dense_regular (0.31s)
+    --- PASS: TestSegmentLayoutProbe/dense_float_noise (0.69s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdb	7.465s

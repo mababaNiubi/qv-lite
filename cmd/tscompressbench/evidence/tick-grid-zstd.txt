@@ -1,0 +1,838 @@
+=== RUN   TestTickGridReducedDescriptor
+--- PASS: TestTickGridReducedDescriptor (0.00s)
+=== RUN   TestTickGridReadback
+--- PASS: TestTickGridReadback (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/columncodec	1.837s
+=== RUN   TestTickGridField
+=== RUN   TestTickGridField/appliances-RH_1-early
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 xdmi 15153 15257 10806 10885 3.543 239.89 526.79 1 1038 8272 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 auto-512 19560 19664 14436 14515 4.725 312.48 509.86 1 799 13821 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 auto-4096 19671 19775 15338 15417 5.019 302.11 466.29 1 648 15386 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 binary32-decimal 17189 17293 8001 8080 2.630 265.28 361.27 1 1665 4304 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 binary32-rows-512 17189 17293 8001 8080 2.630 221.45 381.51 1 1665 4304 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 binary32-rows-4096 17156 17260 7929 8008 2.607 200.40 339.83 1 1661 4284 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 dictionary-4096 17156 17260 7929 8008 2.607 303.41 441.17 1 1661 4284 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 tick-decimal 7864 7968 4787 4866 1.584 146.36 376.84 1 465 4337 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-early tick-decimal 90.63 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-early tick-decimal 166.88 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-early tick-decimal 3072 4136 3507 3312 997 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 tick-grid 6694 6798 5108 5187 1.688 128.81 331.92 1 256 4858 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-early tick-grid 108.97 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-early tick-grid 160.42 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-early tick-grid 3072 4720 4035 1552 887 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-RH_1-early tick-grid 3072 4866 tick-decimal 4866 5187 376.84 331.92 3072 997 33 5982 1162 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-early 1536 tick-grid-reduced 5849 5953 4453 4532 1.475 109.04 227.32 1 184 4419 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-early tick-grid-reduced 88.90 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-early tick-grid-reduced 138.81 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-early tick-grid-reduced 3072 3696 3308 1726 955 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-RH_1-early tick-grid-reduced 3072 4866 tick-decimal 4866 4532 376.84 227.32 3072 997 62 5982 1336 reduced=5 divisors=3=6
+=== RUN   TestTickGridField/appliances-T6-early
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 xdmi 19013 19117 14116 14195 4.621 402.85 1079.13 1 1426 10842 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 auto-512 22118 22222 18476 18555 6.040 734.06 823.97 1 623 17123 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 auto-4096 22086 22190 18364 18443 6.004 632.42 656.82 1 643 17002 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 binary32-decimal 21094 21198 11816 11895 3.872 393.20 672.21 1 2016 7248 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 binary32-rows-512 21094 21198 11816 11895 3.872 395.74 667.15 1 2016 7248 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 binary32-rows-4096 21063 21167 11744 11823 3.849 402.11 551.10 1 2016 7229 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 dictionary-4096 21063 21167 11744 11823 3.849 435.10 488.30 1 2016 7229 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 tick-decimal 9146 9250 6503 6582 2.143 156.02 357.98 1 447 6074 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-early tick-decimal 104.24 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-early tick-decimal 271.38 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-early tick-decimal 3072 4144 4117 4586 2362 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 tick-grid 8034 8138 6616 6695 2.179 148.58 459.15 1 206 6538 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-early tick-grid 97.16 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-early tick-grid 203.66 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-early tick-grid 3072 4760 4692 2852 1926 layouts=[0 1 5]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T6-early tick-grid 3072 6582 tick-decimal 6582 6695 357.98 459.15 3072 1474 200 8983 2477 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-early 1536 tick-grid-reduced 7691 7795 6744 6823 2.221 141.79 317.75 1 188 6290 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-early tick-grid-reduced 128.26 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-early tick-grid-reduced 191.89 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-early tick-grid-reduced 3072 4096 4065 3169 2149 layouts=[0 1 5]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T6-early tick-grid-reduced 3072 6582 tick-decimal 6582 6823 357.98 317.75 3072 1474 245 8983 2782 reduced=4 divisors=3=6
+=== RUN   TestTickGridField/appliances-T_out-early
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 xdmi 20152 20256 8250 8329 2.711 417.55 827.71 1 2348 3903 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 auto-512 22095 22199 5227 5306 1.727 167.30 328.81 1 1046 3207 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 auto-4096 22063 22167 5086 5165 1.681 146.50 263.74 1 1050 3145 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 binary32-decimal 21676 21780 5843 5922 1.928 217.65 326.87 1 2127 2006 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 binary32-rows-512 21676 21780 5843 5922 1.928 228.87 248.66 1 2127 2006 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 binary32-rows-4096 21648 21752 5794 5873 1.912 249.04 349.04 1 2116 1982 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 dictionary-4096 21648 21752 5794 5873 1.912 193.12 346.69 1 2116 1982 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 tick-decimal 7935 8039 3142 3221 1.049 97.22 223.67 1 775 1974 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-early tick-decimal 83.08 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-early tick-decimal 137.95 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-early tick-decimal 3072 3624 1686 3895 1296 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 tick-grid 4215 4319 2621 2700 0.879 73.07 225.79 1 201 2652 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-early tick-grid 67.78 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-early tick-grid 116.47 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-early tick-grid 3072 1966 1524 1827 878 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T_out-early tick-grid 3072 3221 tick-decimal 3221 2700 223.67 225.79 3072 1429 1 8709 1437 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-early 1536 tick-grid-reduced 4215 4319 2621 2700 0.879 90.37 210.94 1 201 2652 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-early tick-grid-reduced 79.82 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-early tick-grid-reduced 140.39 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-early tick-grid-reduced 3072 1966 1524 1827 878 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T_out-early tick-grid-reduced 3072 3221 tick-decimal 3221 2700 223.67 210.94 3072 1429 1 8709 1437 reduced=0 divisors=3=6
+=== RUN   TestTickGridField/appliances-rv1-early
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 xdmi 23620 23724 20693 20772 6.762 176.98 608.92 1 4 23329 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 auto-512 24986 25090 19065 19144 6.232 491.29 615.49 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 auto-4096 24982 25086 19101 19180 6.243 406.44 333.32 1 222 23600 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 binary32-decimal 24986 25090 19065 19144 6.232 605.70 484.22 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 binary32-rows-512 24986 25090 19065 19144 6.232 450.29 389.90 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 binary32-rows-4096 24982 25086 19101 19180 6.243 345.81 348.57 1 222 23600 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 dictionary-4096 24982 25086 19101 19180 6.243 328.12 280.82 1 222 23600 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 tick-decimal 24986 25090 19065 19144 6.232 531.24 452.38 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-early tick-decimal 26.67 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-early tick-decimal 34.96 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 tick-grid 24986 25090 19065 19144 6.232 414.20 379.90 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-early tick-grid 32.06 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-early tick-grid 40.63 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-rv1-early tick-grid 3072 19144 auto-512 19144 19144 452.38 379.90 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-early 1536 tick-grid-reduced 24986 25090 19065 19144 6.232 481.33 550.82 1 419 22634 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-early tick-grid-reduced 37.47 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-early tick-grid-reduced 49.26 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-rv1-early tick-grid-reduced 3072 19144 auto-512 19144 19144 452.38 550.82 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/appliances-RH_1-late
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 xdmi 15454 15558 11060 11139 3.626 379.51 662.17 1 1044 8546 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 auto-512 19550 19654 15473 15552 5.062 538.78 492.19 1 568 15724 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 auto-4096 19515 19619 15449 15528 5.055 569.84 553.02 1 574 15665 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 binary32-decimal 17456 17560 8439 8518 2.773 291.86 445.48 1 1562 4992 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 binary32-rows-512 17456 17560 8439 8518 2.773 267.37 405.35 1 1562 4992 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 binary32-rows-4096 17428 17532 8362 8441 2.748 260.51 340.10 1 1551 4977 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 dictionary-4096 17428 17532 8362 8441 2.748 287.15 406.25 1 1551 4977 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 tick-decimal 8072 8176 4960 5039 1.640 192.39 278.02 1 471 4508 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-late tick-decimal 62.83 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-late tick-decimal 147.75 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-late tick-decimal 3072 4056 3424 3600 1301 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 tick-grid 7082 7186 5375 5454 1.775 130.53 223.25 1 261 5139 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-late tick-grid 65.74 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-late tick-grid 112.51 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-late tick-grid 3072 4520 3990 2140 1207 layouts=[0 1 5]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-RH_1-late tick-grid 3072 5039 tick-decimal 5039 5454 278.02 223.25 3072 1105 162 6609 1812 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-RH_1-late 1536 tick-grid-reduced 6780 6884 5163 5242 1.706 94.76 267.17 1 237 5015 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-RH_1-late tick-grid-reduced 98.07 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-RH_1-late tick-grid-reduced 106.09 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-RH_1-late tick-grid-reduced 3072 4008 3564 2346 1337 layouts=[0 1 5]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-RH_1-late tick-grid-reduced 3072 5039 tick-decimal 5039 5242 278.02 267.17 3072 1105 194 6609 2018 reduced=4 divisors=3=6
+=== RUN   TestTickGridField/appliances-T6-late
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 xdmi 19598 19702 17146 17225 5.607 266.07 733.69 1 747 15279 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 auto-512 21962 22066 19485 19564 6.368 207.33 304.52 1 405 18559 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 auto-4096 21930 22034 19396 19475 6.340 175.15 306.24 1 404 18511 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 binary32-decimal 21410 21514 14699 14778 4.811 358.07 388.44 1 1523 11102 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 binary32-rows-512 21410 21514 14699 14778 4.811 387.51 429.29 1 1523 11102 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 binary32-rows-4096 21389 21493 14454 14533 4.731 305.38 396.82 1 1527 10885 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 dictionary-4096 21389 21493 14454 14533 4.731 388.49 607.51 1 1527 10885 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 tick-decimal 9614 9718 7458 7537 2.453 180.51 365.69 1 324 7351 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-late tick-decimal 90.58 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-late tick-decimal 162.45 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-late tick-decimal 3072 4160 4174 5038 2955 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 tick-grid 9284 9388 7555 7634 2.485 173.97 298.02 1 317 6941 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-late tick-grid 102.04 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-late tick-grid 173.83 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-late tick-grid 3072 4856 4870 4006 2255 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T6-late tick-grid 3072 7537 tick-decimal 7537 7634 365.69 298.02 3072 1542 442 9236 3616 reduced=0 divisors=3=5,7=1
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T6-late 1536 tick-grid-reduced 9218 9322 7267 7346 2.391 143.45 412.91 1 365 6576 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T6-late tick-grid-reduced 119.84 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T6-late tick-grid-reduced 187.30 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T6-late tick-grid-reduced 3072 4576 4590 4218 2389 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T6-late tick-grid-reduced 3072 7537 tick-decimal 7537 7346 365.69 412.91 3072 1542 474 9236 3828 reduced=2 divisors=3=5,7=1
+=== RUN   TestTickGridField/appliances-T_out-late
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 xdmi 19921 20025 8623 8702 2.833 378.06 719.38 1 2296 4393 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 auto-512 21238 21342 5854 5933 1.931 239.96 321.12 1 1214 3791 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 auto-4096 21446 21550 5675 5754 1.873 219.38 307.03 1 1257 3536 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 binary32-decimal 21128 21232 6057 6136 1.997 244.93 421.76 1 2027 2597 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 binary32-rows-512 21128 21232 6057 6136 1.997 260.70 407.19 1 2027 2597 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 binary32-rows-4096 21599 21703 5619 5698 1.855 239.08 348.45 1 2085 1829 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 dictionary-4096 21599 21703 5619 5698 1.855 237.05 378.20 1 2085 1829 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 tick-decimal 7686 7790 2934 3013 0.981 113.50 266.00 1 774 1732 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-late tick-decimal 67.03 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-late tick-decimal 133.63 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-late tick-decimal 3072 3712 1724 3558 1029 layouts=[0 6 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 tick-grid 4161 4265 2578 2657 0.865 66.04 225.89 1 218 2515 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-late tick-grid 64.21 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-late tick-grid 138.41 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-late tick-grid 3072 1973 1562 1766 770 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T_out-late tick-grid 3072 3013 tick-decimal 3013 2657 266.00 225.89 3072 1376 0 8256 1376 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-T_out-late 1536 tick-grid-reduced 4465 4569 2828 2907 0.946 98.89 290.43 1 222 2837 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-T_out-late tick-grid-reduced 81.52 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-T_out-late tick-grid-reduced 154.44 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS appliances-T_out-late tick-grid-reduced 3072 1947 1555 2095 1031 layouts=[0 1 5]
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-T_out-late tick-grid-reduced 3072 3013 tick-decimal 3013 2907 266.00 290.43 3072 1376 121 8256 2160 reduced=1 divisors=3=6
+=== RUN   TestTickGridField/appliances-rv1-late
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 xdmi 23617 23721 20682 20761 6.758 239.82 556.19 1 4 23326 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 auto-512 24986 25090 19063 19142 6.231 554.34 536.51 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 auto-4096 24982 25086 19110 19189 6.246 397.04 599.68 1 333 23066 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 binary32-decimal 24986 25090 19063 19142 6.231 378.70 545.98 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 binary32-rows-512 24986 25090 19063 19142 6.231 340.24 529.28 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 binary32-rows-4096 24982 25086 19110 19189 6.246 309.52 326.95 1 333 23066 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 dictionary-4096 24982 25086 19110 19189 6.246 344.61 487.91 1 333 23066 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 tick-decimal 24986 25090 19063 19142 6.231 416.09 414.25 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-late tick-decimal 37.91 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-late tick-decimal 45.72 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 tick-grid 24986 25090 19063 19142 6.231 525.12 431.56 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-late tick-grid 29.34 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-late tick-grid 44.44 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-rv1-late tick-grid 3072 19142 auto-512 19142 19142 414.25 431.56 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP appliances-rv1-late 1536 tick-grid-reduced 24986 25090 19063 19142 6.231 325.59 378.53 1 458 22452 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE appliances-rv1-late tick-grid-reduced 28.52 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE appliances-rv1-late tick-grid-reduced 46.60 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT appliances-rv1-late tick-grid-reduced 3072 19142 auto-512 19142 19142 414.25 378.53 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/ett2-HUFL-held
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 xdmi 56245 56349 36349 36428 4.447 370.92 716.33 1 5434 27378 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 auto-512 58516 58620 30467 30546 3.729 274.60 410.35 1 2597 27469 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 auto-4096 58404 58508 30045 30124 3.677 213.22 322.51 1 2618 27220 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 binary32-decimal 42036 42140 13705 13784 1.683 326.41 308.16 1 6595 2335 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 binary32-rows-512 42036 42140 13705 13784 1.683 218.27 281.34 1 6595 2335 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 binary32-rows-4096 42008 42112 13667 13746 1.678 257.54 338.96 1 6592 2315 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 dictionary-4096 42008 42112 13667 13746 1.678 226.77 280.73 1 6592 2315 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 tick-decimal 35011 35115 30699 30778 3.757 193.73 377.82 1 942 28494 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-HUFL-held tick-decimal 84.11 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-HUFL-held tick-decimal 166.72 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-HUFL-held tick-decimal 8192 15496 15510 18439 14347 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 tick-grid 35011 35115 30699 30778 3.757 170.05 351.91 1 942 28494 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-HUFL-held tick-grid 90.41 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-HUFL-held tick-grid 200.64 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-HUFL-held tick-grid 8192 15496 15510 18439 14347 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ett2-HUFL-held tick-grid 8192 30778 binary32-rows-4096 13746 30778 377.82 351.91 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-HUFL-held 4096 tick-grid-reduced 35011 35115 30699 30778 3.757 146.62 378.62 1 942 28494 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-HUFL-held tick-grid-reduced 73.40 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-HUFL-held tick-grid-reduced 216.61 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-HUFL-held tick-grid-reduced 8192 15496 15510 18439 14347 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ett2-HUFL-held tick-grid-reduced 8192 30778 binary32-rows-4096 13746 30778 377.82 378.62 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/ett2-LULL-held
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 xdmi 18133 18237 9592 9671 1.181 94.61 271.19 1 1379 7226 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 auto-512 23586 23690 10545 10624 1.297 110.84 188.65 1 2365 6159 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 auto-4096 23416 23520 11140 11219 1.370 121.89 167.75 1 2352 7156 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 binary32-decimal 42036 42140 4989 5068 0.619 69.79 115.82 1 2012 1058 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 binary32-rows-512 42036 42140 4989 5068 0.619 77.25 129.31 1 2012 1058 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 binary32-rows-4096 42008 42112 4936 5015 0.612 68.27 117.96 1 2003 1037 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 dictionary-4096 11761 11865 4189 4268 0.521 63.15 110.22 1 728 3362 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 tick-decimal 20993 21097 10700 10779 1.316 170.81 313.32 1 1316 8864 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-LULL-held tick-decimal 61.96 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-LULL-held tick-decimal 143.58 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-LULL-held tick-decimal 8192 8544 5164 11373 5159 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 tick-grid 20993 21097 10700 10779 1.316 102.28 249.58 1 1316 8864 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-LULL-held tick-grid 63.57 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-LULL-held tick-grid 155.64 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-LULL-held tick-grid 8192 8544 5164 11373 5159 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ett2-LULL-held tick-grid 8192 10779 dictionary-4096 4268 10779 313.32 249.58 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP ett2-LULL-held 4096 tick-grid-reduced 20993 21097 10700 10779 1.316 94.86 265.03 1 1316 8864 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ett2-LULL-held tick-grid-reduced 67.93 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ett2-LULL-held tick-grid-reduced 148.39 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ett2-LULL-held tick-grid-reduced 8192 8544 5164 11373 5159 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ett2-LULL-held tick-grid-reduced 8192 10779 dictionary-4096 4268 10779 313.32 265.03 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/ndbc41001-wind_spd-held
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 xdmi 52540 54305 16580 16659 2.034 208.48 481.52 1 6034 3119 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 auto-512 58883 60648 13958 14037 1.714 211.69 380.12 1 2356 12753 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 auto-4096 58771 60536 13345 13424 1.639 180.48 302.98 1 2344 12573 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 binary32-decimal 6348 8113 5393 5472 0.668 31.71 110.48 1 38 5257 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 binary32-rows-512 33836 35601 10444 10523 1.285 200.73 177.95 1 4040 2130 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 binary32-rows-4096 33808 35573 10393 10472 1.278 158.44 203.51 1 4034 2099 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 dictionary-4096 11640 13405 8262 8341 1.018 35.45 99.72 1 81 9194 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 tick-decimal 14858 16623 8764 8843 1.079 97.85 268.76 1 1245 7192 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-wind_spd-held tick-decimal 61.82 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-wind_spd-held tick-decimal 159.03 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-wind_spd-held tick-decimal 8190 5272 5217 8510 3115 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 tick-grid 14858 16623 8764 8843 1.079 79.35 252.35 1 1245 7192 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-wind_spd-held tick-grid 56.16 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-wind_spd-held tick-grid 146.65 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-wind_spd-held tick-grid 8190 5272 5217 8510 3115 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ndbc41001-wind_spd-held tick-grid 8192 8843 binary32-decimal 5472 8843 268.76 252.35 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-wind_spd-held 4096 tick-grid-reduced 14858 16623 8764 8843 1.079 76.22 278.18 1 1245 7192 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-wind_spd-held tick-grid-reduced 62.04 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-wind_spd-held tick-grid-reduced 144.77 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-wind_spd-held tick-grid-reduced 8190 5272 5217 8510 3115 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ndbc41001-wind_spd-held tick-grid-reduced 8192 8843 binary32-decimal 5472 8843 268.76 278.18 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/ndbc41001-air_pressure-held
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 xdmi 33489 35254 8921 9000 1.099 113.74 387.56 1 3527 1246 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 auto-512 45254 47019 15595 15674 1.913 285.82 370.20 1 4101 11153 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 auto-4096 44715 46480 16716 16795 2.050 287.64 383.64 1 5233 14260 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 binary32-decimal 4644 6409 3069 3148 0.384 31.24 163.14 1 45 3459 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 binary32-rows-512 33840 35605 8279 8358 1.020 126.17 149.89 1 3493 2269 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 binary32-rows-4096 33812 35577 8242 8321 1.016 173.57 284.13 1 3508 2214 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 dictionary-4096 22712 24477 8848 8927 1.090 127.11 199.86 1 1983 5611 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 tick-decimal 13155 14920 6492 6571 0.802 104.52 282.83 1 1281 4999 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-air_pressure-held tick-decimal 58.74 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-air_pressure-held tick-decimal 167.01 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-air_pressure-held tick-decimal 8191 3568 2909 8511 3031 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 tick-grid 13155 14920 6492 6571 0.802 120.63 243.72 1 1281 4999 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-air_pressure-held tick-grid 51.67 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-air_pressure-held tick-grid 150.12 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-air_pressure-held tick-grid 8191 3568 2909 8511 3031 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ndbc41001-air_pressure-held tick-grid 8192 6571 binary32-decimal 3148 6571 282.83 243.72 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP ndbc41001-air_pressure-held 4096 tick-grid-reduced 13155 14920 6492 6571 0.802 76.17 285.46 1 1281 4999 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE ndbc41001-air_pressure-held tick-grid-reduced 41.01 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE ndbc41001-air_pressure-held tick-grid-reduced 149.35 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS ndbc41001-air_pressure-held tick-grid-reduced 8191 3568 2909 8511 3031 layouts=[0 16 0]
+    tick_grid_probe_test.go:45: GRID_RESULT ndbc41001-air_pressure-held tick-grid-reduced 8192 6571 binary32-decimal 3148 6571 282.83 285.46 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/nab-ambient-value-held
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 xdmi 20881 22238 21023 21102 6.869 120.74 390.74 1 14 20961 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 auto-512 20609 21966 20474 20553 6.690 133.27 174.94 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 auto-4096 20575 21932 20472 20551 6.690 118.86 170.37 1 15 20407 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 binary32-decimal 20609 21966 20474 20553 6.690 120.09 172.29 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 binary32-rows-512 20609 21966 20474 20553 6.690 134.99 229.06 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 binary32-rows-4096 20575 21932 20472 20551 6.690 107.51 168.71 1 15 20407 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 dictionary-4096 20575 21932 20472 20551 6.690 111.98 210.30 1 15 20407 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 tick-decimal 20609 21966 20474 20553 6.690 128.02 206.16 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-ambient-value-held tick-decimal 102.37 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-ambient-value-held tick-decimal 121.38 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 tick-grid 20609 21966 20474 20553 6.690 136.04 220.96 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-ambient-value-held tick-grid 105.42 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-ambient-value-held tick-grid 110.45 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT nab-ambient-value-held tick-grid 3072 20553 auto-4096 20551 20553 206.16 220.96 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-ambient-value-held 1536 tick-grid-reduced 20609 21966 20474 20553 6.690 145.08 229.87 1 19 20399 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-ambient-value-held tick-grid-reduced 85.14 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-ambient-value-held tick-grid-reduced 95.83 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT nab-ambient-value-held tick-grid-reduced 3072 20553 auto-4096 20551 20553 206.16 229.87 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/nab-cpu-value-held
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 xdmi 22437 22541 22017 22096 7.193 200.87 479.56 1 99 21650 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 auto-512 21956 22060 20713 20792 6.768 179.14 270.41 1 249 20103 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 auto-4096 21924 22028 21643 21722 7.071 108.69 219.89 1 4 21610 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 binary32-decimal 21956 22060 19759 19838 6.458 343.16 558.34 1 686 18001 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 binary32-rows-512 21956 22060 19759 19838 6.458 440.21 455.47 1 686 18001 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 binary32-rows-4096 21924 22028 19726 19805 6.447 443.65 464.01 1 687 17969 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 dictionary-4096 21924 22028 19726 19805 6.447 463.10 499.78 1 687 17969 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 tick-decimal 7962 8066 7428 7507 2.444 86.02 219.43 1 78 7205 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-cpu-value-held tick-decimal 69.29 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-cpu-value-held tick-decimal 148.01 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS nab-cpu-value-held tick-decimal 3072 6345 6359 1201 711 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 tick-grid 7962 8066 7428 7507 2.444 66.78 218.09 1 78 7205 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-cpu-value-held tick-grid 91.49 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-cpu-value-held tick-grid 135.58 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS nab-cpu-value-held tick-grid 3072 6345 6359 1201 711 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT nab-cpu-value-held tick-grid 3072 7507 tick-decimal 7507 7507 219.43 218.09 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP nab-cpu-value-held 1536 tick-grid-reduced 7962 8066 7428 7507 2.444 77.63 202.82 1 78 7205 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE nab-cpu-value-held tick-grid-reduced 60.58 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE nab-cpu-value-held tick-grid-reduced 138.98 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_PARTS nab-cpu-value-held tick-grid-reduced 3072 6345 6359 1201 711 layouts=[0 0 6]
+    tick_grid_probe_test.go:45: GRID_RESULT nab-cpu-value-held tick-grid-reduced 3072 7507 tick-decimal 7507 7507 219.43 202.82 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/usgs-gage_height_ft-held
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 xdmi 9403 11717 3718 3797 0.927 118.25 301.69 1 910 1745 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 auto-512 1884 4198 1122 1201 0.293 44.85 87.27 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 auto-4096 1752 4066 1079 1158 0.283 27.10 93.16 1 54 1260 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 binary32-decimal 1884 4198 1122 1201 0.293 33.12 86.55 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 binary32-rows-512 1884 4198 1122 1201 0.293 49.11 126.02 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 binary32-rows-4096 1752 4066 1079 1158 0.283 35.83 92.78 1 54 1260 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 dictionary-4096 5686 8000 2175 2254 0.550 71.46 112.75 1 497 1366 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 tick-decimal 1884 4198 1122 1201 0.293 29.24 100.37 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-gage_height_ft-held tick-decimal 53.08 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-gage_height_ft-held tick-decimal 73.13 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 tick-grid 1884 4198 1122 1201 0.293 31.59 111.87 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-gage_height_ft-held tick-grid 46.52 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-gage_height_ft-held tick-grid 66.24 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT usgs-gage_height_ft-held tick-grid 4096 1201 auto-4096 1158 1201 100.37 111.87 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-gage_height_ft-held 2048 tick-grid-reduced 1884 4198 1122 1201 0.293 38.38 105.26 1 69 1271 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-gage_height_ft-held tick-grid-reduced 44.36 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-gage_height_ft-held tick-grid-reduced 72.37 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT usgs-gage_height_ft-held tick-grid-reduced 4096 1201 auto-4096 1158 1201 100.37 105.26 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/usgs-discharge_cfs-held
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 xdmi 9564 11878 2921 3000 0.732 88.13 279.87 1 1062 1129 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 auto-512 6541 8855 3714 3793 0.926 80.35 172.63 1 323 4161 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 auto-4096 6347 8661 4506 4585 1.119 49.65 134.42 1 54 5860 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 binary32-decimal 6351 8665 3623 3702 0.904 95.51 380.79 1 315 4009 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 binary32-rows-512 6541 8855 3714 3793 0.926 99.80 226.61 1 323 4161 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 binary32-rows-4096 6347 8661 4506 4585 1.119 88.20 200.41 1 54 5860 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 dictionary-4096 5703 8017 2090 2169 0.530 65.60 172.28 1 521 1264 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 tick-decimal 6541 8855 3714 3793 0.926 85.23 298.14 1 323 4161 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-discharge_cfs-held tick-decimal 107.42 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-discharge_cfs-held tick-decimal 117.49 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 tick-grid 6541 8855 3714 3793 0.926 118.14 238.02 1 323 4161 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-discharge_cfs-held tick-grid 86.18 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-discharge_cfs-held tick-grid 105.30 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT usgs-discharge_cfs-held tick-grid 4096 3793 dictionary-4096 2169 3793 298.14 238.02 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP usgs-discharge_cfs-held 2048 tick-grid-reduced 6541 8855 3714 3793 0.926 68.75 219.26 1 323 4161 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE usgs-discharge_cfs-held tick-grid-reduced 82.47 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE usgs-discharge_cfs-held tick-grid-reduced 92.24 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT usgs-discharge_cfs-held tick-grid-reduced 4096 3793 dictionary-4096 2169 3793 298.14 219.26 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/power-Voltage-held
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 xdmi 53667 53771 31567 31646 3.863 491.93 666.60 1 6827 16490 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 auto-512 10729 10833 9752 9831 1.200 39.58 138.82 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 auto-4096 10714 10818 9809 9888 1.207 25.63 109.89 1 6 9773 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 binary32-decimal 10729 10833 9752 9831 1.200 37.80 127.96 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 binary32-rows-512 10729 10833 9752 9831 1.200 36.45 114.75 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 binary32-rows-4096 10714 10818 9809 9888 1.207 24.73 111.01 1 6 9773 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 dictionary-4096 10714 10818 9809 9888 1.207 24.49 156.95 1 6 9773 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 tick-decimal 10729 10833 9752 9831 1.200 51.45 162.96 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Voltage-held tick-decimal 66.82 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Voltage-held tick-decimal 81.74 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 tick-grid 10729 10833 9752 9831 1.200 52.39 131.59 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Voltage-held tick-grid 76.97 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Voltage-held tick-grid 112.15 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT power-Voltage-held tick-grid 8192 9831 auto-512 9831 9831 162.96 131.59 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Voltage-held 4096 tick-grid-reduced 10729 10833 9752 9831 1.200 52.55 134.31 1 24 9660 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Voltage-held tick-grid-reduced 50.63 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Voltage-held tick-grid-reduced 71.53 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT power-Voltage-held tick-grid-reduced 8192 9831 auto-512 9831 9831 162.96 134.31 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/power-Global_intensity-held
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 xdmi 23795 23899 9243 9322 1.138 88.31 388.19 1 2815 3407 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 auto-512 10044 10148 5064 5143 0.628 43.85 112.88 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 auto-4096 9818 9922 4972 5051 0.617 72.67 118.56 1 632 4462 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 binary32-decimal 10044 10148 5064 5143 0.628 59.90 127.23 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 binary32-rows-512 10044 10148 5064 5143 0.628 43.46 118.13 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 binary32-rows-4096 9818 9922 4972 5051 0.617 45.30 124.03 1 632 4462 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 dictionary-4096 10921 11025 4333 4412 0.539 53.28 103.53 1 783 3239 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 tick-decimal 10044 10148 5064 5143 0.628 52.46 130.68 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Global_intensity-held tick-decimal 49.51 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Global_intensity-held tick-decimal 66.66 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 tick-grid 10044 10148 5064 5143 0.628 58.51 160.16 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Global_intensity-held tick-grid 55.62 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Global_intensity-held tick-grid 92.79 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT power-Global_intensity-held tick-grid 8192 5143 dictionary-4096 4412 5143 130.68 160.16 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP power-Global_intensity-held 4096 tick-grid-reduced 10044 10148 5064 5143 0.628 58.03 116.86 1 652 4523 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE power-Global_intensity-held tick-grid-reduced 41.61 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE power-Global_intensity-held tick-grid-reduced 75.36 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT power-Global_intensity-held tick-grid-reduced 8192 5143 dictionary-4096 4412 5143 130.68 116.86 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/binance-close-held
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 xdmi 51239 51343 42329 42408 5.177 406.26 696.43 1 3042 34957 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 auto-512 15492 15596 14588 14667 1.790 41.66 135.20 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 auto-4096 15282 15386 14379 14458 1.765 39.57 103.17 1 6 14343 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 binary32-decimal 15492 15596 14588 14667 1.790 33.95 153.62 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 binary32-rows-512 15492 15596 14588 14667 1.790 36.80 126.06 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 binary32-rows-4096 15282 15386 14379 14458 1.765 31.95 133.01 1 6 14343 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 dictionary-4096 15282 15386 14379 14458 1.765 38.16 109.19 1 6 14343 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 tick-decimal 15492 15596 14588 14667 1.790 35.46 97.95 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE binance-close-held tick-decimal 61.30 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE binance-close-held tick-decimal 97.78 cpu-cycles/row
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 tick-grid 15492 15596 14588 14667 1.790 36.92 106.38 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE binance-close-held tick-grid 70.68 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE binance-close-held tick-grid 92.30 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT binance-close-held tick-grid 8192 14667 auto-4096 14458 14667 97.95 106.38 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:45: ZSTD_COOP binance-close-held 4096 tick-grid-reduced 15492 15596 14588 14667 1.790 43.68 102.31 1 7 14549 0 cpu-cycles/row
+    tick_grid_probe_test.go:45: FIELD_DECODE binance-close-held tick-grid-reduced 53.90 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_STAGE binance-close-held tick-grid-reduced 93.34 cpu-cycles/row
+    tick_grid_probe_test.go:45: GRID_RESULT binance-close-held tick-grid-reduced 8192 14667 auto-4096 14458 14667 97.95 102.31 0 0 0 0 0 reduced=0 divisors=
+=== RUN   TestTickGridField/derived-power-15-minute-mean
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 xdmi 15286 15390 15159 15238 7.440 141.51 419.33 1 5 15126 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 auto-512 14952 15056 14825 14904 7.277 137.57 254.65 1 5 14792 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 auto-4096 14939 15043 14803 14882 7.267 155.23 277.56 1 7 14764 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 binary32-decimal 14952 15056 14825 14904 7.277 135.46 252.18 1 5 14792 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 binary32-rows-512 14952 15056 14825 14904 7.277 124.41 226.82 1 5 14792 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 binary32-rows-4096 14939 15043 14803 14882 7.267 160.61 242.33 1 7 14764 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 dictionary-4096 14939 15043 14803 14882 7.267 139.29 244.44 1 7 14764 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 tick-decimal 10712 10816 8856 8935 4.363 236.20 310.43 1 406 8041 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: FIELD_DECODE derived-power-15-minute-mean tick-decimal 109.89 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_STAGE derived-power-15-minute-mean tick-decimal 152.27 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_PARTS derived-power-15-minute-mean tick-decimal 1536 2212 2226 4576 2720 layouts=[0 3 0]
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid 6127 6231 5632 5711 2.789 131.14 255.20 1 122 5299 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: FIELD_DECODE derived-power-15-minute-mean tick-grid 116.33 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_STAGE derived-power-15-minute-mean tick-grid 152.49 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_PARTS derived-power-15-minute-mean tick-grid 2041 3896 3910 1943 1242 layouts=[0 1 3]
+    tick_grid_probe_test.go:53: GRID_RESULT derived-power-15-minute-mean tick-grid 2048 8935 tick-decimal 8935 5711 310.43 255.20 2041 1881 329 12661 3156 reduced=0 divisors=5=1,15=3
+    tick_grid_probe_test.go:53: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid-reduced 5930 6034 5330 5409 2.641 116.01 218.43 1 140 4991 0 cpu-cycles/row
+    tick_grid_probe_test.go:53: FIELD_DECODE derived-power-15-minute-mean tick-grid-reduced 90.86 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_STAGE derived-power-15-minute-mean tick-grid-reduced 158.36 cpu-cycles/row
+    tick_grid_probe_test.go:53: GRID_PARTS derived-power-15-minute-mean tick-grid-reduced 2041 3696 3710 1943 1243 layouts=[0 1 3]
+    tick_grid_probe_test.go:53: GRID_RESULT derived-power-15-minute-mean tick-grid-reduced 2048 8935 tick-decimal 8935 5409 310.43 218.43 2041 1881 329 12661 3156 reduced=3 divisors=5=1,15=3
+--- PASS: TestTickGridField (15.61s)
+    --- PASS: TestTickGridField/appliances-RH_1-early (0.70s)
+    --- PASS: TestTickGridField/appliances-T6-early (0.77s)
+    --- PASS: TestTickGridField/appliances-T_out-early (0.65s)
+    --- PASS: TestTickGridField/appliances-rv1-early (0.79s)
+    --- PASS: TestTickGridField/appliances-RH_1-late (0.75s)
+    --- PASS: TestTickGridField/appliances-T6-late (0.74s)
+    --- PASS: TestTickGridField/appliances-T_out-late (0.65s)
+    --- PASS: TestTickGridField/appliances-rv1-late (0.77s)
+    --- PASS: TestTickGridField/ett2-HUFL-held (0.80s)
+    --- PASS: TestTickGridField/ett2-LULL-held (0.70s)
+    --- PASS: TestTickGridField/ndbc41001-wind_spd-held (0.76s)
+    --- PASS: TestTickGridField/ndbc41001-air_pressure-held (0.74s)
+    --- PASS: TestTickGridField/nab-ambient-value-held (0.72s)
+    --- PASS: TestTickGridField/nab-cpu-value-held (0.69s)
+    --- PASS: TestTickGridField/usgs-gage_height_ft-held (0.60s)
+    --- PASS: TestTickGridField/usgs-discharge_cfs-held (0.65s)
+    --- PASS: TestTickGridField/power-Voltage-held (0.80s)
+    --- PASS: TestTickGridField/power-Global_intensity-held (0.65s)
+    --- PASS: TestTickGridField/binance-close-held (0.77s)
+    --- PASS: TestTickGridField/derived-power-15-minute-mean (0.69s)
+=== RUN   TestTickGridUnseen
+=== RUN   TestTickGridUnseen/appliances-RH_1-reserved-a
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 xdmi 16081 16185 11335 11414 3.715 238.06 459.47 1 1127 8590 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 auto-512 19655 19759 16089 16168 5.263 348.86 434.83 1 472 16591 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 auto-4096 19620 19724 16073 16152 5.258 364.44 403.03 1 485 16472 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 binary32-decimal 18056 18160 8217 8296 2.701 306.22 463.27 1 1780 4295 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 binary32-rows-512 18056 18160 8217 8296 2.701 356.79 331.09 1 1780 4295 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 binary32-rows-4096 18022 18126 8144 8223 2.677 312.27 343.15 1 1772 4274 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 dictionary-4096 18022 18126 8144 8223 2.677 231.53 375.16 1 1772 4274 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 tick-decimal 7918 8022 5010 5089 1.657 113.94 242.61 1 449 4633 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-a tick-decimal 61.39 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-a tick-decimal 120.90 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-a tick-decimal 3072 4184 3671 3318 1048 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 tick-grid 6818 6922 5348 5427 1.767 105.99 212.52 1 219 5223 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-a tick-grid 94.63 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-a tick-grid 137.34 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-a tick-grid 3072 4760 4210 1636 896 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_1-reserved-a tick-grid 3072 5089 tick-decimal 5089 5427 242.61 212.52 3072 1071 35 6426 1246 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-a 1536 tick-grid-reduced 5968 6072 4623 4702 1.531 133.09 353.28 1 183 4587 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-a tick-grid-reduced 66.94 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-a tick-grid-reduced 160.12 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-a tick-grid-reduced 3072 3744 3401 1797 972 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_1-reserved-a tick-grid-reduced 3072 5089 tick-decimal 5089 4702 242.61 353.28 3072 1071 62 6426 1407 reduced=5 divisors=3=6
+=== RUN   TestTickGridUnseen/appliances-T6-reserved-a
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 xdmi 18296 18400 12843 12922 4.206 352.03 704.71 1 1527 9363 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 auto-512 21891 21995 16561 16640 5.417 380.93 578.59 1 625 16417 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 auto-4096 22194 22298 16623 16702 5.437 411.11 758.20 1 620 16747 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 binary32-decimal 20480 20584 10289 10368 3.375 313.08 462.55 1 2052 5668 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 binary32-rows-512 20480 20584 10289 10368 3.375 295.03 390.30 1 2052 5668 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 binary32-rows-4096 20455 20559 10236 10315 3.358 443.31 457.04 1 2045 5669 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 dictionary-4096 20455 20559 10236 10315 3.358 447.50 508.55 1 2045 5669 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 tick-decimal 8620 8724 5935 6014 1.958 138.23 397.69 1 404 5746 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-a tick-decimal 78.07 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-a tick-decimal 175.63 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-a tick-decimal 3072 4048 3675 4156 1893 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 tick-grid 7184 7288 5859 5938 1.933 156.45 237.17 1 189 5787 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-a tick-grid 73.55 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-a tick-grid 122.55 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-a tick-grid 3072 4600 4190 2162 1418 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T6-reserved-a tick-grid 3072 6014 tick-decimal 6014 5938 397.69 237.17 3072 1287 97 7966 1772 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-a 1536 tick-grid-reduced 6583 6687 5259 5338 1.738 137.15 226.27 1 185 5166 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-a tick-grid-reduced 88.78 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-a tick-grid-reduced 129.17 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-a tick-grid-reduced 3072 3764 3778 2392 1553 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T6-reserved-a tick-grid-reduced 3072 6014 tick-decimal 6014 5338 397.69 226.27 3072 1287 133 7966 2002 reduced=5 divisors=3=6
+=== RUN   TestTickGridUnseen/appliances-T_out-reserved-a
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 xdmi 19724 19828 8138 8217 2.675 261.09 657.04 1 2291 3884 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 auto-512 21951 22055 5369 5448 1.773 163.73 229.99 1 920 3720 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 auto-4096 22160 22264 5157 5236 1.704 162.24 290.06 1 959 3462 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 binary32-decimal 21327 21431 5639 5718 1.861 295.56 437.63 1 2033 1891 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 binary32-rows-512 21327 21431 5639 5718 1.861 203.09 307.22 1 2033 1891 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 binary32-rows-4096 21744 21848 5507 5586 1.818 250.75 301.08 1 2019 1626 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 dictionary-4096 21744 21848 5507 5586 1.818 195.39 336.74 1 2019 1626 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 tick-decimal 7834 7938 3095 3174 1.033 113.00 305.80 1 759 1967 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-a tick-decimal 69.15 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-a tick-decimal 137.42 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-a tick-decimal 3072 3544 1626 3874 1294 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 tick-grid 3984 4088 2534 2613 0.851 83.39 203.29 1 169 2627 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-a tick-grid 96.83 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-a tick-grid 137.94 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-a tick-grid 3072 1894 1472 1668 822 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T_out-reserved-a tick-grid 3072 3174 tick-decimal 3174 2613 305.80 203.29 3072 1260 2 7730 1278 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-a 1536 tick-grid-reduced 3984 4088 2534 2613 0.851 126.09 301.68 1 169 2627 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-a tick-grid-reduced 72.40 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-a tick-grid-reduced 183.05 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-a tick-grid-reduced 3072 1894 1472 1668 822 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T_out-reserved-a tick-grid-reduced 3072 3174 tick-decimal 3174 2613 305.80 301.68 3072 1260 2 7730 1278 reduced=0 divisors=3=6
+=== RUN   TestTickGridUnseen/appliances-RH_5-reserved-a
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 xdmi 18443 18547 16991 17070 5.557 238.60 609.90 1 363 15963 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 auto-512 20051 20155 19546 19625 6.388 266.86 436.58 1 79 19293 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 auto-4096 20020 20124 19621 19700 6.413 182.26 309.54 1 49 19463 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 binary32-decimal 20024 20128 14170 14249 4.638 323.70 460.53 1 1156 11489 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 binary32-rows-512 20024 20128 14170 14249 4.638 561.39 438.08 1 1156 11489 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 binary32-rows-4096 19993 20097 14181 14260 4.642 305.89 473.96 1 1140 11559 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 dictionary-4096 19993 20097 14181 14260 4.642 427.89 417.88 1 1140 11559 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 tick-decimal 8687 8791 6397 6476 2.108 127.60 196.98 1 389 6090 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-a tick-decimal 61.53 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-a tick-decimal 153.56 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-a tick-decimal 3072 4240 4254 4031 1865 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 tick-grid 8572 8676 7582 7661 2.494 114.27 203.59 1 181 7154 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-a tick-grid 79.20 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-a tick-grid 102.69 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-a tick-grid 3072 5248 5262 2902 1757 layouts=[0 2 4]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_5-reserved-a tick-grid 3072 6476 tick-decimal 6476 7661 196.98 203.59 3072 1366 309 8039 2663 reduced=0 divisors=3=2,7=2,9=2
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-a 1536 tick-grid-reduced 8163 8267 6873 6952 2.263 75.74 232.80 1 125 7098 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-a tick-grid-reduced 65.92 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-a tick-grid-reduced 120.30 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-a tick-grid-reduced 3072 4744 4729 2992 1856 layouts=[0 2 4]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_5-reserved-a tick-grid-reduced 3072 6476 tick-decimal 6476 6952 196.98 232.80 3072 1366 329 8039 2818 reduced=5 divisors=3=2,7=2,9=2
+=== RUN   TestTickGridUnseen/appliances-T4-reserved-a
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 xdmi 11000 11104 5941 6020 1.960 149.20 483.68 1 920 3795 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 auto-512 14757 14861 5729 5808 1.891 215.53 326.51 1 1395 3479 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 auto-4096 14702 14806 6002 6081 1.979 227.21 285.56 1 1395 3704 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 binary32-decimal 13154 13258 4069 4148 1.350 219.46 293.72 1 1178 1600 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 binary32-rows-512 13154 13258 4069 4148 1.350 149.97 244.35 1 1178 1600 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 binary32-rows-4096 13108 13212 3975 4054 1.320 170.45 273.98 1 1167 1566 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 dictionary-4096 6642 6746 3563 3642 1.186 118.50 238.23 1 519 2598 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 tick-decimal 7301 7405 3221 3300 1.074 160.01 300.30 1 622 2464 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-a tick-decimal 74.72 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-a tick-decimal 115.72 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-a tick-decimal 3072 3627 2192 3258 825 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 tick-grid 5997 6101 3581 3660 1.191 109.28 246.86 1 393 3118 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-a tick-grid 78.28 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-a tick-grid 114.91 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-a tick-grid 3072 4088 2686 1488 747 layouts=[0 1 5]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T4-reserved-a tick-grid 3072 3300 tick-decimal 3300 3660 300.30 246.86 2560 575 10 3450 625 reduced=0 divisors=3=5
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-a 1536 tick-grid-reduced 5231 5335 3370 3449 1.123 102.17 274.03 1 247 3351 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-a tick-grid-reduced 77.36 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-a tick-grid-reduced 140.65 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-a tick-grid-reduced 3072 3264 2431 1542 780 layouts=[0 1 5]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T4-reserved-a tick-grid-reduced 3072 3300 tick-decimal 3300 3449 300.30 274.03 2560 575 19 3450 679 reduced=4 divisors=3=5
+=== RUN   TestTickGridUnseen/appliances-RH_1-reserved-b
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 xdmi 15476 15580 10734 10813 3.520 332.16 478.62 1 1095 8056 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 auto-512 19668 19772 15220 15299 4.980 380.30 496.20 1 687 15009 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 auto-4096 19678 19782 15600 15679 5.104 448.96 524.07 1 623 15666 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 binary32-decimal 17507 17611 7996 8075 2.629 219.95 309.61 1 1667 4317 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 binary32-rows-512 17507 17611 7996 8075 2.629 222.96 417.23 1 1667 4317 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 binary32-rows-4096 17473 17577 7933 8012 2.608 268.63 275.46 1 1663 4299 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 dictionary-4096 17473 17577 7933 8012 2.608 214.72 332.09 1 1663 4299 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 tick-decimal 7826 7930 4895 4974 1.619 143.58 295.31 1 445 4516 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-b tick-decimal 70.33 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-b tick-decimal 118.70 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-b tick-decimal 3072 4104 3518 3306 1069 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 tick-grid 6736 6840 5200 5279 1.718 95.23 204.99 1 240 4975 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-b tick-grid 81.95 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-b tick-grid 106.70 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-b tick-grid 3072 4672 4049 1642 911 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_1-reserved-b tick-grid 3072 4974 tick-decimal 4974 5279 295.31 204.99 3072 1082 34 6492 1252 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_1-reserved-b 1536 tick-grid-reduced 5750 5854 4335 4414 1.437 109.59 237.94 1 183 4307 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_1-reserved-b tick-grid-reduced 66.67 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_1-reserved-b tick-grid-reduced 122.40 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_1-reserved-b tick-grid-reduced 3072 3464 3110 1858 1004 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_1-reserved-b tick-grid-reduced 3072 4974 tick-decimal 4974 4414 295.31 237.94 3072 1082 70 6492 1468 reduced=6 divisors=3=6
+    tick_grid_probe_test.go:84: GRID_TRANSFER appliances-RH_1-reserved-b tick-decimal tick-grid-reduced 4974 4414
+=== RUN   TestTickGridUnseen/appliances-T6-reserved-b
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 xdmi 20015 20119 16072 16151 5.257 334.59 683.69 1 1194 13228 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 auto-512 22032 22136 19977 20056 6.529 207.45 271.30 1 370 19072 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 auto-4096 22000 22104 19701 19780 6.439 242.38 344.56 1 431 18698 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 binary32-decimal 21863 21967 13710 13789 4.489 330.10 554.71 1 1815 9494 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 binary32-rows-512 21863 21967 13710 13789 4.489 483.75 502.13 1 1815 9494 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 binary32-rows-4096 22004 22108 13806 13885 4.520 388.94 482.16 1 1848 9551 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 dictionary-4096 22004 22108 13806 13885 4.520 476.99 410.77 1 1848 9551 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 tick-decimal 9127 9231 6841 6920 2.253 115.86 240.96 1 371 6590 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-b tick-decimal 75.47 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-b tick-decimal 175.67 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-b tick-decimal 3072 4272 4286 4439 2233 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 tick-grid 8342 8446 7059 7138 2.324 102.26 240.38 1 239 6471 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-b tick-grid 81.93 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-b tick-grid 118.75 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-b tick-grid 3072 4928 4942 2992 1790 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T6-reserved-b tick-grid 3072 6920 tick-decimal 6920 7138 240.96 240.38 3072 1560 209 9406 2602 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T6-reserved-b 1536 tick-grid-reduced 8192 8296 6923 7002 2.279 106.41 271.99 1 236 6344 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T6-reserved-b tick-grid-reduced 88.96 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T6-reserved-b tick-grid-reduced 130.69 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T6-reserved-b tick-grid-reduced 3072 4776 4790 2993 1811 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T6-reserved-b tick-grid-reduced 3072 6920 tick-decimal 6920 7002 240.96 271.99 3072 1560 209 9406 2603 reduced=1 divisors=3=6
+    tick_grid_probe_test.go:84: GRID_TRANSFER appliances-T6-reserved-b tick-decimal tick-grid-reduced 6920 7002
+=== RUN   TestTickGridUnseen/appliances-T_out-reserved-b
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 xdmi 20518 20622 9026 9105 2.964 285.56 576.37 1 2445 4499 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 auto-512 22010 22114 5557 5636 1.835 217.84 292.60 1 1262 3062 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 auto-4096 21978 22082 5402 5481 1.784 211.92 271.76 1 1257 3007 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 binary32-decimal 21925 22029 5913 5992 1.951 244.38 328.01 1 2165 2203 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 binary32-rows-512 21925 22029 5913 5992 1.951 237.65 347.89 1 2165 2203 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 binary32-rows-4096 21978 22082 5529 5608 1.826 245.89 301.99 1 2054 2147 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 dictionary-4096 21978 22082 5529 5608 1.826 243.67 333.76 1 2054 2147 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 tick-decimal 8006 8110 3103 3182 1.036 126.17 264.62 1 780 1903 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-b tick-decimal 68.70 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-b tick-decimal 143.78 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-b tick-decimal 3072 3816 1724 3774 1236 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 tick-grid 4294 4398 2758 2837 0.924 63.64 191.66 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-b tick-grid 89.98 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-b tick-grid 130.39 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-b tick-grid 3072 2042 1633 1830 909 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T_out-reserved-b tick-grid 3072 3182 tick-decimal 3182 2837 264.62 191.66 3072 1380 12 8294 1440 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T_out-reserved-b 1536 tick-grid-reduced 4294 4398 2758 2837 0.924 116.38 275.45 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T_out-reserved-b tick-grid-reduced 136.53 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T_out-reserved-b tick-grid-reduced 167.16 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T_out-reserved-b tick-grid-reduced 3072 2042 1633 1830 909 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T_out-reserved-b tick-grid-reduced 3072 3182 tick-decimal 3182 2837 264.62 275.45 3072 1380 12 8294 1440 reduced=0 divisors=3=6
+    tick_grid_probe_test.go:84: GRID_TRANSFER appliances-T_out-reserved-b tick-decimal tick-grid 3182 2837
+=== RUN   TestTickGridUnseen/appliances-RH_5-reserved-b
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 xdmi 17567 17671 13573 13652 4.444 361.45 772.10 1 871 11357 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 auto-512 20129 20233 17325 17404 5.665 394.74 534.62 1 427 17354 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 auto-4096 20098 20202 18318 18397 5.989 454.09 539.96 1 444 17222 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 binary32-decimal 19486 19590 10529 10608 3.453 277.76 342.51 1 1523 7084 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 binary32-rows-512 19486 19590 10529 10608 3.453 263.31 354.41 1 1523 7084 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 binary32-rows-4096 19459 19563 10486 10565 3.439 296.31 437.71 1 1524 7067 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 dictionary-4096 19459 19563 10486 10565 3.439 309.58 384.43 1 1524 7067 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 tick-decimal 8411 8515 5750 5829 1.897 109.54 226.39 1 441 5301 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-b tick-decimal 68.84 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-b tick-decimal 121.54 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-b tick-decimal 3072 4272 4236 3723 1487 layouts=[0 6 0]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 tick-grid 7551 7655 6464 6543 2.130 162.34 262.53 1 218 5920 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-b tick-grid 75.01 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-b tick-grid 122.95 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-b tick-grid 3072 4936 4807 2193 1299 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_5-reserved-b tick-grid 3072 5829 tick-decimal 5829 6543 226.39 262.53 3072 1158 145 6945 1803 reduced=0 divisors=3=5,7=1
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-RH_5-reserved-b 1536 tick-grid-reduced 7121 7225 6123 6202 2.019 109.80 220.12 1 188 5663 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-RH_5-reserved-b tick-grid-reduced 71.19 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-RH_5-reserved-b tick-grid-reduced 103.57 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-RH_5-reserved-b tick-grid-reduced 3072 4264 4230 2431 1446 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-RH_5-reserved-b tick-grid-reduced 3072 5829 tick-decimal 5829 6202 226.39 220.12 3072 1158 182 6945 2041 reduced=4 divisors=3=5,7=1
+    tick_grid_probe_test.go:84: GRID_TRANSFER appliances-RH_5-reserved-b tick-decimal tick-decimal 5829 5829
+=== RUN   TestTickGridUnseen/appliances-T4-reserved-b
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 xdmi 9019 9123 6313 6392 2.081 125.99 311.05 1 568 4951 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 auto-512 12067 12171 5816 5895 1.919 150.65 223.24 1 1007 4020 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 auto-4096 12021 12125 6098 6177 2.011 169.02 234.05 1 1005 4269 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 binary32-decimal 11335 11439 4280 4359 1.419 142.96 261.90 1 1052 2142 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 binary32-rows-512 11335 11439 4280 4359 1.419 177.54 276.87 1 1052 2142 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 binary32-rows-4096 11295 11399 4188 4267 1.389 134.27 269.29 1 1047 2110 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 dictionary-4096 8986 9090 4398 4477 1.457 179.71 262.31 1 790 2829 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 tick-decimal 6928 7032 2942 3021 0.983 131.56 256.93 1 592 2278 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-b tick-decimal 88.26 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-b tick-decimal 145.06 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-b tick-decimal 3072 3262 1834 3250 959 layouts=[0 2 4]
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 tick-grid 6060 6164 3362 3441 1.120 151.48 344.02 1 412 2972 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-b tick-grid 65.91 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-b tick-grid 133.19 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-b tick-grid 3072 3770 2339 1870 869 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T4-reserved-b tick-grid 3072 3021 tick-decimal 3021 3441 256.93 344.02 2048 342 56 2052 604 reduced=0 divisors=3=2,7=2
+    tick_grid_probe_test.go:70: ZSTD_COOP appliances-T4-reserved-b 1536 tick-grid-reduced 5869 5973 3329 3408 1.109 96.58 251.58 1 382 3035 0 cpu-cycles/row
+    tick_grid_probe_test.go:70: FIELD_DECODE appliances-T4-reserved-b tick-grid-reduced 80.66 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_STAGE appliances-T4-reserved-b tick-grid-reduced 154.28 cpu-cycles/row
+    tick_grid_probe_test.go:70: GRID_PARTS appliances-T4-reserved-b tick-grid-reduced 3072 3554 2292 1894 895 layouts=[0 0 6]
+    tick_grid_probe_test.go:70: GRID_RESULT appliances-T4-reserved-b tick-grid-reduced 3072 3021 tick-decimal 3021 3408 256.93 251.58 2048 342 60 2052 628 reduced=1 divisors=3=2,7=2
+    tick_grid_probe_test.go:84: GRID_TRANSFER appliances-T4-reserved-b tick-decimal tick-decimal 3021 3021
+=== NAME  TestTickGridUnseen
+    tick_grid_probe_test.go:88: GRID_TRANSFER_TOTAL 23926 23103
+=== RUN   TestTickGridUnseen/derived-power-15-minute-mean-reserved
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 xdmi 15473 15577 15322 15401 7.520 191.37 410.83 1 8 15280 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 auto-512 15458 15562 15280 15359 7.500 188.10 235.72 1 20 15193 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 auto-4096 15816 15920 14621 14700 7.178 238.87 320.90 1 331 13754 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 binary32-decimal 15458 15562 15325 15404 7.521 142.64 211.15 1 6 15287 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 binary32-rows-512 15458 15562 15325 15404 7.521 152.70 250.46 1 6 15287 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 binary32-rows-4096 15816 15920 14609 14688 7.172 332.65 329.06 1 333 13734 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 dictionary-4096 15816 15920 14609 14688 7.172 275.07 312.16 1 333 13734 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 tick-decimal 9466 9570 6876 6955 3.396 205.14 346.23 1 546 5762 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: FIELD_DECODE derived-power-15-minute-mean-reserved tick-decimal 91.78 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_STAGE derived-power-15-minute-mean-reserved tick-decimal 179.29 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_PARTS derived-power-15-minute-mean-reserved tick-decimal 2048 3112 3126 6070 3509 layouts=[0 4 0]
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 tick-grid 6244 6348 5678 5757 2.811 129.51 257.46 1 131 5329 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: FIELD_DECODE derived-power-15-minute-mean-reserved tick-grid 90.30 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_STAGE derived-power-15-minute-mean-reserved tick-grid 136.38 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_PARTS derived-power-15-minute-mean-reserved tick-grid 2048 4008 4022 1948 1231 layouts=[0 1 3]
+    tick_grid_probe_test.go:94: GRID_RESULT derived-power-15-minute-mean-reserved tick-grid 2048 6955 tick-decimal 6955 5757 346.23 257.46 2048 1908 411 12589 3534 reduced=0 divisors=3=1,15=3
+    tick_grid_probe_test.go:94: ZSTD_COOP derived-power-15-minute-mean-reserved 1024 tick-grid-reduced 6079 6183 5443 5522 2.696 122.25 231.87 1 146 5097 0 cpu-cycles/row
+    tick_grid_probe_test.go:94: FIELD_DECODE derived-power-15-minute-mean-reserved tick-grid-reduced 107.08 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_STAGE derived-power-15-minute-mean-reserved tick-grid-reduced 152.96 cpu-cycles/row
+    tick_grid_probe_test.go:94: GRID_PARTS derived-power-15-minute-mean-reserved tick-grid-reduced 2048 3840 3854 1948 1231 layouts=[0 1 3]
+    tick_grid_probe_test.go:94: GRID_RESULT derived-power-15-minute-mean-reserved tick-grid-reduced 2048 6955 tick-decimal 6955 5522 346.23 231.87 2048 1908 411 12589 3534 reduced=3 divisors=3=1,15=3
+--- PASS: TestTickGridUnseen (8.64s)
+    --- PASS: TestTickGridUnseen/appliances-RH_1-reserved-a (0.69s)
+    --- PASS: TestTickGridUnseen/appliances-T6-reserved-a (0.74s)
+    --- PASS: TestTickGridUnseen/appliances-T_out-reserved-a (0.65s)
+    --- PASS: TestTickGridUnseen/appliances-RH_5-reserved-a (0.73s)
+    --- PASS: TestTickGridUnseen/appliances-T4-reserved-a (0.64s)
+    --- PASS: TestTickGridUnseen/appliances-RH_1-reserved-b (0.68s)
+    --- PASS: TestTickGridUnseen/appliances-T6-reserved-b (0.71s)
+    --- PASS: TestTickGridUnseen/appliances-T_out-reserved-b (0.63s)
+    --- PASS: TestTickGridUnseen/appliances-RH_5-reserved-b (0.72s)
+    --- PASS: TestTickGridUnseen/appliances-T4-reserved-b (0.64s)
+    --- PASS: TestTickGridUnseen/derived-power-15-minute-mean-reserved (1.25s)
+=== RUN   TestTickGridControls
+=== RUN   TestTickGridControls/control-seven-readings-noise-every-0
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 xdmi 19529 24515 24296 24375 7.935 323.79 632.51 1 113 23925 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 auto-512 19007 23993 24007 24086 7.840 43.65 118.47 1 0 23993 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 auto-4096 18971 23957 23971 24050 7.829 28.92 112.11 1 0 23957 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 binary32-decimal 19007 23993 22298 22377 7.284 361.86 583.87 1 607 20703 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 binary32-rows-512 19007 23993 22298 22377 7.284 360.50 475.31 1 607 20703 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 binary32-rows-4096 18971 23957 22285 22364 7.280 502.97 652.23 1 600 20714 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 dictionary-4096 18971 23957 22285 22364 7.280 398.87 744.70 1 600 20714 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 tick-decimal 6061 11047 9537 9616 3.130 115.14 272.94 1 123 10216 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-0 tick-decimal 51.40 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-0 tick-decimal 147.87 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-0 tick-decimal 3072 2088 2080 3941 2198 layouts=[0 6 0]
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 tick-grid 4877 9863 8440 8519 2.773 97.64 265.52 1 180 8592 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-0 tick-grid 51.53 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-0 tick-grid 118.83 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-0 tick-grid 3072 3138 3152 1701 842 layouts=[0 0 6]
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-0 tick-grid 3072 9616 tick-decimal 9616 8519 272.94 265.52 3072 2656 0 16150 1311 reduced=0 divisors=7=6
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-0 1536 tick-grid-reduced 4877 9863 8440 8519 2.773 110.09 287.69 1 180 8592 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-0 tick-grid-reduced 54.55 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-0 tick-grid-reduced 131.55 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-0 tick-grid-reduced 3072 3138 3152 1701 842 layouts=[0 0 6]
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-0 tick-grid-reduced 3072 9616 tick-decimal 9616 8519 272.94 287.69 3072 2656 0 16150 1311 reduced=0 divisors=7=6
+=== RUN   TestTickGridControls/control-seven-readings-noise-every-31
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 xdmi 19543 24529 24543 24622 8.015 40.45 316.23 1 0 24529 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 auto-512 19007 23993 24007 24086 7.840 33.21 101.42 1 0 23993 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 auto-4096 18971 23957 23971 24050 7.829 42.03 116.19 1 0 23957 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 binary32-decimal 19007 23993 22530 22609 7.360 500.11 678.75 1 533 21110 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 binary32-rows-512 19007 23993 22530 22609 7.360 559.99 657.69 1 533 21110 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 binary32-rows-4096 18971 23957 22511 22590 7.354 531.23 808.83 1 528 21106 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 dictionary-4096 18971 23957 22511 22590 7.354 630.31 707.06 1 528 21106 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 tick-decimal 6658 11644 10342 10421 3.392 137.92 329.56 1 114 10883 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-31 tick-decimal 55.05 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-31 tick-decimal 165.92 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-31 tick-decimal 3072 2088 2102 4538 3107 layouts=[0 6 0]
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 tick-grid 5429 10415 9803 9882 3.217 170.11 246.25 1 169 9384 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-31 tick-grid 77.92 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-31 tick-grid 115.75 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-31 tick-grid 3072 3138 3152 2253 1523 layouts=[0 0 6]
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-31 tick-grid 3072 10421 tick-decimal 10421 9882 329.56 246.25 3072 2668 100 16217 1863 reduced=0 divisors=7=6
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-31 1536 tick-grid-reduced 5429 10415 9803 9882 3.217 119.19 243.05 1 169 9384 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-31 tick-grid-reduced 54.74 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-31 tick-grid-reduced 111.60 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_PARTS control-seven-readings-noise-every-31 tick-grid-reduced 3072 3138 3152 2253 1523 layouts=[0 0 6]
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-31 tick-grid-reduced 3072 10421 tick-decimal 10421 9882 329.56 243.05 3072 2668 100 16217 1863 reduced=0 divisors=7=6
+=== RUN   TestTickGridControls/control-seven-readings-noise-every-1
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 xdmi 19747 24733 24747 24826 8.081 32.60 305.29 1 0 24733 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 auto-512 19013 23999 24013 24092 7.842 35.12 91.60 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 auto-4096 18977 23963 23977 24056 7.831 27.53 86.14 1 0 23963 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 binary32-decimal 19013 23999 24013 24092 7.842 46.55 140.04 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 binary32-rows-512 19013 23999 24013 24092 7.842 32.63 115.46 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 binary32-rows-4096 18977 23963 23977 24056 7.831 32.80 110.76 1 0 23963 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 dictionary-4096 18977 23963 23977 24056 7.831 35.62 145.43 1 0 23963 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 tick-decimal 19013 23999 24013 24092 7.842 49.53 116.41 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-1 tick-decimal 76.60 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-1 tick-decimal 101.22 cpu-cycles/row
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 tick-grid 19013 23999 24013 24092 7.842 39.30 121.99 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-1 tick-grid 69.12 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-1 tick-grid 77.20 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-1 tick-grid 3072 24092 auto-4096 24056 24092 116.41 121.99 0 0 0 0 0 reduced=0 divisors=
+    tick_grid_probe_test.go:156: ZSTD_COOP control-seven-readings-noise-every-1 1536 tick-grid-reduced 19013 23999 24013 24092 7.842 39.12 138.38 1 0 23999 0 cpu-cycles/row
+    tick_grid_probe_test.go:156: FIELD_DECODE control-seven-readings-noise-every-1 tick-grid-reduced 73.38 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_STAGE control-seven-readings-noise-every-1 tick-grid-reduced 104.41 cpu-cycles/row
+    tick_grid_probe_test.go:156: GRID_RESULT control-seven-readings-noise-every-1 tick-grid-reduced 3072 24092 auto-4096 24056 24092 116.41 138.38 0 0 0 0 0 reduced=0 divisors=
+--- PASS: TestTickGridControls (2.23s)
+    --- PASS: TestTickGridControls/control-seven-readings-noise-every-0 (0.75s)
+    --- PASS: TestTickGridControls/control-seven-readings-noise-every-31 (0.76s)
+    --- PASS: TestTickGridControls/control-seven-readings-noise-every-1 (0.72s)
+=== RUN   TestTickGridTiming
+=== RUN   TestTickGridTiming/appliances-RH_1-timing
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-decimal 7826 7930 4895 4974 1.619 127.56 200.81 1 445 4516 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-grid-reduced 5750 5854 4335 4414 1.437 107.33 221.41 1 183 4307 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-grid-reduced 5750 5854 4335 4414 1.437 91.35 228.46 1 183 4307 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-decimal 7826 7930 4895 4974 1.619 150.89 229.76 1 445 4516 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-grid-reduced 5750 5854 4335 4414 1.437 64.49 194.73 1 183 4307 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-decimal 7826 7930 4895 4974 1.619 118.76 189.96 1 445 4516 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-decimal 7826 7930 4895 4974 1.619 93.98 232.01 1 445 4516 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-RH_1-timing 1536 tick-grid-reduced 5750 5854 4335 4414 1.437 98.20 262.98 1 183 4307 0 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-RH_1-timing 0 107.61 215.29 59.28 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-RH_1-timing 1 107.95 224.94 88.54 cpu-cycles/row
+=== RUN   TestTickGridTiming/appliances-T6-timing
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-decimal 9127 9231 6841 6920 2.253 144.85 320.84 1 371 6590 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-grid-reduced 8192 8296 6923 7002 2.279 125.26 247.79 1 236 6344 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-grid-reduced 8192 8296 6923 7002 2.279 98.78 313.36 1 236 6344 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-decimal 9127 9231 6841 6920 2.253 133.53 248.80 1 371 6590 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-grid-reduced 8192 8296 6923 7002 2.279 109.57 328.80 1 236 6344 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-decimal 9127 9231 6841 6920 2.253 139.90 344.52 1 371 6590 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-decimal 9127 9231 6841 6920 2.253 94.92 266.24 1 371 6590 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T6-timing 1536 tick-grid-reduced 8192 8296 6923 7002 2.279 113.79 398.19 1 236 6344 0 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-T6-timing 0 136.93 293.54 75.64 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-T6-timing 1 143.38 321.08 84.65 cpu-cycles/row
+=== RUN   TestTickGridTiming/appliances-T_out-timing
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-decimal 8006 8110 3103 3182 1.036 169.76 340.86 1 780 1903 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-grid 4294 4398 2758 2837 0.924 112.81 239.82 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-grid 4294 4398 2758 2837 0.924 87.58 201.24 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-decimal 8006 8110 3103 3182 1.036 140.18 205.79 1 780 1903 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-grid 4294 4398 2758 2837 0.924 78.42 191.34 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-decimal 8006 8110 3103 3182 1.036 119.56 262.30 1 780 1903 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-decimal 8006 8110 3103 3182 1.036 101.96 190.74 1 780 1903 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-T_out-timing 1536 tick-grid 4294 4398 2758 2837 0.924 86.81 208.40 1 199 2774 0 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-T_out-timing 0 127.28 234.04 68.98 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-T_out-timing 1 121.90 204.82 76.41 cpu-cycles/row
+=== RUN   TestTickGridTiming/appliances-rv1-timing
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-decimal 24986 25090 18987 19066 6.206 636.22 479.52 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-grid-reduced 24986 25090 18987 19066 6.206 473.59 539.91 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-grid-reduced 24986 25090 18987 19066 6.206 471.36 443.60 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-decimal 24986 25090 18987 19066 6.206 628.88 436.53 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-grid-reduced 24986 25090 18987 19066 6.206 535.11 434.42 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-decimal 24986 25090 18987 19066 6.206 455.66 408.96 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-decimal 24986 25090 18987 19066 6.206 621.25 381.20 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP appliances-rv1-timing 1536 tick-grid-reduced 24986 25090 18987 19066 6.206 436.50 401.15 1 546 22020 0 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-rv1-timing 0 39.08 422.74 30.61 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING appliances-rv1-timing 1 36.49 439.01 31.87 cpu-cycles/row
+=== RUN   TestTickGridTiming/derived-power-15-minute-mean
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-decimal 9466 9570 6876 6955 3.396 166.78 310.86 1 546 5762 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid-reduced 6079 6183 5443 5522 2.696 119.07 263.75 1 146 5097 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid-reduced 6079 6183 5443 5522 2.696 145.66 316.49 1 146 5097 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-decimal 9466 9570 6876 6955 3.396 212.84 360.99 1 546 5762 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid-reduced 6079 6183 5443 5522 2.696 105.43 247.92 1 146 5097 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-decimal 9466 9570 6876 6955 3.396 193.02 445.77 1 546 5762 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-decimal 9466 9570 6876 6955 3.396 233.00 336.18 1 546 5762 0 cpu-cycles/row
+    tick_grid_probe_test.go:331: ZSTD_COOP derived-power-15-minute-mean 1024 tick-grid-reduced 6079 6183 5443 5522 2.696 134.24 285.52 1 146 5097 0 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING derived-power-15-minute-mean 0 197.06 348.58 87.52 cpu-cycles/row
+    tick_grid_probe_test.go:343: GRID_TIMING derived-power-15-minute-mean 1 145.91 274.63 90.43 cpu-cycles/row
+--- PASS: TestTickGridTiming (4.17s)
+    --- PASS: TestTickGridTiming/appliances-RH_1-timing (0.71s)
+    --- PASS: TestTickGridTiming/appliances-T6-timing (0.72s)
+    --- PASS: TestTickGridTiming/appliances-T_out-timing (0.72s)
+    --- PASS: TestTickGridTiming/appliances-rv1-timing (0.80s)
+    --- PASS: TestTickGridTiming/derived-power-15-minute-mean (0.70s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	32.997s

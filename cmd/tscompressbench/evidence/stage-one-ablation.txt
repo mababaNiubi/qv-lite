@@ -1,0 +1,182 @@
+=== RUN   TestStageOneAblation
+=== RUN   TestStageOneAblation/app_temperature_clean
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean xdmi-lossless 8445 0.172 854 0.017 19.09 16.93 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean xdmi-source-precision 6538 0.133 512 0.010 17.46 15.42 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean raw-rows 393219 8.000 5471 0.111 3.76 3.55 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean raw-planes 393219 8.000 4140 0.084 17.68 21.83 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean d2-rows 393315 8.002 2665 0.054 11.55 8.50 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean d2-planes 393315 8.002 6599 0.134 39.00 79.46 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean erase-raw-rows 399363 8.125 2464 0.050 24.89 17.22 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean erase-raw-planes 399363 8.125 1860 0.038 65.19 83.67 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean erase-d2-rows 399459 8.127 2794 0.057 51.71 21.07 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean erase-d2-planes 399459 8.127 6210 0.126 62.34 71.78 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_clean d2-pfor-planes 56239 1.144 1911 0.039 38.60 14.76 694
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_temperature_clean 1 42200 49152
+=== RUN   TestStageOneAblation/app_temperature_noisy
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy xdmi-lossless 130168 2.648 24387 0.496 127.66 90.88 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy xdmi-source-precision 26032 0.530 14859 0.302 62.38 48.58 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy raw-rows 393219 8.000 21128 0.430 7.58 4.82 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy raw-planes 393219 8.000 37940 0.772 35.43 34.76 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy d2-rows 393315 8.002 33879 0.689 21.16 9.71 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy d2-planes 393315 8.002 25314 0.515 60.18 56.82 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy erase-raw-rows 399363 8.125 21691 0.441 28.79 18.62 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy erase-raw-planes 399363 8.125 17498 0.356 62.77 48.88 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy erase-d2-rows 399459 8.127 38386 0.781 36.12 17.24 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy erase-d2-planes 399459 8.127 28107 0.572 57.08 51.84 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_temperature_noisy d2-pfor-planes 393363 8.003 25314 0.515 52.66 45.17 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_temperature_noisy 1 42208 49152
+=== RUN   TestStageOneAblation/app_stock_price_float
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float xdmi-lossless 168989 3.438 63027 1.282 105.58 53.82 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float xdmi-source-precision 34679 0.706 34931 0.711 103.09 56.60 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float raw-rows 393219 8.000 49676 1.011 104.23 6.18 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float raw-planes 393219 8.000 156720 3.188 37.46 48.76 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float d2-rows 393315 8.002 54386 1.106 24.93 14.70 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float d2-planes 393315 8.002 119110 2.423 73.33 65.30 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float erase-raw-rows 399363 8.125 51988 1.058 30.84 23.06 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float erase-raw-planes 399363 8.125 49868 1.015 61.60 46.98 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float erase-d2-rows 399459 8.127 62826 1.278 38.57 20.01 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float erase-d2-planes 399459 8.127 48883 0.995 92.16 68.31 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_stock_price_float d2-pfor-planes 393363 8.003 119121 2.424 127.14 90.86 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_stock_price_float 2 47157 49152
+=== RUN   TestStageOneAblation/app_sine_clean
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean xdmi-lossless 320095 6.512 320547 6.522 161.60 94.91 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean raw-rows 393219 8.000 162086 3.298 5.26 4.70 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean raw-planes 393219 8.000 162191 3.300 32.77 48.49 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean d2-rows 393315 8.002 121160 2.465 32.69 10.14 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean d2-planes 393315 8.002 151114 3.074 62.47 49.96 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean erase-raw-rows 399363 8.125 165406 3.365 44.71 11.79 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean erase-raw-planes 399363 8.125 154593 3.145 61.84 46.68 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean erase-d2-rows 399459 8.127 126540 2.574 29.73 17.17 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean erase-d2-planes 399459 8.127 148276 3.017 66.46 59.03 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_clean d2-pfor-planes 393363 8.003 152514 3.103 79.95 47.63 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_sine_clean 3 0 49152
+=== RUN   TestStageOneAblation/app_sine_noisy
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy xdmi-lossless 320202 6.515 320654 6.524 162.09 66.35 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy raw-rows 393219 8.000 393770 8.011 31.30 29.29 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy raw-planes 393219 8.000 304493 6.195 43.99 47.71 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy d2-rows 393315 8.002 393868 8.013 17.34 9.00 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy d2-planes 393315 8.002 296237 6.027 41.62 35.73 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy erase-raw-rows 399363 8.125 377741 7.685 20.49 8.93 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy erase-raw-planes 399363 8.125 301232 6.129 71.86 47.86 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy erase-d2-rows 399459 8.127 364691 7.420 53.48 19.19 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy erase-d2-planes 399459 8.127 296488 6.032 91.86 92.85 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_sine_noisy d2-pfor-planes 393363 8.003 296285 6.028 74.11 76.51 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_sine_noisy 3 0 49152
+=== RUN   TestStageOneAblation/app_trend_noisy
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy xdmi-lossless 290956 5.920 273887 5.572 165.82 68.80 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy xdmi-source-precision 71533 1.455 71835 1.461 93.65 268.46 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy raw-rows 393219 8.000 139074 2.829 7.19 6.99 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy raw-planes 393219 8.000 298061 6.064 46.01 51.79 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy d2-rows 393315 8.002 95127 1.935 17.16 10.73 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy d2-planes 393315 8.002 263407 5.359 57.82 47.09 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy erase-raw-rows 399363 8.125 95180 1.936 22.52 16.16 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy erase-raw-planes 399363 8.125 86157 1.753 65.00 52.74 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy erase-d2-rows 399459 8.127 95581 1.945 68.59 18.09 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy erase-d2-planes 399459 8.127 75898 1.544 73.46 57.75 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_trend_noisy d2-pfor-planes 393363 8.003 264015 5.371 51.57 55.81 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_trend_noisy 3 48760 49152
+=== RUN   TestStageOneAblation/app_grid_frequency_noisy
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy xdmi-lossless 247836 5.042 130144 2.648 173.34 91.88 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy xdmi-source-precision 52652 1.071 52904 1.076 100.77 75.40 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy raw-rows 393219 8.000 56541 1.150 9.30 11.80 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy raw-planes 393219 8.000 237019 4.822 53.84 39.44 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy d2-rows 393315 8.002 70748 1.439 19.53 9.55 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy d2-planes 393315 8.002 193859 3.944 50.47 43.96 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy erase-raw-rows 399363 8.125 54228 1.103 29.19 18.54 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy erase-raw-planes 399363 8.125 43740 0.890 45.32 52.84 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy erase-d2-rows 399459 8.127 73622 1.498 35.95 18.39 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy erase-d2-planes 399459 8.127 52718 1.073 64.67 51.07 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_frequency_noisy d2-pfor-planes 393363 8.003 193987 3.947 52.38 44.16 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_grid_frequency_noisy 3 48073 49152
+=== RUN   TestStageOneAblation/app_grid_active_power
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power xdmi-lossless 328842 6.690 109625 2.230 186.89 72.48 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power raw-rows 393219 8.000 72149 1.468 4.70 4.52 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power raw-planes 393219 8.000 56708 1.154 31.57 33.19 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power d2-rows 393315 8.002 93356 1.899 14.10 7.37 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power d2-planes 393315 8.002 72825 1.482 35.60 37.60 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power erase-raw-rows 399363 8.125 72055 1.466 15.73 13.88 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power erase-raw-planes 399363 8.125 56473 1.149 108.48 212.21 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power erase-d2-rows 399459 8.127 93361 1.899 31.33 15.90 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power erase-d2-planes 399459 8.127 72747 1.480 53.45 42.48 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_active_power d2-pfor-planes 393363 8.003 72136 1.468 47.29 44.81 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_grid_active_power 0 0 49152
+=== RUN   TestStageOneAblation/app_grid_voltage_waveform
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform xdmi-lossless 356348 7.250 123063 2.504 241.58 90.04 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform xdmi-source-precision 103910 2.114 96558 1.964 123.34 77.16 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform raw-rows 393219 8.000 94597 1.925 4.81 6.76 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform raw-planes 393219 8.000 94412 1.921 37.57 49.34 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform d2-rows 393315 8.002 119446 2.430 18.72 10.97 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform d2-planes 393315 8.002 112334 2.285 53.88 48.46 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform erase-raw-rows 399363 8.125 75244 1.531 29.53 21.20 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform erase-raw-planes 399363 8.125 62126 1.264 55.82 45.17 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform erase-d2-rows 399459 8.127 78472 1.597 38.46 23.68 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform erase-d2-planes 399459 8.127 65316 1.329 60.59 47.76 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_voltage_waveform d2-pfor-planes 393363 8.003 112411 2.287 51.22 47.22 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_grid_voltage_waveform 1 39415 49152
+=== RUN   TestStageOneAblation/app_grid_current_waveform
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform xdmi-lossless 354599 7.214 315511 6.419 215.20 73.74 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform xdmi-source-precision 103875 2.113 104180 2.120 101.78 67.94 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform raw-rows 393219 8.000 157005 3.194 4.98 9.13 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform raw-planes 393219 8.000 327328 6.660 39.72 68.58 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform d2-rows 393315 8.002 145000 2.950 18.12 13.21 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform d2-planes 393315 8.002 306662 6.239 38.74 37.30 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform erase-raw-rows 399363 8.125 106037 2.157 17.46 13.34 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform erase-raw-planes 399363 8.125 79651 1.621 52.42 48.48 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform erase-d2-rows 399459 8.127 121216 2.466 37.62 19.00 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform erase-d2-planes 399459 8.127 95835 1.950 72.37 57.55 0
+    stage_one_ablation_test.go:107: STAGE_ONE app_grid_current_waveform d2-pfor-planes 393363 8.003 306390 6.234 44.50 52.18 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE app_grid_current_waveform 3 48805 49152
+=== RUN   TestStageOneAblation/mixed_precision
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision xdmi-lossless 265875 5.409 204248 4.155 138.86 54.02 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision raw-rows 393219 8.000 93853 1.909 7.18 8.37 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision raw-planes 393219 8.000 268172 5.456 32.15 33.22 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision d2-rows 393315 8.002 118027 2.401 17.31 10.13 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision d2-planes 393315 8.002 232826 4.737 44.19 48.36 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision erase-raw-rows 399363 8.125 95060 1.934 29.28 18.64 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision erase-raw-planes 399363 8.125 77504 1.577 52.91 52.76 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision erase-d2-rows 399459 8.127 119427 2.430 65.30 20.60 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision erase-d2-planes 399459 8.127 107340 2.184 64.48 50.65 0
+    stage_one_ablation_test.go:107: STAGE_ONE mixed_precision d2-pfor-planes 393363 8.003 232112 4.722 41.33 37.19 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE mixed_precision 3 45912 49152
+=== RUN   TestStageOneAblation/sparse_spikes
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes xdmi-lossless 64446 1.311 4763 0.097 59.92 58.08 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes raw-rows 393219 8.000 65022 1.323 4.62 7.41 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes raw-planes 393219 8.000 7799 0.159 41.30 50.83 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes d2-rows 393315 8.002 6849 0.139 20.66 11.43 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes d2-planes 393315 8.002 5446 0.111 62.60 64.14 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes erase-raw-rows 399363 8.125 64945 1.321 25.44 12.58 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes erase-raw-planes 399363 8.125 7789 0.158 90.23 132.65 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes erase-d2-rows 399459 8.127 6870 0.140 213.90 23.99 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes erase-d2-planes 399459 8.127 5425 0.110 70.15 56.33 0
+    stage_one_ablation_test.go:107: STAGE_ONE sparse_spikes d2-pfor-planes 52119 1.060 2677 0.054 25.69 13.50 282
+    stage_one_ablation_test.go:119: ERASE_COVERAGE sparse_spikes 3 0 49152
+=== RUN   TestStageOneAblation/white_noise
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise xdmi-lossless 398973 8.117 399525 8.128 367.22 80.74 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise raw-rows 393219 8.000 393770 8.011 4.59 6.38 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise raw-planes 393219 8.000 361155 7.348 37.82 43.34 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise d2-rows 393315 8.002 393868 8.013 24.69 11.55 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise d2-planes 393315 8.002 367465 7.476 122.82 48.84 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise erase-raw-rows 399363 8.125 393849 8.013 22.30 8.96 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise erase-raw-planes 399363 8.125 359011 7.304 37.75 32.55 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise erase-d2-rows 399459 8.127 393931 8.015 30.62 13.61 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise erase-d2-planes 399459 8.127 365817 7.443 56.46 49.97 0
+    stage_one_ablation_test.go:107: STAGE_ONE white_noise d2-pfor-planes 393363 8.003 365528 7.437 47.20 65.05 0
+    stage_one_ablation_test.go:119: ERASE_COVERAGE white_noise 3 0 49152
+--- PASS: TestStageOneAblation (35.15s)
+    --- PASS: TestStageOneAblation/app_temperature_clean (2.48s)
+    --- PASS: TestStageOneAblation/app_temperature_noisy (2.77s)
+    --- PASS: TestStageOneAblation/app_stock_price_float (2.87s)
+    --- PASS: TestStageOneAblation/app_sine_clean (3.21s)
+    --- PASS: TestStageOneAblation/app_sine_noisy (2.64s)
+    --- PASS: TestStageOneAblation/app_trend_noisy (2.77s)
+    --- PASS: TestStageOneAblation/app_grid_frequency_noisy (2.76s)
+    --- PASS: TestStageOneAblation/app_grid_active_power (2.70s)
+    --- PASS: TestStageOneAblation/app_grid_voltage_waveform (2.73s)
+    --- PASS: TestStageOneAblation/app_grid_current_waveform (2.78s)
+    --- PASS: TestStageOneAblation/mixed_precision (2.52s)
+    --- PASS: TestStageOneAblation/sparse_spikes (2.42s)
+    --- PASS: TestStageOneAblation/white_noise (2.44s)
+=== RUN   TestStageOneMantissaExactRoundTrip
+--- PASS: TestStageOneMantissaExactRoundTrip (0.01s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	35.655s

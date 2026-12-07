@@ -1,0 +1,428 @@
+=== RUN   TestFieldFloatBlockFile
+=== RUN   TestFieldFloatBlockFile/power-Global_active_power-early
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_active_power-early rows=8192 missing=2 exact_milli=8190/8190 exact_scale=3 first=2006-12-16 17:24:00 +0000 UTC last=2006-12-22 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xdmi-lossless 53504 53608 40258 40337 4.924 414.93 812.58 1 4095 30072 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xdmi-lossless 128.67 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xdmi-auto-precision 53504 53608 40261 40340 4.924 401.95 1024.78 1 4094 30078 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xdmi-auto-precision 142.50 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xor-rows 66603 66707 34294 34409 4.200 433.64 645.80 2 5301 23006 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xor-rows 92.59 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xor-planes 66603 66707 55099 55214 6.740 238.32 270.87 2 968 52878 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xor-planes 61.44 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 split-tail-rows 25651 25755 14109 14188 1.732 244.17 343.06 1 2016 12635 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early split-tail-rows 76.06 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 split-tail-planes 25651 25755 12798 12877 1.572 119.22 272.88 1 960 11900 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early split-tail-planes 80.31 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xor-width-inline 58652 58756 34278 34357 4.194 755.20 833.88 1 4830 23646 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xor-width-inline 143.20 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xor-width-separate 58652 58756 34266 34345 4.193 784.54 986.85 1 5644 20487 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xor-width-separate 182.19 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 columncodec-auto 11073 11177 9121 9200 1.123 57.86 234.60 1 10 10114 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early columncodec-auto 78.49 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 xdmi-exact-grid 14137 14241 13244 13323 1.626 48.88 364.28 1 5 13209 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early xdmi-exact-grid 207.42 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-early 4096 exact-ticks-simple8b 11028 11132 9087 9166 1.119 49.95 202.15 1 7 10087 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-early exact-ticks-simple8b 109.24 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_reactive_power-early
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_reactive_power-early rows=8192 missing=2 exact_milli=8190/8190 exact_scale=3 first=2006-12-16 17:24:00 +0000 UTC last=2006-12-22 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xdmi-lossless 40690 40794 26783 26862 3.279 469.95 748.43 1 3486 17964 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xdmi-lossless 163.06 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xdmi-auto-precision 40690 40794 26784 26863 3.279 438.38 1085.67 1 3486 17963 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xdmi-auto-precision 211.57 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xor-rows 66603 66707 21714 21829 2.665 548.77 714.24 2 4792 11249 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xor-rows 140.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xor-planes 66603 66707 43150 43265 5.281 871.80 1095.63 2 2481 41496 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xor-planes 77.67 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 split-tail-rows 25651 25755 9622 9701 1.184 218.97 376.40 1 2207 6009 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early split-tail-rows 104.39 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 split-tail-planes 25651 25755 9784 9863 1.204 198.90 316.38 1 1763 7689 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early split-tail-planes 90.44 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xor-width-inline 46495 46599 20436 20515 2.504 418.60 621.56 1 4024 11479 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xor-width-inline 133.45 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xor-width-separate 46495 46599 21048 21127 2.579 485.31 623.27 1 4502 10566 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xor-width-separate 116.65 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 columncodec-auto 9585 9689 6224 6303 0.769 131.67 346.45 1 215 7001 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early columncodec-auto 65.71 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 xdmi-exact-grid 12020 12124 10060 10139 1.238 173.44 472.34 1 273 9253 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early xdmi-exact-grid 229.11 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-early 4096 exact-ticks-simple8b 9540 9644 6203 6282 0.767 115.66 347.11 1 250 6993 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-early exact-ticks-simple8b 120.48 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Voltage-early
+    field_float_probe_test.go:221: FIELD_FLOAT power-Voltage-early rows=8192 missing=2 exact_milli=8190/8190 exact_scale=2 first=2006-12-16 17:24:00 +0000 UTC last=2006-12-22 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xdmi-lossless 53931 54035 31662 31741 3.875 864.39 1777.63 1 6866 16592 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xdmi-lossless 215.14 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xdmi-auto-precision 53931 54035 31662 31741 3.875 780.32 1493.64 1 6866 16592 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xdmi-auto-precision 218.50 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xor-rows 58413 58517 23710 23789 2.904 589.23 783.41 1 7789 7298 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xor-rows 112.03 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xor-planes 58413 58517 46001 46080 5.625 172.73 303.67 1 329 49543 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xor-planes 82.74 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 split-tail-rows 17461 17565 11740 11819 1.443 60.91 207.18 1 8 16515 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early split-tail-rows 114.07 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 split-tail-planes 17461 17565 10710 10789 1.317 96.45 227.13 1 972 8794 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early split-tail-planes 90.15 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xor-width-inline 58414 58518 24116 24195 2.953 667.01 854.77 1 7744 7608 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xor-width-inline 149.92 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xor-width-separate 58414 58518 24488 24567 2.999 654.72 844.10 1 8037 8694 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xor-width-separate 133.41 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 columncodec-auto 10993 11097 10086 10165 1.241 45.72 217.36 1 9 10042 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early columncodec-auto 75.20 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 xdmi-exact-grid 15293 15397 14400 14479 1.767 59.76 377.59 1 5 14365 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early xdmi-exact-grid 209.62 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-early 4096 exact-ticks-simple8b 10948 11052 10044 10123 1.236 62.43 266.28 1 8 9999 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-early exact-ticks-simple8b 110.15 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_intensity-early
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_intensity-early rows=8192 missing=2 exact_milli=8190/8190 exact_scale=1 first=2006-12-16 17:24:00 +0000 UTC last=2006-12-22 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xdmi-lossless 31712 31816 11620 11699 1.428 286.71 699.82 1 3495 4136 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xdmi-lossless 171.03 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xdmi-auto-precision 7869 7973 6802 6881 0.840 42.71 321.10 1 40 6666 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xdmi-auto-precision 163.00 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xor-rows 66603 66707 9280 9395 1.147 291.28 401.71 2 4779 937 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xor-rows 125.95 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xor-planes 66603 66707 10791 10906 1.331 413.67 529.52 2 2548 7725 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xor-planes 97.76 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 split-tail-rows 25651 25755 6801 6880 0.840 189.53 365.03 1 2164 3504 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early split-tail-rows 122.37 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 split-tail-planes 25651 25755 6161 6240 0.762 153.25 282.75 1 1489 4758 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early split-tail-planes 76.88 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xor-width-inline 38056 38160 8643 8722 1.065 185.26 421.26 1 3761 1214 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xor-width-inline 128.76 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xor-width-separate 38056 38160 8759 8838 1.079 235.32 348.62 1 3587 1659 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xor-width-separate 101.40 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 columncodec-auto 6880 6984 4303 4382 0.535 57.83 238.70 1 176 4972 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early columncodec-auto 64.66 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 xdmi-exact-grid 7869 7973 6802 6881 0.840 44.74 292.56 1 40 6666 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early xdmi-exact-grid 166.81 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-early 4096 exact-ticks-simple8b 6836 6940 4273 4352 0.531 67.48 224.01 1 170 4977 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-early exact-ticks-simple8b 109.13 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_active_power-gap
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_active_power-gap rows=8192 missing=2015 exact_milli=6177/6177 exact_scale=3 first=2007-04-23 17:24:00 +0000 UTC last=2007-04-29 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xdmi-lossless 33152 33256 24862 24941 3.045 393.84 903.93 1 2283 19280 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xdmi-lossless 158.74 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xdmi-auto-precision 33152 33256 24862 24941 3.045 431.93 921.27 1 2283 19280 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xdmi-auto-precision 168.68 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xor-rows 50480 50584 21398 21477 2.622 432.43 650.52 1 3576 14073 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xor-rows 96.29 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xor-planes 50480 50584 34198 34277 4.184 772.46 837.70 1 1440 34226 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xor-planes 87.89 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 split-tail-rows 19593 19697 8918 8997 1.098 195.32 378.23 1 1632 7086 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap split-tail-rows 105.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 split-tail-planes 19593 19697 8161 8240 1.006 136.32 223.73 1 769 7620 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap split-tail-planes 70.26 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xor-width-inline 37228 37332 20955 21034 2.568 432.66 589.18 1 2764 15072 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xor-width-inline 123.25 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xor-width-separate 37228 37332 20774 20853 2.546 576.16 883.51 1 3238 13011 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xor-width-separate 120.05 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 columncodec-auto 7702 7806 5499 5578 0.681 88.92 299.21 1 100 6236 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap columncodec-auto 78.05 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 xdmi-exact-grid 8295 8399 7401 7480 0.913 43.05 287.80 1 5 7366 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap xdmi-exact-grid 169.47 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-gap 4096 exact-ticks-simple8b 7672 7776 5485 5564 0.679 81.39 318.89 1 103 6212 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-gap exact-ticks-simple8b 97.89 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_reactive_power-gap
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_reactive_power-gap rows=8192 missing=2015 exact_milli=6177/6177 exact_scale=3 first=2007-04-23 17:24:00 +0000 UTC last=2007-04-29 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xdmi-lossless 26894 26998 16967 17046 2.081 444.45 776.94 1 2200 11480 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xdmi-lossless 144.04 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xdmi-auto-precision 26894 26998 16967 17046 2.081 393.26 859.17 1 2200 11480 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xdmi-auto-precision 144.72 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xor-rows 50480 50584 13667 13746 1.678 478.34 542.19 1 3596 6568 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xor-rows 99.40 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xor-planes 50480 50584 29329 29408 3.590 778.64 800.41 1 2462 28026 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xor-planes 77.52 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 split-tail-rows 19593 19697 6231 6310 0.770 188.61 291.02 1 1746 3395 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap split-tail-rows 108.02 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 split-tail-planes 19593 19697 6099 6178 0.754 181.23 259.72 1 1280 5033 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap split-tail-planes 75.31 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xor-width-inline 31379 31483 12943 13022 1.590 372.40 620.54 1 2620 7336 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xor-width-inline 111.07 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xor-width-separate 31379 31483 13214 13293 1.623 293.66 468.14 1 2911 6579 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xor-width-separate 106.24 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 columncodec-auto 6950 7054 4116 4195 0.512 79.00 219.40 1 199 4718 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap columncodec-auto 58.10 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 xdmi-exact-grid 7502 7606 6262 6341 0.774 102.61 337.26 1 103 5917 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap xdmi-exact-grid 155.08 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-gap 4096 exact-ticks-simple8b 6920 7024 4075 4154 0.507 82.40 233.06 1 212 4706 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-gap exact-ticks-simple8b 112.50 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Voltage-gap
+    field_float_probe_test.go:221: FIELD_FLOAT power-Voltage-gap rows=8192 missing=2015 exact_milli=6177/6177 exact_scale=2 first=2007-04-23 17:24:00 +0000 UTC last=2007-04-29 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xdmi-lossless 40383 40487 23934 24013 2.931 623.80 1110.79 1 4980 13019 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xdmi-lossless 171.47 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xdmi-auto-precision 40383 40487 23933 24012 2.931 589.09 1065.07 1 4980 13018 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xdmi-auto-precision 165.76 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xor-rows 44302 44406 17721 17800 2.173 502.16 607.91 1 5820 5587 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xor-rows 92.05 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xor-planes 44302 44406 34371 34450 4.205 141.58 248.73 1 154 37330 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xor-planes 69.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 split-tail-rows 13416 13520 8565 8644 1.055 59.50 181.38 1 10 12476 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap split-tail-rows 92.07 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 split-tail-planes 13416 13520 7790 7869 0.961 73.18 163.69 1 653 6576 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap split-tail-planes 75.46 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xor-width-inline 43976 44080 17880 17959 2.192 550.28 622.54 1 5753 5770 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xor-width-inline 107.14 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xor-width-separate 43976 44080 17805 17884 2.183 438.70 656.16 1 6034 6601 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xor-width-separate 102.06 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 columncodec-auto 8190 8294 7271 7350 0.897 38.29 210.40 1 11 7222 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap columncodec-auto 68.69 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 xdmi-exact-grid 11345 11449 10451 10530 1.285 52.65 314.95 1 5 10416 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap xdmi-exact-grid 176.87 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-gap 4096 exact-ticks-simple8b 8160 8264 7252 7331 0.895 37.72 173.98 1 10 7205 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-gap exact-ticks-simple8b 111.64 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_intensity-gap
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_intensity-gap rows=8192 missing=2015 exact_milli=6177/6177 exact_scale=1 first=2007-04-23 17:24:00 +0000 UTC last=2007-04-29 09:55:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xdmi-lossless 15330 15434 5779 5858 0.715 156.76 387.93 1 1734 2234 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xdmi-lossless 119.64 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xdmi-auto-precision 4380 4484 3264 3343 0.408 25.15 224.64 1 7 3441 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xdmi-auto-precision 110.92 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xor-rows 50480 50584 5091 5170 0.631 138.48 298.29 1 2646 469 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xor-rows 99.36 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xor-planes 50480 50584 6565 6644 0.811 175.57 354.65 1 1994 3968 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xor-planes 72.96 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 split-tail-rows 19593 19697 3701 3780 0.461 89.06 237.58 1 1393 1544 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap split-tail-rows 90.72 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 split-tail-planes 19593 19697 3652 3731 0.455 98.28 196.72 1 1185 2318 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap split-tail-planes 72.87 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xor-width-inline 20381 20485 4518 4597 0.561 107.92 198.66 1 2015 698 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xor-width-inline 89.34 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xor-width-separate 20381 20485 4550 4629 0.565 112.93 216.29 1 1936 954 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xor-width-separate 89.59 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 columncodec-auto 4758 4862 2339 2418 0.295 48.13 176.07 1 229 2488 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap columncodec-auto 58.19 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 xdmi-exact-grid 4380 4484 3264 3343 0.408 25.12 216.37 1 7 3441 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap xdmi-exact-grid 134.94 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-gap 4096 exact-ticks-simple8b 4728 4832 2332 2411 0.294 53.21 215.86 1 239 2408 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-gap exact-ticks-simple8b 89.47 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_active_power-late
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_active_power-late rows=8192 missing=0 exact_milli=8192/8192 exact_scale=3 first=2010-10-05 14:44:00 +0000 UTC last=2010-10-11 07:15:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xdmi-lossless 47423 47527 34459 34538 4.216 711.16 1236.22 1 3885 24967 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xdmi-lossless 195.79 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xdmi-auto-precision 47423 47527 34459 34538 4.216 789.49 1557.76 1 3885 24967 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xdmi-auto-precision 273.13 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xor-rows 66600 66704 30551 30666 3.743 711.75 895.16 2 5215 19491 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xor-rows 124.74 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xor-planes 66600 66704 48731 48846 5.963 423.30 591.10 2 951 52752 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xor-planes 82.39 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 split-tail-rows 25638 25742 12726 12805 1.563 244.20 474.82 1 2175 10350 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late split-tail-rows 113.02 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 split-tail-planes 25638 25742 11558 11637 1.421 172.37 283.67 1 1053 10804 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late split-tail-planes 93.66 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xor-width-inline 52655 52759 29909 29988 3.661 656.16 780.81 1 4359 20332 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xor-width-inline 163.88 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xor-width-separate 52655 52759 29996 30075 3.671 676.68 907.47 1 5110 17721 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xor-width-separate 146.98 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 columncodec-auto 10590 10694 8044 8123 0.992 58.37 259.16 1 28 9522 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late columncodec-auto 74.64 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 xdmi-exact-grid 11949 12053 11047 11126 1.358 47.62 361.04 1 5 11013 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late xdmi-exact-grid 212.99 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_active_power-late 4096 exact-ticks-simple8b 10560 10664 8031 8110 0.990 63.70 244.21 1 32 9480 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_active_power-late exact-ticks-simple8b 117.31 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_reactive_power-late
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_reactive_power-late rows=8192 missing=0 exact_milli=8192/8192 exact_scale=3 first=2010-10-05 14:44:00 +0000 UTC last=2010-10-11 07:15:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xdmi-lossless 37777 37881 24831 24910 3.041 572.92 1143.36 1 3144 16949 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xdmi-lossless 195.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xdmi-auto-precision 37777 37881 24828 24907 3.040 542.38 1067.61 1 3145 16944 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xdmi-auto-precision 204.62 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xor-rows 66600 66704 21644 21759 2.656 521.26 610.58 2 4883 11506 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xor-rows 118.69 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xor-planes 66600 66704 41502 41617 5.080 1000.10 1052.15 2 3356 39225 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xor-planes 92.90 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 split-tail-rows 25638 25742 9438 9517 1.162 334.21 440.96 1 2373 5745 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late split-tail-rows 120.25 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 split-tail-planes 25638 25742 9158 9237 1.128 241.28 359.98 1 1703 7168 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late split-tail-planes 93.68 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xor-width-inline 43468 43572 20051 20130 2.457 469.38 632.85 1 3593 12228 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xor-width-inline 149.47 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xor-width-separate 43468 43572 20471 20550 2.509 389.11 565.19 1 4070 10992 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xor-width-separate 117.36 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 columncodec-auto 9822 9926 6215 6294 0.768 123.22 327.87 1 312 7023 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late columncodec-auto 108.36 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 xdmi-exact-grid 11032 11136 9311 9390 1.146 125.86 411.74 1 199 8726 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late xdmi-exact-grid 181.06 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_reactive_power-late 4096 exact-ticks-simple8b 9792 9896 6223 6302 0.769 107.90 282.21 1 296 7190 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_reactive_power-late exact-ticks-simple8b 111.17 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Voltage-late
+    field_float_probe_test.go:221: FIELD_FLOAT power-Voltage-late rows=8192 missing=0 exact_milli=8192/8192 exact_scale=2 first=2010-10-05 14:44:00 +0000 UTC last=2010-10-11 07:15:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xdmi-lossless 53117 53221 30773 30852 3.766 820.50 1414.23 1 6846 15662 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xdmi-lossless 197.30 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xdmi-auto-precision 53117 53221 30770 30849 3.766 923.62 1453.73 1 6847 15659 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xdmi-auto-precision 228.45 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xor-rows 58408 58512 23006 23085 2.818 594.94 723.18 1 7710 6641 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xor-rows 120.78 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xor-planes 58408 58512 45972 46051 5.621 154.04 303.84 1 378 49933 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xor-planes 81.29 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 split-tail-rows 17446 17550 11106 11185 1.365 95.36 335.06 1 24 16390 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late split-tail-rows 140.75 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 split-tail-planes 17446 17550 10173 10252 1.251 90.87 245.02 1 857 8628 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late split-tail-planes 90.62 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xor-width-inline 58145 58249 23340 23419 2.859 710.62 835.19 1 7636 7018 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xor-width-inline 143.60 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xor-width-separate 58145 58249 23505 23584 2.879 735.92 887.60 1 8122 7853 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xor-width-separate 141.23 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 columncodec-auto 10046 10150 9130 9209 1.124 38.50 219.56 1 7 9090 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late columncodec-auto 78.81 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 xdmi-exact-grid 14664 14768 13764 13843 1.690 56.10 413.09 1 5 13728 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late xdmi-exact-grid 215.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Voltage-late 4096 exact-ticks-simple8b 10200 10304 9292 9371 1.144 46.51 210.09 1 6 9255 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Voltage-late exact-ticks-simple8b 132.80 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_intensity-late
+    field_float_probe_test.go:221: FIELD_FLOAT power-Global_intensity-late rows=8192 missing=0 exact_milli=8192/8192 exact_scale=1 first=2010-10-05 14:44:00 +0000 UTC last=2010-10-11 07:15:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xdmi-lossless 25029 25133 9356 9435 1.152 246.48 654.23 1 2850 3328 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xdmi-lossless 171.97 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xdmi-auto-precision 6443 6547 5521 5600 0.684 35.25 322.86 1 9 5477 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xdmi-auto-precision 177.39 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xor-rows 66600 66704 7962 8077 0.986 290.90 380.92 2 4244 644 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xor-rows 117.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xor-planes 66600 66704 9936 10051 1.227 277.66 462.71 2 2808 6308 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xor-planes 98.33 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 split-tail-rows 25638 25742 5588 5667 0.692 153.99 321.55 1 2089 2195 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late split-tail-rows 123.02 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 split-tail-planes 25638 25742 5401 5480 0.669 169.89 300.88 1 1601 3698 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late split-tail-planes 93.60 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xor-width-inline 31679 31783 7120 7199 0.879 171.90 281.73 1 3190 945 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xor-width-inline 128.84 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xor-width-separate 31679 31783 7302 7381 0.901 188.70 317.68 1 3048 1315 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xor-width-separate 115.24 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 columncodec-auto 6382 6486 3608 3687 0.450 60.85 227.08 1 248 4098 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late columncodec-auto 71.50 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 xdmi-exact-grid 6443 6547 5521 5600 0.684 31.22 257.54 1 9 5477 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late xdmi-exact-grid 190.80 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP power-Global_intensity-late 4096 exact-ticks-simple8b 6352 6456 3572 3651 0.446 89.48 279.27 1 247 4062 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE power-Global_intensity-late exact-ticks-simple8b 117.58 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T1-early
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-T1-early rows=8192 missing=0 exact_milli=6581/8192 exact_scale=-1 first=2016-01-11 17:00:00 +0000 UTC last=2016-03-08 14:10:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xdmi-lossless 28674 28778 11375 11454 1.398 264.90 639.31 1 2442 5491 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xdmi-lossless 171.12 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xdmi-auto-precision 28674 28778 11375 11454 1.398 241.27 760.20 1 2442 5491 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xdmi-auto-precision 174.84 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xor-rows 58408 58512 7987 8066 0.985 245.42 485.94 1 3293 1622 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xor-rows 115.54 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xor-planes 58408 58512 23052 23131 2.824 562.20 775.36 1 5413 13517 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xor-planes 80.08 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 split-tail-rows 58408 58512 7987 8066 0.985 197.35 344.75 1 3293 1622 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early split-tail-rows 111.19 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 split-tail-planes 58408 58512 23052 23131 2.824 566.41 661.66 1 5413 13517 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early split-tail-planes 77.08 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xor-width-inline 34275 34379 7893 7972 0.973 169.57 274.63 1 2791 1781 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xor-width-inline 129.71 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 xor-width-separate 34275 34379 7702 7781 0.950 126.42 283.94 1 2882 1725 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early xor-width-separate 90.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-early 4096 columncodec-auto 38312 38416 13360 13439 1.641 334.16 523.69 1 3932 7115 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-early columncodec-auto 93.52 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-RH_1-early
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-RH_1-early rows=8192 missing=0 exact_milli=5370/8192 exact_scale=-1 first=2016-01-11 17:00:00 +0000 UTC last=2016-03-08 14:10:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 xdmi-lossless 42022 42126 25554 25633 3.129 454.98 860.68 1 3581 16645 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early xdmi-lossless 182.57 cpu-cycles/row
+    field_float_probe_test.go:235: FIELD_ROUTE_SKIP appliances-RH_1-early xdmi-auto-precision fails exact readback: block 0: row 1: got 0x404758bf258bf253, expected 0x404758bf258bf254
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 xor-rows 58408 58512 19527 19606 2.393 402.64 515.19 1 4829 8257 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early xor-rows 105.75 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 xor-planes 58408 58512 40857 40936 4.997 705.62 752.49 1 2346 38739 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early xor-planes 74.27 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 split-tail-rows 58408 58512 19527 19606 2.393 354.43 576.25 1 4829 8257 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early split-tail-rows 115.43 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 split-tail-planes 58408 58512 40857 40936 4.997 711.44 765.82 1 2346 38739 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early split-tail-planes 76.25 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 xor-width-inline 47238 47342 19647 19726 2.408 390.65 630.89 1 4422 8948 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early xor-width-inline 141.50 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 xor-width-separate 47238 47342 19008 19087 2.330 399.92 404.86 1 4747 8261 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early xor-width-separate 94.01 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-early 4096 columncodec-auto 52289 52393 41463 41542 5.071 493.86 759.82 1 1824 40482 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-early columncodec-auto 119.52 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T6-early
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-T6-early rows=8192 missing=0 exact_milli=4729/8192 exact_scale=-1 first=2016-01-11 17:00:00 +0000 UTC last=2016-03-08 14:10:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 xdmi-lossless 47482 47586 30584 30663 3.743 550.48 1049.23 1 4423 20021 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early xdmi-lossless 194.75 cpu-cycles/row
+    field_float_probe_test.go:235: FIELD_ROUTE_SKIP appliances-T6-early xdmi-auto-precision fails exact readback: block 0: row 1: got 0x401b555555555551, expected 0x401b555555555552
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 xor-rows 66600 66704 24428 24543 2.996 462.66 570.94 2 5805 12385 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early xor-rows 115.96 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 xor-planes 66600 66704 43410 43525 5.313 441.95 884.81 2 2181 42115 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early xor-planes 81.58 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 split-tail-rows 66600 66704 24428 24543 2.996 529.84 579.14 2 5805 12385 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early split-tail-rows 120.33 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 split-tail-planes 66600 66704 43410 43525 5.313 835.17 870.42 2 2181 42115 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early split-tail-planes 87.24 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 xor-width-inline 53052 53156 23462 23541 2.874 590.09 786.00 1 4827 12575 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early xor-width-inline 168.15 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 xor-width-separate 53052 53156 23947 24026 2.933 557.67 765.32 1 5400 11356 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early xor-width-separate 130.18 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-early 4096 columncodec-auto 58937 59041 43482 43561 5.318 732.96 983.74 1 1964 42481 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-early columncodec-auto 118.13 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T1-late
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-T1-late rows=8192 missing=0 exact_milli=6684/8192 exact_scale=-1 first=2016-03-31 20:50:00 +0000 UTC last=2016-05-27 18:00:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xdmi-lossless 23761 23865 10170 10249 1.251 176.85 573.82 1 2054 5352 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xdmi-lossless 158.70 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xdmi-auto-precision 23761 23865 10170 10249 1.251 182.57 739.63 1 2054 5352 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xdmi-auto-precision 164.26 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xor-rows 58408 58512 7331 7410 0.905 154.73 341.24 1 2886 1985 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xor-rows 123.80 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xor-planes 58408 58512 19762 19841 2.422 471.00 653.12 1 5185 10136 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xor-planes 80.34 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 split-tail-rows 42631 42735 8943 9022 1.101 198.04 330.78 1 2903 3560 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late split-tail-rows 112.45 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 split-tail-planes 42631 42735 15143 15222 1.858 450.95 540.74 1 3991 8585 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late split-tail-planes 82.12 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xor-width-inline 29729 29833 6995 7074 0.864 143.58 260.81 1 2390 2124 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xor-width-inline 116.87 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 xor-width-separate 29729 29833 7033 7112 0.868 143.47 240.67 1 2447 2060 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late xor-width-separate 113.96 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T1-late 4096 columncodec-auto 31469 31573 11266 11345 1.385 276.63 454.59 1 3118 6507 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T1-late columncodec-auto 256.42 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-RH_1-late
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-RH_1-late rows=8192 missing=0 exact_milli=5357/8192 exact_scale=-1 first=2016-03-31 20:50:00 +0000 UTC last=2016-05-27 18:00:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 xdmi-lossless 40692 40796 24954 25033 3.056 645.21 979.82 1 3366 16567 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late xdmi-lossless 202.10 cpu-cycles/row
+    field_float_probe_test.go:235: FIELD_ROUTE_SKIP appliances-RH_1-late xdmi-auto-precision fails exact readback: block 0: row 544: got 0x4045eaaaaaaaaaa7, expected 0x4045eaaaaaaaaaa6
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 xor-rows 58408 58512 19480 19559 2.388 345.71 516.91 1 4526 8944 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late xor-rows 110.87 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 xor-planes 58408 58512 39297 39376 4.807 694.86 887.03 1 2640 36536 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late xor-planes 89.53 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 split-tail-rows 58408 58512 19480 19559 2.388 350.40 507.90 1 4526 8944 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late split-tail-rows 107.73 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 split-tail-planes 58408 58512 39297 39376 4.807 671.76 835.44 1 2640 36536 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late split-tail-planes 75.78 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 xor-width-inline 45957 46061 19653 19732 2.409 513.07 589.20 1 4173 9619 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late xor-width-inline 452.39 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 xor-width-separate 45957 46061 18844 18923 2.310 419.20 567.04 1 4405 8831 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late xor-width-separate 128.28 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-RH_1-late 4096 columncodec-auto 52076 52180 39760 39839 4.863 754.69 1035.46 1 2140 37952 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-RH_1-late columncodec-auto 98.37 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T6-late
+    field_float_probe_test.go:221: FIELD_FLOAT appliances-T6-late rows=8192 missing=0 exact_milli=4121/8192 exact_scale=-1 first=2016-03-31 20:50:00 +0000 UTC last=2016-05-27 18:00:00 +0000 UTC
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 xdmi-lossless 52528 52632 40242 40321 4.922 791.13 1367.20 1 3614 31335 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late xdmi-lossless 203.52 cpu-cycles/row
+    field_float_probe_test.go:235: FIELD_ROUTE_SKIP appliances-T6-late xdmi-auto-precision fails exact readback: block 0: row 8: got 0x40187e4b17e4b17a, expected 0x40187e4b17e4b17b
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 xor-rows 66600 66704 33723 33838 4.131 728.02 945.74 2 5099 23423 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late xor-rows 133.40 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 xor-planes 66600 66704 53535 53650 6.549 219.26 343.51 2 870 51571 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late xor-planes 89.65 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 split-tail-rows 66600 66704 33723 33838 4.131 746.72 977.62 2 5099 23423 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late split-tail-rows 128.84 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 split-tail-planes 66600 66704 53535 53650 6.549 256.69 388.34 2 870 51571 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late split-tail-planes 93.83 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 xor-width-inline 57558 57662 32836 32915 4.018 723.35 895.28 1 4544 22839 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late xor-width-inline 165.17 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 xor-width-separate 57558 57662 32918 32997 4.028 748.33 999.22 1 5267 20351 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late xor-width-separate 145.16 cpu-cycles/row
+    field_float_probe_test.go:239: ZSTD_COOP appliances-T6-late 4096 columncodec-auto 58526 58630 53256 53335 6.511 301.42 490.19 1 855 51309 0 cpu-cycles/row
+    field_float_probe_test.go:240: FIELD_DECODE appliances-T6-late columncodec-auto 124.07 cpu-cycles/row
+--- PASS: TestFieldFloatBlockFile (43.15s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_active_power-early (1.37s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_reactive_power-early (4.80s)
+    --- PASS: TestFieldFloatBlockFile/power-Voltage-early (3.15s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_intensity-early (2.70s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_active_power-gap (3.94s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_reactive_power-gap (5.34s)
+    --- PASS: TestFieldFloatBlockFile/power-Voltage-gap (1.89s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_intensity-gap (1.55s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_active_power-late (2.03s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_reactive_power-late (2.04s)
+    --- PASS: TestFieldFloatBlockFile/power-Voltage-late (2.41s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_intensity-late (2.11s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T1-early (1.71s)
+    --- PASS: TestFieldFloatBlockFile/appliances-RH_1-early (1.30s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T6-early (1.53s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T1-late (1.34s)
+    --- PASS: TestFieldFloatBlockFile/appliances-RH_1-late (1.33s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T6-late (1.48s)
+=== RUN   TestXORWidthLayouts
+--- PASS: TestXORWidthLayouts (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	43.785s

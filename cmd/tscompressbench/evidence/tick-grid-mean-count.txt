@@ -1,0 +1,102 @@
+=== RUN   TestTickGridReducedDescriptor
+--- PASS: TestTickGridReducedDescriptor (0.00s)
+=== RUN   TestTickGridReadback
+--- PASS: TestTickGridReadback (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/columncodec	1.925s
+=== RUN   TestKnownMeanCount
+=== RUN   TestKnownMeanCount/power-Global_active_power-first
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 decimal 10712 10816 8856 8935 4.363 217.12 591.61 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 inferred 5930 6034 5330 5409 2.641 199.01 493.07 1 140 4991 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count7 10712 10816 8856 8935 4.363 397.39 654.16 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count15 5505 5609 4853 4932 2.408 184.69 437.91 1 150 4478 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 inferred 5930 6034 5330 5409 2.641 175.87 448.44 1 140 4991 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count15 5505 5609 4853 4932 2.408 157.27 331.20 1 150 4478 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 decimal 10712 10816 8856 8935 4.363 187.33 446.31 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count7 10712 10816 8856 8935 4.363 228.98 496.01 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count15 5505 5609 4853 4932 2.408 191.75 444.25 1 150 4478 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count7 10712 10816 8856 8935 4.363 270.70 743.87 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 inferred 5930 6034 5330 5409 2.641 181.46 430.28 1 140 4991 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 decimal 10712 10816 8856 8935 4.363 224.92 621.35 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count7 10712 10816 8856 8935 4.363 210.42 517.24 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 decimal 10712 10816 8856 8935 4.363 302.12 509.62 1 406 8041 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 count15 5505 5609 4853 4932 2.408 133.81 351.05 1 150 4478 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-first 1024 inferred 5930 6034 5330 5409 2.641 187.80 407.13 1 140 4991 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_CONTRIBUTORS power-Global_active_power-first [7 1 0 1 0 0 1 0 0 1 1 0 0 0 1 2035]
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-first decimal 8935 0 248.58 550.61 129.48 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-first inferred 5409 2041 200.86 439.36 99.99 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-first count15 4932 2041 189.93 394.48 102.39 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-first count7 8935 0 267.85 585.70 164.77 cpu-cycles/row
+=== RUN   TestKnownMeanCount/power-Global_active_power-repeat
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 decimal 9466 9570 6876 6955 3.396 352.47 751.37 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 inferred 6079 6183 5443 5522 2.696 208.49 569.70 1 146 5097 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count7 9466 9570 6876 6955 3.396 332.64 595.13 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count15 5677 5781 4972 5051 2.466 136.19 500.53 1 157 4596 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 inferred 6079 6183 5443 5522 2.696 214.81 506.98 1 146 5097 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count15 5677 5781 4972 5051 2.466 224.22 452.16 1 157 4596 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 decimal 9466 9570 6876 6955 3.396 297.02 755.45 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count7 9466 9570 6876 6955 3.396 402.03 759.70 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count15 5677 5781 4972 5051 2.466 261.73 395.49 1 157 4596 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count7 9466 9570 6876 6955 3.396 267.30 699.07 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 inferred 6079 6183 5443 5522 2.696 172.85 371.72 1 146 5097 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 decimal 9466 9570 6876 6955 3.396 244.17 573.92 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count7 9466 9570 6876 6955 3.396 280.78 706.72 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 decimal 9466 9570 6876 6955 3.396 456.27 905.00 1 546 5762 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 count15 5677 5781 4972 5051 2.466 192.12 455.10 1 157 4596 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-repeat 1024 inferred 6079 6183 5443 5522 2.696 192.45 573.03 1 146 5097 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_CONTRIBUTORS power-Global_active_power-repeat [0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 2047]
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-repeat decimal 6955 0 339.88 753.41 123.45 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-repeat inferred 5522 2048 238.31 538.34 114.45 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-repeat count15 5051 2048 229.97 453.63 118.46 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-repeat count7 6955 0 308.17 702.89 115.10 cpu-cycles/row
+=== RUN   TestKnownMeanCount/power-Global_active_power-new
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 decimal 10523 10627 8881 8960 4.375 247.53 566.04 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 inferred 5947 6051 5391 5470 2.671 181.87 360.13 1 130 5060 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count7 10523 10627 8881 8960 4.375 252.61 486.88 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count15 5615 5719 4826 4905 2.395 218.59 515.00 1 164 4458 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 inferred 5947 6051 5391 5470 2.671 211.96 434.90 1 130 5060 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count15 5615 5719 4826 4905 2.395 191.91 380.57 1 164 4458 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 decimal 10523 10627 8881 8960 4.375 270.95 569.95 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count7 10523 10627 8881 8960 4.375 249.00 549.44 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count15 5615 5719 4826 4905 2.395 167.66 355.68 1 164 4458 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count7 10523 10627 8881 8960 4.375 209.16 447.30 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 inferred 5947 6051 5391 5470 2.671 175.61 391.91 1 130 5060 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 decimal 10523 10627 8881 8960 4.375 240.12 454.03 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count7 10523 10627 8881 8960 4.375 265.69 632.66 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 decimal 10523 10627 8881 8960 4.375 285.84 556.54 1 355 8162 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 count15 5615 5719 4826 4905 2.395 187.47 387.01 1 164 4458 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: ZSTD_COOP power-Global_active_power-new 1024 inferred 5947 6051 5391 5470 2.671 160.39 345.63 1 130 5060 0 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_CONTRIBUTORS power-Global_active_power-new [0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 2047]
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-new decimal 8960 0 272.17 561.29 131.64 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-new inferred 5470 2048 214.59 376.02 151.85 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-new count15 4905 2048 221.27 383.79 112.63 cpu-cycles/row
+    known_mean_count_probe_test.go:26: MEAN_COUNT power-Global_active_power-new count7 8960 0 266.21 518.16 118.20 cpu-cycles/row
+=== RUN   TestKnownMeanCount/control-15-then-7
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 decimal 8053 8157 6592 6671 3.257 169.15 494.40 1 328 5951 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 inferred 5745 5849 5205 5284 2.580 146.30 404.47 1 107 4931 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count7 7058 7162 5847 5926 2.894 235.95 536.66 1 267 5307 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count15 6408 6512 5566 5645 2.756 219.10 534.44 1 183 5182 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 inferred 5745 5849 5205 5284 2.580 184.41 381.95 1 107 4931 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count15 6408 6512 5566 5645 2.756 177.61 428.36 1 183 5182 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 decimal 8053 8157 6592 6671 3.257 234.97 443.96 1 328 5951 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count7 7058 7162 5847 5926 2.894 203.04 419.92 1 267 5307 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count15 6408 6512 5566 5645 2.756 189.47 416.42 1 183 5182 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count7 7058 7162 5847 5926 2.894 191.82 574.92 1 267 5307 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 inferred 5745 5849 5205 5284 2.580 196.38 439.31 1 107 4931 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 decimal 8053 8157 6592 6671 3.257 248.94 587.89 1 328 5951 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count7 7058 7162 5847 5926 2.894 247.75 424.48 1 267 5307 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 decimal 8053 8157 6592 6671 3.257 272.11 588.32 1 328 5951 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 count15 6408 6512 5566 5645 2.756 160.50 395.25 1 183 5182 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: ZSTD_COOP control-15-then-7 1024 inferred 5745 5849 5205 5284 2.580 155.39 371.46 1 107 4931 0 cpu-cycles/row
+    known_mean_count_probe_test.go:43: MEAN_CONTRIBUTORS control-15-then-7 [0 0 0 0 0 1 0 1023 0 0 0 0 0 0 0 1024]
+    known_mean_count_probe_test.go:43: MEAN_COUNT control-15-then-7 decimal 6671 0 266.39 541.15 108.18 cpu-cycles/row
+    known_mean_count_probe_test.go:43: MEAN_COUNT control-15-then-7 inferred 5284 2048 197.03 393.21 105.72 cpu-cycles/row
+    known_mean_count_probe_test.go:43: MEAN_COUNT control-15-then-7 count15 5645 1024 208.51 422.39 108.33 cpu-cycles/row
+    known_mean_count_probe_test.go:43: MEAN_COUNT control-15-then-7 count7 5926 1024 270.18 480.57 125.69 cpu-cycles/row
+--- PASS: TestKnownMeanCount (7.65s)
+    --- PASS: TestKnownMeanCount/power-Global_active_power-first (1.57s)
+    --- PASS: TestKnownMeanCount/power-Global_active_power-repeat (1.81s)
+    --- PASS: TestKnownMeanCount/power-Global_active_power-new (1.71s)
+    --- PASS: TestKnownMeanCount/control-15-then-7 (1.51s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	10.057s

@@ -1,0 +1,108 @@
+=== RUN   TestCompressionAttribution
+=== RUN   TestCompressionAttribution/irregular-pulses/source-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION irregular-pulses rows=16384 delta_neg_0_1_2_3_wide=[0 8240 31917 8296 2 694] dt_median_ms=481.53 dt_p95_ms=776.20 wide_given_long=694/694 wide_given_regular=0/48455 exception_after_exception=8/694
+    compression_attribution_probe_test.go:86: ATTRIBUTION irregular-pulses source-clock time_stage_bytes=200787
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 current 23211 224118 224174 224361 4.565 13.60 38.15 4 0 224118 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 counter-exceptions 14375 215282 215338 215525 4.385 8.98 27.58 4 0 215282 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/irregular-pulses/millisecond-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION irregular-pulses rows=16384 delta_neg_0_1_2_3_wide=[0 8240 31917 8296 2 694] dt_median_ms=482.00 dt_p95_ms=776.00 wide_given_long=694/694 wide_given_regular=0/48455 exception_after_exception=8/694
+    compression_attribution_probe_test.go:86: ATTRIBUTION irregular-pulses millisecond-clock time_stage_bytes=67675
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 current 23211 91006 91034 91149 1.854 8.91 34.80 2 0 91006 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 counter-exceptions 14375 82170 82198 82313 1.675 3.29 32.77 2 0 82170 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/irregular-pulses/one-off-grid-per-block
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION irregular-pulses rows=16384 delta_neg_0_1_2_3_wide=[0 8240 31917 8296 2 694] dt_median_ms=482.00 dt_p95_ms=776.00 wide_given_long=694/694 wide_given_regular=0/48455 exception_after_exception=8/694
+    compression_attribution_probe_test.go:86: ATTRIBUTION irregular-pulses one-off-grid-per-block time_stage_bytes=200787
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 current 23211 224118 175407 175594 3.572 218.44 286.40 4 14531 149781 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP irregular-pulses 16384 counter-exceptions 14375 215282 177942 178129 3.624 215.25 244.73 4 12081 153507 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/brief-flow-surge/source-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION brief-flow-surge rows=16384 delta_neg_0_1_2_3_wide=[0 15484 15519 15767 0 2379] dt_median_ms=474.68 dt_p95_ms=766.79 wide_given_long=0/0 wide_given_regular=2379/49149 exception_after_exception=1909/2379
+    compression_attribution_probe_test.go:86: ATTRIBUTION brief-flow-surge source-clock time_stage_bytes=196635
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 current 23499 220254 220310 220497 4.486 8.16 54.66 4 0 220254 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 counter-exceptions 17840 214595 214651 214838 4.371 9.64 49.66 4 0 214595 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/brief-flow-surge/millisecond-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION brief-flow-surge rows=16384 delta_neg_0_1_2_3_wide=[0 15484 15519 15767 0 2379] dt_median_ms=475.00 dt_p95_ms=767.00 wide_given_long=0/0 wide_given_regular=2379/49149 exception_after_exception=1909/2379
+    compression_attribution_probe_test.go:86: ATTRIBUTION brief-flow-surge millisecond-clock time_stage_bytes=65571
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 current 23499 89190 89218 89333 1.817 5.35 35.30 2 0 89190 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 counter-exceptions 17840 83531 83559 83674 1.702 3.76 39.47 2 0 83531 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/brief-flow-surge/one-off-grid-per-block
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION brief-flow-surge rows=16384 delta_neg_0_1_2_3_wide=[0 15484 15519 15767 0 2379] dt_median_ms=475.00 dt_p95_ms=767.00 wide_given_long=0/0 wide_given_regular=2379/49149 exception_after_exception=1909/2379
+    compression_attribution_probe_test.go:86: ATTRIBUTION brief-flow-surge one-off-grid-per-block time_stage_bytes=196635
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 current 23499 220254 193313 193500 3.937 137.03 241.90 4 6748 185846 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 counter-exceptions 17840 214595 186869 187056 3.806 231.52 270.08 4 10042 163319 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/brief-flow-surge/shuffled-increments
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION brief-flow-surge rows=16384 delta_neg_0_1_2_3_wide=[0 15484 15519 15767 0 2379] dt_median_ms=475.00 dt_p95_ms=767.00 wide_given_long=0/0 wide_given_regular=2379/49149 exception_after_exception=142/2379
+    compression_attribution_probe_test.go:86: ATTRIBUTION brief-flow-surge shuffled-increments time_stage_bytes=65571
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 current 30419 96110 94915 95030 1.933 61.12 112.31 2 505 93435 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP brief-flow-surge 16384 counter-exceptions 17760 83451 83479 83594 1.701 5.16 44.18 2 0 83451 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/repeat-batch-cycle/source-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION repeat-batch-cycle rows=16384 delta_neg_0_1_2_3_wide=[0 15871 15871 15871 0 1536] dt_median_ms=500.00 dt_p95_ms=503.00 wide_given_long=0/0 wide_given_regular=1536/49149 exception_after_exception=1024/1536
+    compression_attribution_probe_test.go:86: ATTRIBUTION repeat-batch-cycle source-clock time_stage_bytes=65571
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 current 24619 90310 30446 30561 0.622 129.89 158.87 2 9511 13740 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 counter-exceptions 15969 81660 30731 30846 0.628 93.26 109.07 2 9635 13451 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/repeat-batch-cycle/millisecond-clock
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION repeat-batch-cycle rows=16384 delta_neg_0_1_2_3_wide=[0 15871 15871 15871 0 1536] dt_median_ms=500.00 dt_p95_ms=503.00 wide_given_long=0/0 wide_given_regular=1536/49149 exception_after_exception=1024/1536
+    compression_attribution_probe_test.go:86: ATTRIBUTION repeat-batch-cycle millisecond-clock time_stage_bytes=65571
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 current 24619 90310 30446 30561 0.622 111.15 141.64 2 9511 13740 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 counter-exceptions 15969 81660 30731 30846 0.628 121.81 170.49 2 9635 13451 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/repeat-batch-cycle/one-off-grid-per-block
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION repeat-batch-cycle rows=16384 delta_neg_0_1_2_3_wide=[0 15871 15871 15871 0 1536] dt_median_ms=500.00 dt_p95_ms=503.00 wide_given_long=0/0 wide_given_regular=1536/49149 exception_after_exception=1024/1536
+    compression_attribution_probe_test.go:86: ATTRIBUTION repeat-batch-cycle one-off-grid-per-block time_stage_bytes=196635
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 current 24619 221374 36280 36467 0.742 144.51 186.34 4 24255 1133 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 counter-exceptions 15969 212724 36854 37041 0.754 160.63 192.60 4 24319 1226 0 cpu-cycles/row
+=== RUN   TestCompressionAttribution/repeat-batch-cycle/shuffled-increments
+    compression_attribution_probe_test.go:85: COUNTER_DISTRIBUTION repeat-batch-cycle rows=16384 delta_neg_0_1_2_3_wide=[0 15871 15871 15871 0 1536] dt_median_ms=500.00 dt_p95_ms=503.00 wide_given_long=0/0 wide_given_regular=1536/49149 exception_after_exception=36/1535
+    compression_attribution_probe_test.go:86: ATTRIBUTION repeat-batch-cycle shuffled-increments time_stage_bytes=65571
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 current 28491 94182 52624 52739 1.073 134.44 234.23 2 10197 38353 0 cpu-cycles/row
+    compression_attribution_probe_test.go:94: ZSTD_COOP repeat-batch-cycle 16384 counter-exceptions 15982 81673 46722 46837 0.953 97.12 179.84 2 9518 29249 0 cpu-cycles/row
+--- PASS: TestCompressionAttribution (2.61s)
+    --- PASS: TestCompressionAttribution/irregular-pulses/source-clock (0.14s)
+    --- PASS: TestCompressionAttribution/irregular-pulses/millisecond-clock (0.13s)
+    --- PASS: TestCompressionAttribution/irregular-pulses/one-off-grid-per-block (0.37s)
+    --- PASS: TestCompressionAttribution/brief-flow-surge/source-clock (0.14s)
+    --- PASS: TestCompressionAttribution/brief-flow-surge/millisecond-clock (0.14s)
+    --- PASS: TestCompressionAttribution/brief-flow-surge/one-off-grid-per-block (0.37s)
+    --- PASS: TestCompressionAttribution/brief-flow-surge/shuffled-increments (0.17s)
+    --- PASS: TestCompressionAttribution/repeat-batch-cycle/source-clock (0.23s)
+    --- PASS: TestCompressionAttribution/repeat-batch-cycle/millisecond-clock (0.27s)
+    --- PASS: TestCompressionAttribution/repeat-batch-cycle/one-off-grid-per-block (0.33s)
+    --- PASS: TestCompressionAttribution/repeat-batch-cycle/shuffled-increments (0.29s)
+=== RUN   TestTimestampPrecisionPilot
+=== RUN   TestTimestampPrecisionPilot/irregular-pulses/source-clock
+    time_precision_probe_test.go:161: TIME_PRECISION irregular-pulses source-clock time_stage=200787->200787 file=224361->224361 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/irregular-pulses/millisecond-clock
+    time_precision_probe_test.go:161: TIME_PRECISION irregular-pulses millisecond-clock time_stage=67675->67675 file=91149->91149 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/irregular-pulses/one-off-grid-per-block
+    time_precision_probe_test.go:161: TIME_PRECISION irregular-pulses one-off-grid-per-block time_stage=200787->67699 file=175594->90090 split_blocks=3/3
+=== RUN   TestTimestampPrecisionPilot/irregular-pulses/mixed-precision-clock
+    time_precision_probe_test.go:161: TIME_PRECISION irregular-pulses mixed-precision-clock time_stage=200787->69958 file=177889->93432 split_blocks=3/3
+=== RUN   TestTimestampPrecisionPilot/brief-flow-surge/source-clock
+    time_precision_probe_test.go:161: TIME_PRECISION brief-flow-surge source-clock time_stage=196635->196635 file=220497->220497 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/brief-flow-surge/millisecond-clock
+    time_precision_probe_test.go:161: TIME_PRECISION brief-flow-surge millisecond-clock time_stage=65571->65571 file=89333->89333 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/brief-flow-surge/one-off-grid-per-block
+    time_precision_probe_test.go:161: TIME_PRECISION brief-flow-surge one-off-grid-per-block time_stage=196635->65595 file=193500->89357 split_blocks=3/3
+=== RUN   TestTimestampPrecisionPilot/brief-flow-surge/mixed-precision-clock
+    time_precision_probe_test.go:161: TIME_PRECISION brief-flow-surge mixed-precision-clock time_stage=196635->67854 file=194564->91616 split_blocks=3/3
+=== RUN   TestTimestampPrecisionPilot/repeat-batch-cycle/source-clock
+    time_precision_probe_test.go:161: TIME_PRECISION repeat-batch-cycle source-clock time_stage=65571->65571 file=30561->30561 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/repeat-batch-cycle/millisecond-clock
+    time_precision_probe_test.go:161: TIME_PRECISION repeat-batch-cycle millisecond-clock time_stage=65571->65571 file=30561->30561 split_blocks=0/3
+=== RUN   TestTimestampPrecisionPilot/repeat-batch-cycle/one-off-grid-per-block
+    time_precision_probe_test.go:161: TIME_PRECISION repeat-batch-cycle one-off-grid-per-block time_stage=196635->65595 file=36467->30611 split_blocks=3/3
+=== RUN   TestTimestampPrecisionPilot/repeat-batch-cycle/mixed-precision-clock
+    time_precision_probe_test.go:161: TIME_PRECISION repeat-batch-cycle mixed-precision-clock time_stage=196635->67854 file=41887->33753 split_blocks=3/3
+--- PASS: TestTimestampPrecisionPilot (1.35s)
+    --- PASS: TestTimestampPrecisionPilot/irregular-pulses/source-clock (0.08s)
+    --- PASS: TestTimestampPrecisionPilot/irregular-pulses/millisecond-clock (0.08s)
+    --- PASS: TestTimestampPrecisionPilot/irregular-pulses/one-off-grid-per-block (0.11s)
+    --- PASS: TestTimestampPrecisionPilot/irregular-pulses/mixed-precision-clock (0.11s)
+    --- PASS: TestTimestampPrecisionPilot/brief-flow-surge/source-clock (0.10s)
+    --- PASS: TestTimestampPrecisionPilot/brief-flow-surge/millisecond-clock (0.13s)
+    --- PASS: TestTimestampPrecisionPilot/brief-flow-surge/one-off-grid-per-block (0.12s)
+    --- PASS: TestTimestampPrecisionPilot/brief-flow-surge/mixed-precision-clock (0.10s)
+    --- PASS: TestTimestampPrecisionPilot/repeat-batch-cycle/source-clock (0.09s)
+    --- PASS: TestTimestampPrecisionPilot/repeat-batch-cycle/millisecond-clock (0.10s)
+    --- PASS: TestTimestampPrecisionPilot/repeat-batch-cycle/one-off-grid-per-block (0.11s)
+    --- PASS: TestTimestampPrecisionPilot/repeat-batch-cycle/mixed-precision-clock (0.18s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	4.657s

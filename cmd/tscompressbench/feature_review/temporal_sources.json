@@ -1,0 +1,28 @@
+[
+  {
+    "file": "plaid-12.csv",
+    "url": "https://ndownloader.figshare.com/files/18183113",
+    "bytes": 762606,
+    "sha256": "1a9a37665d2ec34acc6a1c8b78b5d73ecc14b94f02b43845fb5ffb4d5a5b49f5",
+    "member": "submetered_new/12.csv",
+    "deflate_range": [
+      296675735,
+      296887596
+    ],
+    "archive_bytes": 708127302,
+    "crc32": "cb0866ef"
+  },
+  {
+    "file": "plaid-193.csv",
+    "url": "https://ndownloader.figshare.com/files/18183113",
+    "bytes": 2031935,
+    "sha256": "2a079fdf587b1b10e9bcb02873d371d2d9645e28ec7f2645d0a518b106424ba7",
+    "member": "submetered_new/193.csv",
+    "deflate_range": [
+      89711142,
+      89973400
+    ],
+    "archive_bytes": 708127302,
+    "crc32": "b85e9782"
+  }
+]

@@ -1,0 +1,436 @@
+=== RUN   TestSharedColumnsBlockFile
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/current-integer
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair current-integer rows=1024 seed=42 tsb=15137 time=25183 values=2447 frames=1 time_shared=0 shared_values=0 value_cpu=72.07 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/independent
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair independent rows=1024 seed=42 tsb=15330 time=25183 values=3123 frames=1 time_shared=0 shared_values=0 value_cpu=90.94 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/time-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair time-only rows=1024 seed=42 tsb=15329 time=12596 values=3123 frames=1 time_shared=3 shared_values=0 value_cpu=74.62 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/values-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair values-only rows=1024 seed=42 tsb=15334 time=25183 values=3115 frames=1 time_shared=0 shared_values=3 value_cpu=97.63 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-forced
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-forced rows=1024 seed=42 tsb=15322 time=12596 values=3115 frames=1 time_shared=3 shared_values=3 value_cpu=109.89 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-selected
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-selected rows=1024 seed=42 tsb=15322 time=12596 values=3115 frames=1 time_shared=3 shared_values=2 value_cpu=88.30 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-values
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-values rows=1024 seed=42 tsb=15229 time=12596 values=2873 frames=1 time_shared=3 shared_values=3 value_cpu=114.22 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-time
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-time rows=1024 seed=42 tsb=15329 time=12596 values=3123 frames=1 time_shared=3 shared_values=0 value_cpu=134.01 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-both
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-both rows=1024 seed=42 tsb=15229 time=12596 values=2873 frames=1 time_shared=3 shared_values=3 value_cpu=136.73 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/current-integer
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair current-integer rows=1024 seed=42 tsb=15287 time=25183 values=2543 frames=1 time_shared=0 shared_values=0 value_cpu=64.09 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/independent
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair independent rows=1024 seed=42 tsb=15363 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=130.85 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/time-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair time-only rows=1024 seed=42 tsb=15550 time=12596 values=2741 frames=1 time_shared=3 shared_values=0 value_cpu=137.63 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/values-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair values-only rows=1024 seed=42 tsb=15878 time=25183 values=4449 frames=1 time_shared=0 shared_values=3 value_cpu=219.32 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-forced
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-forced rows=1024 seed=42 tsb=15891 time=12596 values=4449 frames=1 time_shared=3 shared_values=3 value_cpu=188.77 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-selected
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-selected rows=1024 seed=42 tsb=15891 time=12596 values=4449 frames=1 time_shared=3 shared_values=3 value_cpu=203.28 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-values
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-values rows=1024 seed=42 tsb=15068 time=12596 values=2259 frames=1 time_shared=3 shared_values=3 value_cpu=179.49 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-time
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-time rows=1024 seed=42 tsb=15550 time=12596 values=2741 frames=1 time_shared=3 shared_values=0 value_cpu=128.01 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-both
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-both rows=1024 seed=42 tsb=15068 time=12596 values=2259 frames=1 time_shared=3 shared_values=3 value_cpu=177.61 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/current-integer
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent current-integer rows=1024 seed=42 tsb=15285 time=25183 values=2543 frames=1 time_shared=0 shared_values=0 value_cpu=85.99 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/independent
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent independent rows=1024 seed=42 tsb=15378 time=25183 values=2757 frames=1 time_shared=0 shared_values=0 value_cpu=162.77 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/time-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent time-only rows=1024 seed=42 tsb=15566 time=12596 values=2757 frames=1 time_shared=3 shared_values=0 value_cpu=145.53 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/values-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent values-only rows=1024 seed=42 tsb=15402 time=25183 values=2773 frames=1 time_shared=0 shared_values=3 value_cpu=167.92 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-forced
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-forced rows=1024 seed=42 tsb=15582 time=12596 values=2773 frames=1 time_shared=3 shared_values=3 value_cpu=201.05 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-selected
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-selected rows=1024 seed=42 tsb=15566 time=12596 values=2757 frames=1 time_shared=3 shared_values=0 value_cpu=176.17 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-values
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-values rows=1024 seed=42 tsb=15566 time=12596 values=2757 frames=1 time_shared=3 shared_values=0 value_cpu=176.83 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-time
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-time rows=1024 seed=42 tsb=15566 time=12596 values=2757 frames=1 time_shared=3 shared_values=0 value_cpu=206.59 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-both
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-both rows=1024 seed=42 tsb=15566 time=12596 values=2757 frames=1 time_shared=3 shared_values=0 value_cpu=219.64 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/current-integer
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned current-integer rows=1024 seed=42 tsb=26866 time=25183 values=2543 frames=1 time_shared=0 shared_values=0 value_cpu=107.94 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/independent
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned independent rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=209.30 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/time-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned time-only rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=192.94 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/values-only
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned values-only rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=220.81 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-forced
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-forced rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=231.14 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-selected
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-selected rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=233.04 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-values
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-values rows=1024 seed=42 tsb=28137 time=25183 values=2741 frames=1 time_shared=0 shared_values=0 value_cpu=214.64 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-time
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-time rows=1024 seed=42 tsb=15539 time=14138 values=2741 frames=1 time_shared=3 shared_values=0 value_cpu=226.45 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-both
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-both rows=1024 seed=42 tsb=15539 time=14138 values=2741 frames=1 time_shared=3 shared_values=0 value_cpu=197.70 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/current-integer#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair current-integer rows=1024 seed=137 tsb=15143 time=25183 values=2447 frames=1 time_shared=0 shared_values=0 value_cpu=126.71 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/independent#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair independent rows=1024 seed=137 tsb=15347 time=25183 values=3107 frames=1 time_shared=0 shared_values=0 value_cpu=161.44 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/time-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair time-only rows=1024 seed=137 tsb=15377 time=12596 values=3107 frames=1 time_shared=3 shared_values=0 value_cpu=187.15 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/values-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair values-only rows=1024 seed=137 tsb=15314 time=25183 values=3083 frames=1 time_shared=0 shared_values=3 value_cpu=149.71 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-forced#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-forced rows=1024 seed=137 tsb=15357 time=12596 values=3083 frames=1 time_shared=3 shared_values=3 value_cpu=205.47 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-selected#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-selected rows=1024 seed=137 tsb=15368 time=12596 values=3099 frames=1 time_shared=3 shared_values=1 value_cpu=195.55 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-values#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-values rows=1024 seed=137 tsb=15229 time=12596 values=2873 frames=1 time_shared=3 shared_values=3 value_cpu=232.00 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-time#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-time rows=1024 seed=137 tsb=15377 time=12596 values=3107 frames=1 time_shared=3 shared_values=0 value_cpu=185.23 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-both#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-both rows=1024 seed=137 tsb=15229 time=12596 values=2873 frames=1 time_shared=3 shared_values=3 value_cpu=222.30 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/current-integer#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair current-integer rows=1024 seed=137 tsb=15321 time=25183 values=2559 frames=1 time_shared=0 shared_values=0 value_cpu=159.00 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/independent#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair independent rows=1024 seed=137 tsb=15383 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=167.51 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/time-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair time-only rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=185.16 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/values-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair values-only rows=1024 seed=137 tsb=15927 time=25183 values=4457 frames=1 time_shared=0 shared_values=3 value_cpu=238.08 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-forced#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-forced rows=1024 seed=137 tsb=15960 time=12596 values=4457 frames=1 time_shared=3 shared_values=3 value_cpu=248.48 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-selected#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-selected rows=1024 seed=137 tsb=15919 time=12596 values=3893 frames=1 time_shared=3 shared_values=2 value_cpu=223.66 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-values#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-values rows=1024 seed=137 tsb=15076 time=12596 values=2267 frames=1 time_shared=3 shared_values=3 value_cpu=221.72 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-time#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-time rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=183.56 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-both#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-both rows=1024 seed=137 tsb=15076 time=12596 values=2267 frames=1 time_shared=3 shared_values=3 value_cpu=232.82 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/current-integer#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent current-integer rows=1024 seed=137 tsb=15321 time=25183 values=2559 frames=1 time_shared=0 shared_values=0 value_cpu=137.59 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/independent#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent independent rows=1024 seed=137 tsb=15378 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=217.35 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/time-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent time-only rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=194.43 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/values-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent values-only rows=1024 seed=137 tsb=15425 time=25183 values=2789 frames=1 time_shared=0 shared_values=3 value_cpu=203.30 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-forced#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-forced rows=1024 seed=137 tsb=15598 time=12596 values=2789 frames=1 time_shared=3 shared_values=3 value_cpu=194.36 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-selected#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-selected rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=185.35 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-values#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-values rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=174.60 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-time#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-time rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=187.64 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-both#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-both rows=1024 seed=137 tsb=15558 time=12596 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=206.68 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/current-integer#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned current-integer rows=1024 seed=137 tsb=27955 time=25183 values=2559 frames=1 time_shared=0 shared_values=0 value_cpu=147.71 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/independent#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned independent rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=180.95 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/time-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned time-only rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=170.58 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/values-only#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned values-only rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=176.34 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-forced#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-forced rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=150.85 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-selected#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-selected rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=165.72 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-values#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-values rows=1024 seed=137 tsb=26655 time=25183 values=2749 frames=1 time_shared=0 shared_values=0 value_cpu=158.85 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-time#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-time rows=1024 seed=137 tsb=15564 time=14138 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=157.04 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-both#01
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-both rows=1024 seed=137 tsb=15564 time=14138 values=2749 frames=1 time_shared=3 shared_values=0 value_cpu=175.04 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/current-integer#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair current-integer rows=8192 seed=42 tsb=201559 time=200658 values=18719 frames=4 time_shared=0 shared_values=0 value_cpu=116.82 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/independent#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair independent rows=8192 seed=42 tsb=175222 time=200658 values=22619 frames=4 time_shared=0 shared_values=0 value_cpu=177.45 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/time-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair time-only rows=8192 seed=42 tsb=120864 time=100335 values=22619 frames=2 time_shared=3 shared_values=0 value_cpu=188.21 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/values-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair values-only rows=8192 seed=42 tsb=182095 time=200658 values=22563 frames=4 time_shared=0 shared_values=3 value_cpu=207.91 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-forced#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-forced rows=8192 seed=42 tsb=120968 time=100335 values=22563 frames=2 time_shared=3 shared_values=3 value_cpu=202.24 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-selected#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-selected rows=8192 seed=42 tsb=120985 time=100335 values=22587 frames=2 time_shared=3 shared_values=1 value_cpu=198.38 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-values#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-values rows=8192 seed=42 tsb=119793 time=100335 values=21455 frames=2 time_shared=3 shared_values=2 value_cpu=226.49 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-time#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-time rows=8192 seed=42 tsb=120864 time=100335 values=22619 frames=2 time_shared=3 shared_values=0 value_cpu=181.01 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-both#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-both rows=8192 seed=42 tsb=119793 time=100335 values=21455 frames=2 time_shared=3 shared_values=2 value_cpu=233.59 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/current-integer#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair current-integer rows=8192 seed=42 tsb=206127 time=200658 values=21399 frames=4 time_shared=0 shared_values=0 value_cpu=128.27 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/independent#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair independent rows=8192 seed=42 tsb=183940 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=188.61 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/time-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair time-only rows=8192 seed=42 tsb=123787 time=100335 values=23189 frames=2 time_shared=3 shared_values=0 value_cpu=168.09 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/values-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair values-only rows=8192 seed=42 tsb=195396 time=200658 values=36421 frames=4 time_shared=0 shared_values=3 value_cpu=228.72 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-forced#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-forced rows=8192 seed=42 tsb=127113 time=100335 values=36421 frames=3 time_shared=3 shared_values=3 value_cpu=243.59 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-selected#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-selected rows=8192 seed=42 tsb=127113 time=100335 values=36421 frames=3 time_shared=3 shared_values=3 value_cpu=230.41 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-values#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-values rows=8192 seed=42 tsb=119625 time=100335 values=19027 frames=2 time_shared=3 shared_values=3 value_cpu=223.17 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-time#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-time rows=8192 seed=42 tsb=123787 time=100335 values=23189 frames=2 time_shared=3 shared_values=0 value_cpu=189.62 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-both#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-both rows=8192 seed=42 tsb=119625 time=100335 values=19027 frames=2 time_shared=3 shared_values=3 value_cpu=225.85 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/current-integer#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent current-integer rows=8192 seed=42 tsb=206159 time=200658 values=21391 frames=4 time_shared=0 shared_values=0 value_cpu=144.67 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/independent#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent independent rows=8192 seed=42 tsb=184178 time=200658 values=23357 frames=4 time_shared=0 shared_values=0 value_cpu=178.40 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/time-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent time-only rows=8192 seed=42 tsb=123955 time=100335 values=23357 frames=2 time_shared=3 shared_values=0 value_cpu=198.98 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/values-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent values-only rows=8192 seed=42 tsb=178672 time=200658 values=23533 frames=4 time_shared=0 shared_values=3 value_cpu=204.41 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-forced#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-forced rows=8192 seed=42 tsb=124131 time=100335 values=23533 frames=2 time_shared=3 shared_values=3 value_cpu=197.61 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-selected#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-selected rows=8192 seed=42 tsb=124003 time=100335 values=23405 frames=2 time_shared=3 shared_values=1 value_cpu=191.76 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-values#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-values rows=8192 seed=42 tsb=123955 time=100335 values=23357 frames=2 time_shared=3 shared_values=0 value_cpu=218.07 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-time#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-time rows=8192 seed=42 tsb=123955 time=100335 values=23357 frames=2 time_shared=3 shared_values=0 value_cpu=199.77 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-both#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-both rows=8192 seed=42 tsb=123955 time=100335 values=23357 frames=2 time_shared=3 shared_values=0 value_cpu=211.62 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/current-integer#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned current-integer rows=8192 seed=42 tsb=222420 time=200658 values=21399 frames=4 time_shared=0 shared_values=0 value_cpu=153.63 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/independent#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned independent rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=182.04 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/time-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned time-only rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=188.08 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/values-only#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned values-only rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=184.29 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-forced#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-forced rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=174.12 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-selected#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-selected rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=181.91 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-values#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-values rows=8192 seed=42 tsb=224210 time=200658 values=23189 frames=4 time_shared=0 shared_values=0 value_cpu=168.46 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-time#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-time rows=8192 seed=42 tsb=123642 time=112629 values=23189 frames=3 time_shared=3 shared_values=0 value_cpu=190.53 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-both#02
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-both rows=8192 seed=42 tsb=123642 time=112629 values=23189 frames=3 time_shared=3 shared_values=0 value_cpu=174.65 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/current-integer#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair current-integer rows=8192 seed=137 tsb=201495 time=200658 values=18687 frames=4 time_shared=0 shared_values=0 value_cpu=137.69 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/independent#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair independent rows=8192 seed=137 tsb=182169 time=200658 values=22619 frames=4 time_shared=0 shared_values=0 value_cpu=196.05 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/time-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair time-only rows=8192 seed=137 tsb=120812 time=100335 values=22619 frames=2 time_shared=3 shared_values=0 value_cpu=167.61 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/values-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair values-only rows=8192 seed=137 tsb=182018 time=200658 values=22547 frames=4 time_shared=0 shared_values=3 value_cpu=190.69 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-forced#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-forced rows=8192 seed=137 tsb=119492 time=100335 values=22547 frames=2 time_shared=3 shared_values=3 value_cpu=192.94 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/both-selected#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair both-selected rows=8192 seed=137 tsb=120781 time=100335 values=22571 frames=2 time_shared=3 shared_values=2 value_cpu=189.51 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-values#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-values rows=8192 seed=137 tsb=119913 time=100335 values=21447 frames=2 time_shared=3 shared_values=2 value_cpu=223.65 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-time#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-time rows=8192 seed=137 tsb=120812 time=100335 values=22619 frames=2 time_shared=3 shared_values=0 value_cpu=169.40 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/frequency-pair/packed-both#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS frequency-pair packed-both rows=8192 seed=137 tsb=119913 time=100335 values=21447 frames=2 time_shared=3 shared_values=2 value_cpu=203.24 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/current-integer#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair current-integer rows=8192 seed=137 tsb=206183 time=200658 values=21415 frames=4 time_shared=0 shared_values=0 value_cpu=140.56 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/independent#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair independent rows=8192 seed=137 tsb=178163 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=209.68 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/time-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair time-only rows=8192 seed=137 tsb=123907 time=100335 values=23309 frames=2 time_shared=3 shared_values=0 value_cpu=205.43 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/values-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair values-only rows=8192 seed=137 tsb=205251 time=200658 values=36477 frames=4 time_shared=0 shared_values=3 value_cpu=278.36 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-forced#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-forced rows=8192 seed=137 tsb=127178 time=100335 values=36477 frames=3 time_shared=3 shared_values=3 value_cpu=243.36 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/both-selected#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair both-selected rows=8192 seed=137 tsb=127178 time=100335 values=36477 frames=3 time_shared=3 shared_values=3 value_cpu=260.65 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-values#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-values rows=8192 seed=137 tsb=119681 time=100335 values=19083 frames=2 time_shared=3 shared_values=3 value_cpu=244.32 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-time#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-time rows=8192 seed=137 tsb=123907 time=100335 values=23309 frames=2 time_shared=3 shared_values=0 value_cpu=202.25 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-pair/packed-both#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-pair packed-both rows=8192 seed=137 tsb=119681 time=100335 values=19083 frames=2 time_shared=3 shared_values=3 value_cpu=245.99 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/current-integer#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent current-integer rows=8192 seed=137 tsb=206055 time=200658 values=21335 frames=4 time_shared=0 shared_values=0 value_cpu=113.42 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/independent#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent independent rows=8192 seed=137 tsb=183968 time=200658 values=23197 frames=4 time_shared=0 shared_values=0 value_cpu=187.77 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/time-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent time-only rows=8192 seed=137 tsb=123795 time=100335 values=23197 frames=2 time_shared=3 shared_values=0 value_cpu=184.79 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/values-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent values-only rows=8192 seed=137 tsb=179115 time=200658 values=23709 frames=4 time_shared=0 shared_values=3 value_cpu=196.05 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-forced#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-forced rows=8192 seed=137 tsb=124307 time=100335 values=23709 frames=2 time_shared=3 shared_values=3 value_cpu=201.86 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/both-selected#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent both-selected rows=8192 seed=137 tsb=124019 time=100335 values=23421 frames=2 time_shared=3 shared_values=2 value_cpu=199.71 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-values#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-values rows=8192 seed=137 tsb=123795 time=100335 values=23197 frames=2 time_shared=3 shared_values=0 value_cpu=205.25 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-time#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-time rows=8192 seed=137 tsb=123795 time=100335 values=23197 frames=2 time_shared=3 shared_values=0 value_cpu=207.00 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-independent/packed-both#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-independent packed-both rows=8192 seed=137 tsb=123795 time=100335 values=23197 frames=2 time_shared=3 shared_values=0 value_cpu=215.42 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/current-integer#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned current-integer rows=8192 seed=137 tsb=222436 time=200658 values=21415 frames=4 time_shared=0 shared_values=0 value_cpu=143.23 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/independent#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned independent rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=202.77 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/time-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned time-only rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=217.33 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/values-only#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned values-only rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=198.86 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-forced#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-forced rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=206.88 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/both-selected#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned both-selected rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=196.51 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-values#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-values rows=8192 seed=137 tsb=224330 time=200658 values=23309 frames=4 time_shared=0 shared_values=0 value_cpu=199.81 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-time#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-time rows=8192 seed=137 tsb=123668 time=112629 values=23309 frames=3 time_shared=3 shared_values=0 value_cpu=198.73 cpu-cycles/row
+=== RUN   TestSharedColumnsBlockFile/quotes-misaligned/packed-both#03
+    shared_columns_probe_test.go:314: SHARED_COLUMNS quotes-misaligned packed-both rows=8192 seed=137 tsb=123668 time=112629 values=23309 frames=3 time_shared=3 shared_values=0 value_cpu=199.70 cpu-cycles/row
+--- PASS: TestSharedColumnsBlockFile (13.40s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/current-integer (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/independent (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/time-only (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/values-only (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-forced (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-selected (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-values (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-time (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-both (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/current-integer (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/independent (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/time-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/values-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-forced (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-selected (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-values (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-time (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-both (0.04s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/current-integer (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/independent (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/time-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/values-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-forced (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-selected (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-values (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-time (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-both (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/current-integer (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/independent (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/time-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/values-only (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-forced (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-selected (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-values (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-time (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-both (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/current-integer#01 (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/independent#01 (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/time-only#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/values-only#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-forced#01 (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-selected#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-values#01 (0.21s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-time#01 (0.13s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-both#01 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/current-integer#01 (0.22s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/independent#01 (0.23s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/time-only#01 (0.28s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/values-only#01 (0.18s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-forced#01 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-selected#01 (0.15s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-values#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-time#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-both#01 (0.13s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/current-integer#01 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/independent#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/time-only#01 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/values-only#01 (0.15s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-forced#01 (0.15s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-selected#01 (0.45s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-values#01 (0.15s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-time#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-both#01 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/current-integer#01 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/independent#01 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/time-only#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/values-only#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-forced#01 (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-selected#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-values#01 (0.05s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-time#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-both#01 (0.06s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/current-integer#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/independent#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/time-only#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/values-only#02 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-forced#02 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-selected#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-values#02 (0.28s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-time#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-both#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/current-integer#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/independent#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/time-only#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/values-only#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-forced#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-selected#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-values#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-time#02 (0.14s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-both#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/current-integer#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/independent#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/time-only#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/values-only#02 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-forced#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-selected#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-values#02 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-time#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-both#02 (0.17s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/current-integer#02 (0.35s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/independent#02 (0.12s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/time-only#02 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/values-only#02 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-forced#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-selected#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-values#02 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-time#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-both#02 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/current-integer#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/independent#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/time-only#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/values-only#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-forced#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/both-selected#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-values#03 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-time#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/frequency-pair/packed-both#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/current-integer#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/independent#03 (0.15s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/time-only#03 (0.12s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/values-only#03 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-forced#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/both-selected#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-values#03 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-time#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-pair/packed-both#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/current-integer#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/independent#03 (0.07s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/time-only#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/values-only#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-forced#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/both-selected#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-values#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-time#03 (0.18s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-independent/packed-both#03 (0.11s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/current-integer#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/independent#03 (0.09s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/time-only#03 (0.13s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/values-only#03 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-forced#03 (0.21s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/both-selected#03 (0.20s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-values#03 (0.10s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-time#03 (0.08s)
+    --- PASS: TestSharedColumnsBlockFile/quotes-misaligned/packed-both#03 (0.09s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	14.058s

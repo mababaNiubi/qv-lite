@@ -1,0 +1,63 @@
+=== RUN   TestFieldBinary32PrefixRows
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett1-HUFL-unseen stage_before=42042 stage_after=42042 changed_blocks=0/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett1-OT-unseen stage_before=42042 stage_after=42042 changed_blocks=0/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett1-HUFL-reference stage_before=42042 stage_after=42042 changed_blocks=0/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett1-OT-reference stage_before=42042 stage_after=41028 changed_blocks=2/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett2-HUFL-unseen stage_before=42042 stage_after=36465 changed_blocks=2/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett2-OT-unseen stage_before=42042 stage_after=39000 changed_blocks=2/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett2-HUFL-reference stage_before=42042 stage_after=42042 changed_blocks=0/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ett2-OT-reference stage_before=42042 stage_after=41535 changed_blocks=1/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ndbc41001-sea_surface_temperature-independent stage_before=32797 stage_after=25249 changed_blocks=2/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ndbc41001-air_pressure-independent stage_before=33859 stage_after=25752 changed_blocks=2/2
+    field_binary32_narrow_probe_test.go:17: NARROW_SCREEN ndbc41001-wind_spd-independent stage_before=33901 stage_after=33901 changed_blocks=0/2
+=== RUN   TestFieldBinary32PrefixRows/ett1-OT-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett1-OT-reference present=8192 exact_decimal_scale=-1 exact_binary32=6424 within_one_step=8125 byte_corrections=8192 max_byte_correction=5
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett1-OT-reference present=8192 distinct=250 adjacent_repeats=1232
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 binary32-raw-rows-512 42042 42146 9967 10046 1.226 143.89 197.71 1 4848 1225 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference binary32-raw-rows-512 39.68 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett1-OT-reference 4096 binary32-prefix-rows-512 41028 41132 10999 11078 1.352 134.81 179.52 1 4732 2262 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett1-OT-reference binary32-prefix-rows-512 56.52 cpu-cycles/row
+=== RUN   TestFieldBinary32PrefixRows/ett2-HUFL-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-HUFL-unseen present=8192 exact_decimal_scale=-1 exact_binary32=6751 within_one_step=8179 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-HUFL-unseen present=8192 distinct=419 adjacent_repeats=402
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 binary32-raw-rows-512 42042 42146 13221 13300 1.624 197.16 251.84 1 6500 2031 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen binary32-raw-rows-512 38.49 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-HUFL-unseen 4096 binary32-prefix-rows-512 36465 36569 18595 18674 2.280 311.85 369.52 1 4395 9612 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-HUFL-unseen binary32-prefix-rows-512 54.70 cpu-cycles/row
+=== RUN   TestFieldBinary32PrefixRows/ett2-OT-unseen
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-OT-unseen present=8192 exact_decimal_scale=-1 exact_binary32=6466 within_one_step=8159 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-OT-unseen present=8192 distinct=314 adjacent_repeats=3890
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 binary32-raw-rows-512 42042 42146 7788 7867 0.960 107.83 163.21 1 3463 1462 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen binary32-raw-rows-512 38.72 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-unseen 4096 binary32-prefix-rows-512 39000 39104 9413 9492 1.159 143.46 266.95 1 3170 3085 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-unseen binary32-prefix-rows-512 52.40 cpu-cycles/row
+=== RUN   TestFieldBinary32PrefixRows/ett2-OT-reference
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ett2-OT-reference present=8192 exact_decimal_scale=-1 exact_binary32=5915 within_one_step=8052 byte_corrections=8192 max_byte_correction=6
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ett2-OT-reference present=8192 distinct=780 adjacent_repeats=3260
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 binary32-raw-rows-512 42042 42146 10103 10182 1.243 276.85 294.14 1 3926 3509 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference binary32-raw-rows-512 48.99 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ett2-OT-reference 4096 binary32-prefix-rows-512 41535 41639 10503 10582 1.292 157.62 203.45 1 3826 4034 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ett2-OT-reference binary32-prefix-rows-512 42.82 cpu-cycles/row
+=== RUN   TestFieldBinary32PrefixRows/ndbc41001-sea_surface_temperature-independent
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ndbc41001-sea_surface_temperature-independent present=8148 exact_decimal_scale=-1 exact_binary32=8148 within_one_step=8148 byte_corrections=8148 max_byte_correction=0
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ndbc41001-sea_surface_temperature-independent present=8148 distinct=42 adjacent_repeats=7172
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 binary32-raw-rows-512 32797 34546 2710 2789 0.340 60.20 170.87 1 1224 595 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ndbc41001-sea_surface_temperature-independent binary32-raw-rows-512 73.07 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ndbc41001-sea_surface_temperature-independent 4096 binary32-prefix-rows-512 25249 26998 2554 2633 0.321 54.33 132.93 1 1066 582 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ndbc41001-sea_surface_temperature-independent binary32-prefix-rows-512 83.24 cpu-cycles/row
+=== RUN   TestFieldBinary32PrefixRows/ndbc41001-air_pressure-independent
+    field_binary32_layout_probe_test.go:64: FLOAT_REPRESENTATION ndbc41001-air_pressure-independent present=8191 exact_decimal_scale=-1 exact_binary32=8191 within_one_step=8191 byte_corrections=8191 max_byte_correction=0
+    field_binary32_layout_probe_test.go:65: FIELD_REPETITIONS ndbc41001-air_pressure-independent present=8191 distinct=391 adjacent_repeats=2187
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ndbc41001-air_pressure-independent 4096 binary32-raw-rows-512 33859 35608 9584 9663 1.180 173.11 231.17 1 3610 2908 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ndbc41001-air_pressure-independent binary32-raw-rows-512 46.17 cpu-cycles/row
+    field_binary32_layout_probe_test.go:82: ZSTD_COOP ndbc41001-air_pressure-independent 4096 binary32-prefix-rows-512 25752 27501 8904 8983 1.097 170.53 292.97 1 2699 4156 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:83: FIELD_DECODE ndbc41001-air_pressure-independent binary32-prefix-rows-512 84.31 cpu-cycles/row
+--- PASS: TestFieldBinary32PrefixRows (1.42s)
+    --- PASS: TestFieldBinary32PrefixRows/ett1-OT-reference (0.16s)
+    --- PASS: TestFieldBinary32PrefixRows/ett2-HUFL-unseen (0.17s)
+    --- PASS: TestFieldBinary32PrefixRows/ett2-OT-unseen (0.37s)
+    --- PASS: TestFieldBinary32PrefixRows/ett2-OT-reference (0.19s)
+    --- PASS: TestFieldBinary32PrefixRows/ndbc41001-sea_surface_temperature-independent (0.17s)
+    --- PASS: TestFieldBinary32PrefixRows/ndbc41001-air_pressure-independent (0.18s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	2.636s

@@ -1,0 +1,208 @@
+=== RUN   TestResidualPatchLayoutHoldout
+=== RUN   TestResidualPatchLayoutHoldout/usgs-gage_height_ft-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-gage_height_ft-holdout 2048 auto 1884 4198 1122 1201 0.293 48.43 165.68 1 69 1271 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-gage_height_ft-holdout auto 0 1201 1201 165.68 165.68
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-gage_height_ft-holdout 2048 binary32-decimal 1884 4198 1122 1201 0.293 73.10 225.46 1 69 1271 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-gage_height_ft-holdout binary32-decimal 0 1201 1201 225.46 225.46
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-gage_height_ft-holdout 2048 binary32-rows 1884 4198 1122 1201 0.293 49.28 215.45 1 69 1271 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-gage_height_ft-holdout binary32-rows 0 1201 1201 215.45 215.45
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-gage_height_ft-holdout 2048 tick-repairs 1884 4198 1122 1201 0.293 55.95 221.33 1 69 1271 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-gage_height_ft-holdout tick-repairs 0 1201 1201 221.33 221.33
+=== RUN   TestResidualPatchLayoutHoldout/usgs-discharge_cfs-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 auto 6541 8855 3714 3793 0.926 128.93 374.48 1 323 4161 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 auto-separate-gaps 6541 8855 2179 2258 0.551 110.25 269.79 1 622 1043 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-discharge_cfs-holdout auto 878 3793 2258 374.48 269.79
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-decimal 6351 8665 3623 3702 0.904 125.72 497.24 1 315 4009 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-decimal-separate-gaps 6351 8665 2236 2315 0.565 104.67 408.05 1 602 1190 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-discharge_cfs-holdout binary32-decimal 768 3702 2315 497.24 408.05
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-rows 6541 8855 3714 3793 0.926 140.87 345.05 1 323 4161 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-rows-separate-gaps 6541 8855 2179 2258 0.551 167.26 400.99 1 622 1043 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-discharge_cfs-holdout binary32-rows 878 3793 2258 345.05 400.99
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 tick-repairs 6541 8855 3714 3793 0.926 157.57 391.26 1 323 4161 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP usgs-discharge_cfs-holdout 2048 tick-repairs-separate-gaps 6541 8855 2179 2258 0.551 107.28 347.13 1 622 1043 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT usgs-discharge_cfs-holdout tick-repairs 878 3793 2258 391.26 347.13
+=== RUN   TestResidualPatchLayoutHoldout/ndbc41001-sea_surface_temperature-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 auto 9130 10895 3135 3214 0.392 70.18 236.57 1 960 2744 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 auto-separate-gaps 9130 10895 2097 2176 0.266 51.09 177.72 1 662 994 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-sea_surface_temperature-holdout auto 869 3214 2176 236.57 177.72
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-decimal 4377 6142 1777 1856 0.227 40.98 360.44 1 361 1529 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-sea_surface_temperature-holdout binary32-decimal 0 1856 1856 360.44 360.44
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-rows 33636 35401 2342 2421 0.296 79.21 163.46 1 1095 535 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-sea_surface_temperature-holdout binary32-rows 0 2421 2421 163.46 163.46
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 tick-repairs 12832 14597 3137 3216 0.393 92.80 340.02 1 917 1824 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-sea_surface_temperature-holdout tick-repairs 0 3216 3216 340.02 340.02
+=== RUN   TestResidualPatchLayoutHoldout/ndbc41001-wind_spd-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 auto 58883 60648 13958 14037 1.714 384.23 570.13 1 2356 12753 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 auto-separate-gaps 58883 60648 13758 13837 1.689 493.07 701.39 1 2387 12532 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-wind_spd-holdout auto 127 14037 13837 570.13 701.39
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-decimal 6348 8113 5393 5472 0.668 66.11 301.87 1 38 5257 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-wind_spd-holdout binary32-decimal 0 5472 5472 301.87 301.87
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-rows 33836 35601 10444 10523 1.285 425.93 334.36 1 4040 2130 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-wind_spd-holdout binary32-rows 0 10523 10523 334.36 334.36
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 tick-repairs 14858 16623 8764 8843 1.079 144.72 412.32 1 1245 7192 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-wind_spd-holdout tick-repairs 0 8843 8843 412.32 412.32
+=== RUN   TestResidualPatchLayoutHoldout/ndbc41001-air_pressure-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 auto 45254 47019 15595 15674 1.913 405.47 587.24 1 4101 11153 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 auto-separate-gaps 45254 47019 9902 9981 1.218 320.99 535.88 1 3350 4632 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-air_pressure-holdout auto 3830 15674 9981 587.24 535.88
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 binary32-decimal 4644 6409 3069 3148 0.384 54.06 231.96 1 45 3459 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-air_pressure-holdout binary32-decimal 0 3148 3148 231.96 231.96
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 binary32-rows 33840 35605 8279 8358 1.020 236.69 399.07 1 3493 2269 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-air_pressure-holdout binary32-rows 0 8358 8358 399.07 399.07
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 tick-repairs 13155 14920 6492 6571 0.802 163.15 470.96 1 1281 4999 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc41001-air_pressure-holdout tick-repairs 0 6571 6571 470.96 470.96
+=== RUN   TestResidualPatchLayoutHoldout/ndbc46042-sea_surface_temperature-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 auto 16061 19463 5785 5864 0.716 109.04 220.16 1 1695 4701 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 auto-separate-gaps 16061 19463 3480 3559 0.434 76.77 254.63 1 1272 1091 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-sea_surface_temperature-holdout auto 1620 5864 3559 220.16 254.63
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 binary32-decimal 4082 7484 2103 2182 0.266 59.49 304.43 1 251 2085 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-sea_surface_temperature-holdout binary32-decimal 0 2182 2182 304.43 304.43
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 binary32-rows 28968 32370 3468 3547 0.433 111.48 208.14 1 1709 741 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-sea_surface_temperature-holdout binary32-rows 0 3547 3547 208.14 208.14
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 tick-repairs 11371 14773 3930 4009 0.489 99.79 364.09 1 968 2699 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-sea_surface_temperature-holdout tick-repairs 0 4009 4009 364.09 364.09
+=== RUN   TestResidualPatchLayoutHoldout/ndbc46042-wind_spd-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 auto 59699 63101 15176 15255 1.862 361.37 702.09 1 2222 14501 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 auto-separate-gaps 59699 63101 14636 14715 1.796 352.75 761.23 1 2304 13759 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-wind_spd-holdout auto 406 15255 14715 702.09 761.23
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 binary32-decimal 6260 9662 5335 5414 0.661 51.64 263.86 1 51 5155 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-wind_spd-holdout binary32-decimal 0 5414 5414 263.86 263.86
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 binary32-rows 33824 37226 10186 10265 1.253 257.62 453.88 1 4034 1858 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-wind_spd-holdout binary32-rows 0 10265 10265 453.88 453.88
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 tick-repairs 14767 18169 8766 8845 1.080 202.47 555.54 1 1305 6907 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-wind_spd-holdout tick-repairs 0 8845 8845 555.54 555.54
+=== RUN   TestResidualPatchLayoutHoldout/ndbc46042-air_pressure-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-air_pressure-holdout 4096 auto 39416 42818 13115 13194 1.611 428.22 590.12 1 4373 7749 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-air_pressure-holdout 4096 auto-separate-gaps 39416 42818 7019 7098 0.866 206.63 409.79 1 3259 951 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-air_pressure-holdout auto 4623 13194 7098 590.12 409.79
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-air_pressure-holdout 4096 binary32-decimal 4268 7670 2672 2751 0.336 45.28 207.93 1 55 3069 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-air_pressure-holdout binary32-decimal 0 2751 2751 207.93 207.93
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-air_pressure-holdout 4096 binary32-rows 33836 37238 6925 7004 0.855 202.71 345.12 1 3440 1175 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-air_pressure-holdout binary32-rows 0 7004 7004 345.12 345.12
+    residual_patch_holdout_test.go:39: ZSTD_COOP ndbc46042-air_pressure-holdout 4096 tick-repairs 12778 16180 5920 5999 0.732 197.95 501.71 1 1292 4327 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ndbc46042-air_pressure-holdout tick-repairs 0 5999 5999 501.71 501.71
+=== RUN   TestResidualPatchLayoutHoldout/appliances-RH_1-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-RH_1-holdout 4096 auto 51785 51889 41141 41220 5.032 952.71 1082.26 1 1749 40215 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-RH_1-holdout 4096 auto-separate-gaps 51785 51889 40277 40356 4.926 1037.34 949.29 1 1943 38727 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-RH_1-holdout auto 949 41220 40356 1082.26 949.29
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-RH_1-holdout 4096 binary32-decimal 47402 47506 19317 19396 2.368 482.51 530.34 1 4764 8376 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-RH_1-holdout binary32-decimal 0 19396 19396 530.34 530.34
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-RH_1-holdout 4096 binary32-rows 47402 47506 19317 19396 2.368 579.46 846.57 1 4764 8376 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-RH_1-holdout binary32-rows 0 19396 19396 846.57 846.57
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-RH_1-holdout 4096 tick-repairs 21061 21165 12714 12793 1.562 319.77 569.28 1 1293 11115 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-RH_1-holdout tick-repairs 0 12793 12793 569.28 569.28
+=== RUN   TestResidualPatchLayoutHoldout/appliances-T6-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-T6-holdout 4096 auto 57967 58071 42057 42136 5.144 1011.91 1171.63 1 2109 40156 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-T6-holdout 4096 auto-separate-gaps 57967 58071 40652 40731 4.972 731.60 924.59 1 2229 38301 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-T6-holdout auto 1303 42136 40731 1171.63 924.59
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-T6-holdout 4096 binary32-decimal 53190 53294 24257 24336 2.971 650.40 793.97 1 5416 11434 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-T6-holdout binary32-decimal 0 24336 24336 793.97 793.97
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-T6-holdout 4096 binary32-rows 53190 53294 24257 24336 2.971 622.05 1051.48 1 5416 11434 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-T6-holdout binary32-rows 0 24336 24336 1051.48 1051.48
+    residual_patch_holdout_test.go:39: ZSTD_COOP appliances-T6-holdout 4096 tick-repairs 23012 23116 14909 14988 1.830 288.61 598.80 1 1267 13717 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT appliances-T6-holdout tick-repairs 0 14988 14988 598.80 598.80
+=== RUN   TestResidualPatchLayoutHoldout/nab-ambient-value-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 auto 20609 21966 20474 20553 6.690 237.33 436.82 1 19 20399 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 auto-separate-gaps 20609 21966 19565 19644 6.395 253.30 467.88 1 167 19135 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-ambient-value-holdout auto 573 20553 19644 436.82 467.88
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-decimal 20609 21966 20474 20553 6.690 173.65 347.47 1 19 20399 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-decimal-separate-gaps 20609 21966 19566 19645 6.395 347.36 591.98 1 167 19134 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-ambient-value-holdout binary32-decimal 573 20553 19645 347.47 591.98
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-rows 20609 21966 20474 20553 6.690 181.88 395.69 1 19 20399 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-rows-separate-gaps 20609 21966 19566 19645 6.395 245.90 415.71 1 167 19134 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-ambient-value-holdout binary32-rows 573 20553 19645 395.69 415.71
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 tick-repairs 20609 21966 20474 20553 6.690 239.77 412.56 1 19 20399 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-ambient-value-holdout 1536 tick-repairs-separate-gaps 20609 21966 19566 19645 6.395 213.86 468.03 1 167 19134 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-ambient-value-holdout tick-repairs 573 20553 19645 412.56 468.03
+=== RUN   TestResidualPatchLayoutHoldout/nab-cpu-value-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-cpu-value-holdout 1536 auto 23976 24080 14171 14250 4.639 881.10 757.98 1 1966 9780 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-cpu-value-holdout auto 0 14250 14250 757.98 757.98
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-cpu-value-holdout 1536 binary32-decimal 23976 24080 14291 14370 4.678 754.68 896.08 1 1960 9862 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-cpu-value-holdout binary32-decimal 0 14370 14370 896.08 896.08
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-cpu-value-holdout 1536 binary32-rows 23976 24080 14291 14370 4.678 779.09 999.10 1 1960 9862 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-cpu-value-holdout binary32-rows 0 14370 14370 999.10 999.10
+    residual_patch_holdout_test.go:39: ZSTD_COOP nab-cpu-value-holdout 1536 tick-repairs 7903 8007 7266 7345 2.391 159.32 384.85 1 109 6963 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT nab-cpu-value-holdout tick-repairs 0 7345 7345 384.85 384.85
+=== RUN   TestResidualPatchLayoutHoldout/ett1-LULL-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 auto 55764 55868 26366 26445 3.228 580.68 706.25 1 1839 26748 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 auto-separate-gaps 55764 55868 25496 25575 3.122 502.35 585.22 1 1814 25811 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett1-LULL-holdout auto 502 26445 25575 706.25 585.22
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 binary32-decimal 42036 42140 7600 7679 0.937 211.97 278.51 1 4145 578 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett1-LULL-holdout binary32-decimal 0 7679 7679 278.51 278.51
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 binary32-rows 42036 42140 7600 7679 0.937 335.70 459.62 1 4145 578 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett1-LULL-holdout binary32-rows 0 7679 7679 459.62 459.62
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 tick-repairs 21321 21425 15844 15923 1.944 237.31 530.74 1 399 17499 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett1-LULL-holdout 4096 tick-repairs-separate-gaps 21321 21425 15775 15854 1.935 266.19 701.27 1 423 17371 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett1-LULL-holdout tick-repairs 19 15923 15854 530.74 701.27
+=== RUN   TestResidualPatchLayoutHoldout/ett2-LULL-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 auto 23586 23690 10545 10624 1.297 262.98 370.16 1 2365 6159 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 auto-separate-gaps 23586 23690 8430 8509 1.039 247.27 430.30 1 2302 3848 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-LULL-holdout auto 2058 10624 8509 370.16 430.30
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 binary32-decimal 42036 42140 4989 5068 0.619 181.11 264.12 1 2012 1058 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-LULL-holdout binary32-decimal 0 5068 5068 264.12 264.12
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 binary32-rows 42036 42140 4989 5068 0.619 165.14 275.18 1 2012 1058 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-LULL-holdout binary32-rows 0 5068 5068 275.18 275.18
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 tick-repairs 20993 21097 10700 10779 1.316 217.13 600.84 1 1316 8864 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-LULL-holdout 4096 tick-repairs-separate-gaps 20993 21097 10415 10494 1.281 248.38 580.43 1 1414 8304 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-LULL-holdout tick-repairs 397 10779 10494 600.84 580.43
+=== RUN   TestResidualPatchLayoutHoldout/ett2-HUFL-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-HUFL-holdout 4096 auto 58516 58620 30467 30546 3.729 441.23 647.97 1 2597 27469 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-HUFL-holdout auto 0 30546 30546 647.97 647.97
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-HUFL-holdout 4096 binary32-decimal 42036 42140 13705 13784 1.683 485.81 554.41 1 6595 2335 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-HUFL-holdout binary32-decimal 0 13784 13784 554.41 554.41
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-HUFL-holdout 4096 binary32-rows 42036 42140 13705 13784 1.683 587.76 664.77 1 6595 2335 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-HUFL-holdout binary32-rows 0 13784 13784 664.77 664.77
+    residual_patch_holdout_test.go:39: ZSTD_COOP ett2-HUFL-holdout 4096 tick-repairs 35011 35115 30699 30778 3.757 397.12 607.69 1 942 28494 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT ett2-HUFL-holdout tick-repairs 0 30778 30778 607.69 607.69
+=== RUN   TestResidualPatchLayoutHoldout/power-Voltage-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 auto 10729 10833 9752 9831 1.200 70.38 227.55 1 24 9660 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 auto-separate-gaps 10729 10833 9657 9736 1.188 82.10 261.91 1 33 9541 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Voltage-holdout auto 124 9831 9736 227.55 261.91
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 binary32-decimal 10729 10833 9752 9831 1.200 95.53 259.40 1 24 9660 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 binary32-decimal-separate-gaps 10729 10833 9657 9736 1.188 70.12 310.56 1 33 9541 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Voltage-holdout binary32-decimal 124 9831 9736 259.40 310.56
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 binary32-rows 10729 10833 9752 9831 1.200 72.72 256.33 1 24 9660 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 binary32-rows-separate-gaps 10729 10833 9657 9736 1.188 62.40 254.48 1 33 9541 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Voltage-holdout binary32-rows 124 9831 9736 256.33 254.48
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 tick-repairs 10729 10833 9752 9831 1.200 70.45 228.47 1 24 9660 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Voltage-holdout 4096 tick-repairs-separate-gaps 10729 10833 9657 9736 1.188 64.19 267.21 1 33 9541 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Voltage-holdout tick-repairs 124 9831 9736 228.47 267.21
+=== RUN   TestResidualPatchLayoutHoldout/power-Global_intensity-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Global_intensity-holdout 4096 auto 10044 10148 5064 5143 0.628 221.24 335.46 1 652 4523 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Global_intensity-holdout auto 0 5143 5143 335.46 335.46
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Global_intensity-holdout 4096 binary32-decimal 10044 10148 5064 5143 0.628 94.76 332.64 1 652 4523 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Global_intensity-holdout binary32-decimal 0 5143 5143 332.64 332.64
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Global_intensity-holdout 4096 binary32-rows 10044 10148 5064 5143 0.628 85.50 332.67 1 652 4523 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Global_intensity-holdout binary32-rows 0 5143 5143 332.67 332.67
+    residual_patch_holdout_test.go:39: ZSTD_COOP power-Global_intensity-holdout 4096 tick-repairs 10044 10148 5064 5143 0.628 118.09 326.77 1 652 4523 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT power-Global_intensity-holdout tick-repairs 0 5143 5143 326.77 326.77
+=== RUN   TestResidualPatchLayoutHoldout/binance-close-holdout
+    residual_patch_holdout_test.go:39: ZSTD_COOP binance-close-holdout 4096 auto 15492 15596 14588 14667 1.790 56.50 256.30 1 7 14549 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT binance-close-holdout auto 0 14667 14667 256.30 256.30
+    residual_patch_holdout_test.go:39: ZSTD_COOP binance-close-holdout 4096 binary32-decimal 15492 15596 14588 14667 1.790 58.91 275.64 1 7 14549 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT binance-close-holdout binary32-decimal 0 14667 14667 275.64 275.64
+    residual_patch_holdout_test.go:39: ZSTD_COOP binance-close-holdout 4096 binary32-rows 15492 15596 14588 14667 1.790 50.44 224.27 1 7 14549 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT binance-close-holdout binary32-rows 0 14667 14667 224.27 224.27
+    residual_patch_holdout_test.go:39: ZSTD_COOP binance-close-holdout 4096 tick-repairs 15492 15596 14588 14667 1.790 56.38 200.49 1 7 14549 0 cpu-cycles/row
+    residual_patch_holdout_test.go:39: PATCH_HOLDOUT binance-close-holdout tick-repairs 0 14667 14667 200.49 200.49
+--- PASS: TestResidualPatchLayoutHoldout (26.05s)
+    --- PASS: TestResidualPatchLayoutHoldout/usgs-gage_height_ft-holdout (0.39s)
+    --- PASS: TestResidualPatchLayoutHoldout/usgs-discharge_cfs-holdout (0.91s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc41001-sea_surface_temperature-holdout (0.90s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc41001-wind_spd-holdout (0.76s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc41001-air_pressure-holdout (0.68s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc46042-sea_surface_temperature-holdout (0.77s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc46042-wind_spd-holdout (1.22s)
+    --- PASS: TestResidualPatchLayoutHoldout/ndbc46042-air_pressure-holdout (0.72s)
+    --- PASS: TestResidualPatchLayoutHoldout/appliances-RH_1-holdout (2.69s)
+    --- PASS: TestResidualPatchLayoutHoldout/appliances-T6-holdout (2.24s)
+    --- PASS: TestResidualPatchLayoutHoldout/nab-ambient-value-holdout (2.68s)
+    --- PASS: TestResidualPatchLayoutHoldout/nab-cpu-value-holdout (0.84s)
+    --- PASS: TestResidualPatchLayoutHoldout/ett1-LULL-holdout (1.75s)
+    --- PASS: TestResidualPatchLayoutHoldout/ett2-LULL-holdout (0.80s)
+    --- PASS: TestResidualPatchLayoutHoldout/ett2-HUFL-holdout (1.14s)
+    --- PASS: TestResidualPatchLayoutHoldout/power-Voltage-holdout (1.85s)
+    --- PASS: TestResidualPatchLayoutHoldout/power-Global_intensity-holdout (0.90s)
+    --- PASS: TestResidualPatchLayoutHoldout/binance-close-holdout (1.27s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	28.190s

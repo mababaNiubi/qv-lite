@@ -1,0 +1,22 @@
+=== RUN   TestResidualPatchLayout
+=== RUN   TestResidualPatchLayout/decoder-bounds
+=== RUN   TestResidualPatchLayout/wide-residuals-regular-gaps
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-regular-gaps interleaved groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-regular-gaps 4096 interleaved 9188 9292 8470 8549 1.044 37.01 161.07 1 39 8331 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-regular-gaps separate groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-regular-gaps 4096 separate 9188 9292 8470 8549 1.044 46.75 179.76 1 39 8331 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-regular-gaps separate-gaps groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-regular-gaps 4096 separate-gaps 9188 9292 8441 8520 1.040 41.74 216.35 1 41 8298 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/wide-residuals-irregular-gaps
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-irregular-gaps interleaved groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-irregular-gaps 4096 interleaved 9188 9292 9306 9385 1.146 21.95 197.41 1 0 9292 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-irregular-gaps separate groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-irregular-gaps 4096 separate 9188 9292 8937 9016 1.101 73.17 289.84 1 38 8822 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:24: RESIDUAL_PATCH wide-residuals-irregular-gaps separate-gaps groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:24: ZSTD_COOP wide-residuals-irregular-gaps 4096 separate-gaps 9188 9292 8940 9019 1.101 72.62 270.92 1 40 8818 0 cpu-cycles/row
+--- PASS: TestResidualPatchLayout (0.66s)
+    --- PASS: TestResidualPatchLayout/decoder-bounds (0.00s)
+    --- PASS: TestResidualPatchLayout/wide-residuals-regular-gaps (0.26s)
+    --- PASS: TestResidualPatchLayout/wide-residuals-irregular-gaps (0.38s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	1.485s

@@ -67,3 +67,46 @@ python -B tsdbv2/testdata/batchdiag/ingest_waits/summarize.py
 python -B tsdbv2/testdata/batchdiag/ingest_waits/panel.py
 python -B tsdbv2/testdata/batchdiag/ingest_waits/replay.py
 ```
+
+## 2026-12-07　用 CPU profile 拆分写入工作线程
+
+**本项的问题**是上轮 `appendBatch` 的 1.420 s 墙钟时间里，值得优先研究的是按序列追加内存行，还是构造 WAL 帧。理想结果是指出能够影响持续吞吐的一项具体工作，并给出值得动它的证据。上轮的队列区间用来判断谁挡住了前台，本轮使用 CPU 样本定位执行中的代码。Go 的 HTTP pprof 和本地 `runtime/pprof` 都能采 CPU profile，服务的 `-pprof` 开关挂在现有 V1 HTTP 服务上。V2 回放可在写入前后直接启停采样。[HTTP 注册](../server/helpers.go) · [服务使用的引擎](../server/server.go) · [Go HTTP pprof](https://pkg.go.dev/net/http/pprof) · [Go runtime/pprof](https://pkg.go.dev/runtime/pprof)
+
+**测前预测。** 2017 面板按小时交错写 1,552 条序列，每个点都要找到序列缓冲、检查上一时间戳、追加内存行，并向 WAL 的列缓冲追加值。整帧拼接和 CRC 每批 512 点执行一次，校验仍需遍历载荷。预计内存行相关调用点得到的样本多于整套 WAL 构帧调用点，且逐点构帧比末尾拼接和 CRC 更重。当前样本中单序列时间严格递增，7 张内存表即使每张都遇到全部序列，也最多新建 10,864 个序列缓冲。高频的内存定位与扩容需要用源码行区分。[写入循环](write.go) · [序列缓冲](memtable.go) · [WAL 帧](frame.go)
+
+**实验与停止条件。** 已有 34.7% 的函数累计占比来自旧版单序列全天负载，已有按阶段抓取的 profile 覆盖的是刷出，均不足以分开这次实采的逐点循环。维持上轮批量、分区和持久化条件，用原始 V2 代码，预先固定四个相同面板的新库写入窗口。Go 1.26.5 的 CPU 采样周期为 10 ms，单个窗口该循环墙钟约 1.4 s，四窗仅用于增加样本量与检查排序的一致性。只在首批写入到 Flush、Sync 完成之间采样，记录操作系统的进程 CPU 时间。按每个样本在 `appendBatch` 的源码调用点互斥计数，共用循环、精度处理和未归属样本单列。若两项排序随窗口反转或该函数合计不足 200 个样本，保留不确定性。以调用点归因提出候选，性能收益要由之后的等价实现对照验证。[旧版写入数据](PERFORMANCE.md) · [已有刷出探针](flushalloc_test.go)
+
+### CPU 花在哪里
+
+四个窗口共有 1,622 个全进程样本，折合 16.22 CPU 秒，Windows 的进程内核态与用户态计时合计 16.078 s。多个线程可同时用 CPU。按调用栈互斥归类，后台刷出线程占 513 个样本（31.6%），摄入工作线程中 `appendBatch` 占 477 个（29.4%），同一线程的其余工作占 179 个（11.0%），前台 `WriteBatch` 占 212 个（13.1%），其余 241 个（14.9%）。后台刷出消耗 CPU，与上轮前台等封存队列空位为零可以同时成立。[采样边界](testdata/batchdiag/ingest_cpu/profile_test.go) · [进程计时与输入指纹](testdata/batchdiag/ingest_cpu/capture.json)
+
+| `appendBatch` 内的源码调用点 | 窗口 1 | 窗口 2 | 窗口 3 | 窗口 4 | 合计 | 函数内占比 |
+|---|---:|---:|---:|---:|---:|---:|
+| 序列缓冲、时间顺序检查及内存行追加 | 99 | 101 | 91 | 93 | 384 | **80.5%** |
+| WAL 帧构造 | 14 | 15 | 19 | 18 | 66 | **13.8%** |
+| 共用循环、精度处理和其他 | 6 | 8 | 6 | 7 | 27 | 5.7% |
+| 合计 | 119 | 124 | 116 | 118 | 477 | 100% |
+
+内存表的 384 个样本中，比较上一时间戳的源码行占 289 个，相邻非空检查占 3 个，查找序列缓冲占 35 个，追加内存行占 46 个，登记本块触及的序列占 11 个。WAL 侧有 55 个在逐点成帧调用点，11 个在拼帧与校验调用点。四个窗口的排序一致，两项测前预测均符合。用原生 `pprof -list` 交叉核对，函数累计 477 个样本，比较所在行 289 个。累计样本已经包含子函数。[逐栈计数与分组](testdata/batchdiag/ingest_cpu/summarize.py) · [写入循环](write.go)
+
+### 比较操作为何值得继续查
+
+CPU 样本给出采样时的指令位置。按同一构建配置重新编译，仅查看机器码，将 ASLR 加载地址换算为模块内偏移核对。比较所在行的 289 个直接样本中，有 285 个停在 `0x266fdf` 的 `NOPL`。它前一条指令从该序列行数组尾部载入上一个时间戳，后一条才比较寄存器。该现象支持检验“读到另一处内存里的上一时间戳形成依赖”这一解释。缓存未命中次数和删除这次取数后的速度仍需实验证实。[指令、样本指纹与各窗口结果](testdata/batchdiag/ingest_cpu/capture.json) · [源码及未优化掉的顺序检查](write.go)
+
+四窗分别写入并逐点回读 13,255,006 个时间戳和值，均经历 7 次刷出、0 次在线合并。完整压实后整库均为 **37,735,729 B，2.847 B/点**，WAL 单列为 20 B。带采样的写入耗时为 2.004 至 2.115 s，本项只验证热点归因。[采样原件 1](testdata/batchdiag/ingest_cpu/window-1.pprof) · [原件 2](testdata/batchdiag/ingest_cpu/window-2.pprof) · [原件 3](testdata/batchdiag/ingest_cpu/window-3.pprof) · [原件 4](testdata/batchdiag/ingest_cpu/window-4.pprof)
+
+### 待评估的单变量原型
+
+建议在每个活动序列缓冲的写入侧保存**最近一次追加的时间戳**。处理下一点时直接读取该字段，仍按原语义识别相等和逆序时间，并在正常写入和 WAL 重放时维护。乱序时这个字段必须保存最后到达的时间戳，不能取历史最大值。封存后新表从第一条记录初始化。预期收益是减少多序列交错写入时访问行数组尾部的依赖。长序列连续到达时，最后一行更可能已在缓存中，额外写字段也可能得不偿失。[当前在线写入](write.go) · [恢复时追加](memtable.go) · [短序列内存布局](memtable_series.go)
+
+按采样估算，比较所在行每窗约有 0.723 CPU 秒。四窗平均完成时间 2.063 s，举例要让端到端吞吐提高 10%，平均须省 188 ms。即使省下的 CPU 时间全部传递到完成时刻，也相当于该处约四分之一的采样预算。这给出了原型需要达到的量级。一个 int64 的字段为每个活动序列增加 8 B 字段存储，实际堆占用及短序列密集时的影响需实测。原型应核对顺序、重复、乱序、封存与恢复，再用交错序列和连续单序列作对照，同时核对压实后整库与查询。当前研究止于这个候选，尚无候选提速数据。
+
+### 如何查看这批 CPU 样本
+
+从仓库根目录运行。第一条选取同一配置的四个原始窗口。按源码行看 `appendBatch` 使用 `-list`，要看调用图可换成 `-http=127.0.0.1:0`。最后一条只用原始 profile 重算互斥统计，无需重跑引擎。[复现实采驱动](testdata/batchdiag/ingest_cpu/capture.py)
+
+```powershell
+$cpuProfiles = (Get-ChildItem 'tsdbv2/testdata/batchdiag/ingest_cpu/window-*.pprof').FullName
+go tool pprof -sample_index=samples -list=appendBatch @cpuProfiles
+python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
+```

@@ -1,0 +1,123 @@
+{
+  "engine": "0bd9eced0f4edbea4cafb670e2c37d7ac1ffdb53",
+  "go": "go version go1.26.5 windows/amd64",
+  "panel_sha256": "d3e3bf31e94d1c4bd82eeb47d6fe43aba0fd61fa4045f7d0ea56f980c3a50c65",
+  "windows": [
+    {
+      "profile": "window-1.pprof",
+      "sha256": "d7a73ea48464b1dfaa4b9f1bf569a2e350530221e560f7b3c2832f7c634f2e6a",
+      "rows": 13255006,
+      "wall_ns": 2115045500,
+      "os_cpu_ns": 4296875000,
+      "stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38680450,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      }
+    },
+    {
+      "profile": "window-2.pprof",
+      "sha256": "4fd40d7e769d26f83d5358ebcf4e2c51d84a10203b9a010dfc36fff7c3d74feb",
+      "rows": 13255006,
+      "wall_ns": 2003837100,
+      "os_cpu_ns": 3937500000,
+      "stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38671598,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      }
+    },
+    {
+      "profile": "window-3.pprof",
+      "sha256": "a6184dcb61c05c4709fb7a66470162ef044dd4b8886e4c67a447934995fbddc7",
+      "rows": 13255006,
+      "wall_ns": 2078804900,
+      "os_cpu_ns": 3937500000,
+      "stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38691495,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      }
+    },
+    {
+      "profile": "window-4.pprof",
+      "sha256": "afd7f57b27c9559c4b3e01fa1e5c80a16e5b82dfe0d1c712329989c93f879e2d",
+      "rows": 13255006,
+      "wall_ns": 2053742800,
+      "os_cpu_ns": 3906250000,
+      "stats": {
+        "Commits": 7,
+        "PartsWritten": 19,
+        "Merges": 0,
+        "PartBytes": 38661259,
+        "MergeBytes": 0,
+        "DamagedParts": 0
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      }
+    }
+  ],
+  "compare_instructions": {
+    "0x266fbe": "4c8b8c24a0000000  MOVQ 0xa0(SP), R9",
+    "0x266fc6": "4c8b942428010000  MOVQ 0x128(SP), R10",
+    "0x266fce": "4f8b5cca08  MOVQ 0x8(R10)(R9*8), R11",
+    "0x266fd3": "4c8d62ff  LEAQ -0x1(DX), R12",
+    "0x266fd7": "49c1e404  SHLQ $0x4, R12",
+    "0x266fdb": "4f8b0420  MOVQ 0(R8)(R12*1), R8",
+    "0x266fdf": "90  NOPL",
+    "0x266fe0": "4d39d8  CMPQ R8, R11",
+    "0x266fe3": "0f8ed7000000  JLE 0x1402670c0"
+  },
+  "write_blob": "d1a85ee273ddfa2edec0cfa35d418f8a83e810e7"
+}

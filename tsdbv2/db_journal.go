@@ -193,10 +193,14 @@ func (j *dbJournal) checkpoint(tableID uint32, through uint64) error {
 }
 
 func (j *dbJournal) sync() error {
+	return j.syncThrough(0)
+}
+
+func (j *dbJournal) syncThrough(lsn uint64) error {
 	if f := j.failure.Load(); f != nil {
 		return f.err
 	}
-	return j.fail(j.wal.sync())
+	return j.fail(j.wal.syncThrough(lsn))
 }
 
 func (j *dbJournal) syncPeriodically(interval time.Duration) {

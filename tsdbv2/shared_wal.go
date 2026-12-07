@@ -65,6 +65,7 @@ type sharedWAL struct {
 	err                      error
 	closed                   bool
 	dirEpoch, syncedDirEpoch uint64
+	durableLSN               uint64 // captured tail covered by both file and directory sync, under barrier
 }
 
 func (j *sharedWAL) newSegment(first uint64, size int64) {
@@ -153,13 +154,25 @@ func (j *sharedWAL) pressure() (int64, uint32) {
 }
 
 func (j *sharedWAL) sync() error {
+	return j.syncThrough(0)
+}
+
+// Zero requests a barrier for the current tail. A checkpoint needs only its
+// sealed memtable's last LSN, which another table may have already synced.
+func (j *sharedWAL) syncThrough(required uint64) error {
 	j.barrier.Lock()
 	defer j.barrier.Unlock()
 	j.mu.Lock()
-	err, epoch := j.status(), j.dirEpoch
+	err, epoch, tail := j.status(), j.dirEpoch, j.log.nextSeq-1
 	j.mu.Unlock()
 	if err != nil {
 		return err
+	}
+	if required > tail {
+		return ErrWALSequence
+	}
+	if required != 0 && required <= j.durableLSN {
+		return nil
 	}
 	if j.log.dirty.Load() || epoch != j.syncedDirEpoch {
 		err = j.log.sync()
@@ -174,6 +187,10 @@ func (j *sharedWAL) sync() error {
 		j.mu.Lock()
 		j.err = err
 		j.mu.Unlock()
+	} else {
+		// An append can rotate after the capture. Claim only the tail for
+		// which the captured directory epoch is known to be durable.
+		j.durableLSN = tail
 	}
 	return err
 }

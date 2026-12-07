@@ -75,6 +75,14 @@ func (db *DB) commit(m *memtable) error {
 		closeParts(parts)
 		return err
 	}
+	if db.shared != nil {
+		// An acknowledged table checkpoint cannot name a sequence beyond
+		// the surviving shared WAL tail, even with periodic sync disabled.
+		if err := db.shared.owner.journal.syncThrough(m.maxSeq); err != nil {
+			closeParts(parts)
+			return err
+		}
+	}
 	published, err := db.publishFlush(m, parts)
 	if err != nil {
 		closeParts(parts)

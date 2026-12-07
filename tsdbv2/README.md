@@ -62,6 +62,8 @@ table/
 
 当前 V2 的四点窗口实际解码行数、千序列首次末值耗时、在线压实重编旧点数与完整帧可复用比例见[读帧与压实测量](testdata/batchdiag/frame_cost/RESULTS.md)。
 
+压实时保留较大旧区，能少重编多少旧点、何时多留文件，以及对长范围查询和最终整库的影响，见[压实选区预测与实测](testdata/batchdiag/merge_schedule/RESULTS.md)。
+
 ```powershell
 go test ./tsdbv2 -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1

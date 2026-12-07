@@ -1,0 +1,42 @@
+package tsdbv2
+
+// This file only exists in the study overlay. Parts are newest first. Keeping
+// the newest inputs consecutive preserves overwrite priority when the output
+// is assigned a fresh ID. A forced terminal merge still consumes every input.
+var boundedSelection bool
+
+func scheduleInputs(parts []*part, limit int) []*part {
+	// Reopening with a lower limit can leave more than one excess extent.
+	// Let the original full merge restore the bound in that case.
+	if !boundedSelection || limit < 2 || len(parts)-1 != limit {
+		return parts
+	}
+	rows := parts[0].rows + parts[1].rows
+	count := 2
+	for count < len(parts) && parts[count].rows <= rows {
+		rows += parts[count].rows
+		count++
+	}
+	return parts[:count]
+}
+
+type scheduledMerge struct {
+	PID                                  uint64
+	Parts                                int
+	InputRows, OldInputRows, WrittenRows uint64
+}
+
+var scheduleEvents *[]scheduledMerge
+var countReadParts *int
+
+func observeSchedule(parts []*part, merged *part) {
+	if scheduleEvents == nil || merged == nil {
+		return
+	}
+	e := scheduledMerge{PID: merged.pid, Parts: len(parts), WrittenRows: merged.rows}
+	for _, p := range parts {
+		e.InputRows += p.rows
+	}
+	e.OldInputRows = e.InputRows - parts[0].rows
+	*scheduleEvents = append(*scheduleEvents, e)
+}

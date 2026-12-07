@@ -1,0 +1,29 @@
+package tsdbv2
+
+// Each slice has a single writer during the replay. The checkpoint reads
+// them after Flush has joined the worker and the last background commit.
+type waitEvent struct {
+	Stage      string
+	Start, End int64
+}
+
+type waitEvents []waitEvent
+
+func (events *waitEvents) finish(stage string, start int64) {
+	*events = append(*events, waitEvent{stage, start, monotonicNanos()})
+}
+
+type autoSealSample struct {
+	Rows  int
+	Bytes int64
+}
+
+type waitObservation struct {
+	Admission, Worker, WAL waitEvents
+	QueueReleased          []int64
+	WALBytes               int64
+	AutoSeals              []autoSealSample
+	Published, FinalSealed int64
+}
+
+var observed waitObservation

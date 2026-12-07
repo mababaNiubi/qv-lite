@@ -49,9 +49,11 @@ func newDBJournal(w *sharedWAL, opts Options, flush func(uint32) error) *dbJourn
 		admission: sync.NewCond(new(sync.Mutex)),
 	}
 	go j.writeLoop()
-	j.watchers.Go(j.flushUnderPressure)
+	j.watchers.Add(1)
+	go j.flushUnderPressure()
 	if opts.Sync == Synced {
-		j.watchers.Go(func() { j.syncPeriodically(opts.SyncInterval) })
+		j.watchers.Add(1)
+		go j.syncPeriodically(opts.SyncInterval)
 	}
 	return j
 }
@@ -204,6 +206,7 @@ func (j *dbJournal) syncThrough(lsn uint64) error {
 }
 
 func (j *dbJournal) syncPeriodically(interval time.Duration) {
+	defer j.watchers.Done()
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -219,6 +222,7 @@ func (j *dbJournal) syncPeriodically(interval time.Duration) {
 }
 
 func (j *dbJournal) flushUnderPressure() {
+	defer j.watchers.Done()
 	for {
 		select {
 		case <-j.stopWatch:

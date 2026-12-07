@@ -32,7 +32,9 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		workers.Go(func() {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
 			<-start
 			for batch := range batches {
 				var pts [rows]Point
@@ -51,7 +53,7 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 					}
 				}
 			}
-		})
+		}()
 	}
 	close(start)
 	workers.Wait()

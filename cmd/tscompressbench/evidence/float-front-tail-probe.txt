@@ -1,0 +1,320 @@
+=== RUN   TestFloatFrontTailProbe
+=== RUN   TestFloatFrontTailProbe/app_hvac_mode_id
+    float_front_tail_probe_test.go:39: FRONT_TAIL_PROFILE app_hvac_mode_id 49149 48871 0 0 278 0 0 0 0 0 0 0
+=== RUN   TestFloatFrontTailProbe/app_hvac_mode_bounce
+    float_front_tail_probe_test.go:39: FRONT_TAIL_PROFILE app_hvac_mode_bounce 49149 47584 0 0 1565 0 0 0 0 0 0 0
+=== RUN   TestFloatFrontTailProbe/app_temperature_clean
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_temperature_clean 49149 48802 0 0 313 0 1 49152 49152 2113536 49152 2162688
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 current 6538 6697 433 512 0.010 2.28 88.59 1 91 229 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 previous-erase-bit-planes 48835 48994 1291 1370 0.028 6.13 95.10 1 619 498 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 xor-window-rows 344223 344382 2528 2787 0.057 17.61 102.67 6 793 362 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 split-tail-rows 49311 49470 1026 1105 0.022 6.38 49.21 1 589 626 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_clean split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 split-tail-byte-planes 49311 49470 1026 1105 0.022 5.46 57.35 1 589 626 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_clean split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 split-tail-byte-planes-512 46223 46382 1079 1158 0.024 6.99 50.05 1 567 591 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_temperature_clean split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 xdmi-tail-rows 49311 49470 1024 1103 0.022 6.83 74.54 1 590 622 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_clean xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 xdmi-tail-byte-planes 49311 49470 1024 1103 0.022 6.63 64.13 1 590 622 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_clean xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 xdmi-tail-byte-planes-512 46223 46382 1178 1257 0.026 7.99 78.05 1 627 630 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_temperature_clean xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 decimal-simple8b 7505 7664 775 854 0.017 4.98 91.58 1 327 390 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_clean 16384 decimal-tiles-512 9120 9279 1530 1609 0.033 9.25 102.13 1 708 664 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_temperature_noisy
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_temperature_noisy 49149 30215 0 0 17086 0 1 49152 49152 2113536 49152 2162688
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 current 26032 26191 14780 14859 0.302 70.13 266.47 1 2813 9712 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 previous-erase-bit-planes 55491 55650 11930 12009 0.244 52.97 162.01 1 1377 10127 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 xor-window-rows 344223 344382 21493 21752 0.443 129.99 282.32 6 16505 552 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 split-tail-rows 73887 74046 14116 14231 0.290 85.55 295.74 2 7842 1786 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_noisy split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 split-tail-byte-planes 73887 74046 12014 12129 0.247 47.94 123.62 2 5588 1423 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_noisy split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 split-tail-byte-planes-512 55439 55598 11965 12044 0.245 60.95 169.17 1 5632 1294 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_temperature_noisy split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 xdmi-tail-rows 49311 49470 11579 11658 0.237 56.70 150.13 1 5542 1124 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_noisy xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 xdmi-tail-byte-planes 49311 49470 11579 11658 0.237 51.53 154.88 1 5542 1124 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_temperature_noisy xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 xdmi-tail-byte-planes-512 50319 50478 11707 11786 0.240 49.12 152.77 1 5577 1163 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_temperature_noisy xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 decimal-simple8b 13817 13976 9143 9222 0.188 48.22 151.90 1 301 12346 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_temperature_noisy 16384 decimal-tiles-512 16050 16209 9829 9908 0.202 28.94 145.35 1 445 12633 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_stock_price_float
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_stock_price_float 49149 21598 0 0 27474 2 2 49152 49152 1867776 49152 1916928
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 current 34679 34838 34852 34931 0.711 3.57 223.82 1 0 34838 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 previous-erase-bit-planes 73411 73570 30469 30584 0.622 92.78 237.33 2 2282 29203 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 xor-window-rows 323743 323902 50501 50724 1.032 270.04 382.79 5 24372 4344 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 split-tail-rows 98463 98622 28809 28924 0.588 134.75 248.41 2 11974 6158 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_stock_price_float split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 split-tail-byte-planes 98463 98622 23637 23752 0.483 122.09 222.69 2 5255 19157 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_stock_price_float split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 split-tail-byte-planes-512 73359 73518 23985 24100 0.490 147.70 235.25 2 5537 17910 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_stock_price_float split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 xdmi-tail-rows 90271 90430 26889 27004 0.549 144.42 279.87 2 10818 7770 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_stock_price_float xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 xdmi-tail-byte-planes 90271 90430 22020 22135 0.450 133.74 250.02 2 5364 16970 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_stock_price_float xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 xdmi-tail-byte-planes-512 60047 60206 22118 22197 0.452 132.63 227.28 1 5651 15425 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_stock_price_float xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 decimal-simple8b 17913 18072 18086 18165 0.370 1.74 100.01 1 0 18072 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_stock_price_float 16384 decimal-tiles-512 20010 20169 15485 15564 0.317 44.61 183.17 1 189 18306 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_sine_clean
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_sine_clean 49149 0 567 0 46314 217 3 49152 1 1818624 1 1867776
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 current 320095 320254 320324 320547 6.522 26.62 547.20 5 0 320254 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 previous-erase-bit-planes 331971 332130 298843 299102 6.085 182.97 442.42 6 1027 297122 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 xor-window-rows 344223 344382 135631 135890 2.765 460.24 610.20 6 33046 129340 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 split-tail-rows 344223 344382 135631 135890 2.765 496.73 586.69 6 33046 129340 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_clean split-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 split-tail-byte-planes 344223 344382 132609 132868 2.703 124.71 244.13 6 2602 128151 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_clean split-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 split-tail-byte-planes-512 345231 345390 116580 116839 2.377 249.08 300.50 6 3854 108665 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_sine_clean split-tail-byte-planes-512 96 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 xdmi-tail-rows 344223 344382 135631 135890 2.765 433.24 600.53 6 33046 129340 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_clean xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 xdmi-tail-byte-planes 344223 344382 132609 132868 2.703 123.09 249.43 6 2602 128151 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_clean xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_clean 16384 xdmi-tail-byte-planes-512 345231 345390 116580 116839 2.377 198.79 300.63 6 3854 108665 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_sine_clean xdmi-tail-byte-planes-512 96 0 0
+=== RUN   TestFloatFrontTailProbe/app_sine_noisy
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_sine_noisy 49149 0 570 0 46217 186 3 49152 0 1818624 0 1867776
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 current 320202 320361 320431 320654 6.524 17.28 439.29 5 0 320361 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 previous-erase-bit-planes 331971 332130 305274 305533 6.216 203.68 474.63 6 829 303948 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 xor-window-rows 344223 344382 344466 344725 7.013 20.13 148.36 6 0 344382 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 split-tail-rows 344223 344382 344466 344725 7.013 75.29 166.61 6 0 344382 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_noisy split-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 split-tail-byte-planes 344223 344382 303611 303870 6.182 192.32 259.08 6 3179 299226 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_noisy split-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 split-tail-byte-planes-512 345231 345390 303765 304024 6.185 239.46 355.60 6 3487 298652 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_sine_noisy split-tail-byte-planes-512 96 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 xdmi-tail-rows 344223 344382 344466 344725 7.013 20.78 173.02 6 0 344382 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_noisy xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 xdmi-tail-byte-planes 344223 344382 303611 303870 6.182 223.95 261.19 6 3179 299226 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_sine_noisy xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_sine_noisy 16384 xdmi-tail-byte-planes-512 345231 345390 303765 304024 6.185 260.40 429.08 6 3487 298652 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_sine_noisy xdmi-tail-byte-planes-512 96 0 0
+=== RUN   TestFloatFrontTailProbe/app_trend_noisy
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_trend_noisy 49149 1141 18 0 47770 1 3 49152 49152 1740800 49152 1789952
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 current 71533 71692 71720 71835 1.461 4.68 280.07 2 0 71692 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 previous-erase-bit-planes 107715 107874 57399 57514 1.170 79.29 217.21 2 2890 53308 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 xor-window-rows 344223 344382 179475 179734 3.657 774.38 839.85 6 33804 103990 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 split-tail-rows 114847 115006 64513 64628 1.315 306.82 359.63 2 9422 64653 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_trend_noisy split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 split-tail-byte-planes 114847 115006 52152 52267 1.063 63.35 146.22 2 3002 50113 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_trend_noisy split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 split-tail-byte-planes-512 102031 102190 51601 51716 1.052 138.83 208.08 2 2860 50154 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_trend_noisy split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 xdmi-tail-rows 110751 110910 58139 58254 1.185 274.57 367.70 2 10876 53302 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_trend_noisy xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 xdmi-tail-byte-planes 110751 110910 46806 46921 0.955 59.52 230.24 2 1767 49844 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_trend_noisy xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 xdmi-tail-byte-planes-512 101519 101678 46473 46588 0.948 112.45 192.18 2 1767 49934 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_trend_noisy xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 decimal-simple8b 43841 44000 44014 44093 0.897 2.34 106.83 1 0 44000 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_trend_noisy 16384 decimal-tiles-512 45498 45657 44785 44864 0.913 63.59 178.07 1 126 44445 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_grid_frequency_noisy
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_frequency_noisy 49149 6947 0 0 39873 0 3 49152 49152 1769472 49152 1818624
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 current 52652 52811 52825 52904 1.076 6.70 257.09 1 0 52811 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 previous-erase-bit-planes 86211 86370 31650 31765 0.646 71.62 231.15 2 1900 27961 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 xor-window-rows 344223 344382 77792 78051 1.588 387.21 446.69 6 31166 13595 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 split-tail-rows 98463 98622 36637 36752 0.748 155.28 263.88 2 13613 9103 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_frequency_noisy split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 split-tail-byte-planes 98463 98622 31173 31288 0.637 111.04 204.92 2 2144 43500 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_frequency_noisy split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 split-tail-byte-planes-512 98959 99118 31972 32087 0.653 174.98 240.44 2 2716 41504 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_frequency_noisy split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-tail-rows 98463 98622 34617 34732 0.707 154.05 285.61 2 13450 7155 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_frequency_noisy xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-tail-byte-planes 98463 98622 29447 29562 0.601 134.70 240.14 2 2666 40786 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_frequency_noisy xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-tail-byte-planes-512 97935 98094 30101 30216 0.615 165.93 239.21 2 3120 39242 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_frequency_noisy xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-simple8b 26433 26592 26606 26685 0.543 1.81 98.15 1 0 26592 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-tiles-512 28250 28409 24049 24128 0.491 48.66 171.07 1 141 26856 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_grid_voltage_rms
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_voltage_rms 49149 12070 0 0 35767 238 1 49152 49152 1966080 49152 2015232
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 current 45863 46022 35790 35869 0.730 129.52 434.89 1 1718 36650 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 previous-erase-bit-planes 70851 71010 35905 36020 0.733 56.50 169.16 2 1077 33530 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 xor-window-rows 344223 344382 47459 47718 0.971 212.19 328.29 6 25790 2405 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 split-tail-rows 98463 98622 29130 29245 0.595 149.74 278.44 2 12299 4932 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_rms split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 split-tail-byte-planes 98463 98622 25339 25454 0.518 164.50 241.30 2 5786 20418 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_rms split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 split-tail-byte-planes-512 61583 61742 25120 25199 0.513 152.99 204.94 1 6476 16789 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_voltage_rms split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 xdmi-tail-rows 98463 98622 29051 29166 0.593 161.32 315.67 2 12321 4819 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_rms xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 xdmi-tail-byte-planes 98463 98622 24852 24967 0.508 134.12 209.88 2 5279 21219 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_rms xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 xdmi-tail-byte-planes-512 57487 57646 24621 24700 0.503 125.94 276.46 1 5939 17833 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_voltage_rms xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 decimal-simple8b 21801 21960 21974 22053 0.449 2.09 111.22 1 0 21960 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_rms 16384 decimal-tiles-512 23826 23985 19669 19748 0.402 57.74 150.73 1 171 22206 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_grid_current_rms
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_current_rms 49149 3879 885 0 31375 117 2 49152 49152 1990656 49152 2039808
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 current 63712 63871 63885 63964 1.301 9.30 217.66 1 0 63871 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 previous-erase-bit-planes 139971 140130 46813 46964 0.955 102.46 315.06 3 1957 42493 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 xor-window-rows 389279 389438 101542 101801 2.071 476.65 565.38 6 45619 13599 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 split-tail-rows 143519 143678 63491 63642 1.295 274.49 509.29 3 18142 30718 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_rms split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 split-tail-byte-planes 143519 143678 52088 52239 1.063 91.59 172.80 3 3610 50434 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_rms split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 split-tail-byte-planes-512 100495 100654 46848 46963 0.955 123.59 211.48 2 1935 48553 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_current_rms split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 xdmi-tail-rows 143519 143678 58972 59123 1.203 310.62 383.83 3 18179 25217 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_rms xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 xdmi-tail-byte-planes 143519 143678 46516 46667 0.949 70.44 159.79 3 2043 48368 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_rms xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 xdmi-tail-byte-planes-512 98447 98606 42934 43049 0.876 89.79 173.52 2 1458 47719 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_current_rms xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 decimal-simple8b 35241 35400 35414 35493 0.722 3.03 139.55 1 0 35400 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_rms 16384 decimal-tiles-512 37066 37225 36244 36323 0.739 69.11 199.73 1 146 35829 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_grid_active_power
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_active_power 49149 914 2427 357 30286 48235 0 49152 49152 1953792 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 current 328842 329001 109366 109625 2.230 496.73 1052.43 6 44214 39990 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 previous-erase-bit-planes 120515 120674 45298 45413 0.924 116.02 217.20 2 1260 42466 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 xor-window-rows 372895 373054 74493 74752 1.521 348.71 448.43 6 46584 35811 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 split-tail-rows 143519 143678 67165 67316 1.370 328.34 499.02 3 18516 37473 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_active_power split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 split-tail-byte-planes 143519 143678 55887 56038 1.140 111.64 204.57 3 4433 57558 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_active_power split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 split-tail-byte-planes-512 110223 110382 51921 52036 1.059 126.03 230.56 2 3247 52377 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_active_power split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 xdmi-tail-rows 372895 373054 74493 74752 1.521 418.44 522.82 6 46584 35811 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_active_power xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 xdmi-tail-byte-planes 372895 373054 55088 55347 1.126 122.44 210.50 6 3841 57008 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_active_power xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_active_power 16384 xdmi-tail-byte-planes-512 355983 356142 55913 56172 1.143 213.53 257.04 6 4213 56100 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_active_power xdmi-tail-byte-planes-512 96 0 0
+=== RUN   TestFloatFrontTailProbe/app_grid_voltage_waveform
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_voltage_waveform 49149 0 12285 1536 6146 9903 1 49152 49152 1916928 49152 1966080
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 current 103910 104072 96443 96558 1.964 215.99 540.31 2 2541 89426 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 previous-erase-bit-planes 153795 153957 62700 62851 1.279 109.62 274.05 3 4058 55707 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 xor-window-rows 393375 393537 112869 113164 2.302 489.48 661.84 7 44288 18922 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 split-tail-rows 196767 196929 69101 69288 1.410 334.19 449.06 4 20961 25639 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_waveform split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 split-tail-byte-planes 196767 196929 48415 48602 0.989 74.00 178.40 4 2691 51376 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_waveform split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 split-tail-byte-planes-512 197775 197937 48274 48461 0.986 112.79 231.99 4 2976 50211 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_voltage_waveform split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-tail-rows 147615 147777 65478 65629 1.335 291.01 405.53 3 18033 28668 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_waveform xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-tail-byte-planes 147615 147777 53604 53755 1.094 57.09 139.63 3 1948 50151 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_voltage_waveform xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-tail-byte-planes-512 148623 148785 53981 54132 1.101 115.64 236.59 3 2180 49668 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_voltage_waveform xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-simple8b 64481 64643 64657 64736 1.317 8.78 135.41 1 0 64643 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-tiles-512 65866 66028 62660 62775 1.277 158.48 265.74 2 1087 59319 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/app_grid_current_waveform
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE app_grid_current_waveform 49149 61 9914 1536 10371 333 3 49152 49152 1867776 49152 1916928
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 current 103875 104037 104065 104180 2.120 18.66 249.41 2 0 104037 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 previous-erase-bit-planes 166083 166245 77147 77298 1.573 118.70 299.28 3 2800 71367 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 xor-window-rows 393375 393537 272534 272829 5.551 865.53 1220.55 7 26897 223767 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 split-tail-rows 196767 196929 117148 117335 2.387 467.74 716.75 4 13544 114961 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_waveform split-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 split-tail-byte-planes 196767 196929 94062 94249 1.918 168.50 263.46 4 3506 86373 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_waveform split-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 split-tail-byte-planes-512 193167 193329 85819 85970 1.749 229.59 325.18 3 4966 74460 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_current_waveform split-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 xdmi-tail-rows 196767 196929 111496 111683 2.272 490.42 738.75 4 16227 98350 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_waveform xdmi-tail-rows 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 xdmi-tail-byte-planes 196767 196929 82639 82826 1.685 158.86 267.47 4 5294 71629 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE app_grid_current_waveform xdmi-tail-byte-planes 12 12 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 xdmi-tail-byte-planes-512 165519 165681 72946 73097 1.487 171.37 288.47 3 4963 61852 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE app_grid_current_waveform xdmi-tail-byte-planes-512 96 96 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 decimal-simple8b 71417 71579 71607 71722 1.459 7.15 187.69 2 0 71579 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP app_grid_current_waveform 16384 decimal-tiles-512 72882 73044 73072 73187 1.489 61.79 177.76 2 0 73044 0 cpu-cycles/row
+=== RUN   TestFloatFrontTailProbe/mixed_precision
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE mixed_precision 49149 4097 0 0 44564 21 3 49152 46565 1769472 46565 1818624
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 current 265875 266034 204025 204248 4.155 777.49 1255.94 5 19037 155302 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 previous-erase-bit-planes 307395 307554 80993 81216 1.652 269.48 544.45 5 26050 47501 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 xor-window-rows 344223 344382 132628 132887 2.704 606.08 642.44 6 34499 60085 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 split-tail-rows 116572 116731 63426 63541 1.293 258.63 385.32 2 14000 38437 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE mixed_precision split-tail-rows 12 12 2587
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 split-tail-byte-planes 116572 116731 56189 56304 1.146 68.21 147.17 2 1037 68065 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE mixed_precision split-tail-byte-planes 12 12 2587
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 split-tail-byte-planes-512 117580 117739 56756 56871 1.157 122.69 204.69 2 1300 67727 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE mixed_precision split-tail-byte-planes-512 96 96 2587
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 xdmi-tail-rows 116572 116731 60235 60350 1.228 262.05 407.44 2 14260 33277 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE mixed_precision xdmi-tail-rows 12 12 2587
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 xdmi-tail-byte-planes 116572 116731 52955 53070 1.080 68.53 162.94 2 843 67603 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE mixed_precision xdmi-tail-byte-planes 12 12 2587
+    float_front_tail_probe_test.go:73: ZSTD_COOP mixed_precision 16384 xdmi-tail-byte-planes-512 117580 117739 53518 53633 1.091 128.49 250.21 2 1197 66988 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE mixed_precision xdmi-tail-byte-planes-512 96 96 2587
+=== RUN   TestFloatFrontTailProbe/sparse_spikes
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE sparse_spikes 49149 0 188 0 48961 3 3 49152 1 1818624 1 1867776
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 current 64446 64605 4684 4763 0.097 20.13 228.87 1 866 2508 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 previous-erase-bit-planes 368323 368482 8862 9121 0.186 51.98 315.49 6 4516 3906 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 xor-window-rows 393375 393534 17147 17442 0.355 123.93 299.05 7 17114 17144 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 split-tail-rows 393375 393534 17147 17442 0.355 128.05 252.95 7 17114 17144 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE sparse_spikes split-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 split-tail-byte-planes 393375 393534 6814 7109 0.145 43.87 134.80 7 2203 2252 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE sparse_spikes split-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 split-tail-byte-planes-512 388239 388398 9528 9787 0.199 49.32 143.30 6 3500 3212 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE sparse_spikes split-tail-byte-planes-512 96 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 xdmi-tail-rows 393375 393534 17147 17442 0.355 173.64 318.54 7 17114 17144 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE sparse_spikes xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 xdmi-tail-byte-planes 393375 393534 6814 7109 0.145 52.09 154.67 7 2203 2252 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE sparse_spikes xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP sparse_spikes 16384 xdmi-tail-byte-planes-512 388239 388398 9528 9787 0.199 50.53 150.43 6 3500 3212 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE sparse_spikes xdmi-tail-byte-planes-512 96 0 0
+=== RUN   TestFloatFrontTailProbe/white_noise
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE white_noise 49149 0 38661 24858 309 336 3 49152 0 1949696 0 1998848
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 current 398973 399132 399230 399525 8.128 15.87 619.11 7 0 399132 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 previous-erase-bit-planes 399555 399714 352072 352367 7.169 249.88 510.32 7 715 350396 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 xor-window-rows 393375 393534 393633 393928 8.014 24.41 151.73 7 0 393534 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 split-tail-rows 393375 393534 393633 393928 8.014 46.59 136.85 7 0 393534 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE white_noise split-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 split-tail-byte-planes 393375 393534 359518 359813 7.320 231.73 339.08 7 5996 347406 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE white_noise split-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 split-tail-byte-planes-512 394383 394542 361458 361753 7.360 369.49 439.57 7 6106 347984 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE white_noise split-tail-byte-planes-512 96 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 xdmi-tail-rows 393375 393534 393633 393928 8.014 36.43 209.93 7 0 393534 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE white_noise xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 xdmi-tail-byte-planes 393375 393534 359518 359813 7.320 235.51 322.34 7 5996 347406 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE white_noise xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP white_noise 16384 xdmi-tail-byte-planes-512 394383 394542 361458 361753 7.360 314.18 475.95 7 6106 347984 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE white_noise xdmi-tail-byte-planes-512 96 0 0
+=== RUN   TestFloatFrontTailProbe/changing_regimes
+    float_front_tail_probe_test.go:51: FRONT_TAIL_PROFILE changing_regimes 49149 17914 1035 0 30200 66 3 49152 30720 1818624 30720 1867776
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 current 191865 192024 147016 147167 2.994 192.29 494.88 3 4025 136439 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 previous-erase-bit-planes 331971 332130 118081 118340 2.408 314.63 603.42 6 2792 111924 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 xor-window-rows 344223 344382 127688 127947 2.603 137.54 261.92 6 1840 135006 0 cpu-cycles/row
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 split-tail-rows 344223 344382 127688 127947 2.603 122.98 246.97 6 1840 135006 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE changing_regimes split-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 split-tail-byte-planes 344223 344382 126698 126957 2.583 185.74 317.90 6 2698 120934 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE changing_regimes split-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 split-tail-byte-planes-512 167055 167214 115358 115509 2.350 126.96 193.30 3 1284 112405 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE changing_regimes split-tail-byte-planes-512 96 60 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 xdmi-tail-rows 344223 344382 127688 127947 2.603 128.12 265.18 6 1840 135006 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE changing_regimes xdmi-tail-rows 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 xdmi-tail-byte-planes 344223 344382 126698 126957 2.583 254.04 306.56 6 2698 120934 0 cpu-cycles/row
+    float_front_tail_probe_test.go:76: FRONT_TAIL_ROUTE changing_regimes xdmi-tail-byte-planes 12 0 0
+    float_front_tail_probe_test.go:73: ZSTD_COOP changing_regimes 16384 xdmi-tail-byte-planes-512 167055 167214 115326 115477 2.349 110.94 202.51 3 1315 112309 0 cpu-cycles/row
+    float_front_tail_probe_test.go:78: FRONT_TAIL_ROUTE changing_regimes xdmi-tail-byte-planes-512 96 60 0
+--- PASS: TestFloatFrontTailProbe (56.97s)
+    --- PASS: TestFloatFrontTailProbe/app_hvac_mode_id (0.00s)
+    --- PASS: TestFloatFrontTailProbe/app_hvac_mode_bounce (0.00s)
+    --- PASS: TestFloatFrontTailProbe/app_temperature_clean (0.88s)
+    --- PASS: TestFloatFrontTailProbe/app_temperature_noisy (2.71s)
+    --- PASS: TestFloatFrontTailProbe/app_stock_price_float (3.65s)
+    --- PASS: TestFloatFrontTailProbe/app_sine_clean (6.08s)
+    --- PASS: TestFloatFrontTailProbe/app_sine_noisy (3.07s)
+    --- PASS: TestFloatFrontTailProbe/app_trend_noisy (4.06s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_frequency_noisy (2.56s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_voltage_rms (3.49s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_current_rms (2.93s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_active_power (3.51s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_voltage_waveform (3.77s)
+    --- PASS: TestFloatFrontTailProbe/app_grid_current_waveform (5.49s)
+    --- PASS: TestFloatFrontTailProbe/mixed_precision (4.49s)
+    --- PASS: TestFloatFrontTailProbe/sparse_spikes (1.91s)
+    --- PASS: TestFloatFrontTailProbe/white_noise (2.75s)
+    --- PASS: TestFloatFrontTailProbe/changing_regimes (5.41s)
+=== RUN   TestFloatFrontTailExactRoundTrip
+--- PASS: TestFloatFrontTailExactRoundTrip (0.00s)
+=== RUN   TestXDMIFrontTailConfiguredPrecision
+--- PASS: TestXDMIFrontTailConfiguredPrecision (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	59.032s

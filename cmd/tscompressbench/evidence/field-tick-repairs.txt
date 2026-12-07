@@ -1,0 +1,36 @@
+=== RUN   TestFieldTickRepairs
+=== RUN   TestFieldTickRepairs/appliances-RH_1-reference
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-reference 1536 current-xdmi-lossless 15153 15257 10806 10885 3.543 211.82 373.14 1 1038 8272 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-reference current-xdmi-lossless 106.43 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-reference 1536 columncodec-xor-rows-512 19564 19668 10121 10200 3.320 251.56 334.05 1 1498 6753 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-reference columncodec-xor-rows-512 115.45 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-reference 1536 tick-repair-dictionary-512 7856 7960 4780 4859 1.582 177.55 206.53 1 465 4335 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-reference tick-repair-dictionary-512 68.86 cpu-cycles/row
+=== RUN   TestFieldTickRepairs/appliances-T6-reference
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-reference 1536 current-xdmi-lossless 19013 19117 14116 14195 4.621 395.55 738.93 1 1426 10842 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-reference current-xdmi-lossless 187.87 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-reference 1536 columncodec-xor-rows-512 22122 22226 11706 11785 3.836 353.18 375.39 1 1901 7355 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-reference columncodec-xor-rows-512 124.26 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-reference 1536 tick-repair-dictionary-512 9138 9242 6505 6584 2.143 134.40 355.00 1 439 6113 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-reference tick-repair-dictionary-512 79.05 cpu-cycles/row
+=== RUN   TestFieldTickRepairs/appliances-RH_1-holdout
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-holdout 1536 current-xdmi-lossless 15476 15580 10734 10813 3.520 277.09 446.91 1 1095 8056 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-holdout current-xdmi-lossless 114.78 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-xor-rows-512 19672 19776 9301 9380 3.053 322.64 436.58 1 1536 5929 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-holdout columncodec-xor-rows-512 111.88 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-RH_1-holdout 1536 tick-repair-dictionary-512 7818 7922 4883 4962 1.615 162.32 362.76 1 444 4522 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-RH_1-holdout tick-repair-dictionary-512 85.55 cpu-cycles/row
+=== RUN   TestFieldTickRepairs/appliances-T6-holdout
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-holdout 1536 current-xdmi-lossless 20015 20119 16072 16151 5.257 561.57 893.87 1 1194 13228 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-holdout current-xdmi-lossless 146.88 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-holdout 1536 columncodec-xor-rows-512 22036 22140 13588 13667 4.449 395.03 464.68 1 1739 9508 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-holdout columncodec-xor-rows-512 103.71 cpu-cycles/row
+    field_tick_repairs_probe_test.go:34: ZSTD_COOP appliances-T6-holdout 1536 tick-repair-dictionary-512 9119 9223 6806 6885 2.241 137.49 331.54 1 392 6461 0 cpu-cycles/row
+    field_tick_repairs_probe_test.go:35: FIELD_DECODE appliances-T6-holdout tick-repair-dictionary-512 74.38 cpu-cycles/row
+--- PASS: TestFieldTickRepairs (1.02s)
+    --- PASS: TestFieldTickRepairs/appliances-RH_1-reference (0.24s)
+    --- PASS: TestFieldTickRepairs/appliances-T6-reference (0.24s)
+    --- PASS: TestFieldTickRepairs/appliances-RH_1-holdout (0.25s)
+    --- PASS: TestFieldTickRepairs/appliances-T6-holdout (0.26s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	1.603s

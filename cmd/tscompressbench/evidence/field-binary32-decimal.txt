@@ -1,0 +1,121 @@
+=== RUN   TestFieldBinary32Decimal
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-sea_surface_temperature-reference restored=8148/8148 adjacent_steps_le_one=8090/8102
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-air_pressure-reference restored=8191/8191 adjacent_steps_le_one=5476/8188
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-wind_spd-reference restored=8185/8185 adjacent_steps_le_one=2100/8177
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-sea_surface_temperature-holdout restored=8141/8141 adjacent_steps_le_one=8052/8088
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-air_pressure-holdout restored=8191/8191 adjacent_steps_le_one=6910/8188
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc41001-wind_spd-holdout restored=8188/8188 adjacent_steps_le_one=2703/8182
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc46042-sea_surface_temperature-second-station restored=916/916 adjacent_steps_le_one=401/402
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc46042-air_pressure-second-station restored=8192/8192 adjacent_steps_le_one=6188/8190
+    field_binary32_narrow_probe_test.go:46: BINARY32_DECIMAL ndbc46042-wind_spd-second-station restored=8189/8189 adjacent_steps_le_one=2386/8184
+=== RUN   TestFieldBinary32Decimal/ndbc41001-sea_surface_temperature-reference
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-sea_surface_temperature-reference present=8148 exact_decimal_scale=-1 exact_binary32=8148 within_one_step=8148 byte_corrections=8148 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-sea_surface_temperature-reference present=8148 distinct=42 adjacent_repeats=7172
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-reference 4096 current-xdmi-lossless 8638 10387 2280 2359 0.288 26.59 107.47 1 849 591 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-reference current-xdmi-lossless 46.79 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-reference 4096 columncodec-auto-512 10671 12420 3520 3599 0.439 34.36 87.79 1 1102 2832 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-reference columncodec-auto-512 45.20 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-reference 4096 binary32-raw-rows-512 32806 34555 2709 2788 0.340 40.70 79.80 1 1224 591 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-reference binary32-raw-rows-512 43.76 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-reference 4096 binary32-decimal-512 4994 6743 1914 1993 0.243 27.21 141.40 1 405 1631 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-reference binary32-decimal-512 46.56 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc41001-air_pressure-reference
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-air_pressure-reference present=8191 exact_decimal_scale=-1 exact_binary32=8191 within_one_step=8191 byte_corrections=8191 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-air_pressure-reference present=8191 distinct=391 adjacent_repeats=2187
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-reference 4096 current-xdmi-lossless 37816 39565 10881 10960 1.338 129.99 339.13 1 4162 1712 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-reference current-xdmi-lossless 125.90 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-reference 4096 columncodec-auto-512 50029 51778 14067 14146 1.727 287.03 301.12 1 2879 11372 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-reference columncodec-auto-512 122.98 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-reference 4096 binary32-raw-rows-512 33859 35608 9584 9663 1.180 148.30 204.45 1 3610 2908 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-reference binary32-raw-rows-512 51.93 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-reference 4096 binary32-decimal-512 4986 6735 3486 3565 0.435 34.98 172.09 1 54 3760 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-reference binary32-decimal-512 65.12 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc41001-wind_spd-reference
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-wind_spd-reference present=8185 exact_decimal_scale=-1 exact_binary32=8185 within_one_step=8185 byte_corrections=8185 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-wind_spd-reference present=8185 distinct=184 adjacent_repeats=725
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-reference 4096 current-xdmi-lossless 53982 55731 17405 17484 2.134 278.04 535.98 1 6204 3409 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-reference current-xdmi-lossless 156.29 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-reference 4096 columncodec-auto-512 59065 60814 14323 14402 1.758 234.10 328.06 1 2456 12612 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-reference columncodec-auto-512 91.01 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-reference 4096 binary32-raw-rows-512 33901 35650 11226 11305 1.380 214.56 280.34 1 4128 2600 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-reference binary32-raw-rows-512 53.11 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-reference 4096 binary32-decimal-512 6836 8585 5780 5859 0.715 58.59 245.09 1 65 5589 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-reference binary32-decimal-512 78.12 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc41001-sea_surface_temperature-holdout
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-sea_surface_temperature-holdout present=8141 exact_decimal_scale=-1 exact_binary32=8141 within_one_step=8141 byte_corrections=8141 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-sea_surface_temperature-holdout present=8141 distinct=46 adjacent_repeats=7104
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 current-xdmi-lossless 9082 12484 2548 2627 0.321 62.42 226.67 1 910 736 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-holdout current-xdmi-lossless 111.62 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 columncodec-auto-512 11370 14772 3935 4014 0.490 89.86 214.92 1 1185 3036 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-holdout columncodec-auto-512 79.38 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-raw-rows-512 34163 37565 2974 3053 0.373 67.18 179.04 1 1349 635 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-holdout binary32-raw-rows-512 53.52 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-decimal-512 5705 9107 2203 2282 0.279 42.85 306.51 1 514 1787 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-sea_surface_temperature-holdout binary32-decimal-512 69.26 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc41001-air_pressure-holdout
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-air_pressure-holdout present=8191 exact_decimal_scale=-1 exact_binary32=8191 within_one_step=8191 byte_corrections=8191 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-air_pressure-holdout present=8191 distinct=234 adjacent_repeats=3166
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 current-xdmi-lossless 31990 35392 8256 8335 1.017 197.35 668.93 1 3284 1073 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-holdout current-xdmi-lossless 177.64 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 columncodec-auto-512 42837 46239 14723 14802 1.807 360.51 609.29 1 4605 9084 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-holdout columncodec-auto-512 122.72 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 binary32-raw-rows-512 33859 37261 7783 7862 0.960 182.96 288.81 1 3473 1766 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-holdout binary32-raw-rows-512 54.19 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-air_pressure-holdout 4096 binary32-decimal-512 4530 7932 2944 3023 0.369 52.41 203.57 1 67 3306 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-air_pressure-holdout binary32-decimal-512 126.01 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc41001-wind_spd-holdout
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc41001-wind_spd-holdout present=8188 exact_decimal_scale=-1 exact_binary32=8188 within_one_step=8188 byte_corrections=8188 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc41001-wind_spd-holdout present=8188 distinct=190 adjacent_repeats=951
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 current-xdmi-lossless 52517 55919 16605 16684 2.037 466.64 1056.55 1 6005 3132 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-holdout current-xdmi-lossless 207.19 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 columncodec-auto-512 58890 62292 14174 14253 1.740 395.74 503.51 1 2423 12712 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-holdout columncodec-auto-512 149.59 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-raw-rows-512 33886 37288 10618 10697 1.306 245.67 425.20 1 4046 2354 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-holdout binary32-raw-rows-512 55.08 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-decimal-512 6330 9732 5390 5469 0.668 62.55 227.97 1 67 5184 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc41001-wind_spd-holdout binary32-decimal-512 90.37 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc46042-sea_surface_temperature-second-station
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc46042-sea_surface_temperature-second-station present=916 exact_decimal_scale=-1 exact_binary32=916 within_one_step=916 byte_corrections=916 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc46042-sea_surface_temperature-second-station present=916 distinct=25 adjacent_repeats=378
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-sea_surface_temperature-second-station 4096 current-xdmi-lossless 6872 10258 1288 1367 0.167 43.59 150.77 1 323 700 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-sea_surface_temperature-second-station current-xdmi-lossless 90.42 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-sea_surface_temperature-second-station 4096 columncodec-auto-512 11066 14452 1568 1647 0.201 45.44 107.82 1 538 884 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-sea_surface_temperature-second-station columncodec-auto-512 90.74 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-sea_surface_temperature-second-station 4096 binary32-raw-rows-512 11218 14604 1601 1680 0.205 39.41 97.45 1 537 913 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-sea_surface_temperature-second-station binary32-raw-rows-512 76.92 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-sea_surface_temperature-second-station 4096 binary32-decimal-512 11061 14447 1582 1661 0.203 35.29 82.94 1 536 922 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-sea_surface_temperature-second-station binary32-decimal-512 55.15 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc46042-air_pressure-second-station
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc46042-air_pressure-second-station present=8192 exact_decimal_scale=-1 exact_binary32=8192 within_one_step=8192 byte_corrections=8192 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc46042-air_pressure-second-station present=8192 distinct=337 adjacent_repeats=2533
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-air_pressure-second-station 4096 current-xdmi-lossless 35716 39102 9822 9901 1.209 157.38 422.04 1 3856 1400 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-air_pressure-second-station current-xdmi-lossless 148.16 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-air_pressure-second-station 4096 columncodec-auto-512 47238 50624 15686 15765 1.924 372.22 379.95 1 3572 12739 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-air_pressure-second-station columncodec-auto-512 100.83 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-air_pressure-second-station 4096 binary32-raw-rows-512 33850 37236 8957 9036 1.103 177.45 238.91 1 3486 2608 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-air_pressure-second-station binary32-raw-rows-512 53.51 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-air_pressure-second-station 4096 binary32-decimal-512 4728 8114 3222 3301 0.403 39.97 209.26 1 47 3559 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-air_pressure-second-station binary32-decimal-512 77.34 cpu-cycles/row
+=== RUN   TestFieldBinary32Decimal/ndbc46042-wind_spd-second-station
+    field_binary32_layout_probe_test.go:69: FLOAT_REPRESENTATION ndbc46042-wind_spd-second-station present=8189 exact_decimal_scale=-1 exact_binary32=8189 within_one_step=8189 byte_corrections=8189 max_byte_correction=0
+    field_binary32_layout_probe_test.go:70: FIELD_REPETITIONS ndbc46042-wind_spd-second-station present=8189 distinct=181 adjacent_repeats=794
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-wind_spd-second-station 4096 current-xdmi-lossless 53690 57076 17157 17236 2.104 465.55 950.87 1 6188 3261 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-wind_spd-second-station current-xdmi-lossless 332.79 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-wind_spd-second-station 4096 columncodec-auto-512 59032 62418 14493 14572 1.779 308.05 524.50 1 2303 13531 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-wind_spd-second-station columncodec-auto-512 133.09 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-wind_spd-second-station 4096 binary32-raw-rows-512 33876 37262 10970 11049 1.349 254.15 326.43 1 4095 2441 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-wind_spd-second-station binary32-raw-rows-512 79.86 cpu-cycles/row
+    field_binary32_layout_probe_test.go:85: ZSTD_COOP ndbc46042-wind_spd-second-station 4096 binary32-decimal-512 6568 9954 5528 5607 0.684 57.02 259.76 1 59 5352 0 cpu-cycles/row
+    field_binary32_layout_probe_test.go:86: FIELD_DECODE ndbc46042-wind_spd-second-station binary32-decimal-512 78.44 cpu-cycles/row
+--- PASS: TestFieldBinary32Decimal (3.88s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-sea_surface_temperature-reference (0.30s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-air_pressure-reference (0.34s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-wind_spd-reference (0.37s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-sea_surface_temperature-holdout (0.43s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-air_pressure-holdout (0.56s)
+    --- PASS: TestFieldBinary32Decimal/ndbc41001-wind_spd-holdout (0.54s)
+    --- PASS: TestFieldBinary32Decimal/ndbc46042-sea_surface_temperature-second-station (0.41s)
+    --- PASS: TestFieldBinary32Decimal/ndbc46042-air_pressure-second-station (0.38s)
+    --- PASS: TestFieldBinary32Decimal/ndbc46042-wind_spd-second-station (0.49s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	4.331s

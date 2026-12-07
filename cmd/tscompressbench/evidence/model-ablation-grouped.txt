@@ -1,0 +1,170 @@
+=== RUN   TestModelAblations
+=== RUN   TestModelAblations/calibration/damped-vessel
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 current 75829 95456 95484 95599 7.778 50.85 481.02 2 0 95456 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 columncodec 12065 31692 31706 31785 2.586 31.36 120.64 1 0 31692 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 delta-rows 15470 35097 35111 35190 2.863 12.91 76.23 1 0 35097 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 delta-planes 15470 35097 29510 29589 2.407 58.43 122.34 1 27 32051 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 delta-grouped 15482 35109 29508 29587 2.407 51.21 151.77 1 34 32026 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-line-rows 24768 44395 44409 44488 3.620 15.91 202.82 1 0 44395 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-line-planes 24768 44395 35490 35569 2.894 165.59 269.30 1 1135 33129 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-line-grouped 24780 44407 35488 35567 2.894 138.74 406.24 1 1149 33105 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-phase-rows 15470 35097 35111 35190 2.863 11.11 198.21 1 0 35097 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-phase-planes 15470 35097 29510 29589 2.407 80.38 297.32 1 27 32051 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP damped-vessel 4097 clock-phase-grouped 15482 35109 29508 29587 2.407 80.03 307.38 1 34 32026 0 cpu-cycles/row
+=== RUN   TestModelAblations/calibration/renewal-counter
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 current 3755 23438 23452 23531 1.914 11.07 64.07 1 0 23438 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 columncodec 3898 23581 20652 20731 1.687 66.47 139.63 1 87 22949 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 delta-rows 12377 32060 19719 19798 1.611 82.50 141.35 1 1310 20058 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 delta-planes 12377 32060 19719 19798 1.611 84.05 139.79 1 1310 20058 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 delta-grouped 12389 32072 19671 19750 1.607 117.26 147.36 1 1280 20028 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-line-rows 12449 32132 23381 23460 1.909 164.52 350.14 1 1484 22493 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-line-planes 12449 32132 23384 23463 1.909 118.28 323.79 1 1484 22493 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-line-grouped 12461 32144 23283 23362 1.901 136.22 313.89 1 1510 22367 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-phase-rows 12377 32060 19719 19798 1.611 101.47 346.62 1 1310 20058 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-phase-planes 12377 32060 19719 19798 1.611 65.09 330.58 1 1310 20058 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP renewal-counter 4097 clock-phase-grouped 12389 32072 19671 19750 1.607 66.19 303.34 1 1280 20028 0 cpu-cycles/row
+=== RUN   TestModelAblations/calibration/harmonic-probe
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 current 80414 100073 100101 100216 8.154 58.24 534.01 2 0 100073 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 columncodec 18897 38556 38570 38649 3.144 22.78 108.69 1 0 38556 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 delta-rows 24669 44328 44342 44421 3.614 18.70 102.29 1 0 44328 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 delta-planes 24669 44328 37581 37660 3.064 232.41 313.22 1 1326 34528 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 delta-grouped 24681 44340 37538 37617 3.061 176.63 317.74 1 1342 34468 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-line-rows 24785 44444 44458 44537 3.624 15.31 241.49 1 0 44444 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-line-planes 24785 44444 44458 44537 3.624 11.41 217.91 1 0 44444 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-line-grouped 24797 44456 44470 44549 3.625 15.48 223.52 1 0 44456 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-phase-rows 24708 44367 44381 44460 3.617 17.85 339.21 1 0 44367 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-phase-planes 24708 44367 37770 37849 3.079 236.21 564.56 1 1316 34741 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP harmonic-probe 4097 clock-phase-grouped 24720 44379 37755 37834 3.078 220.06 598.99 1 1327 34716 0 cpu-cycles/row
+=== RUN   TestModelAblations/calibration/wide-noise
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 current 65859 85502 73856 73971 6.018 778.45 957.81 2 3890 68161 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 columncodec 49395 69038 69066 69181 5.629 22.14 244.84 2 0 69038 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 delta-rows 49247 68890 68918 69033 5.617 26.20 140.18 2 0 68890 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 delta-planes 49247 68890 68918 69033 5.617 26.27 123.85 2 0 68890 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 delta-grouped 49259 68902 68930 69045 5.618 18.53 116.96 2 0 68902 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-line-rows 49440 69083 69111 69226 5.632 20.12 300.84 2 0 69083 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-line-planes 49440 69083 69111 69226 5.632 30.46 234.80 2 0 69083 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-line-grouped 49452 69095 69123 69238 5.633 29.01 268.40 2 0 69095 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-phase-rows 49981 69624 69652 69767 5.676 20.49 1738.51 2 0 69624 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-phase-planes 49981 69624 69652 69767 5.676 19.65 1663.88 2 0 69624 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP wide-noise 4097 clock-phase-grouped 49993 69636 69664 69779 5.677 23.28 1708.36 2 0 69636 0 cpu-cycles/row
+=== NAME  TestModelAblations
+    model_ablation_probe_test.go:187: SELECTION stage=3 route=delta-rows bytes=168442 budget=575.07
+=== RUN   TestModelAblations/holdout/hysteresis
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 current 25952 45827 24335 24414 1.986 136.14 377.64 1 2147 21065 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 columncodec 12711 32586 21096 21175 1.723 104.55 273.94 1 1338 20193 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 delta-rows 19048 38923 21615 21694 1.765 117.44 187.58 1 1841 20214 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN hysteresis delta-rows 21694 187.58
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 delta-planes 19048 38923 21137 21216 1.726 112.34 176.26 1 1364 20146 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 delta-grouped 19060 38935 21138 21217 1.726 93.58 189.86 1 1370 20141 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-line-rows 24253 44128 37486 37565 3.056 123.34 370.72 1 975 37696 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-line-planes 24253 44128 34413 34492 2.806 135.02 341.22 1 1106 31749 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-line-grouped 24265 44140 34471 34550 2.811 144.38 369.49 1 1097 31834 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-phase-rows 18559 38434 22032 22111 1.799 112.94 778.27 1 1779 20709 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-phase-planes 18559 38434 21588 21667 1.763 87.53 780.32 1 1316 20664 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP hysteresis 4097 clock-phase-grouped 18571 38446 21594 21673 1.763 101.75 728.32 1 1318 20675 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/bidirectional-meter
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 current 4787 24654 22671 22750 1.851 73.73 137.59 1 100 24098 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 columncodec 5175 25042 22573 22652 1.843 76.29 153.37 1 200 23835 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 delta-rows 15440 35307 22003 22082 1.797 119.50 186.82 1 1569 20847 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN bidirectional-meter delta-rows 22082 186.82
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 delta-planes 15440 35307 21744 21823 1.776 101.37 168.20 1 1375 20761 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 delta-grouped 15452 35319 21743 21822 1.775 98.26 221.46 1 1381 20757 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-line-rows 23708 43575 36467 36546 2.973 253.37 466.06 1 907 37296 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-line-planes 23708 43575 31394 31473 2.561 133.36 323.45 1 869 29277 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-line-grouped 23720 43587 31406 31485 2.562 144.69 288.79 1 880 29244 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-phase-rows 15440 35307 22003 22082 1.797 108.92 287.88 1 1569 20847 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-phase-planes 15440 35307 21744 21823 1.776 98.39 297.24 1 1375 20761 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP bidirectional-meter 4097 clock-phase-grouped 15452 35319 21743 21822 1.775 108.77 244.66 1 1381 20757 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/motor-speed-drift
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 current 91317 111184 100217 100332 8.163 839.15 1639.95 2 4243 89364 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 columncodec 19897 39764 39778 39857 3.243 39.80 182.34 1 0 39764 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 delta-rows 24644 44511 44525 44604 3.629 18.22 116.83 1 0 44511 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN motor-speed-drift delta-rows 44604 116.83
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 delta-planes 24644 44511 40294 40373 3.285 239.77 295.31 1 456 42099 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 delta-grouped 24656 44523 40180 40259 3.275 212.35 305.56 1 603 41338 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-line-rows 24748 44615 44629 44708 3.637 17.17 248.03 1 0 44615 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-line-planes 24748 44615 44629 44708 3.637 10.59 232.73 1 0 44615 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-line-grouped 24760 44627 44641 44720 3.638 15.91 233.27 1 0 44627 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-phase-rows 24644 44511 44525 44604 3.629 14.72 386.54 1 0 44511 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-phase-planes 24644 44511 40294 40373 3.285 160.22 555.78 1 456 42099 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP motor-speed-drift 4097 clock-phase-grouped 24656 44523 40180 40259 3.275 227.96 558.85 1 603 41338 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/quantized-random
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 current 11459 31294 31308 31387 2.554 10.58 87.98 1 0 31294 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 columncodec 11413 31248 31262 31341 2.550 42.48 125.51 1 0 31248 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 delta-rows 12405 32240 32254 32333 2.631 13.09 73.06 1 0 32240 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN quantized-random delta-rows 32333 73.06
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 delta-planes 12405 32240 32254 32333 2.631 15.59 57.27 1 0 32240 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 delta-grouped 12417 32252 32266 32345 2.632 21.71 72.54 1 0 32252 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-line-rows 12453 32288 32302 32381 2.635 12.83 211.39 1 0 32288 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-line-planes 12453 32288 32302 32381 2.635 13.02 211.05 1 0 32288 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-line-grouped 12465 32300 32314 32393 2.636 19.44 200.80 1 0 32300 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-phase-rows 12467 32302 32316 32395 2.636 9.45 1516.03 1 0 32302 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-phase-planes 12467 32302 32316 32395 2.636 13.71 1308.12 1 0 32302 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP quantized-random 4097 clock-phase-grouped 12479 32314 32328 32407 2.637 15.01 1405.30 1 0 32314 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/weather-drift
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 current 82400 102259 96967 97082 7.899 530.86 933.37 2 2085 91596 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 columncodec 16809 36668 36682 36761 2.991 26.09 173.00 1 0 36668 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 delta-rows 24669 44528 44542 44621 3.630 12.15 122.21 1 0 44528 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN weather-drift delta-rows 44621 122.21
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 delta-planes 24669 44528 36364 36443 2.965 155.13 329.74 1 1584 32890 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 delta-grouped 24681 44540 36437 36516 2.971 172.84 324.06 1 1573 32993 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-line-rows 24764 44623 44637 44716 3.638 11.26 219.23 1 0 44623 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-line-planes 24764 44623 41192 41271 3.358 255.03 433.02 1 1122 38436 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-line-grouped 24776 44635 40815 40894 3.327 199.97 487.50 1 1249 37738 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-phase-rows 24669 44528 44542 44621 3.630 16.51 449.13 1 0 44528 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-phase-planes 24669 44528 36364 36443 2.965 194.34 653.32 1 1584 32890 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP weather-drift 4097 clock-phase-grouped 24681 44540 36437 36516 2.971 163.51 612.18 1 1573 32993 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/pressure-pulses
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 current 72662 92545 89611 89726 7.300 516.71 1068.72 2 1154 86324 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 columncodec 11865 31748 31762 31841 2.591 19.52 174.20 1 0 31748 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 delta-rows 24669 44552 33034 33113 2.694 264.96 368.59 1 2790 30332 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN pressure-pulses delta-rows 33113 368.59
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 delta-planes 24669 44552 32649 32728 2.663 109.58 206.83 1 136 32259 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 delta-grouped 24681 44564 32722 32801 2.669 109.10 221.55 1 140 32319 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-line-rows 24761 44644 44658 44737 3.640 15.04 225.42 1 0 44644 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-line-planes 24761 44644 35035 35114 2.857 145.83 421.83 1 946 33035 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-line-grouped 24773 44656 34999 35078 2.854 144.35 317.36 1 950 32991 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-phase-rows 24669 44552 33034 33113 2.694 275.93 485.59 1 2790 30332 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-phase-planes 24669 44552 32649 32728 2.663 99.90 312.12 1 136 32259 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP pressure-pulses 4097 clock-phase-grouped 24681 44564 32722 32801 2.669 130.02 344.71 1 140 32319 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/raw-precision-drift
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 current 73543 93386 93414 93529 7.610 22.04 486.96 2 0 93386 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 columncodec 74061 93904 90310 90425 7.357 359.18 495.06 2 1146 87483 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 delta-rows 101653 121496 101997 102112 8.308 290.64 483.87 2 1038 109607 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN raw-precision-drift delta-rows 102112 483.87
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 delta-planes 101653 121496 101998 102113 8.308 232.23 369.09 2 1038 109607 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 delta-grouped 101665 121508 102308 102423 8.333 294.23 450.69 2 999 110060 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-line-rows 101702 121545 102703 102818 8.365 256.25 535.53 2 1072 110306 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-line-planes 101702 121545 102704 102819 8.365 233.42 471.42 2 1072 110306 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-line-grouped 101714 121557 102517 102632 8.350 268.13 522.38 2 1100 110110 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-phase-rows 101777 121620 102170 102285 8.322 243.23 1301.85 2 1085 109720 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-phase-planes 101777 121620 102172 102287 8.322 258.54 1306.16 2 1085 109720 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP raw-precision-drift 4097 clock-phase-grouped 101789 121632 102336 102451 8.335 248.68 1230.03 2 1083 109926 0 cpu-cycles/row
+=== RUN   TestModelAblations/holdout/asymmetric-cycle
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 current 87865 107652 100644 100759 8.198 503.72 906.15 2 2686 93796 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 columncodec 18185 37972 37986 38065 3.097 13.96 139.31 1 0 37972 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 delta-rows 24654 44441 44455 44534 3.623 40.73 144.38 1 0 44441 0 cpu-cycles/row
+    model_ablation_probe_test.go:172: FROZEN asymmetric-cycle delta-rows 44534 144.38
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 delta-planes 24654 44441 35687 35766 2.910 164.16 314.25 1 1395 32825 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 delta-grouped 24666 44453 35708 35787 2.912 196.54 336.01 1 1412 32827 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-line-rows 24761 44548 44562 44641 3.632 13.07 232.22 1 0 44548 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-line-planes 24761 44548 39595 39674 3.228 173.41 418.31 1 1083 36814 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-line-grouped 24773 44560 39164 39243 3.193 213.06 386.96 1 1175 36132 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-phase-rows 24654 44441 44455 44534 3.623 34.66 287.46 1 0 44441 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-phase-planes 24654 44441 35687 35766 2.910 112.20 329.22 1 1395 32825 0 cpu-cycles/row
+    model_ablation_probe_test.go:164: ZSTD_COOP asymmetric-cycle 4097 clock-phase-grouped 24666 44453 35708 35787 2.912 147.21 486.90 1 1412 32827 0 cpu-cycles/row
+--- PASS: TestModelAblations (18.44s)
+    --- PASS: TestModelAblations/calibration/damped-vessel (1.02s)
+    --- PASS: TestModelAblations/calibration/renewal-counter (1.24s)
+    --- PASS: TestModelAblations/calibration/harmonic-probe (1.39s)
+    --- PASS: TestModelAblations/calibration/wide-noise (2.80s)
+    --- PASS: TestModelAblations/holdout/hysteresis (1.22s)
+    --- PASS: TestModelAblations/holdout/bidirectional-meter (1.11s)
+    --- PASS: TestModelAblations/holdout/motor-speed-drift (1.89s)
+    --- PASS: TestModelAblations/holdout/quantized-random (1.51s)
+    --- PASS: TestModelAblations/holdout/weather-drift (1.60s)
+    --- PASS: TestModelAblations/holdout/pressure-pulses (1.46s)
+    --- PASS: TestModelAblations/holdout/raw-precision-drift (1.75s)
+    --- PASS: TestModelAblations/holdout/asymmetric-cycle (1.41s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	19.553s

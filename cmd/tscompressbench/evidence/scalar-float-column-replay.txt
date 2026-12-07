@@ -1,0 +1,21 @@
+goos: windows
+goarch: amd64
+pkg: github.com/mababaNiubi/qv-lite/tsdb
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkScalarFloatColumnCodecReplay/XDMI         	    1276	    130843 ns/op	 250.32 MB/s	       3 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI         	    1108	    141796 ns/op	 230.98 MB/s	       3 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI         	    1117	    141557 ns/op	 231.37 MB/s	       3 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI         	    1225	    159347 ns/op	 205.54 MB/s	       3 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI         	    1227	    158514 ns/op	 206.62 MB/s	       3 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI_then_QVC         	     493	    335804 ns/op	  97.53 MB/s	     106 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI_then_QVC         	     526	    351864 ns/op	  93.08 MB/s	      99 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI_then_QVC         	     320	    517530 ns/op	  63.29 MB/s	     163 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI_then_QVC         	     352	    500998 ns/op	  65.37 MB/s	     148 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/XDMI_then_QVC         	     374	    445380 ns/op	  73.54 MB/s	     140 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/round_then_QVC        	    1003	    208518 ns/op	 157.07 MB/s	      15 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/round_then_QVC        	    1119	    191555 ns/op	 170.98 MB/s	      13 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/round_then_QVC        	     674	    258631 ns/op	 126.64 MB/s	      23 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/round_then_QVC        	     702	    238714 ns/op	 137.20 MB/s	      22 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecReplay/round_then_QVC        	     888	    200413 ns/op	 163.42 MB/s	      17 B/op	       0 allocs/op
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdb	4.146s

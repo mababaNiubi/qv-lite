@@ -1,0 +1,202 @@
+=== RUN   TestLayeredBlockFileProbe
+    layered_probe_test.go:44: seed=137 rows=[16384] blocks=3 tile=512 GOMAXPROCS=1 costs=cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_hvac_mode_label/16384
+=== RUN   TestLayeredBlockFileProbe/app_hvac_mode_label/16384/current
+    layered_probe_test.go:62: ZSTD_COOP app_hvac_mode_label 16384 current 17025 17184 3389 3468 0.071 8.21 154.44 1 519 2814 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_hvac_mode_label/16384/state-byte-ids
+    layered_probe_test.go:62: ZSTD_COOP app_hvac_mode_label 16384 state-byte-ids 49260 49419 1116 1195 0.024 5.49 141.67 1 464 208 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_hvac_mode_label/16384/state-runs
+    layered_probe_test.go:62: ZSTD_COOP app_hvac_mode_label 16384 state-runs 908 1067 755 834 0.017 3.98 186.34 1 38 813 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/current
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 current 319962 320121 40887 41110 0.836 92.26 490.02 5 1638 36935 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 xdmi-front-tail 345231 345390 11492 11751 0.239 48.07 128.23 6 1708 7664 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 tick-correction-rows 388954 389113 11403 11662 0.237 30.17 242.78 6 707 9262 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 tick-correction-planes 388954 389113 11403 11662 0.237 34.33 308.45 6 707 9262 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 raw-rows 393219 393378 8759 9054 0.184 32.89 63.78 7 17 8564 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 raw-planes 393219 393378 9174 9469 0.193 50.93 169.16 7 1573 7793 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 layered-auto 345984 346143 11945 12204 0.248 41.03 153.50 6 1728 7671 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_sine_periodic/16384/period-xor-planes
+    layered_probe_test.go:62: ZSTD_COOP app_sine_periodic 16384 period-xor-planes 16707 16866 1655 1734 0.035 4.94 67.01 1 58 1463 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/current
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 current 52724 52883 52897 52976 1.078 5.20 250.56 1 0 52883 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/decimal-simple8b
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-simple8b 26425 26584 26598 26677 0.543 4.45 134.78 1 0 26584 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/decimal-tiles-512
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-tiles-512 28218 28377 24041 24120 0.491 45.76 172.30 1 135 26841 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/prototype-stage1
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 prototype-stage1 54103 54262 39403 39482 0.803 93.07 184.99 1 1360 45800 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-front-tail 98447 98606 30125 30240 0.615 122.84 176.24 2 3192 38950 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-rows 50553 50712 25075 25154 0.512 105.89 332.25 1 4254 28093 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-planes 50553 50712 25075 25154 0.512 131.55 326.16 1 4254 28093 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 raw-rows 393219 393378 56271 56566 1.151 306.35 287.00 7 42553 5011 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 raw-planes 393219 393378 234310 234605 4.773 211.09 385.31 7 5804 253412 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP app_grid_frequency_noisy 16384 layered-auto 50934 51093 25166 25245 0.514 132.82 339.17 1 4260 28198 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/current
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 current 103912 104074 92608 92723 1.886 265.31 536.67 2 3813 82080 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/decimal-simple8b
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-simple8b 64457 64619 64633 64712 1.317 7.18 155.52 1 0 64619 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/decimal-tiles-512
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-tiles-512 65874 66036 62433 62548 1.273 183.62 315.98 2 1176 58849 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/prototype-stage1
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 prototype-stage1 49491 49653 49667 49746 1.012 4.11 120.17 1 0 49653 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-front-tail 148623 148785 53996 54147 1.102 130.65 235.38 3 2145 49655 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-rows 51075 51237 37819 37898 0.771 101.05 267.33 1 279 49030 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-planes 51075 51237 37819 37898 0.771 96.45 266.52 1 279 49030 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 raw-rows 393219 393381 94468 94763 1.928 405.18 428.59 7 41916 12980 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 raw-planes 393219 393381 94604 94899 1.931 271.86 410.41 7 16723 71975 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 layered-auto 51456 51618 37833 37912 0.771 86.34 300.11 1 306 48996 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/period-ticks-512
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 period-ticks-512 92931 93093 31981 32096 0.653 170.12 310.68 2 8373 34563 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/period-ticks-4096
+    layered_probe_test.go:62: ZSTD_COOP app_grid_voltage_waveform 16384 period-ticks-4096 54627 54789 25440 25519 0.519 116.96 273.27 1 4850 28040 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/current
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 current 103916 104078 104106 104221 2.120 5.67 236.63 2 0 104078 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/decimal-simple8b
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 decimal-simple8b 71473 71635 71663 71778 1.460 5.86 153.60 2 0 71635 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/decimal-tiles-512
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 decimal-tiles-512 72914 73076 73104 73219 1.490 40.93 186.30 2 0 73076 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/prototype-stage1
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 prototype-stage1 98523 98685 61403 61518 1.252 86.47 171.28 2 5573 51034 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 xdmi-front-tail 165519 165681 72704 72855 1.482 151.97 219.12 3 4884 61643 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-rows 100035 100197 100225 100340 2.041 11.94 163.47 2 0 100197 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-planes 100035 100197 62273 62388 1.269 130.84 312.37 2 5826 51193 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 raw-rows 393219 393381 156525 156820 3.191 686.21 660.52 7 48524 50049 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 raw-planes 393219 393381 327506 327801 6.669 291.17 334.40 7 2872 322396 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 layered-auto 100416 100578 62248 62363 1.269 134.91 309.88 2 5825 51159 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/period-ticks-512
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 period-ticks-512 117821 117983 58870 58985 1.200 197.54 338.93 2 6956 53097 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/app_grid_current_waveform/16384/period-ticks-4096
+    layered_probe_test.go:62: ZSTD_COOP app_grid_current_waveform 16384 period-ticks-4096 91587 91749 58390 58505 1.190 165.34 297.62 2 4592 58136 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/current
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 current 266979 267138 207313 207536 4.222 712.28 1125.23 5 18393 160197 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 xdmi-front-tail 117580 117739 53616 53731 1.093 145.68 253.74 2 1179 67110 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 tick-correction-rows 68000 68159 49335 49450 1.006 156.49 326.06 2 735 64117 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 tick-correction-planes 68000 68159 49335 49450 1.006 136.20 372.72 2 735 64117 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 raw-rows 393219 393378 93803 94098 1.914 445.09 452.55 7 43066 20558 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 raw-planes 393219 393378 267670 267965 5.452 275.11 291.87 7 2971 278798 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 layered-auto 68381 68540 49519 49634 1.010 160.72 319.64 2 811 63861 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/mixed_precision/16384/tick-exact-planes
+    layered_probe_test.go:62: ZSTD_COOP mixed_precision 16384 tick-exact-planes 393315 393474 94100 94395 1.920 481.08 449.73 7 43072 20769 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/current
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 current 191818 191977 146317 146468 2.980 156.56 454.41 3 3809 136242 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/xdmi-front-tail
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 xdmi-front-tail 167055 167214 115293 115444 2.349 120.55 204.55 3 1300 112303 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/tick-correction-rows
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 tick-correction-rows 166221 166380 133653 133804 2.722 108.42 293.65 3 900 147913 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/tick-correction-planes
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 tick-correction-planes 166221 166380 133653 133804 2.722 88.31 247.71 3 900 147913 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/raw-rows
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 raw-rows 393219 393378 139538 139833 2.845 121.71 172.80 7 1826 152265 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/raw-planes
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 raw-planes 393219 393378 127569 127864 2.601 276.31 357.34 7 2428 123068 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/layered-auto
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 layered-auto 150864 151023 114603 114754 2.335 93.74 219.37 3 1430 111430 0 cpu-cycles/row
+=== RUN   TestLayeredBlockFileProbe/changing_regimes/16384/tick-exact-planes
+    layered_probe_test.go:62: ZSTD_COOP changing_regimes 16384 tick-exact-planes 166983 167142 134044 134195 2.730 89.40 193.07 3 865 148566 0 cpu-cycles/row
+--- PASS: TestLayeredBlockFileProbe (16.05s)
+    --- PASS: TestLayeredBlockFileProbe/app_hvac_mode_label/16384 (0.35s)
+        --- PASS: TestLayeredBlockFileProbe/app_hvac_mode_label/16384/current (0.11s)
+        --- PASS: TestLayeredBlockFileProbe/app_hvac_mode_label/16384/state-byte-ids (0.10s)
+        --- PASS: TestLayeredBlockFileProbe/app_hvac_mode_label/16384/state-runs (0.13s)
+    --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384 (1.26s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/current (0.28s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/xdmi-front-tail (0.11s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/tick-correction-rows (0.15s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/tick-correction-planes (0.21s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/raw-rows (0.11s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/raw-planes (0.18s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/layered-auto (0.12s)
+        --- PASS: TestLayeredBlockFileProbe/app_sine_periodic/16384/period-xor-planes (0.07s)
+    --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384 (2.05s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/current (0.17s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/decimal-simple8b (0.12s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/decimal-tiles-512 (0.17s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/prototype-stage1 (0.14s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/xdmi-front-tail (0.15s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/tick-correction-rows (0.23s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/tick-correction-planes (0.24s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/raw-rows (0.26s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/raw-planes (0.30s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_frequency_noisy/16384/layered-auto (0.24s)
+    --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384 (3.09s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/current (0.36s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/decimal-simple8b (0.15s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/decimal-tiles-512 (0.28s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/prototype-stage1 (0.19s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/xdmi-front-tail (0.26s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/tick-correction-rows (0.26s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/tick-correction-planes (0.32s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/raw-rows (0.34s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/raw-planes (0.30s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/layered-auto (0.18s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/period-ticks-512 (0.25s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_voltage_waveform/16384/period-ticks-4096 (0.20s)
+    --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384 (2.87s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/current (0.15s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/decimal-simple8b (0.12s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/decimal-tiles-512 (0.14s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/prototype-stage1 (0.14s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/xdmi-front-tail (0.18s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/tick-correction-rows (0.12s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/tick-correction-planes (0.19s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/raw-rows (0.55s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/raw-planes (0.36s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/layered-auto (0.33s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/period-ticks-512 (0.28s)
+        --- PASS: TestLayeredBlockFileProbe/app_grid_current_waveform/16384/period-ticks-4096 (0.30s)
+    --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384 (4.60s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/current (1.73s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/xdmi-front-tail (0.32s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/tick-correction-rows (0.34s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/tick-correction-planes (0.27s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/raw-rows (0.48s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/raw-planes (0.67s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/layered-auto (0.26s)
+        --- PASS: TestLayeredBlockFileProbe/mixed_precision/16384/tick-exact-planes (0.51s)
+    --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384 (1.71s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/current (0.28s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/xdmi-front-tail (0.16s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/tick-correction-rows (0.22s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/tick-correction-planes (0.18s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/raw-rows (0.17s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/raw-planes (0.36s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/layered-auto (0.16s)
+        --- PASS: TestLayeredBlockFileProbe/changing_regimes/16384/tick-exact-planes (0.15s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	16.983s

@@ -1,0 +1,112 @@
+=== RUN   TestFieldColumnCodecSelection
+=== RUN   TestFieldColumnCodecSelection/ett2-HUFL-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP ett2-HUFL-new-window 4096 current-xdmi-lossless 56245 56349 36349 36428 4.447 341.26 534.52 1 5434 27378 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ett2-HUFL-new-window current-xdmi-lossless 159.76 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ett2-HUFL-new-window 4096 auto 58516 58620 30467 30546 3.729 156.89 246.20 1 2597 27469 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ett2-HUFL-new-window auto 78.76 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ett2-HUFL-new-window 4096 candidate 42036 42140 13705 13784 1.683 230.80 285.78 1 6595 2335 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ett2-HUFL-new-window candidate 32.56 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/ndbc41001-wind_spd-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-wind_spd-new-window 4096 current-xdmi-lossless 52540 54305 16580 16659 2.034 186.16 461.73 1 6034 3119 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-wind_spd-new-window current-xdmi-lossless 112.61 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-wind_spd-new-window 4096 auto 58883 60648 13958 14037 1.714 187.56 316.38 1 2356 12753 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-wind_spd-new-window auto 77.75 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-wind_spd-new-window 4096 candidate 6348 8113 5393 5472 0.668 36.17 139.85 1 38 5257 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-wind_spd-new-window candidate 45.25 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/ndbc41001-air_pressure-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-air_pressure-new-window 4096 current-xdmi-lossless 33489 35254 8921 9000 1.099 125.65 408.50 1 3527 1246 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-air_pressure-new-window current-xdmi-lossless 119.40 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-air_pressure-new-window 4096 auto 45254 47019 15595 15674 1.913 280.36 280.36 1 4101 11153 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-air_pressure-new-window auto 91.52 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc41001-air_pressure-new-window 4096 candidate 4644 6409 3069 3148 0.384 26.04 113.12 1 45 3459 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc41001-air_pressure-new-window candidate 46.33 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/ndbc46042-wind_spd-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-wind_spd-new-window 4096 current-xdmi-lossless 53909 57311 17092 17171 2.096 291.86 448.02 1 6124 3291 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-wind_spd-new-window current-xdmi-lossless 127.21 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-wind_spd-new-window 4096 auto 59699 63101 15176 15255 1.862 295.14 302.06 1 2222 14501 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-wind_spd-new-window auto 83.06 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-wind_spd-new-window 4096 candidate 6260 9662 5335 5414 0.661 42.38 151.50 1 51 5155 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-wind_spd-new-window candidate 54.79 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/ndbc46042-air_pressure-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-air_pressure-new-window 4096 current-xdmi-lossless 29631 33033 7298 7377 0.901 139.63 396.81 1 2966 878 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-air_pressure-new-window current-xdmi-lossless 128.94 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-air_pressure-new-window 4096 auto 39416 42818 13115 13194 1.611 260.79 329.47 1 4373 7749 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-air_pressure-new-window auto 152.47 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP ndbc46042-air_pressure-new-window 4096 candidate 4268 7670 2672 2751 0.336 26.76 165.98 1 55 3069 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE ndbc46042-air_pressure-new-window candidate 48.33 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/appliances-RH_1-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-RH_1-new-window 1536 current-xdmi-lossless 15454 15558 11060 11139 3.626 337.46 786.00 1 1044 8546 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-RH_1-new-window current-xdmi-lossless 184.46 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-RH_1-new-window 1536 auto 19550 19654 15473 15552 5.062 557.52 683.36 1 568 15724 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-RH_1-new-window auto 111.61 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-RH_1-new-window 1536 candidate 8072 8176 4960 5039 1.640 177.17 366.13 1 471 4508 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-RH_1-new-window candidate 79.60 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/appliances-T6-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-T6-new-window 1536 current-xdmi-lossless 19598 19702 17146 17225 5.607 296.73 677.88 1 747 15279 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-T6-new-window current-xdmi-lossless 153.75 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-T6-new-window 1536 auto 21962 22066 19485 19564 6.368 247.01 578.69 1 405 18559 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-T6-new-window auto 80.29 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP appliances-T6-new-window 1536 candidate 9614 9718 7458 7537 2.453 156.48 381.18 1 324 7351 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE appliances-T6-new-window candidate 79.47 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/nab-cpu-value-new-window
+    field_columncodec_selection_test.go:36: ZSTD_COOP nab-cpu-value-new-window 1536 current-xdmi-lossless 22437 22541 22017 22096 7.193 300.80 818.42 1 99 21650 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE nab-cpu-value-new-window current-xdmi-lossless 161.82 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP nab-cpu-value-new-window 1536 auto 21956 22060 20713 20792 6.768 159.55 344.59 1 249 20103 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE nab-cpu-value-new-window auto 80.29 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP nab-cpu-value-new-window 1536 candidate 7962 8066 7428 7507 2.444 90.19 233.85 1 78 7205 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE nab-cpu-value-new-window candidate 82.41 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/power-Global_intensity-earlier
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-earlier 4096 current-xdmi-lossless 26416 26520 9963 10042 1.226 338.20 560.11 1 3052 3550 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-earlier current-xdmi-lossless 128.94 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-earlier 4096 auto 12394 12498 6691 6770 0.826 114.52 259.38 1 776 5755 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-earlier auto 72.00 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-earlier 4096 candidate 11537 11641 4800 4879 0.596 70.52 158.43 1 714 3891 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-earlier candidate 38.38 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/power-Sub_metering_1-earlier
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-earlier 4096 current-xdmi-lossless 6990 7094 1608 1687 0.206 30.92 153.42 1 510 787 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-earlier current-xdmi-lossless 91.18 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-earlier 4096 auto 3700 3804 1618 1697 0.207 28.06 107.23 1 153 1573 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-earlier auto 47.26 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-earlier 4096 candidate 9799 9903 790 869 0.106 19.90 52.15 1 162 589 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-earlier candidate 44.79 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/power-Global_intensity-later
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-later 4096 current-xdmi-lossless 23795 23899 9243 9322 1.138 199.11 507.93 1 2815 3407 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-later current-xdmi-lossless 141.51 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-later 4096 auto 12812 12916 6028 6107 0.745 123.03 303.96 1 938 4647 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-later auto 70.92 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Global_intensity-later 4096 candidate 10921 11025 4333 4412 0.539 61.32 142.25 1 783 3239 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Global_intensity-later candidate 34.56 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/power-Sub_metering_1-later
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-later 4096 current-xdmi-lossless 7013 7117 1464 1543 0.188 28.44 150.45 1 489 666 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-later current-xdmi-lossless 87.85 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-later 4096 auto 3640 3744 1530 1609 0.196 32.16 76.81 1 155 1464 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-later auto 36.74 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP power-Sub_metering_1-later 4096 candidate 9712 9816 770 849 0.104 19.34 45.00 1 157 541 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE power-Sub_metering_1-later candidate 31.01 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/usgs-gage_height_ft-baseline-check
+    field_columncodec_selection_test.go:36: ZSTD_COOP usgs-gage_height_ft-baseline-check 2048 current-xdmi-lossless 9403 11717 3718 3797 0.927 119.11 301.92 1 910 1745 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE usgs-gage_height_ft-baseline-check current-xdmi-lossless 117.74 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP usgs-gage_height_ft-baseline-check 2048 auto 1884 4198 1122 1201 0.293 38.05 154.35 1 69 1271 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE usgs-gage_height_ft-baseline-check auto 67.48 cpu-cycles/row
+=== RUN   TestFieldColumnCodecSelection/usgs-gage_height_ft-later-baseline-check
+    field_columncodec_selection_test.go:36: ZSTD_COOP usgs-gage_height_ft-later-baseline-check 2048 current-xdmi-lossless 11660 13998 5097 5176 1.264 177.89 524.33 1 1320 2256 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE usgs-gage_height_ft-later-baseline-check current-xdmi-lossless 159.28 cpu-cycles/row
+    field_columncodec_selection_test.go:36: ZSTD_COOP usgs-gage_height_ft-later-baseline-check 2048 auto 1940 4278 1326 1405 0.343 45.69 189.78 1 75 1399 0 cpu-cycles/row
+    field_columncodec_selection_test.go:36: FIELD_DECODE usgs-gage_height_ft-later-baseline-check auto 57.21 cpu-cycles/row
+--- PASS: TestFieldColumnCodecSelection (8.52s)
+    --- PASS: TestFieldColumnCodecSelection/ett2-HUFL-new-window (0.27s)
+    --- PASS: TestFieldColumnCodecSelection/ndbc41001-wind_spd-new-window (0.26s)
+    --- PASS: TestFieldColumnCodecSelection/ndbc41001-air_pressure-new-window (0.25s)
+    --- PASS: TestFieldColumnCodecSelection/ndbc46042-wind_spd-new-window (0.28s)
+    --- PASS: TestFieldColumnCodecSelection/ndbc46042-air_pressure-new-window (0.28s)
+    --- PASS: TestFieldColumnCodecSelection/appliances-RH_1-new-window (0.32s)
+    --- PASS: TestFieldColumnCodecSelection/appliances-T6-new-window (0.27s)
+    --- PASS: TestFieldColumnCodecSelection/nab-cpu-value-new-window (0.26s)
+    --- PASS: TestFieldColumnCodecSelection/power-Global_intensity-earlier (0.45s)
+    --- PASS: TestFieldColumnCodecSelection/power-Sub_metering_1-earlier (0.38s)
+    --- PASS: TestFieldColumnCodecSelection/power-Global_intensity-later (0.32s)
+    --- PASS: TestFieldColumnCodecSelection/power-Sub_metering_1-later (0.31s)
+    --- PASS: TestFieldColumnCodecSelection/usgs-gage_height_ft-baseline-check (0.17s)
+    --- PASS: TestFieldColumnCodecSelection/usgs-gage_height_ft-later-baseline-check (0.17s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	9.267s

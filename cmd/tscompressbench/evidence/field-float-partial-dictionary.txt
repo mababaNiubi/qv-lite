@@ -1,0 +1,27 @@
+=== RUN   TestFieldFloatPartialDictionary
+=== RUN   TestFieldFloatPartialDictionary/ett2-HUFL-held-window
+    field_float_partial_dictionary_probe_test.go:50: PARTIAL_DICTIONARY_SELECTION ett2-HUFL-held-window partial_blocks=2/2
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP ett2-HUFL-held-window 4096 raw-rows 66566 66670 17494 17609 2.150 239.60 265.86 2 7537 2347 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE ett2-HUFL-held-window raw-rows 34.34 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP ett2-HUFL-held-window 4096 columncodec-reference 42042 42146 13221 13300 1.624 199.02 299.78 1 6500 2031 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE ett2-HUFL-held-window columncodec-reference 41.17 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP ett2-HUFL-held-window 4096 partial-float-dictionary 17018 17122 11329 11408 1.393 78.20 268.78 1 967 9514 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE ett2-HUFL-held-window partial-float-dictionary 28.89 cpu-cycles/row
+=== RUN   TestFieldFloatPartialDictionary/appliances-RH_1-independent
+    field_float_partial_dictionary_probe_test.go:50: PARTIAL_DICTIONARY_SELECTION appliances-RH_1-independent partial_blocks=2/2
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP appliances-RH_1-independent 4096 raw-rows 66566 66670 15564 15679 1.914 256.24 268.83 2 6457 2762 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE appliances-RH_1-independent raw-rows 32.78 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP appliances-RH_1-independent 4096 columncodec-reference 20812 20916 12166 12245 1.495 118.88 270.96 1 1358 10388 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE appliances-RH_1-independent columncodec-reference 59.03 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:69: ZSTD_COOP appliances-RH_1-independent 4096 partial-float-dictionary 29970 30074 13938 14017 1.711 132.98 344.06 1 2821 8437 0 cpu-cycles/row
+    field_float_partial_dictionary_probe_test.go:70: FIELD_DECODE appliances-RH_1-independent partial-float-dictionary 35.82 cpu-cycles/row
+=== RUN   TestFieldFloatPartialDictionary/nab-ambient-value-control
+    field_float_partial_dictionary_probe_test.go:50: PARTIAL_DICTIONARY_SELECTION nab-ambient-value-control partial_blocks=0/2
+--- PASS: TestFieldFloatPartialDictionary (0.59s)
+    --- PASS: TestFieldFloatPartialDictionary/ett2-HUFL-held-window (0.25s)
+    --- PASS: TestFieldFloatPartialDictionary/appliances-RH_1-independent (0.25s)
+    --- PASS: TestFieldFloatPartialDictionary/nab-ambient-value-control (0.00s)
+=== RUN   TestFieldFloatPartialDictionaryRoundTrip
+--- PASS: TestFieldFloatPartialDictionaryRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	2.668s

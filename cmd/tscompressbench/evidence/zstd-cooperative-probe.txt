@@ -1,0 +1,278 @@
+=== RUN   TestZstdCooperativeProbe
+=== RUN   TestZstdCooperativeProbe/app_temperature_clean/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 current 82 235 157 236 0.619 184.83 296.93 1 19 99 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 decimal-simple8b 105 258 148 227 0.596 204.09 274.60 1 19 89 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 decimal-tiles-512 120 273 153 232 0.609 212.93 256.89 1 19 94 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 prototype-stage1 335 488 218 297 0.780 209.13 307.09 1 27 138 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 delta-rows 411 564 144 223 0.585 214.55 298.23 1 26 78 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 delta-planes 411 564 144 223 0.585 206.77 291.62 1 26 78 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 for-rows 411 564 145 224 0.588 211.51 283.10 1 23 75 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 delta-pfor-planes 417 570 144 223 0.585 244.03 299.17 1 26 78 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 raw-rows 3051 3204 170 249 0.654 241.94 244.19 1 22 91 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 raw-planes 3051 3204 234 313 0.822 241.81 347.18 1 62 116 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 erase-raw-rows 3099 3252 259 338 0.887 296.58 389.96 1 113 169 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 erase-raw-planes 3099 3252 187 266 0.698 230.80 396.81 1 35 81 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 d2-rows 3075 3228 181 260 0.682 233.72 271.90 1 28 92 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 d2-planes 3075 3228 191 270 0.709 237.08 343.83 1 37 88 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 127 d2-pfor-planes 1358 1511 212 291 0.764 244.16 316.70 1 34 114 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_temperature_noisy/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 current 238 391 338 417 1.094 308.11 516.32 1 17 280 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 decimal-simple8b 161 314 240 319 0.837 280.90 427.41 1 17 183 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 decimal-tiles-512 176 329 250 329 0.864 251.62 437.99 1 18 191 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 prototype-stage1 359 512 293 372 0.976 303.46 336.23 1 30 260 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 delta-rows 411 564 247 326 0.856 227.30 340.11 1 57 128 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 delta-planes 411 564 247 326 0.856 229.53 299.90 1 57 128 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 for-rows 411 564 242 321 0.843 253.81 295.14 1 56 138 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 delta-pfor-planes 417 570 248 327 0.858 222.64 331.31 1 59 123 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 raw-rows 3051 3204 321 400 1.050 302.21 321.71 1 166 91 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 raw-planes 3051 3204 496 575 1.509 375.46 480.78 1 150 290 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 erase-raw-rows 3099 3252 407 486 1.276 384.89 413.06 1 241 280 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 erase-raw-planes 3099 3252 355 434 1.139 289.87 446.58 1 79 198 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 d2-rows 3075 3228 445 524 1.375 465.22 571.02 1 201 119 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 d2-planes 3075 3228 437 516 1.354 383.59 542.49 1 105 232 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 127 d2-pfor-planes 3096 3249 437 516 1.354 362.13 545.74 1 108 228 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_stock_price_float/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 current 347 500 461 540 1.417 321.11 504.06 1 14 411 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 decimal-simple8b 209 362 302 381 1.000 285.43 376.26 1 15 249 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 decimal-tiles-512 224 377 310 389 1.021 269.96 351.11 1 16 255 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 prototype-stage1 1100 1253 769 848 2.226 439.32 558.87 1 66 696 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 delta-rows 411 564 295 374 0.982 233.94 346.45 1 32 367 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 delta-planes 411 564 295 374 0.982 254.47 324.44 1 32 367 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 for-rows 411 564 409 488 1.281 220.78 318.08 1 20 429 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 delta-pfor-planes 417 570 303 382 1.003 277.52 307.80 1 33 364 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 raw-rows 3051 3204 730 809 2.123 450.03 456.51 1 297 255 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 raw-planes 3051 3204 1785 1864 4.892 525.48 574.99 1 47 2236 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 erase-raw-rows 3099 3252 648 727 1.908 353.38 430.56 1 315 253 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 erase-raw-planes 3099 3252 650 729 1.913 344.38 656.89 1 85 576 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 d2-rows 3075 3228 703 782 2.052 460.76 512.17 1 346 196 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 d2-planes 3075 3228 1412 1491 3.913 631.19 730.43 1 169 1550 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 127 d2-pfor-planes 3096 3249 1422 1501 3.940 760.18 807.87 1 168 1569 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_sine_clean/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 current 2492 2645 2619 2698 7.081 578.28 1190.84 1 11 2573 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 raw-rows 3051 3204 2938 3017 7.919 724.94 674.21 1 15 3104 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 raw-planes 3051 3204 2494 2573 6.753 670.70 765.88 1 42 2379 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 erase-raw-rows 3099 3252 2938 3017 7.919 657.72 739.21 1 15 3104 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 erase-raw-planes 3099 3252 2487 2566 6.735 728.33 897.07 1 43 2374 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 d2-rows 3075 3228 2565 2644 6.940 788.93 734.02 1 14 3124 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 d2-planes 3075 3228 2132 2211 5.803 754.93 804.40 1 40 2024 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 127 d2-pfor-planes 3096 3249 2143 2222 5.832 679.13 979.81 1 42 2033 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_sine_noisy/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 current 2495 2648 2662 2741 7.194 181.92 701.45 1 0 2648 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 raw-rows 3051 3204 2938 3017 7.919 830.46 1083.47 1 14 3110 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 raw-planes 3051 3204 2476 2555 6.706 689.02 844.22 1 38 2376 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 erase-raw-rows 3099 3252 2962 3041 7.982 974.44 882.66 1 12 3137 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 erase-raw-planes 3099 3252 2471 2550 6.693 661.43 913.55 1 39 2370 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 d2-rows 3075 3228 2736 2815 7.388 667.96 700.52 1 17 3107 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 d2-planes 3075 3228 2433 2512 6.593 572.85 697.46 1 15 2374 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 127 d2-pfor-planes 3096 3249 2439 2518 6.609 631.19 785.48 1 17 2377 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_frequency_noisy/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 current 412 565 524 603 1.583 311.53 524.92 1 15 471 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 decimal-simple8b 249 402 339 418 1.097 244.23 385.24 1 14 288 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 decimal-tiles-512 264 417 344 423 1.110 358.52 448.84 1 14 293 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 prototype-stage1 1036 1189 741 820 2.152 404.16 578.76 1 55 711 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 delta-rows 411 564 346 425 1.115 258.14 376.01 1 16 449 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 delta-planes 411 564 346 425 1.115 295.24 400.21 1 16 449 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 for-rows 411 564 401 480 1.260 305.00 347.43 1 16 452 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 delta-pfor-planes 417 570 347 426 1.118 274.94 342.90 1 17 446 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 raw-rows 3051 3204 685 764 2.005 531.12 557.93 1 330 228 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 raw-planes 3051 3204 1872 1951 5.121 482.73 677.61 1 58 2018 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 erase-raw-rows 3099 3252 589 668 1.753 444.62 589.00 1 347 304 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 erase-raw-planes 3099 3252 493 572 1.501 356.17 519.29 1 62 486 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 d2-rows 3075 3228 846 925 2.428 562.71 659.00 1 361 255 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 d2-planes 3075 3228 1769 1848 4.850 498.06 628.04 1 62 2071 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 127 d2-pfor-planes 3096 3249 1775 1854 4.866 545.79 732.53 1 62 2081 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_voltage_waveform/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 current 827 983 941 1020 2.677 439.44 723.88 1 14 888 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 decimal-simple8b 537 693 632 711 1.866 397.38 583.30 1 14 581 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 decimal-tiles-512 555 711 638 717 1.882 371.82 467.67 1 14 587 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 prototype-stage1 531 687 510 589 1.546 285.56 645.45 1 17 493 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 delta-rows 792 948 706 785 2.060 477.72 545.60 1 27 774 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 delta-planes 792 948 600 679 1.782 405.95 501.76 1 55 499 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 for-rows 792 948 845 924 2.425 491.77 558.87 1 32 748 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 delta-pfor-planes 798 954 602 681 1.787 413.50 483.50 1 55 501 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 raw-rows 3051 3207 1197 1276 3.349 790.44 807.06 1 360 524 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 raw-planes 3051 3207 993 1072 2.814 495.70 663.54 1 73 1070 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 erase-raw-rows 3099 3255 810 889 2.333 635.02 698.50 1 341 564 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 erase-raw-planes 3099 3255 724 803 2.108 533.13 760.08 1 59 569 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 d2-rows 3075 3231 1319 1398 3.669 849.33 986.07 1 379 645 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 d2-planes 3075 3231 1158 1237 3.247 514.18 584.13 1 61 1236 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 127 d2-pfor-planes 3096 3252 1165 1244 3.265 495.42 703.05 1 64 1236 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_current_waveform/127
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 current 783 939 910 989 2.596 410.35 657.71 1 12 861 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 decimal-simple8b 561 717 656 735 1.929 417.37 522.10 1 14 605 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 decimal-tiles-512 579 735 662 741 1.945 373.60 515.59 1 14 611 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 prototype-stage1 882 1038 633 712 1.869 423.01 700.51 1 49 515 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 delta-rows 792 948 735 814 2.136 451.42 609.37 1 16 835 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 delta-planes 792 948 642 721 1.892 429.04 514.60 1 48 528 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 for-rows 792 948 833 912 2.394 382.42 514.40 1 16 838 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 delta-pfor-planes 798 954 644 723 1.898 495.95 515.92 1 48 530 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 raw-rows 3051 3207 1775 1854 4.866 860.58 1039.13 1 319 1190 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 raw-planes 3051 3207 2801 2880 7.559 814.10 826.72 1 38 2689 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 erase-raw-rows 3099 3255 904 983 2.580 680.76 707.50 1 397 651 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 erase-raw-planes 3099 3255 824 903 2.370 509.08 680.01 1 51 685 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 d2-rows 3075 3231 1827 1906 5.003 1028.61 1025.50 1 307 1328 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 d2-planes 3075 3231 2840 2919 7.661 620.40 701.86 1 30 2742 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 127 d2-pfor-planes 3096 3252 2851 2930 7.690 618.89 817.22 1 33 2750 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_temperature_clean/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 current 6538 6697 433 512 0.010 2.75 105.63 1 91 229 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 decimal-simple8b 7505 7664 775 854 0.017 4.83 91.14 1 327 390 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 decimal-tiles-512 9120 9279 1530 1609 0.033 8.21 96.85 1 708 664 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 prototype-stage1 50007 50166 1107 1186 0.024 7.14 66.15 1 426 496 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 delta-rows 49263 49422 975 1054 0.021 8.38 95.63 1 582 571 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 delta-planes 49263 49422 975 1054 0.021 9.01 105.37 1 582 571 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 for-rows 49263 49422 1011 1090 0.022 6.94 90.30 1 398 378 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 delta-pfor-planes 49287 49446 1027 1106 0.023 6.34 86.96 1 648 662 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 raw-rows 393219 393378 5176 5471 0.111 46.35 69.66 7 6020 5781 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 raw-planes 393219 393378 3845 4140 0.084 28.22 126.57 7 2187 2295 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 erase-raw-rows 399363 399522 2169 2464 0.050 26.60 91.43 7 1253 1404 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 erase-raw-planes 399363 399522 1565 1860 0.038 20.68 169.14 7 533 674 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 d2-rows 393315 393474 2370 2665 0.054 19.51 93.85 7 798 271 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 d2-planes 393315 393474 6304 6599 0.134 37.79 194.37 7 3050 261 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_clean 16384 d2-pfor-planes 56239 56398 1832 1911 0.039 10.68 90.45 1 721 1168 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_temperature_noisy/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 current 26032 26191 14780 14859 0.302 50.52 202.12 1 2813 9712 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 decimal-simple8b 13817 13976 9143 9222 0.188 25.49 111.65 1 301 12346 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 decimal-tiles-512 16050 16209 9829 9908 0.202 26.17 129.94 1 445 12633 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 prototype-stage1 50055 50214 13198 13277 0.270 52.36 132.69 1 5857 2464 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 delta-rows 49263 49422 10590 10669 0.217 45.83 120.42 1 5414 499 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 delta-planes 49263 49422 10590 10669 0.217 43.10 128.79 1 5414 499 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 for-rows 49263 49422 12896 12975 0.264 59.63 134.35 1 5854 2229 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 delta-pfor-planes 49287 49446 10609 10688 0.217 46.20 128.63 1 5446 460 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 raw-rows 393219 393378 20833 21128 0.430 150.91 179.87 7 18790 546 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 raw-planes 393219 393378 37645 37940 0.772 192.51 301.19 7 17827 7745 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 erase-raw-rows 399363 399522 21396 21691 0.441 149.44 241.40 7 19415 19437 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 erase-raw-planes 399363 399522 17203 17498 0.356 96.18 243.48 7 6884 5502 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 d2-rows 393315 393474 33584 33879 0.689 214.86 253.71 7 24157 2648 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 d2-planes 393315 393474 25019 25314 0.515 132.46 284.32 7 11184 4041 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_temperature_noisy 16384 d2-pfor-planes 393363 393522 25019 25314 0.515 133.15 288.40 7 11177 4056 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_stock_price_float/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 current 34679 34838 34852 34931 0.711 6.54 198.45 1 0 34838 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 decimal-simple8b 17913 18072 18086 18165 0.370 1.69 99.88 1 0 18072 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 decimal-tiles-512 20010 20169 15485 15564 0.317 36.30 150.18 1 189 18306 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 prototype-stage1 49371 49530 17735 17814 0.362 89.02 218.33 1 6336 7687 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 delta-rows 49263 49422 17700 17779 0.362 89.99 172.82 1 6332 7620 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 delta-planes 49263 49422 17700 17779 0.362 100.95 184.95 1 6332 7620 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 for-rows 65647 65806 35115 35230 0.717 142.47 202.58 2 7428 18730 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 delta-pfor-planes 49287 49446 17726 17805 0.362 79.54 161.35 1 6337 7671 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 raw-rows 393219 393378 49381 49676 1.011 263.59 297.37 7 33046 3990 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 raw-planes 393219 393378 156425 156720 3.188 715.99 757.49 7 27252 126932 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 erase-raw-rows 399363 399522 51693 51988 1.058 262.34 343.94 7 33062 13655 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 erase-raw-planes 399363 399522 49573 49868 1.015 196.70 354.53 7 11811 27202 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 d2-rows 393315 393474 54091 54386 1.106 275.90 320.72 7 38487 7163 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 d2-planes 393315 393474 118815 119110 2.423 504.93 673.46 7 33872 71442 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_stock_price_float 16384 d2-pfor-planes 393363 393522 118826 119121 2.424 480.48 684.57 7 33882 71478 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_sine_clean/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 current 320095 320254 320324 320547 6.522 34.91 438.02 5 0 320254 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 raw-rows 393219 393378 161791 162086 3.298 390.24 392.27 7 31757 162359 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 raw-planes 393219 393378 161896 162191 3.300 97.82 199.63 7 2143 159452 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 erase-raw-rows 399363 399522 165111 165406 3.365 314.35 403.36 7 31198 165755 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 erase-raw-planes 399363 399522 154298 154593 3.145 59.94 211.15 7 2362 151441 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 d2-rows 393315 393474 120865 121160 2.465 361.47 426.85 7 31856 125241 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 d2-planes 393315 393474 150819 151114 3.074 80.72 210.76 7 1558 148263 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_clean 16384 d2-pfor-planes 393363 393522 152219 152514 3.103 83.89 254.75 7 1766 149354 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_sine_noisy/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 current 320202 320361 320431 320654 6.524 15.11 457.33 5 0 320361 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 raw-rows 393219 393378 393475 393770 8.011 24.30 43.03 7 0 393378 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 raw-planes 393219 393378 304198 304493 6.195 143.83 242.62 7 1928 302084 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 erase-raw-rows 399363 399522 377446 377741 7.685 99.15 132.65 7 5 393418 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 erase-raw-planes 399363 399522 300937 301232 6.129 72.02 160.81 7 1811 298711 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 d2-rows 393315 393474 393573 393868 8.013 17.78 79.69 7 0 393474 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 d2-planes 393315 393474 295942 296237 6.027 111.77 248.74 7 27 295694 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_sine_noisy 16384 d2-pfor-planes 393363 393522 295990 296285 6.028 142.99 247.50 7 27 295742 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_frequency_noisy/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 current 52652 52811 52825 52904 1.076 4.14 207.20 1 0 52811 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-simple8b 26433 26592 26606 26685 0.543 2.18 99.39 1 0 26592 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-tiles-512 28250 28409 24049 24128 0.491 49.84 154.97 1 141 26856 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 prototype-stage1 54047 54206 40236 40315 0.820 56.40 164.23 1 518 50120 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 delta-rows 82031 82190 29194 29309 0.596 140.43 231.34 2 9556 15158 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 delta-planes 82031 82190 24011 24126 0.491 119.13 199.91 2 3529 31240 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 for-rows 49263 49422 49436 49515 1.007 4.27 73.95 1 0 49422 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 delta-pfor-planes 49367 49526 23925 24004 0.488 127.30 166.34 1 4473 26256 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 raw-rows 393219 393378 56246 56541 1.150 244.28 270.76 7 42439 4912 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 raw-planes 393219 393378 236724 237019 4.822 178.65 283.65 7 5508 256741 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 erase-raw-rows 399363 399522 53933 54228 1.103 326.94 384.15 7 43268 28312 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 erase-raw-planes 399363 399522 43445 43740 0.890 179.34 334.88 7 7617 48427 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 d2-rows 393315 393474 70453 70748 1.439 303.70 384.45 7 46676 5043 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 d2-planes 393315 393474 193564 193859 3.944 305.95 440.68 7 7315 244999 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_frequency_noisy 16384 d2-pfor-planes 393363 393522 193692 193987 3.947 221.04 368.97 7 6287 249972 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_voltage_waveform/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 current 103910 104072 96443 96558 1.964 229.69 473.04 2 2541 89426 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-simple8b 64481 64643 64657 64736 1.317 8.19 127.18 1 0 64643 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-tiles-512 65866 66028 62660 62775 1.277 133.16 246.50 2 1087 59319 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 prototype-stage1 49491 49653 49667 49746 1.012 7.16 103.27 1 0 49653 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 delta-rows 98415 98577 52236 52351 1.065 200.31 315.38 2 12209 29245 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 delta-planes 98415 98577 54464 54579 1.110 53.97 148.81 2 3219 52516 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 for-rows 98415 98577 55862 55977 1.139 212.44 285.15 2 11950 31515 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 delta-pfor-planes 98439 98601 54482 54597 1.111 60.87 172.19 2 3221 52545 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 raw-rows 393219 393381 94302 94597 1.925 347.98 389.60 7 42007 13004 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 raw-planes 393219 393381 94117 94412 1.921 233.14 365.24 7 16704 71518 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 erase-raw-rows 399363 399525 74949 75244 1.531 315.46 407.55 7 42446 41514 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 erase-raw-planes 399363 399525 61831 62126 1.264 122.55 302.56 7 5461 57984 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 d2-rows 393315 393477 119151 119446 2.430 492.31 523.05 7 46005 24175 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 d2-planes 393315 393477 112039 112334 2.285 278.54 383.51 7 7834 126233 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_voltage_waveform 16384 d2-pfor-planes 393363 393525 112116 112411 2.287 233.05 390.90 7 7479 128045 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/app_grid_current_waveform/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 current 103875 104037 104065 104180 2.120 11.22 258.92 2 0 104037 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 decimal-simple8b 71417 71579 71607 71722 1.459 5.00 122.42 2 0 71579 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 decimal-tiles-512 72882 73044 73072 73187 1.489 57.02 179.13 2 0 73044 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 prototype-stage1 98523 98685 61526 61641 1.254 82.80 194.03 2 5589 51098 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 delta-rows 98415 98577 98605 98720 2.008 6.60 126.33 2 0 98577 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 delta-planes 98415 98577 63249 63364 1.289 99.30 183.93 2 5293 53056 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 for-rows 98415 98577 98605 98720 2.008 5.73 82.14 2 0 98577 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 delta-pfor-planes 98439 98601 63024 63139 1.285 100.77 191.07 2 5314 52876 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 raw-rows 393219 393381 156710 157005 3.194 595.40 683.92 7 48518 50217 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 raw-planes 393219 393381 327033 327328 6.660 189.35 320.86 7 2723 322040 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 erase-raw-rows 399363 399525 105742 106037 2.157 542.33 665.70 7 49085 67497 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 erase-raw-planes 399363 399525 79356 79651 1.621 158.68 326.61 7 8129 64174 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 d2-rows 393315 393477 144705 145000 2.950 534.08 590.96 7 48315 38482 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 d2-planes 393315 393477 306367 306662 6.239 228.70 360.91 7 3820 318365 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP app_grid_current_waveform 16384 d2-pfor-planes 393363 393525 306095 306390 6.234 237.36 344.03 7 3868 317976 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/mixed_precision/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 current 265875 266034 204025 204248 4.155 582.03 1006.56 5 19037 155302 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 raw-rows 393219 393378 93558 93853 1.909 366.02 362.43 7 42953 20496 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 raw-planes 393219 393378 267877 268172 5.456 162.00 285.96 7 2952 279088 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 erase-raw-rows 399363 399522 94765 95060 1.934 391.86 475.68 7 43847 43408 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 erase-raw-planes 399363 399522 77209 77504 1.577 242.60 391.10 7 19598 74127 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 d2-rows 393315 393474 117732 118027 2.401 468.95 496.75 7 40186 58716 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 d2-planes 393315 393474 232531 232826 4.737 181.67 295.61 7 5052 264092 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP mixed_precision 16384 d2-pfor-planes 393363 393522 231817 232112 4.722 189.64 286.67 7 5457 261554 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/sparse_spikes/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 current 64446 64605 4684 4763 0.097 12.23 175.13 1 866 2508 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 raw-rows 393219 393378 64727 65022 1.323 444.76 444.75 7 49054 56671 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 raw-planes 393219 393378 7504 7799 0.159 39.58 136.37 7 2344 4149 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 erase-raw-rows 399363 399522 64650 64945 1.321 530.20 608.05 7 49056 56603 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 erase-raw-planes 399363 399522 7494 7789 0.158 39.16 188.87 7 2324 4134 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 d2-rows 393315 393474 6554 6849 0.139 51.85 109.66 7 5327 6645 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 d2-planes 393315 393474 5151 5446 0.111 29.49 171.96 7 1369 2064 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP sparse_spikes 16384 d2-pfor-planes 52119 52278 2598 2677 0.054 8.58 81.30 1 218 2200 0 cpu-cycles/row
+=== RUN   TestZstdCooperativeProbe/white_noise/16384
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 current 398973 399132 399230 399525 8.128 28.38 532.50 7 0 399132 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 raw-rows 393219 393378 393475 393770 8.011 28.23 37.35 7 0 393378 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 raw-planes 393219 393378 360860 361155 7.348 214.52 326.46 7 5613 349688 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 erase-raw-rows 399363 399522 393554 393849 8.013 100.03 175.80 7 5 393418 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 erase-raw-planes 399363 399522 358716 359011 7.304 270.51 359.08 7 5899 347470 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 d2-rows 393315 393474 393573 393868 8.013 33.40 84.57 7 0 393474 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 d2-planes 393315 393474 367170 367465 7.476 185.59 339.38 7 5702 355012 0 cpu-cycles/row
+    zstd_cooperative_probe_test.go:72: ZSTD_COOP white_noise 16384 d2-pfor-planes 393363 393522 365233 365528 7.437 250.60 372.30 7 6137 352167 0 cpu-cycles/row
+--- PASS: TestZstdCooperativeProbe (46.67s)
+    --- PASS: TestZstdCooperativeProbe/app_temperature_clean/127 (1.02s)
+    --- PASS: TestZstdCooperativeProbe/app_temperature_noisy/127 (1.10s)
+    --- PASS: TestZstdCooperativeProbe/app_stock_price_float/127 (0.94s)
+    --- PASS: TestZstdCooperativeProbe/app_sine_clean/127 (0.51s)
+    --- PASS: TestZstdCooperativeProbe/app_sine_noisy/127 (0.75s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_frequency_noisy/127 (1.83s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_voltage_waveform/127 (1.74s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_current_waveform/127 (1.56s)
+    --- PASS: TestZstdCooperativeProbe/app_temperature_clean/16384 (1.81s)
+    --- PASS: TestZstdCooperativeProbe/app_temperature_noisy/16384 (4.87s)
+    --- PASS: TestZstdCooperativeProbe/app_stock_price_float/16384 (6.31s)
+    --- PASS: TestZstdCooperativeProbe/app_sine_clean/16384 (2.56s)
+    --- PASS: TestZstdCooperativeProbe/app_sine_noisy/16384 (1.38s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_frequency_noisy/16384 (3.80s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_voltage_waveform/16384 (4.70s)
+    --- PASS: TestZstdCooperativeProbe/app_grid_current_waveform/16384 (5.00s)
+    --- PASS: TestZstdCooperativeProbe/mixed_precision/16384 (2.88s)
+    --- PASS: TestZstdCooperativeProbe/sparse_spikes/16384 (1.75s)
+    --- PASS: TestZstdCooperativeProbe/white_noise/16384 (2.03s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	47.698s

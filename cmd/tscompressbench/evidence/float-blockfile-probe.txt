@@ -1,0 +1,112 @@
+=== RUN   TestFloatCodecBlockFileProbe
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_clean/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 127 current 236 0.619 31.24
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 127 decimal-simple8b 227 0.596 33.94
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 127 decimal-tiles-512 232 0.609 93.07
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 127 prototype-stage1 297 0.780 55.92
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_noisy/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 127 current 417 1.094 450.23
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 127 decimal-simple8b 319 0.837 86.46
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 127 decimal-tiles-512 329 0.864 72.15
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 127 prototype-stage1 372 0.976 69.77
+=== RUN   TestFloatCodecBlockFileProbe/app_stock_price_float/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 127 current 540 1.417 796.75
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 127 decimal-simple8b 381 1.000 53.59
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 127 decimal-tiles-512 389 1.021 48.77
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 127 prototype-stage1 848 2.226 115.94
+=== RUN   TestFloatCodecBlockFileProbe/app_trend_noisy/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 127 current 773 2.029 195.35
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 127 decimal-simple8b 553 1.451 67.21
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 127 decimal-tiles-512 563 1.478 51.34
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 127 prototype-stage1 581 1.525 135.68
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 127 current 603 1.583 96.77
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 127 decimal-simple8b 418 1.097 59.95
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 127 decimal-tiles-512 423 1.110 43.42
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 127 prototype-stage1 820 2.152 69.90
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_current_waveform/127
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 127 current 989 2.596 123.74
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 127 decimal-simple8b 735 1.929 47.13
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 127 decimal-tiles-512 741 1.945 37.82
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 127 prototype-stage1 712 1.869 89.15
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_clean/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 4097 current 545 0.044 28.96
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 4097 decimal-simple8b 528 0.043 27.65
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 4097 decimal-tiles-512 684 0.056 30.40
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 4097 prototype-stage1 688 0.056 22.10
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_noisy/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 4097 current 4388 0.357 87.42
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 4097 decimal-simple8b 2517 0.205 117.81
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 4097 decimal-tiles-512 2704 0.220 51.80
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 4097 prototype-stage1 3699 0.301 42.70
+=== RUN   TestFloatCodecBlockFileProbe/app_stock_price_float/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 4097 current 8137 0.662 81.87
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 4097 decimal-simple8b 4450 0.362 40.61
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 4097 decimal-tiles-512 3800 0.309 2228.18
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 4097 prototype-stage1 4305 0.350 612.70
+=== RUN   TestFloatCodecBlockFileProbe/app_trend_noisy/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 4097 current 18108 1.473 323.07
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 4097 decimal-simple8b 11226 0.913 253.87
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 4097 decimal-tiles-512 11402 0.928 97.11
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 4097 prototype-stage1 10005 0.814 138.09
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 4097 current 11728 0.954 423.16
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 4097 decimal-simple8b 6898 0.561 99.13
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 4097 decimal-tiles-512 6305 0.513 1561.09
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 4097 prototype-stage1 10709 0.871 1083.88
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_current_waveform/4097
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 4097 current 26147 2.127 712.09
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 4097 decimal-simple8b 18085 1.471 234.77
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 4097 decimal-tiles-512 18471 1.503 182.24
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 4097 prototype-stage1 15613 1.270 2397.03
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_clean/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 16384 current 512 0.010 282.49
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 16384 decimal-simple8b 854 0.017 173.18
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 16384 decimal-tiles-512 1609 0.033 85.02
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_clean 16384 prototype-stage1 1186 0.024 75.16
+=== RUN   TestFloatCodecBlockFileProbe/app_temperature_noisy/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 16384 current 14859 0.302 86.51
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 16384 decimal-simple8b 9222 0.188 112.72
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 16384 decimal-tiles-512 9908 0.202 101.19
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_temperature_noisy 16384 prototype-stage1 13277 0.270 43.19
+=== RUN   TestFloatCodecBlockFileProbe/app_stock_price_float/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 16384 current 34931 0.711 1970.76
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 16384 decimal-simple8b 18165 0.370 69.89
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 16384 decimal-tiles-512 15564 0.317 108.15
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_stock_price_float 16384 prototype-stage1 17814 0.362 67.66
+=== RUN   TestFloatCodecBlockFileProbe/app_trend_noisy/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 16384 current 71835 1.461 441.19
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 16384 decimal-simple8b 44093 0.897 57.63
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 16384 decimal-tiles-512 44864 0.913 48.97
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_trend_noisy 16384 prototype-stage1 50383 1.025 46.70
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 16384 current 52904 1.076 150.70
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 16384 decimal-simple8b 26685 0.543 30.82
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 16384 decimal-tiles-512 24128 0.491 32.99
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_frequency_noisy 16384 prototype-stage1 40315 0.820 24.28
+=== RUN   TestFloatCodecBlockFileProbe/app_grid_current_waveform/16384
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 16384 current 104180 2.120 174.04
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 16384 decimal-simple8b 71722 1.459 39.82
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 16384 decimal-tiles-512 73187 1.489 193.35
+    blockfile_float_probe_test.go:53: BLOCK_CODEC app_grid_current_waveform 16384 prototype-stage1 61641 1.254 387.25
+--- PASS: TestFloatCodecBlockFileProbe (28.75s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_clean/127 (1.24s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_noisy/127 (1.32s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_stock_price_float/127 (1.17s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_trend_noisy/127 (1.16s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/127 (1.09s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_current_waveform/127 (1.01s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_clean/4097 (1.02s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_noisy/4097 (1.19s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_stock_price_float/4097 (2.38s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_trend_noisy/4097 (1.65s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/4097 (2.91s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_current_waveform/4097 (3.02s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_clean/16384 (2.26s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_temperature_noisy/16384 (1.36s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_stock_price_float/16384 (1.73s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_trend_noisy/16384 (1.36s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_frequency_noisy/16384 (1.14s)
+    --- PASS: TestFloatCodecBlockFileProbe/app_grid_current_waveform/16384 (1.58s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	29.485s

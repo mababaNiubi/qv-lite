@@ -1,0 +1,189 @@
+=== RUN   TestColumnCodecBranchControls
+=== RUN   TestColumnCodecBranchControls/text-runs
+    columncodec_branch_controls_test.go:161: QVC_MODE text-runs raw 11
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-runs 4096 raw 63499 63551 104 183 0.045 39.21 82.93 1 6 66 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-runs raw 518.14 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE text-runs auto 13
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-runs 4096 auto 50 102 103 182 0.044 19.76 104.63 1 4 75 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-runs auto 44.59 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/text-alternating
+    columncodec_branch_controls_test.go:161: QVC_MODE text-alternating raw 11
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-alternating 4096 raw 63499 63551 100 179 0.044 34.79 83.76 1 5 66 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-alternating raw 165.09 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE text-alternating auto 12
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-alternating 4096 auto 4139 4191 102 181 0.044 18.97 80.44 1 5 69 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-alternating auto 51.33 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/text-shuffled
+    columncodec_branch_controls_test.go:161: QVC_MODE text-shuffled raw 11
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-shuffled 4096 raw 63499 63551 4079 4158 1.015 195.72 223.38 1 3141 1551 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-shuffled raw 292.90 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE text-shuffled auto 13
+    columncodec_branch_controls_test.go:162: ZSTD_COOP text-shuffled 4096 auto 4043 4095 832 911 0.222 33.75 175.80 1 250 630 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE text-shuffled auto 101.66 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/bool-runs
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-runs raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-runs 4096 raw 32779 32831 81 160 0.039 23.72 28.53 1 6 44 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-runs raw 21.62 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-runs auto 4
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-runs 4096 auto 35 87 83 162 0.040 14.20 26.91 1 5 53 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-runs auto 20.23 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/bool-alternating
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-alternating raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-alternating 4096 raw 32779 32831 79 158 0.039 22.54 39.92 1 6 44 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-alternating raw 26.88 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-alternating auto 5
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-alternating 4096 auto 523 575 74 153 0.037 23.16 40.87 1 4 43 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-alternating auto 30.49 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/bool-shuffled
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-shuffled raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-shuffled 4096 raw 32779 32831 1059 1138 0.278 179.55 201.68 1 2039 2077 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-shuffled raw 27.80 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE bool-shuffled auto 5
+    columncodec_branch_controls_test.go:162: ZSTD_COOP bool-shuffled 4096 auto 523 575 590 669 0.163 10.00 29.31 1 0 575 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE bool-shuffled auto 27.28 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/integer-runs
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-runs raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-runs 4096 raw 32779 32831 85 164 0.040 23.94 35.12 1 6 48 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-runs raw 23.93 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-runs auto 4
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-runs 4096 auto 35 87 86 165 0.040 14.28 119.66 1 5 57 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-runs auto 22.59 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/integer-alternating
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-alternating raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-alternating 4096 raw 32779 32831 84 163 0.040 28.91 32.85 1 6 48 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-alternating raw 29.18 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-alternating auto 3
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-alternating 4096 auto 4124 4176 86 165 0.040 16.81 99.07 1 6 51 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-alternating auto 44.00 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/integer-shuffled
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-shuffled raw 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-shuffled 4096 raw 32779 32831 1796 1875 0.458 202.34 226.45 1 2046 48 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-shuffled raw 33.14 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE integer-shuffled auto 4
+    columncodec_branch_controls_test.go:162: ZSTD_COOP integer-shuffled 4096 auto 4028 4080 803 882 0.215 65.37 305.78 1 251 612 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE integer-shuffled auto 70.11 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/stable-phase
+    columncodec_branch_controls_test.go:161: QVC_MODE stable-phase auto 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP stable-phase 4096 auto 5145 5197 169 248 0.061 28.67 141.97 1 5 135 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE stable-phase auto 58.34 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE stable-phase periodic-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP stable-phase 4096 periodic-ticks 529 581 257 336 0.082 22.76 120.18 1 67 132 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE stable-phase periodic-ticks 41.10 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE stable-phase periodic-xor 9
+    columncodec_branch_controls_test.go:162: ZSTD_COOP stable-phase 4096 periodic-xor 527 579 299 378 0.092 25.41 52.58 1 50 205 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE stable-phase periodic-xor 22.49 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/drifting-phase
+    columncodec_branch_controls_test.go:161: QVC_MODE drifting-phase auto 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP drifting-phase 4096 auto 5273 5325 1038 1117 0.273 43.52 163.34 1 98 772 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE drifting-phase auto 61.44 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE drifting-phase periodic-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP drifting-phase 4096 periodic-ticks 8593 8645 558 637 0.156 37.68 166.53 1 255 272 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE drifting-phase periodic-ticks 53.22 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE drifting-phase periodic-xor 9
+    columncodec_branch_controls_test.go:162: ZSTD_COOP drifting-phase 4096 periodic-xor 30390 30442 2053 2132 0.521 127.14 262.97 1 925 2070 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE drifting-phase periodic-xor 140.57 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/scrambled-phase
+    columncodec_branch_controls_test.go:161: QVC_MODE scrambled-phase auto 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP scrambled-phase 4096 auto 5465 5517 1408 1487 0.363 72.89 188.99 1 127 1000 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE scrambled-phase auto 69.46 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE scrambled-phase periodic-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP scrambled-phase 4096 periodic-ticks 8593 8645 3170 3249 0.793 120.90 205.42 1 276 2500 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE scrambled-phase periodic-ticks 61.19 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE scrambled-phase periodic-xor 0
+    columncodec_branch_controls_test.go:162: ZSTD_COOP scrambled-phase 4096 periodic-xor 32779 32831 1421 1500 0.366 85.07 217.00 1 664 436 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE scrambled-phase periodic-xor 20.29 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/repairs-scattered
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-scattered auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-scattered 4096 auto 6881 6933 3221 3300 0.806 127.95 259.77 1 292 3493 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-scattered auto 112.39 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-scattered integer-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-scattered 4096 integer-ticks 5401 5453 400 479 0.117 30.83 185.91 1 89 244 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-scattered integer-ticks 63.78 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-scattered split-tail 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-scattered 4096 split-tail 6881 6933 3221 3300 0.806 118.20 260.97 1 292 3493 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-scattered split-tail 188.00 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-scattered tick-repairs 23
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-scattered 4096 tick-repairs 5403 5455 351 430 0.105 33.53 205.69 1 73 216 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-scattered tick-repairs 67.98 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/repairs-clustered
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-clustered auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-clustered 4096 auto 6864 6916 3108 3187 0.778 110.52 262.11 1 295 3373 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-clustered auto 152.36 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-clustered integer-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-clustered 4096 integer-ticks 5402 5454 398 477 0.116 48.10 169.00 1 88 244 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-clustered integer-ticks 62.65 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-clustered split-tail 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-clustered 4096 split-tail 6864 6916 3108 3187 0.778 80.05 209.02 1 295 3373 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-clustered split-tail 114.99 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-clustered tick-repairs 23
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-clustered 4096 tick-repairs 5404 5456 352 431 0.105 41.62 142.78 1 73 217 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-clustered tick-repairs 65.27 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/repairs-wide-repeated
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-repeated auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-repeated 4096 auto 6881 6933 3220 3299 0.805 119.62 301.78 1 292 3493 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-repeated auto 122.99 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-repeated integer-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-repeated 4096 integer-ticks 5788 5840 435 514 0.125 35.06 199.32 1 121 270 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-repeated integer-ticks 61.42 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-repeated split-tail 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-repeated 4096 split-tail 6881 6933 3220 3299 0.805 82.93 235.10 1 292 3493 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-repeated split-tail 110.65 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-repeated tick-repairs 23
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-repeated 4096 tick-repairs 5787 5839 356 435 0.106 32.77 217.31 1 73 220 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-repeated tick-repairs 87.09 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/repairs-wide-distinct
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-distinct auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-distinct 4096 auto 6881 6933 3338 3417 0.834 109.38 231.85 1 283 3635 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-distinct auto 100.40 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-distinct integer-ticks 7
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-distinct 4096 integer-ticks 5788 5840 844 923 0.225 44.75 200.95 1 72 792 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-distinct integer-ticks 63.90 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-distinct split-tail 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-distinct 4096 split-tail 6881 6933 3338 3417 0.834 75.95 212.78 1 283 3635 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-distinct split-tail 89.05 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE repairs-wide-distinct tick-repairs 23
+    columncodec_branch_controls_test.go:162: ZSTD_COOP repairs-wide-distinct 4096 tick-repairs 5787 5839 801 880 0.215 39.50 143.50 1 71 797 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE repairs-wide-distinct tick-repairs 75.35 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/spikes-absent
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-absent auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-absent 4096 auto 4683 4735 1059 1138 0.278 52.51 129.28 1 274 968 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-absent auto 64.06 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-absent sparse-spikes 10
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-absent 4096 sparse-spikes 4125 4177 94 173 0.042 25.65 167.64 1 10 50 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-absent sparse-spikes 63.81 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/spikes-isolated
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-isolated auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-isolated 4096 auto 5820 5872 1898 1977 0.483 94.03 141.77 1 285 1657 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-isolated auto 73.31 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-isolated sparse-spikes 10
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-isolated 4096 sparse-spikes 4701 4753 505 584 0.143 32.60 164.79 1 18 633 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-isolated sparse-spikes 52.06 cpu-cycles/row
+=== RUN   TestColumnCodecBranchControls/spikes-clustered
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-clustered auto 8
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-clustered 4096 auto 5631 5683 1883 1962 0.479 70.36 135.91 1 277 1643 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-clustered auto 72.79 cpu-cycles/row
+    columncodec_branch_controls_test.go:161: QVC_MODE spikes-clustered sparse-spikes 10
+    columncodec_branch_controls_test.go:162: ZSTD_COOP spikes-clustered 4096 sparse-spikes 4869 4921 989 1068 0.261 41.83 164.57 1 91 899 0 cpu-cycles/row
+    columncodec_branch_controls_test.go:163: FIELD_DECODE spikes-clustered sparse-spikes 50.12 cpu-cycles/row
+--- PASS: TestColumnCodecBranchControls (8.03s)
+    --- PASS: TestColumnCodecBranchControls/text-runs (0.17s)
+    --- PASS: TestColumnCodecBranchControls/text-alternating (0.17s)
+    --- PASS: TestColumnCodecBranchControls/text-shuffled (0.14s)
+    --- PASS: TestColumnCodecBranchControls/bool-runs (0.16s)
+    --- PASS: TestColumnCodecBranchControls/bool-alternating (0.16s)
+    --- PASS: TestColumnCodecBranchControls/bool-shuffled (0.16s)
+    --- PASS: TestColumnCodecBranchControls/integer-runs (0.50s)
+    --- PASS: TestColumnCodecBranchControls/integer-alternating (0.64s)
+    --- PASS: TestColumnCodecBranchControls/integer-shuffled (0.30s)
+    --- PASS: TestColumnCodecBranchControls/stable-phase (0.28s)
+    --- PASS: TestColumnCodecBranchControls/drifting-phase (0.26s)
+    --- PASS: TestColumnCodecBranchControls/scrambled-phase (0.42s)
+    --- PASS: TestColumnCodecBranchControls/repairs-scattered (1.31s)
+    --- PASS: TestColumnCodecBranchControls/repairs-clustered (0.58s)
+    --- PASS: TestColumnCodecBranchControls/repairs-wide-repeated (1.44s)
+    --- PASS: TestColumnCodecBranchControls/repairs-wide-distinct (0.69s)
+    --- PASS: TestColumnCodecBranchControls/spikes-absent (0.22s)
+    --- PASS: TestColumnCodecBranchControls/spikes-isolated (0.21s)
+    --- PASS: TestColumnCodecBranchControls/spikes-clustered (0.20s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	9.394s

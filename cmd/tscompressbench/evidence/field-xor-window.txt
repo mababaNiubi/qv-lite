@@ -1,0 +1,70 @@
+=== RUN   TestFieldXORWindow
+=== RUN   TestFieldXORWindow/appliances-T6-window
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 current-xdmi-lossless 51719 51823 36436 36515 4.457 278.27 520.46 1 4372 25863 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window current-xdmi-lossless 150.96 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 raw-rows 66566 66670 21163 21278 2.597 238.64 245.23 2 7111 5804 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window raw-rows 31.78 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 adjacent-xor-rows 66566 66670 29760 29875 3.647 387.91 367.69 2 5717 17567 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window adjacent-xor-rows 24.80 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 columncodec-xor-widths 56937 57041 29948 30027 3.665 326.36 369.05 1 5730 16254 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window columncodec-xor-widths 87.90 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 shared-byte-window 60115 60219 28624 28703 3.504 366.13 325.86 1 5603 15094 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window shared-byte-window 51.51 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 history-shared-byte-window 60070 60174 28703 28782 3.513 295.57 391.90 1 5588 15203 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window history-shared-byte-window 57.83 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP appliances-T6-window 4096 history-grouped-byte-window 60070 60174 28422 28501 3.479 297.64 411.22 1 5566 14995 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE appliances-T6-window history-grouped-byte-window 56.18 cpu-cycles/row
+=== RUN   TestFieldXORWindow/ett1-LULL-window
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 current-xdmi-lossless 43323 43427 17235 17314 2.114 255.99 611.45 1 4457 7336 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window current-xdmi-lossless 126.01 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 raw-rows 66566 66670 9519 9634 1.176 194.26 248.41 2 6061 498 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window raw-rows 37.69 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 adjacent-xor-rows 66566 66670 13086 13201 1.611 274.29 315.57 2 6325 2189 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window adjacent-xor-rows 48.32 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 columncodec-xor-widths 50026 50130 12961 13040 1.592 275.78 393.21 1 4706 2709 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window columncodec-xor-widths 89.69 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 shared-byte-window 44653 44757 14248 14327 1.749 331.45 366.30 1 4413 4939 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window shared-byte-window 72.13 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 history-shared-byte-window 36101 36205 12934 13013 1.589 247.07 407.84 1 3040 6874 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window history-shared-byte-window 73.97 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett1-LULL-window 4096 history-grouped-byte-window 36101 36205 12640 12719 1.553 222.06 367.06 1 3021 6716 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett1-LULL-window history-grouped-byte-window 82.59 cpu-cycles/row
+=== RUN   TestFieldXORWindow/ett2-HUFL-window
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 current-xdmi-lossless 54910 55014 34336 34415 4.201 719.38 1139.61 1 5752 24178 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window current-xdmi-lossless 163.96 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 raw-rows 66566 66670 17494 17609 2.150 416.98 464.33 2 7537 2347 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window raw-rows 51.15 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 adjacent-xor-rows 66566 66670 29077 29192 3.563 641.09 593.75 2 7738 13996 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window adjacent-xor-rows 47.28 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 columncodec-xor-widths 57663 57767 28784 28863 3.523 620.30 701.33 1 7225 13789 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window columncodec-xor-widths 121.87 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 shared-byte-window 57590 57694 28709 28788 3.514 700.62 811.97 1 7245 13688 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window shared-byte-window 85.51 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 history-shared-byte-window 52090 52194 28745 28824 3.519 863.88 974.17 1 5793 17499 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window history-shared-byte-window 83.31 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP ett2-HUFL-window 4096 history-grouped-byte-window 52090 52194 28588 28667 3.499 663.99 724.47 1 5810 17294 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE ett2-HUFL-window history-grouped-byte-window 90.85 cpu-cycles/row
+=== RUN   TestFieldXORWindow/nab-ambient-value-window
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 current-xdmi-lossless 41815 46873 41979 42058 6.845 141.37 651.48 1 25 41882 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window current-xdmi-lossless 207.31 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 raw-rows 49926 54984 45665 45744 7.445 190.48 242.25 1 24 49903 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window raw-rows 52.65 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 adjacent-xor-rows 49926 54984 43554 43633 7.102 199.65 474.27 1 24 49903 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window adjacent-xor-rows 55.15 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 columncodec-xor-widths 41511 46569 41171 41250 6.714 164.57 361.57 1 34 41047 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window columncodec-xor-widths 133.89 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 shared-byte-window 43634 48692 43310 43389 7.062 156.59 263.49 1 34 43185 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window shared-byte-window 76.51 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 history-shared-byte-window 43634 48692 43310 43389 7.062 168.44 327.84 1 34 43185 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window history-shared-byte-window 85.74 cpu-cycles/row
+    field_xor_window_probe_test.go:55: ZSTD_COOP nab-ambient-value-window 3072 history-grouped-byte-window 43634 48692 43801 43880 7.142 196.30 353.77 1 30 43687 0 cpu-cycles/row
+    field_xor_window_probe_test.go:56: FIELD_DECODE nab-ambient-value-window history-grouped-byte-window 93.23 cpu-cycles/row
+--- PASS: TestFieldXORWindow (3.55s)
+    --- PASS: TestFieldXORWindow/appliances-T6-window (0.62s)
+    --- PASS: TestFieldXORWindow/ett1-LULL-window (0.68s)
+    --- PASS: TestFieldXORWindow/ett2-HUFL-window (1.34s)
+    --- PASS: TestFieldXORWindow/nab-ambient-value-window (0.84s)
+=== RUN   TestFieldXORWindowRoundTrip
+--- PASS: TestFieldXORWindowRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	4.088s

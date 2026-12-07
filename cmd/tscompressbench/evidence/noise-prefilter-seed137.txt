@@ -1,0 +1,117 @@
+=== RUN   TestNoisePrefilterBlockFileProbe
+    noise_prefilter_probe_test.go:206: rows=16384 blocks=3 seed=137 costs=cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_temperature_clean
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_clean 0 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=92/92 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_clean 1 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=86/86 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_clean 2 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=90/90 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_clean 16384 current 6538 6697 433 512 0.010 2.36 93.03 1 91 229 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_clean 16384 layered-auto 7647 7806 1146 1225 0.025 4.90 110.95 1 373 407 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_clean 16384 grid-impulse-before-router 7656 7815 1149 1228 0.025 4.21 250.71 1 373 412 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_clean 16384 ordered-d2-pfor-planes 56239 56398 1832 1911 0.039 10.99 83.09 1 721 1168 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_clean 16384 impulse-before-d2-pfor 56251 56410 1841 1920 0.039 11.49 148.75 1 721 1176 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_temperature_faults
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_faults 0 rows=2777 grid=0 impulse=1 exact=96/96 narrowD2=41/41 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_faults 1 rows=2777 grid=0 impulse=1 exact=96/96 narrowD2=39/40 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_temperature_faults 2 rows=2777 grid=0 impulse=2 exact=96/96 narrowD2=38/38 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_faults 16384 current 32429 32588 15276 15355 0.312 58.93 254.76 1 2858 9905 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_faults 16384 layered-auto 56718 56877 11422 11501 0.234 44.87 223.63 1 5611 800 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_faults 16384 grid-impulse-before-router 57085 57244 11600 11679 0.238 43.16 406.74 1 5619 880 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_faults 16384 ordered-d2-pfor-planes 396472 396631 26655 26950 0.548 171.14 357.82 7 11432 4487 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_temperature_faults 16384 impulse-before-d2-pfor 396856 397015 26905 27200 0.553 131.92 371.42 7 11458 4663 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_sine_noisy
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_sine_noisy 0 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_sine_noisy 1 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_sine_noisy 2 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_sine_noisy 16384 current 320171 320330 320400 320623 6.523 31.92 417.36 5 0 320330 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_sine_noisy 16384 layered-auto 345984 346143 304073 304332 6.192 261.32 325.88 6 3721 298873 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_sine_noisy 16384 grid-impulse-before-router 345996 346155 304182 304441 6.194 197.03 358.82 6 3730 298983 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_sine_noisy 16384 ordered-d2-pfor-planes 393363 393522 295990 296285 6.028 114.97 270.51 7 27 295742 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_sine_noisy 16384 impulse-before-d2-pfor 393375 393534 296002 296297 6.028 157.07 362.00 7 27 295754 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_trend_noisy
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_trend_noisy 0 rows=16384 grid=0 impulse=10 exact=96/96 narrowD2=1/1 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_trend_noisy 1 rows=16384 grid=0 impulse=10 exact=96/96 narrowD2=1/1 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_trend_noisy 2 rows=16384 grid=0 impulse=11 exact=96/96 narrowD2=1/1 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_trend_noisy 16384 current 71462 71621 71649 71764 1.460 4.16 226.72 2 0 71621 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_trend_noisy 16384 layered-auto 51765 51924 41143 41222 0.839 74.80 242.04 1 269 49763 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_trend_noisy 16384 grid-impulse-before-router 51409 51568 41302 41381 0.842 110.23 450.00 1 222 49829 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_trend_noisy 16384 ordered-d2-pfor-planes 393363 393522 264144 264439 5.380 161.23 292.97 7 56 295603 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_trend_noisy 16384 impulse-before-d2-pfor 393653 393812 264319 264614 5.384 184.09 462.09 7 52 295893 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_grid_frequency_noisy
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_frequency_noisy 0 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=14/14 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_frequency_noisy 1 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=13/13 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_frequency_noisy 2 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=9/9 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_frequency_noisy 16384 current 52724 52883 52897 52976 1.078 4.41 231.72 1 0 52883 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_frequency_noisy 16384 layered-auto 50934 51093 25166 25245 0.514 135.95 311.70 1 4260 28198 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_frequency_noisy 16384 grid-impulse-before-router 50946 51105 25188 25267 0.514 157.26 487.64 1 4261 28200 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_frequency_noisy 16384 ordered-d2-pfor-planes 393363 393522 192078 192373 3.914 297.24 451.94 7 7948 240275 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_frequency_noisy 16384 impulse-before-d2-pfor 393375 393534 192097 192392 3.914 344.68 653.57 7 7948 240287 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_grid_active_power
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_active_power 0 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=1/1 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_active_power 1 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=1/1 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_active_power 2 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_active_power 16384 current 328761 328920 109424 109683 2.232 551.24 1143.80 6 44183 39997 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_active_power 16384 layered-auto 53570 53729 43195 43274 0.880 101.41 249.19 1 273 50087 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_active_power 16384 grid-impulse-before-router 53582 53741 43213 43292 0.881 89.15 384.11 1 273 50091 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_active_power 16384 ordered-d2-pfor-planes 393363 393522 72390 72685 1.479 234.21 385.46 7 11556 61191 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_active_power 16384 impulse-before-d2-pfor 393375 393534 72402 72697 1.479 207.49 511.33 7 11563 61209 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/app_grid_current_waveform
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_current_waveform 0 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=0/0 lag=64/64
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_current_waveform 1 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=0/0 lag=64/64
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE app_grid_current_waveform 2 rows=16384 grid=0 impulse=0 exact=96/96 narrowD2=0/0 lag=64/64
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_current_waveform 16384 current 103916 104078 104106 104221 2.120 11.34 323.04 2 0 104078 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_current_waveform 16384 layered-auto 100416 100578 62248 62363 1.269 158.12 312.75 2 5825 51159 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_current_waveform 16384 grid-impulse-before-router 100428 100590 62360 62475 1.271 168.20 419.36 2 5815 51246 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_current_waveform 16384 ordered-d2-pfor-planes 393363 393525 305955 306250 6.231 233.04 370.63 7 3912 317856 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP app_grid_current_waveform 16384 impulse-before-d2-pfor 393375 393537 306368 306663 6.239 219.52 483.71 7 3780 318691 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/mixed_precision
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE mixed_precision 0 rows=16384 grid=863 impulse=0 exact=91/96 narrowD2=1/2 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE mixed_precision 1 rows=16384 grid=862 impulse=0 exact=91/96 narrowD2=3/4 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE mixed_precision 2 rows=16384 grid=862 impulse=0 exact=91/96 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP mixed_precision 16384 current 266979 267138 207313 207536 4.222 601.72 1155.88 5 18393 160197 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP mixed_precision 16384 layered-auto 68381 68540 49519 49634 1.010 134.00 323.71 2 811 63861 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP mixed_precision 16384 grid-impulse-before-router 68396 68555 48454 48569 0.988 115.90 463.22 2 893 63335 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP mixed_precision 16384 ordered-d2-pfor-planes 393363 393522 232723 233018 4.741 188.29 362.26 7 5024 264447 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP mixed_precision 16384 impulse-before-d2-pfor 393375 393534 232735 233030 4.741 256.53 473.94 7 5024 264458 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/sparse_spikes
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE sparse_spikes 0 rows=16384 grid=0 impulse=32 exact=1/1 narrowD2=92/94 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE sparse_spikes 1 rows=16384 grid=0 impulse=31 exact=0/0 narrowD2=94/94 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE sparse_spikes 2 rows=16384 grid=0 impulse=31 exact=0/0 narrowD2=94/94 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP sparse_spikes 16384 current 64446 64605 4644 4723 0.096 16.95 247.74 1 854 2504 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP sparse_spikes 16384 layered-auto 388992 389151 9703 9962 0.203 60.77 170.12 6 3571 3296 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP sparse_spikes 16384 grid-impulse-before-router 102294 102453 3100 3215 0.065 11.88 131.54 2 809 1558 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP sparse_spikes 16384 ordered-d2-pfor-planes 52119 52278 2601 2680 0.055 8.22 75.17 1 218 2202 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP sparse_spikes 16384 impulse-before-d2-pfor 50345 50504 1169 1248 0.025 4.97 145.70 1 163 836 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/white_noise
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE white_noise 0 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE white_noise 1 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE white_noise 2 rows=16384 grid=0 impulse=0 exact=0/0 narrowD2=0/0 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP white_noise 16384 current 398674 398833 398931 399226 8.122 25.67 545.89 7 0 398833 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP white_noise 16384 layered-auto 393600 393759 393858 394153 8.019 45.68 57.72 7 0 393759 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP white_noise 16384 grid-impulse-before-router 393612 393771 393870 394165 8.019 24.58 66.72 7 0 393771 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP white_noise 16384 ordered-d2-pfor-planes 393363 393522 364764 365059 7.427 255.95 409.77 7 6172 351544 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP white_noise 16384 impulse-before-d2-pfor 393375 393534 364976 365271 7.431 242.05 408.59 7 6146 351808 0 cpu-cycles/row
+=== RUN   TestNoisePrefilterBlockFileProbe/changing_regimes
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE changing_regimes 0 rows=16384 grid=0 impulse=0 exact=48/48 narrowD2=44/44 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE changing_regimes 1 rows=16384 grid=0 impulse=0 exact=48/48 narrowD2=44/44 lag=0/0
+    noise_prefilter_probe_test.go:241: NOISE_PROFILE changing_regimes 2 rows=16384 grid=0 impulse=0 exact=48/48 narrowD2=44/44 lag=0/0
+    noise_prefilter_probe_test.go:254: ZSTD_COOP changing_regimes 16384 current 191818 191977 146317 146468 2.980 175.31 544.08 3 3809 136242 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP changing_regimes 16384 layered-auto 150864 151023 114603 114754 2.335 118.44 296.59 3 1430 111430 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP changing_regimes 16384 grid-impulse-before-router 150876 151035 114584 114735 2.334 106.69 345.34 3 1434 111440 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP changing_regimes 16384 ordered-d2-pfor-planes 393363 393522 120483 120778 2.457 223.71 389.98 7 3459 113197 0 cpu-cycles/row
+    noise_prefilter_probe_test.go:254: ZSTD_COOP changing_regimes 16384 impulse-before-d2-pfor 393375 393534 120492 120787 2.457 190.21 423.22 7 3459 113209 0 cpu-cycles/row
+--- PASS: TestNoisePrefilterBlockFileProbe (20.22s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_temperature_clean (0.52s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_temperature_faults (1.13s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_sine_noisy (1.18s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_trend_noisy (1.30s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_grid_frequency_noisy (1.70s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_grid_active_power (4.81s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/app_grid_current_waveform (2.26s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/mixed_precision (2.39s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/sparse_spikes (0.73s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/white_noise (1.60s)
+    --- PASS: TestNoisePrefilterBlockFileProbe/changing_regimes (2.53s)
+=== RUN   TestNoisePrefilterExactRoundTrip
+--- PASS: TestNoisePrefilterExactRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	21.611s

@@ -1,0 +1,251 @@
+=== RUN   TestColumnCodecBlockFile
+    columncodec_probe_test.go:28: seed=137 blocks=3 costs=cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_id/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 4097 current 2211 2367 540 619 0.050 15.46 88.22 1 209 275 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 4097 columncodec-auto 1009 1165 484 563 0.046 16.40 157.41 1 87 335 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 4097 columncodec-profile 388 544 345 424 0.034 11.70 121.36 1 31 302 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_label/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 4097 current 4306 4462 928 1007 0.082 17.17 247.99 1 130 743 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 4097 columncodec-auto 926 1082 524 603 0.049 11.26 168.22 1 73 358 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 4097 columncodec-profile 370 526 370 449 0.037 7.91 149.06 1 23 325 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_bounce/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 4097 current 2363 2519 670 749 0.061 14.51 69.54 1 235 331 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 4097 columncodec-auto 1648 1804 559 638 0.052 13.41 124.22 1 109 361 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 4097 columncodec-profile 997 1153 395 474 0.039 9.26 112.90 1 48 309 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_clean/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_clean 4097 current 1664 1820 466 545 0.044 10.78 105.34 1 103 271 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_clean 4097 columncodec-auto 652 808 471 550 0.045 13.91 115.89 1 50 407 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_noisy/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_noisy 4097 current 6579 6735 4325 4404 0.358 58.07 273.62 1 533 3670 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_noisy 4097 columncodec-auto 4065 4221 2659 2738 0.223 50.12 161.24 1 102 3423 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_faults/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_faults 4097 current 8139 8295 4462 4541 0.369 55.99 300.39 1 546 3729 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_faults 4097 columncodec-auto 5652 5808 2794 2873 0.234 39.38 214.78 1 126 3470 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_price_ticks/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_ticks 4097 current 4211 4367 4381 4460 0.363 6.68 72.65 1 0 4367 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_ticks 4097 columncodec-auto 4737 4893 3708 3787 0.308 37.81 156.62 1 65 4372 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_price_float/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_float 4097 current 7844 8000 8014 8093 0.658 9.39 217.13 1 0 8000 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_float 4097 columncodec-auto 4753 4909 3689 3768 0.307 26.71 157.11 1 64 4370 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_quote_bounce/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_quote_bounce 4097 current 12919 13075 13089 13168 1.071 8.20 291.23 1 0 13075 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_quote_bounce 4097 columncodec-auto 6713 6869 5771 5850 0.476 72.49 220.46 1 55 6413 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_periodic/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 4097 current 80019 80175 17338 17453 1.420 138.30 583.83 2 345 16454 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 4097 columncodec-auto 76122 76278 4693 4808 0.391 61.20 162.76 2 315 4494 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 4097 columncodec-profile 4227 4383 1572 1651 0.134 14.97 46.92 1 15 1505 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_clean/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_clean 4097 current 80050 80206 80234 80349 6.537 26.52 616.90 2 0 80206 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_clean 4097 columncodec-auto 76110 76266 35611 35726 2.907 198.02 345.74 2 465 34458 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_noisy/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_noisy 4097 current 80073 80229 80257 80372 6.539 25.54 702.88 2 0 80229 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_noisy 4097 columncodec-auto 76164 76320 76348 76463 6.221 21.12 157.06 2 0 76320 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_trend_clean/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_clean 4097 current 14257 14413 2608 2687 0.219 36.32 300.38 1 412 1852 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_clean 4097 columncodec-auto 2217 2373 402 481 0.039 10.04 133.12 1 68 248 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_trend_noisy/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_noisy 4097 current 17824 17980 17994 18073 1.470 10.42 288.23 1 0 17980 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_noisy 4097 columncodec-auto 11393 11549 11379 11458 0.932 76.98 185.26 1 39 11248 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_frequency_clean/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_clean 4097 current 3691 3847 2671 2750 0.224 31.26 187.76 1 208 2555 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_clean 4097 columncodec-auto 3305 3461 1742 1821 0.148 28.98 154.83 1 276 1639 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_frequency_noisy/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_noisy 4097 current 13082 13238 13252 13331 1.085 7.06 256.96 1 0 13238 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_noisy 4097 columncodec-auto 7129 7285 6267 6346 0.516 50.21 239.28 1 51 6862 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_voltage_rms/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_rms 4097 current 11392 11548 9419 9498 0.773 86.26 317.57 1 164 10651 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_rms 4097 columncodec-auto 5993 6149 5132 5211 0.424 44.76 225.26 1 58 5665 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_current_rms/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_rms 4097 current 14664 14820 14834 14913 1.213 6.14 227.99 1 0 14820 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_rms 4097 columncodec-auto 8705 8861 8616 8695 0.707 76.85 206.60 1 55 8437 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_active_power/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 4097 current 81874 82030 27578 27693 2.253 752.01 1197.05 2 11195 10511 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 4097 columncodec-auto 12081 12237 12085 12164 0.990 69.37 197.82 1 40 11948 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 4097 columncodec-profile 12097 12253 12103 12182 0.991 53.08 219.89 1 40 11964 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_energy_counter/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_energy_counter 4097 current 2043 2199 470 549 0.045 10.78 70.44 1 99 326 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_energy_counter 4097 columncodec-auto 1409 1565 617 696 0.057 11.69 51.06 1 143 394 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_voltage_waveform/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 4097 current 26003 26162 24171 24250 1.973 265.27 561.91 1 674 22363 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 4097 columncodec-auto 16521 16680 16370 16449 1.338 117.94 340.07 1 81 16094 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 4097 columncodec-profile 13710 13869 6382 6461 0.526 168.03 282.72 1 654 10140 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_current_waveform/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 4097 current 25911 26070 26084 26163 2.129 9.28 309.60 1 0 26070 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 4097 columncodec-auto 18257 18416 18430 18509 1.506 50.82 178.67 1 0 18416 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 4097 columncodec-profile 16461 16620 14523 14602 1.188 56.91 159.25 1 164 15650 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_alarm_bursts/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 4097 current 1566 1722 167 246 0.020 7.17 53.33 1 23 87 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 4097 columncodec-auto 345 501 201 280 0.023 6.86 31.77 1 31 112 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 4097 columncodec-profile 143 299 172 251 0.020 6.95 105.90 1 16 117 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_event_counts/4097
+    columncodec_probe_test.go:79: ZSTD_COOP app_event_counts 4097 current 4155 4311 1830 1909 0.155 26.24 130.93 1 393 1251 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_event_counts 4097 columncodec-auto 3162 3318 1712 1791 0.146 32.83 153.44 1 231 1469 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/mixed_precision/4097
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 4097 current 66737 66893 50881 50996 4.149 686.06 1158.46 2 4869 38380 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 4097 columncodec-auto 18800 18956 18970 19049 1.550 15.79 153.09 1 0 18956 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 4097 columncodec-profile 12390 12546 12371 12450 1.013 86.65 320.75 1 43 12208 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/sparse_spikes/4097
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 4097 current 16145 16301 2332 2411 0.196 43.02 302.33 1 510 1415 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 4097 columncodec-auto 13831 13987 1482 1561 0.127 26.68 100.76 1 305 869 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 4097 columncodec-profile 12666 12822 495 574 0.047 15.91 138.42 1 44 353 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/white_noise/4097
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 4097 current 99841 99997 100025 100140 8.147 29.11 565.67 2 0 99997 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 4097 columncodec-auto 98385 98541 98569 98684 8.029 24.43 183.14 2 0 98541 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 4097 columncodec-profile 98385 98541 90437 90552 7.367 387.74 470.93 2 1470 87199 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/changing_regimes/4097
+    columncodec_probe_test.go:79: ZSTD_COOP changing_regimes 4097 current 47922 48078 37475 37554 3.055 190.07 513.98 1 869 35164 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP changing_regimes 4097 columncodec-auto 30763 30919 29866 29945 2.436 72.81 211.49 1 131 29525 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_id/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 16384 current 8547 8706 1442 1521 0.031 7.85 81.61 1 766 630 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 16384 columncodec-auto 3887 4046 1287 1366 0.028 6.22 98.35 1 330 990 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_id 16384 columncodec-profile 1363 1522 838 917 0.019 4.14 104.74 1 81 881 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_label/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 16384 current 17025 17184 3389 3468 0.071 11.07 207.02 1 519 2814 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 16384 columncodec-auto 3562 3721 1367 1446 0.029 5.43 148.88 1 287 876 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_label 16384 columncodec-profile 1303 1462 866 945 0.019 4.83 163.77 1 66 873 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_hvac_mode_bounce/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 16384 current 9131 9290 1814 1893 0.039 10.93 81.62 1 842 783 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 16384 columncodec-auto 6552 6711 1600 1679 0.034 9.28 130.14 1 428 1088 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_hvac_mode_bounce 16384 columncodec-profile 3927 4086 1080 1159 0.024 7.43 113.57 1 174 895 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_clean/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_clean 16384 current 6538 6697 433 512 0.010 2.85 98.75 1 91 229 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_clean 16384 columncodec-auto 2378 2537 1047 1126 0.023 5.71 112.64 1 174 966 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_noisy/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_noisy 16384 current 26196 26355 14752 14831 0.302 79.69 347.71 1 2832 9584 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_noisy 16384 columncodec-auto 16097 16256 9852 9931 0.202 32.70 163.88 1 528 12331 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_temperature_faults/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_faults 16384 current 32429 32588 15276 15355 0.312 59.16 267.04 1 2858 9905 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_temperature_faults 16384 columncodec-auto 22401 22560 10228 10307 0.210 36.33 206.37 1 582 12583 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_price_ticks/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_ticks 16384 current 17931 18090 18104 18183 0.370 2.72 83.81 1 0 18090 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_ticks 16384 columncodec-auto 19921 20080 15534 15613 0.318 45.63 157.81 1 199 18410 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_price_float/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_float 16384 current 34809 34968 34982 35061 0.713 6.94 234.64 1 0 34968 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_price_float 16384 columncodec-auto 20089 20248 15520 15599 0.317 57.82 188.63 1 210 18379 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_stock_quote_bounce/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_quote_bounce 16384 current 51792 51951 51965 52044 1.059 3.27 231.82 1 0 51951 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_stock_quote_bounce 16384 columncodec-auto 27177 27336 22708 22787 0.464 61.25 211.18 1 192 25684 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_periodic/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 16384 current 319962 320121 40887 41110 0.836 124.76 654.39 5 1638 36935 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 16384 columncodec-auto 304311 304470 14615 14838 0.302 56.84 187.35 5 1288 14351 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_periodic 16384 columncodec-profile 16713 16872 1654 1733 0.035 4.48 43.95 1 47 1473 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_clean/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_clean 16384 current 320095 320254 320324 320547 6.522 18.03 480.85 5 0 320254 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_clean 16384 columncodec-auto 304296 304455 115908 116131 2.363 208.79 363.44 5 2381 110544 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_sine_noisy/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_noisy 16384 current 320171 320330 320400 320623 6.523 52.21 597.20 5 0 320330 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_sine_noisy 16384 columncodec-auto 304512 304671 304741 304964 6.205 16.34 134.86 5 0 304671 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_trend_clean/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_clean 16384 current 55735 55894 6594 6673 0.136 25.55 234.72 1 1147 4535 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_clean 16384 columncodec-auto 8097 8256 626 705 0.014 3.48 96.69 1 136 376 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_trend_noisy/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_noisy 16384 current 71462 71621 71649 71764 1.460 5.65 274.37 2 0 71621 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_trend_noisy 16384 columncodec-auto 45401 45560 44793 44872 0.913 87.81 179.46 1 144 44425 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_frequency_clean/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_clean 16384 current 14782 14941 7678 7757 0.158 33.66 216.21 1 1311 5341 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_clean 16384 columncodec-auto 13065 13224 5837 5916 0.120 18.56 131.54 1 1371 4226 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_frequency_noisy/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_noisy 16384 current 52724 52883 52897 52976 1.078 4.22 249.40 1 0 52883 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_frequency_noisy 16384 columncodec-auto 28233 28392 24128 24207 0.492 68.42 190.38 1 157 26968 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_voltage_rms/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_rms 16384 current 45676 45835 36034 36113 0.735 104.49 339.26 1 1479 37758 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_rms 16384 columncodec-auto 23729 23888 19620 19699 0.401 48.64 158.26 1 194 22165 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_current_rms/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_rms 16384 current 63813 63972 63986 64065 1.303 3.53 268.07 1 0 63972 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_rms 16384 columncodec-auto 36977 37136 36368 36447 0.742 83.29 296.00 1 153 35946 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_active_power/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 16384 current 328761 328920 109424 109683 2.232 576.76 1015.96 6 44183 39997 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 16384 columncodec-auto 48065 48224 47674 47753 0.972 63.88 187.69 1 119 47330 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_active_power 16384 columncodec-profile 48169 48328 47720 47799 0.972 93.47 242.48 1 125 47356 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_energy_counter/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_energy_counter 16384 current 11419 11578 2340 2419 0.049 12.28 87.15 1 796 1378 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_energy_counter 16384 columncodec-auto 10828 10987 3186 3265 0.066 10.90 84.22 1 957 1815 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_voltage_waveform/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 16384 current 103912 104074 92608 92723 1.886 226.64 520.07 2 3813 82080 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 16384 columncodec-auto 65889 66051 62439 62554 1.273 167.66 296.41 2 1205 58823 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_voltage_waveform 16384 columncodec-profile 54645 54807 25389 25468 0.518 149.44 230.73 1 4736 28570 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_grid_current_waveform/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 16384 current 103916 104078 104106 104221 2.120 8.31 336.03 2 0 104078 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 16384 columncodec-auto 72929 73091 73119 73234 1.490 32.94 157.67 2 0 73091 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_grid_current_waveform 16384 columncodec-profile 65745 65907 57711 57826 1.176 40.80 153.64 2 538 62677 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_alarm_bursts/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 16384 current 6171 6330 219 298 0.006 2.46 67.73 1 37 100 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 16384 columncodec-auto 1191 1350 297 376 0.008 2.40 31.17 1 50 172 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_alarm_bursts 16384 columncodec-profile 375 534 264 343 0.007 2.15 111.11 1 28 182 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/app_event_counts/16384
+    columncodec_probe_test.go:79: ZSTD_COOP app_event_counts 16384 current 16659 16818 6625 6704 0.136 27.78 112.44 1 1525 4196 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP app_event_counts 16384 columncodec-auto 12949 13108 6316 6395 0.130 19.68 142.36 1 947 5303 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/mixed_precision/16384
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 16384 current 266979 267138 207313 207536 4.222 602.61 1229.14 5 18393 160197 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 16384 columncodec-auto 74698 74857 58213 58328 1.187 140.70 264.23 2 416 71986 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP mixed_precision 16384 columncodec-profile 49598 49757 49115 49194 1.001 87.18 192.78 1 138 48660 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/sparse_spikes/16384
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 16384 current 64446 64605 4644 4723 0.096 14.11 186.37 1 854 2504 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 16384 columncodec-auto 55020 55179 3717 3796 0.077 14.09 96.12 1 898 1926 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP sparse_spikes 16384 columncodec-profile 50445 50604 1404 1483 0.030 6.62 154.02 1 161 969 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/white_noise/16384
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 16384 current 398674 398833 398931 399226 8.122 72.42 522.27 7 0 398833 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 16384 columncodec-auto 393345 393504 393603 393898 8.014 16.34 39.96 7 0 393504 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP white_noise 16384 columncodec-profile 393345 393504 360337 360632 7.337 324.53 437.93 7 5953 347267 0 cpu-cycles/row
+=== RUN   TestColumnCodecBlockFile/changing_regimes/16384
+    columncodec_probe_test.go:79: ZSTD_COOP changing_regimes 16384 current 191818 191977 146317 146468 2.980 165.77 472.54 3 3809 136242 0 cpu-cycles/row
+    columncodec_probe_test.go:79: ZSTD_COOP changing_regimes 16384 columncodec-auto 119665 119824 118770 118885 2.419 57.94 157.13 2 224 118145 0 cpu-cycles/row
+--- PASS: TestColumnCodecBlockFile (31.96s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_id/4097 (0.33s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_label/4097 (0.24s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_bounce/4097 (0.17s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_clean/4097 (0.14s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_noisy/4097 (0.13s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_faults/4097 (0.15s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_price_ticks/4097 (0.18s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_price_float/4097 (0.20s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_quote_bounce/4097 (0.37s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_periodic/4097 (0.71s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_clean/4097 (0.24s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_noisy/4097 (0.84s)
+    --- PASS: TestColumnCodecBlockFile/app_trend_clean/4097 (0.57s)
+    --- PASS: TestColumnCodecBlockFile/app_trend_noisy/4097 (0.45s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_frequency_clean/4097 (0.62s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_frequency_noisy/4097 (1.24s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_voltage_rms/4097 (0.95s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_current_rms/4097 (1.20s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_active_power/4097 (0.53s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_energy_counter/4097 (0.16s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_voltage_waveform/4097 (0.44s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_current_waveform/4097 (0.29s)
+    --- PASS: TestColumnCodecBlockFile/app_alarm_bursts/4097 (0.22s)
+    --- PASS: TestColumnCodecBlockFile/app_event_counts/4097 (0.56s)
+    --- PASS: TestColumnCodecBlockFile/mixed_precision/4097 (0.53s)
+    --- PASS: TestColumnCodecBlockFile/sparse_spikes/4097 (0.27s)
+    --- PASS: TestColumnCodecBlockFile/white_noise/4097 (0.54s)
+    --- PASS: TestColumnCodecBlockFile/changing_regimes/4097 (0.24s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_id/16384 (0.38s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_label/16384 (0.40s)
+    --- PASS: TestColumnCodecBlockFile/app_hvac_mode_bounce/16384 (0.39s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_clean/16384 (0.22s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_noisy/16384 (0.44s)
+    --- PASS: TestColumnCodecBlockFile/app_temperature_faults/16384 (0.56s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_price_ticks/16384 (0.47s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_price_float/16384 (0.45s)
+    --- PASS: TestColumnCodecBlockFile/app_stock_quote_bounce/16384 (0.58s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_periodic/16384 (1.12s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_clean/16384 (2.15s)
+    --- PASS: TestColumnCodecBlockFile/app_sine_noisy/16384 (2.02s)
+    --- PASS: TestColumnCodecBlockFile/app_trend_clean/16384 (0.31s)
+    --- PASS: TestColumnCodecBlockFile/app_trend_noisy/16384 (0.62s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_frequency_clean/16384 (0.28s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_frequency_noisy/16384 (0.36s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_voltage_rms/16384 (0.45s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_current_rms/16384 (0.44s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_active_power/16384 (1.21s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_energy_counter/16384 (0.22s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_voltage_waveform/16384 (0.87s)
+    --- PASS: TestColumnCodecBlockFile/app_grid_current_waveform/16384 (0.63s)
+    --- PASS: TestColumnCodecBlockFile/app_alarm_bursts/16384 (0.38s)
+    --- PASS: TestColumnCodecBlockFile/app_event_counts/16384 (0.23s)
+    --- PASS: TestColumnCodecBlockFile/mixed_precision/16384 (1.82s)
+    --- PASS: TestColumnCodecBlockFile/sparse_spikes/16384 (0.39s)
+    --- PASS: TestColumnCodecBlockFile/white_noise/16384 (0.89s)
+    --- PASS: TestColumnCodecBlockFile/changing_regimes/16384 (0.76s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	33.532s

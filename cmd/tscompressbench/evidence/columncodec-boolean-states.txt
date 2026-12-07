@@ -1,0 +1,24 @@
+goos: windows
+goarch: amd64
+pkg: github.com/mababaNiubi/qv-lite/internal/columncodec
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkBoolStates/runs/generic-table         	    1122	    143191 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/runs/generic-table         	    1684	     99588 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/runs/generic-table         	    2370	     96934 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/runs/bitmap-or-runs        	   17774	      9502 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/runs/bitmap-or-runs        	   19136	      9586 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/runs/bitmap-or-runs        	   12579	     14644 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/alternating/generic-table  	     963	    163557 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/alternating/generic-table  	    1308	    186665 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/alternating/generic-table  	     517	    357135 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/alternating/bitmap-or-runs 	    6190	     39203 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/alternating/bitmap-or-runs 	    7207	     22223 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/alternating/bitmap-or-runs 	   10000	     16942 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/shuffled/generic-table     	    1081	    162496 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/shuffled/generic-table     	    1107	    192021 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/shuffled/generic-table     	     846	    269846 ns/op	    5304 B/op	       5 allocs/op
+BenchmarkBoolStates/shuffled/bitmap-or-runs    	    4557	     37960 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/shuffled/bitmap-or-runs    	    8562	     43094 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBoolStates/shuffled/bitmap-or-runs    	   10000	     96363 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/columncodec	5.364s

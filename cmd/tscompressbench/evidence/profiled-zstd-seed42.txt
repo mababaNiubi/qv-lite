@@ -1,0 +1,515 @@
+=== RUN   TestProfiledZstdSelection
+    profiled_zstd_probe_test.go:293: seed=42 rows=16384 calibration=1 held-out=2 budget_factor=1.10 costs=cpu-cycles/row
+=== RUN   TestProfiledZstdSelection/app_hvac_mode_id
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_hvac_mode_id distinct=3 repeats=379 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_id 16384 current 2777 2830 529 608 0.037 7.09 40.12 1 232 233 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_id 16384 state-byte-ids 16390 16443 269 348 0.021 7.23 139.63 1 98 133 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_id 16384 state-runs 258 311 259 338 0.021 6.52 178.30 1 6 274 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_id 16384 current 5570 5676 958 1037 0.032 9.30 61.18 1 481 429 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_id 16384 state-byte-ids 32780 32886 650 729 0.022 6.27 177.56 1 267 156 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_id 16384 state-runs 517 623 466 545 0.017 4.61 164.56 1 15 533 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_hvac_mode_id 3 current current 1037 1037 1037 1037 61.18 61.18 61.18 67.30
+=== RUN   TestProfiledZstdSelection/app_hvac_mode_label
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_hvac_mode_label distinct=3 repeats=379 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_label 16384 current 5685 5738 1228 1307 0.080 15.13 224.57 1 166 1043 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_label 16384 state-byte-ids 16420 16473 314 393 0.024 7.58 175.04 1 98 163 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_label 16384 state-runs 288 341 300 379 0.023 6.02 183.66 1 6 304 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_label 16384 current 11380 11486 2152 2231 0.068 10.34 178.95 1 320 1836 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_label 16384 state-byte-ids 32840 32946 705 784 0.024 5.50 165.95 1 270 182 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_label 16384 state-runs 577 683 512 591 0.018 4.63 205.21 1 19 557 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_hvac_mode_label 3 state-runs state-byte-ids 2231 2231 591 784 178.95 178.95 205.21 196.85
+=== RUN   TestProfiledZstdSelection/app_hvac_mode_bounce
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_hvac_mode_bounce distinct=4 repeats=368 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_bounce 16384 current 2977 3030 696 775 0.047 12.65 82.94 1 269 350 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_bounce 16384 state-byte-ids 16390 16443 429 508 0.031 9.26 176.37 1 157 97 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_hvac_mode_bounce 16384 state-runs 1094 1147 327 406 0.025 6.74 179.41 1 30 283 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_bounce 16384 current 5986 6092 1214 1293 0.039 8.62 75.57 1 528 605 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_bounce 16384 state-byte-ids 32780 32886 872 951 0.029 6.33 173.48 1 361 105 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_hvac_mode_bounce 16384 state-runs 2242 2348 630 709 0.022 5.06 161.42 1 85 544 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_hvac_mode_bounce 3 current current 1293 1293 1293 1293 75.57 75.57 75.57 83.13
+=== RUN   TestProfiledZstdSelection/app_temperature_clean
+    profiled_zstd_probe_test.go:303: PROFILE app_temperature_clean {exact:96 repeats:94 wideXOR:0 narrowD2:92 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_clean 16384 current 2187 2240 334 413 0.025 6.80 104.81 1 75 181 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_clean 16384 layered-auto 2556 2609 550 629 0.038 11.32 146.49 1 142 277 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_clean 16384 current 4351 4457 348 427 0.013 5.98 114.47 1 66 194 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_clean 16384 layered-auto 5091 5197 819 898 0.027 7.40 99.00 1 244 359 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_temperature_clean 2 current current 427 898 427 427 114.47 99.00 114.47 125.92
+=== RUN   TestProfiledZstdSelection/app_temperature_noisy
+    profiled_zstd_probe_test.go:303: PROFILE app_temperature_noisy {exact:96 repeats:53 wideXOR:0 narrowD2:35 samples:96 period:21 periodTicks:true varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 current 8692 8745 5473 5552 0.339 54.66 261.76 1 744 4522 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 decimal-simple8b 4579 4632 3111 3190 0.195 21.05 138.16 1 63 4297 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 decimal-tiles-512 5326 5379 3338 3417 0.209 35.38 153.95 1 115 4397 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 xdmi-front-tail 16773 16826 3972 4051 0.247 61.39 130.61 1 1891 617 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 tick-correction-rows 16801 16854 3688 3767 0.230 40.23 308.24 1 1850 352 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 tick-correction-planes 16801 16854 3688 3767 0.230 37.84 145.31 1 1850 352 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 layered-auto 16928 16981 3726 3805 0.232 36.23 140.66 1 1865 355 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 tick-high-suffix 16801 16854 3688 3767 0.230 39.62 123.26 1 1850 352 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 detected-period 17005 17058 4583 4662 0.285 59.15 161.10 1 2157 777 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_noisy 16384 detected-period-high-suffix 17005 17058 4583 4662 0.285 67.50 189.22 1 2157 777 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 current 17340 17446 10238 10317 0.315 63.67 221.46 1 1720 7442 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 decimal-simple8b 9238 9344 6121 6200 0.189 22.29 109.07 1 141 8587 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 decimal-tiles-512 10724 10830 6598 6677 0.204 26.63 103.06 1 272 8599 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 xdmi-front-tail 33546 33652 7821 7900 0.241 41.97 114.85 1 3739 922 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 tick-correction-rows 33603 33709 7360 7439 0.227 42.48 144.31 1 3724 432 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 tick-correction-planes 33603 33709 7360 7439 0.227 39.14 191.41 1 3724 432 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 layered-auto 33857 33963 7414 7493 0.229 45.04 179.78 1 3732 458 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 tick-high-suffix 33603 33709 7360 7439 0.227 43.07 221.11 1 3724 432 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 detected-period 34010 34116 9210 9289 0.283 55.23 199.21 1 4210 1395 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_noisy 16384 detected-period-high-suffix 34010 34116 9210 9289 0.283 66.20 209.97 1 4210 1395 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_temperature_noisy 10 decimal-simple8b decimal-simple8b 10317 7493 6200 6200 221.46 179.78 109.07 243.61
+=== RUN   TestProfiledZstdSelection/app_temperature_faults
+    profiled_zstd_probe_test.go:303: PROFILE app_temperature_faults {exact:96 repeats:60 wideXOR:0 narrowD2:47 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 current 10768 10821 5607 5686 0.347 42.73 281.89 1 726 4656 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 decimal-simple8b 6795 6848 3272 3351 0.205 22.47 153.60 1 62 4503 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 decimal-tiles-512 7518 7571 3543 3622 0.221 27.33 164.63 1 133 4537 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 xdmi-front-tail 18757 18810 4070 4149 0.253 43.84 153.76 1 1887 700 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 tick-correction-rows 18764 18817 3790 3869 0.236 36.11 201.84 1 1847 441 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 tick-correction-planes 18764 18817 3790 3869 0.236 34.91 218.46 1 1847 441 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 layered-auto 18897 18950 3844 3923 0.239 51.27 249.75 1 1873 419 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_temperature_faults 16384 tick-high-suffix 18764 18817 3790 3869 0.236 41.93 210.94 1 1847 441 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 current 21488 21594 10535 10614 0.324 50.04 379.71 1 1703 7672 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 decimal-simple8b 13600 13706 6400 6479 0.198 22.61 119.51 1 161 8760 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 decimal-tiles-512 15141 15247 6985 7064 0.216 26.57 111.97 1 335 8773 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 xdmi-front-tail 37542 37648 8094 8173 0.249 38.02 138.67 1 3767 1029 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 tick-correction-rows 37562 37668 7559 7638 0.233 35.76 160.55 1 3712 598 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 tick-correction-planes 37562 37668 7559 7638 0.233 38.08 137.17 1 3712 598 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 layered-auto 37821 37927 7634 7713 0.235 38.59 182.10 1 3744 646 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_temperature_faults 16384 tick-high-suffix 37562 37668 7559 7638 0.233 55.66 230.59 1 3712 598 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_temperature_faults 8 decimal-simple8b decimal-simple8b 10614 7713 6479 6479 379.71 182.10 119.51 417.68
+=== RUN   TestProfiledZstdSelection/app_stock_price_ticks
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_stock_price_ticks distinct=93 repeats=139 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_ticks 16384 current 5969 6022 6036 6115 0.373 3.49 59.74 1 0 6022 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_ticks 16384 integer-prototype-stage1 10340 10393 5548 5627 0.343 44.72 133.22 1 579 7018 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_ticks 16384 current 11938 12044 12058 12137 0.370 2.80 66.91 1 0 12044 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_ticks 16384 integer-prototype-stage1 20937 21043 11007 11086 0.338 53.01 160.48 1 1467 12574 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_stock_price_ticks 2 current current 12137 12137 12137 12137 66.91 66.91 66.91 73.61
+=== RUN   TestProfiledZstdSelection/app_stock_price_float
+    profiled_zstd_probe_test.go:303: PROFILE app_stock_price_float {exact:96 repeats:34 wideXOR:0 narrowD2:22 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 current 11690 11743 11757 11836 0.722 5.47 220.13 1 0 11743 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 decimal-simple8b 5971 6024 6038 6117 0.373 4.63 120.89 1 0 6024 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 decimal-tiles-512 6686 6739 5324 5403 0.330 43.91 173.72 1 56 6180 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 xdmi-front-tail 20357 20410 7427 7506 0.458 99.17 235.39 1 1688 6632 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 tick-correction-rows 16815 16868 6123 6202 0.379 76.81 220.80 1 1974 4064 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 tick-correction-planes 16815 16868 6123 6202 0.379 77.08 198.36 1 1974 4064 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 layered-auto 16942 16995 6138 6217 0.379 80.97 283.64 1 1979 4083 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_price_float 16384 tick-high-suffix 16815 16868 6123 6202 0.379 71.63 225.52 1 1974 4064 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 current 22989 23095 23109 23188 0.708 3.35 192.13 1 0 23095 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 decimal-simple8b 11942 12048 12062 12141 0.371 3.75 92.20 1 0 12048 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 decimal-tiles-512 13324 13430 10331 10410 0.318 37.91 159.67 1 121 12203 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 xdmi-front-tail 39690 39796 14581 14660 0.447 96.52 212.60 1 3648 11020 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 tick-correction-rows 33616 33722 12158 12237 0.373 92.12 258.10 1 4204 6090 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 tick-correction-planes 33616 33722 12158 12237 0.373 100.60 257.23 1 4204 6090 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 layered-auto 33870 33976 12155 12234 0.373 84.61 286.49 1 4230 6045 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_price_float 16384 tick-high-suffix 33616 33722 12158 12237 0.373 77.02 287.04 1 4204 6090 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_stock_price_float 8 decimal-tiles-512 decimal-tiles-512 23188 12234 10410 10410 192.13 286.49 159.67 211.34
+=== RUN   TestProfiledZstdSelection/app_stock_quote_bounce
+    profiled_zstd_probe_test.go:303: PROFILE app_stock_quote_bounce {exact:96 repeats:15 wideXOR:0 narrowD2:7 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 current 17242 17295 17309 17388 1.061 7.47 226.27 1 0 17295 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 decimal-simple8b 8347 8400 8414 8493 0.518 4.00 108.70 1 0 8400 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 decimal-tiles-512 8974 9027 7697 7776 0.475 36.68 97.57 1 49 8543 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 xdmi-front-tail 20869 20922 9608 9687 0.591 91.92 183.23 1 648 13870 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 tick-correction-rows 16843 16896 8008 8087 0.494 89.08 289.26 1 1215 10493 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 tick-correction-planes 16843 16896 8008 8087 0.494 108.92 275.77 1 1215 10493 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 layered-auto 16970 17023 8022 8101 0.494 125.81 280.08 1 1213 10504 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_stock_quote_bounce 16384 tick-high-suffix 16843 16896 8008 8087 0.494 115.24 230.53 1 1215 10493 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 current 34599 34705 34719 34798 1.062 3.78 176.56 1 0 34705 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 decimal-simple8b 16726 16832 16846 16925 0.517 3.62 76.08 1 0 16832 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 decimal-tiles-512 18060 18166 15136 15215 0.464 25.77 120.03 1 114 17058 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 xdmi-front-tail 39690 39796 19126 19205 0.586 99.01 265.39 1 1492 26386 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 tick-correction-rows 33637 33743 15663 15742 0.480 84.49 224.97 1 3352 16161 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 tick-correction-planes 33637 33743 15663 15742 0.480 69.52 168.89 1 3352 16161 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 layered-auto 33891 33997 15700 15779 0.482 114.10 275.81 1 3352 16154 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_stock_quote_bounce 16384 tick-high-suffix 33637 33743 15663 15742 0.480 99.54 261.80 1 3352 16161 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_stock_quote_bounce 8 decimal-tiles-512 decimal-tiles-512 34798 15779 15215 15215 176.56 275.81 120.03 194.22
+=== RUN   TestProfiledZstdSelection/app_sine_periodic
+    profiled_zstd_probe_test.go:303: PROFILE app_sine_periodic {exact:1 repeats:0 wideXOR:0 narrowD2:0 samples:96 period:173 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 current 106653 106706 16301 16416 1.002 120.58 574.74 2 664 14709 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 xdmi-front-tail 115077 115130 3777 3892 0.238 40.59 104.60 2 551 2537 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 raw-rows 131073 131126 2917 3068 0.187 24.11 37.85 3 5 2846 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 raw-planes 131073 131126 3074 3225 0.197 37.79 127.20 3 526 2600 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 layered-auto 115328 115381 3918 4033 0.246 39.24 114.46 2 556 2535 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 ordered-d2-pfor-planes 131121 131174 2167 2318 0.141 27.03 135.10 3 71 1874 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_periodic 16384 detected-period 5569 5622 1494 1573 0.096 9.44 61.89 1 16 1426 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 current 213309 213415 34159 34346 1.048 56.25 479.17 4 779 32209 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 xdmi-front-tail 230154 230260 7692 7879 0.240 46.14 107.95 4 1153 5140 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 raw-rows 262146 262252 5843 6066 0.185 23.66 38.02 5 10 5710 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 raw-planes 262146 262252 6123 6346 0.194 30.56 87.67 5 1049 5193 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 layered-auto 230656 230762 7968 8155 0.249 36.93 89.10 4 1150 5134 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 ordered-d2-pfor-planes 262242 262348 4361 4584 0.140 22.08 98.51 5 156 3767 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_periodic 16384 detected-period 11138 11244 1568 1647 0.050 4.14 53.76 1 30 1445 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_sine_periodic 7 detected-period detected-period 34346 8155 1647 1647 479.17 89.10 53.76 527.09
+=== RUN   TestProfiledZstdSelection/app_sine_clean
+    profiled_zstd_probe_test.go:303: PROFILE app_sine_clean {exact:1 repeats:0 wideXOR:0 narrowD2:0 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 current 106694 106747 106775 106890 6.524 22.58 275.80 2 0 106747 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 xdmi-front-tail 115077 115130 38285 38400 2.344 101.59 136.68 2 1229 35687 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 raw-rows 131073 131126 73222 73373 4.478 163.36 177.13 3 7150 77097 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 raw-planes 131073 131126 50429 50580 3.087 40.70 92.63 3 783 49491 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 layered-auto 115328 115381 38347 38462 2.348 86.23 261.05 2 1238 35702 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_clean 16384 ordered-d2-pfor-planes 131121 131174 47401 47552 2.902 49.75 208.78 3 656 46390 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 current 213401 213507 213563 213750 6.523 11.85 357.00 4 0 213507 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 xdmi-front-tail 230154 230260 77632 77819 2.375 103.49 185.60 4 2410 72659 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 raw-rows 262146 262252 119674 119897 3.659 367.93 302.26 5 19589 121673 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 raw-planes 262146 262252 111480 111703 3.409 45.27 98.70 5 1360 109961 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 layered-auto 230656 230762 77777 77964 2.379 86.71 181.19 4 2508 72577 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_clean 16384 ordered-d2-pfor-planes 262242 262348 104145 104368 3.185 67.08 157.61 5 1169 102227 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_sine_clean 6 xdmi-front-tail xdmi-front-tail 213750 77964 77819 77819 357.00 181.19 185.60 392.70
+=== RUN   TestProfiledZstdSelection/app_sine_noisy
+    profiled_zstd_probe_test.go:303: PROFILE app_sine_noisy {exact:0 repeats:0 wideXOR:0 narrowD2:0 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 current 106738 106791 106819 106934 6.527 13.85 307.43 2 0 106791 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 xdmi-front-tail 115077 115130 101270 101385 6.188 187.98 244.55 2 1147 99543 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 raw-rows 131073 131126 131167 131318 8.015 237.50 35.58 3 0 131126 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 raw-planes 131073 131126 101102 101253 6.180 89.56 138.12 3 697 100421 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 layered-auto 115328 115381 101328 101443 6.192 230.04 189.24 2 1208 99611 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_sine_noisy 16384 ordered-d2-pfor-planes 131121 131174 98656 98807 6.031 66.54 187.09 3 9 98564 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 current 213464 213570 213626 213813 6.525 13.96 346.93 4 0 213570 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 xdmi-front-tail 230154 230260 202579 202766 6.188 160.68 187.55 4 2374 199171 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 raw-rows 262146 262252 262321 262544 8.012 11.17 51.46 5 0 262252 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 raw-planes 262146 262252 203740 203963 6.224 100.51 124.79 5 1137 202316 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 layered-auto 230656 230762 202839 203026 6.196 163.71 273.32 4 2526 199321 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_sine_noisy 16384 ordered-d2-pfor-planes 262242 262348 197322 197545 6.029 102.77 223.52 5 18 197153 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_sine_noisy 6 ordered-d2-pfor-planes ordered-d2-pfor-planes 213813 203026 197545 197545 346.93 273.32 223.52 381.62
+=== RUN   TestProfiledZstdSelection/app_trend_clean
+    profiled_zstd_probe_test.go:303: PROFILE app_trend_clean {exact:96 repeats:0 wideXOR:0 narrowD2:93 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 current 18824 18877 2881 2960 0.181 28.95 172.65 1 489 2019 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 decimal-simple8b 6491 6544 225 304 0.019 5.98 85.13 1 40 98 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 decimal-tiles-512 2734 2787 317 396 0.024 6.46 71.38 1 60 174 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 xdmi-front-tail 33669 33722 1353 1432 0.087 15.75 66.88 1 503 672 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 tick-correction-rows 825 878 279 358 0.022 6.87 100.36 1 80 181 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 tick-correction-planes 825 878 279 358 0.022 5.50 100.87 1 80 181 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 layered-auto 920 973 277 356 0.022 5.78 97.95 1 83 165 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 tick-high-suffix 741 794 272 351 0.021 5.45 104.12 1 80 168 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_clean 16384 ordered-d2-pfor-planes 16633 16686 659 738 0.045 11.10 43.22 1 499 176 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 current 36911 37017 3755 3834 0.117 12.02 133.72 1 649 2563 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 decimal-simple8b 12982 13088 256 335 0.010 2.45 53.25 1 45 125 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 decimal-tiles-512 5468 5574 481 560 0.017 3.90 61.12 1 96 296 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 xdmi-front-tail 67338 67444 2406 2521 0.077 12.43 72.42 2 918 1069 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 tick-correction-rows 1650 1756 504 583 0.018 4.22 108.82 1 163 322 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 tick-correction-planes 1650 1756 504 583 0.018 4.21 103.80 1 163 322 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 layered-auto 1840 1946 509 588 0.018 4.87 119.09 1 167 309 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 tick-high-suffix 1482 1588 491 570 0.017 3.86 97.74 1 164 308 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_clean 16384 ordered-d2-pfor-planes 33226 33332 900 979 0.030 7.95 46.06 1 592 243 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_trend_clean 9 decimal-simple8b decimal-simple8b 3834 588 335 335 133.72 119.09 53.25 147.09
+=== RUN   TestProfiledZstdSelection/app_trend_noisy
+    profiled_zstd_probe_test.go:303: PROFILE app_trend_noisy {exact:96 repeats:2 wideXOR:2 narrowD2:1 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 current 23734 23787 23801 23880 1.458 8.45 177.74 1 0 23787 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 decimal-simple8b 14611 14664 14678 14757 0.901 4.10 69.91 1 0 14664 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 decimal-tiles-512 15158 15211 15001 15080 0.920 42.70 86.11 1 36 14860 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 xdmi-front-tail 34181 34234 15851 15930 0.972 59.31 103.68 1 716 16699 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 tick-correction-rows 17079 17132 13594 13673 0.835 31.67 116.67 1 57 16728 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 tick-correction-planes 17079 17132 13594 13673 0.835 35.85 157.96 1 57 16728 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 layered-auto 17206 17259 13579 13658 0.834 54.48 239.45 1 75 16652 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_trend_noisy 16384 tick-high-suffix 16904 16957 16971 17050 1.041 25.27 147.87 1 0 16957 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 current 47799 47905 47919 47998 1.465 3.89 194.21 1 0 47905 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 decimal-simple8b 29230 29336 29350 29429 0.898 5.70 91.19 1 0 29336 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 decimal-tiles-512 30340 30446 29926 30005 0.916 35.72 158.67 1 80 29685 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 xdmi-front-tail 67338 67444 30739 30854 0.942 65.53 107.22 2 1052 33286 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 tick-correction-rows 34242 34348 27283 27362 0.835 50.58 191.17 1 120 33505 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 tick-correction-planes 34242 34348 27283 27362 0.835 46.60 155.12 1 120 33505 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 layered-auto 34496 34602 27134 27213 0.830 44.96 131.95 1 173 33202 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_trend_noisy 16384 tick-high-suffix 33843 33949 33963 34042 1.039 12.28 122.16 1 0 33949 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_trend_noisy 8 tick-correction-rows layered-auto 47998 27213 27362 27213 194.21 131.95 191.17 213.63
+=== RUN   TestProfiledZstdSelection/app_grid_frequency_clean
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_frequency_clean {exact:96 repeats:78 wideXOR:0 narrowD2:61 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 current 4920 4973 3219 3298 0.201 20.56 114.81 1 316 2898 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 decimal-simple8b 3627 3680 1661 1740 0.106 17.86 74.75 1 263 1774 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 decimal-tiles-512 4344 4397 2125 2204 0.135 26.56 130.80 1 338 2147 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 xdmi-front-tail 31109 31162 3583 3662 0.224 40.86 120.08 1 1907 1042 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 tick-correction-rows 16855 16908 2721 2800 0.171 41.56 149.69 1 1640 496 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 tick-correction-planes 16855 16908 2721 2800 0.171 32.69 177.45 1 1640 496 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 layered-auto 13641 13694 3233 3312 0.202 33.70 125.16 1 1224 1545 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 tick-high-suffix 9675 9728 4218 4297 0.262 29.80 142.06 1 872 3440 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_clean 16384 ordered-d2-pfor-planes 131121 131174 11825 11976 0.731 105.28 208.83 3 7186 390 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 current 9862 9968 5636 5715 0.174 17.95 103.98 1 826 4330 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 decimal-simple8b 7286 7392 3612 3691 0.113 11.20 62.40 1 697 3351 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 decimal-tiles-512 8679 8785 4040 4119 0.126 11.88 67.01 1 807 3459 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 xdmi-front-tail 65290 65396 6974 7053 0.215 29.93 55.42 1 3716 1825 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 tick-correction-rows 33652 33758 5277 5356 0.163 23.38 106.69 1 3216 918 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 tick-correction-planes 33652 33758 5277 5356 0.163 25.07 128.77 1 3216 918 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 layered-auto 26572 26678 6292 6371 0.194 39.45 169.71 1 2420 2764 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 tick-high-suffix 18402 18508 7811 7890 0.241 40.99 184.90 1 1915 4946 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_clean 16384 ordered-d2-pfor-planes 262242 262348 23472 23695 0.723 109.66 225.92 5 14192 743 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_frequency_clean 9 decimal-simple8b decimal-simple8b 5715 6371 3691 3691 103.98 169.71 62.40 114.38
+=== RUN   TestProfiledZstdSelection/app_grid_frequency_noisy
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_frequency_noisy {exact:96 repeats:17 wideXOR:0 narrowD2:8 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 current 17497 17550 17564 17643 1.077 6.50 197.01 1 0 17550 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-simple8b 8819 8872 8886 8965 0.547 3.87 89.39 1 0 8872 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-tiles-512 9430 9483 8172 8251 0.504 25.36 92.94 1 46 8997 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-front-tail 32133 32186 9976 10055 0.614 66.94 110.42 1 894 13776 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-rows 16859 16912 8313 8392 0.512 50.37 183.91 1 886 12159 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-planes 16859 16912 8313 8392 0.512 62.24 173.42 1 886 12159 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 layered-auto 16986 17039 8334 8413 0.513 56.91 203.37 1 875 12244 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_frequency_noisy 16384 tick-high-suffix 16838 16891 8307 8386 0.512 61.01 201.13 1 886 12152 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 current 35155 35261 29986 30065 0.918 51.90 247.62 1 475 32719 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-simple8b 17614 17720 17734 17813 0.544 3.83 63.58 1 0 17720 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 decimal-tiles-512 18820 18926 16053 16132 0.492 42.27 101.21 1 90 17944 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 xdmi-front-tail 65802 65908 20183 20298 0.619 90.93 224.96 2 2255 25418 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-rows 33722 33828 16743 16822 0.513 61.66 205.37 1 2409 21008 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 tick-correction-planes 33722 33828 16743 16822 0.513 70.99 137.76 1 2409 21008 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 layered-auto 33976 34082 16814 16893 0.516 60.46 245.59 1 2443 20935 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_frequency_noisy 16384 tick-high-suffix 33687 33793 16742 16821 0.513 79.53 147.01 1 2405 21010 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_frequency_noisy 8 decimal-tiles-512 decimal-tiles-512 30065 16893 16132 16132 247.62 245.59 101.21 272.38
+=== RUN   TestProfiledZstdSelection/app_grid_voltage_rms
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_voltage_rms {exact:96 repeats:18 wideXOR:0 narrowD2:10 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 current 15112 15165 12161 12240 0.747 55.78 230.52 1 312 13487 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 decimal-simple8b 7219 7272 7286 7365 0.450 3.79 56.10 1 0 7272 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 decimal-tiles-512 7894 7947 6625 6704 0.409 26.02 77.66 1 58 7371 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 xdmi-front-tail 18821 18874 8160 8239 0.503 85.64 150.09 1 1652 7840 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 tick-correction-rows 16922 16975 6908 6987 0.426 65.03 282.75 1 2318 4280 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 tick-correction-planes 16922 16975 6908 6987 0.426 100.40 214.37 1 2318 4280 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 layered-auto 17049 17102 6944 7023 0.429 101.09 284.62 1 2324 4284 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_rms 16384 tick-high-suffix 16852 16905 6897 6976 0.426 81.21 296.82 1 2307 4292 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 current 30751 30857 24962 25041 0.764 54.61 198.60 1 597 27563 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 decimal-simple8b 14582 14688 14702 14781 0.451 2.69 62.77 1 0 14688 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 decimal-tiles-512 15932 16038 13218 13297 0.406 20.46 85.53 1 106 14926 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 xdmi-front-tail 38666 38772 16540 16619 0.507 63.00 176.79 1 3686 13439 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 tick-correction-rows 33809 33915 13523 13602 0.415 95.29 219.33 1 5084 5527 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 tick-correction-planes 33809 33915 13523 13602 0.415 123.87 375.00 1 5084 5527 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 layered-auto 34063 34169 13599 13678 0.417 87.71 166.97 1 5105 5518 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_rms 16384 tick-high-suffix 33669 33775 13483 13562 0.414 66.76 142.03 1 5063 5549 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_voltage_rms 8 decimal-tiles-512 decimal-tiles-512 25041 13678 13297 13297 198.60 166.97 85.53 218.46
+=== RUN   TestProfiledZstdSelection/app_grid_current_rms
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_current_rms {exact:96 repeats:2 wideXOR:21 narrowD2:0 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 current 19930 19983 19997 20076 1.225 4.17 170.22 1 0 19983 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 decimal-simple8b 10995 11048 11062 11141 0.680 3.73 63.60 1 0 11048 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 decimal-tiles-512 11630 11683 11421 11500 0.702 29.25 131.06 1 49 11239 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 xdmi-front-tail 31109 31162 13400 13479 0.823 41.65 108.19 1 659 14870 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 tick-correction-rows 17260 17313 10931 11010 0.672 55.51 280.01 1 354 14743 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 tick-correction-planes 17260 17313 10931 11010 0.672 53.40 175.73 1 354 14743 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 layered-auto 17387 17440 10946 11025 0.673 57.32 185.19 1 364 14699 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_rms 16384 tick-high-suffix 16973 17026 10883 10962 0.669 28.03 185.11 1 299 14845 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 current 43782 43888 43902 43981 1.342 7.00 211.68 1 0 43888 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 decimal-simple8b 24246 24352 24366 24445 0.746 7.55 98.91 1 0 24352 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 decimal-tiles-512 25436 25542 24961 25040 0.764 59.05 129.42 1 90 24700 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 xdmi-front-tail 67338 67444 29609 29724 0.907 76.76 167.90 2 815 32943 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 tick-correction-rows 34220 34326 23560 23639 0.721 67.14 229.84 1 241 32706 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 tick-correction-planes 34220 34326 23560 23639 0.721 82.71 262.87 1 241 32706 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 layered-auto 34474 34580 23547 23626 0.721 65.96 270.00 1 250 32689 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_rms 16384 tick-high-suffix 33842 33948 23532 23611 0.721 50.59 204.72 1 152 32983 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_current_rms 8 tick-high-suffix tick-high-suffix 43981 23626 23611 23611 211.68 270.00 204.72 232.85
+=== RUN   TestProfiledZstdSelection/app_grid_active_power
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_active_power {exact:96 repeats:1 wideXOR:0 narrowD2:0 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 current 110119 110172 37235 37350 2.280 425.51 762.81 2 14908 14047 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 xdmi-front-tail 121221 121274 19125 19240 1.174 207.10 286.12 2 1701 18677 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 tick-correction-rows 17858 17911 15075 15154 0.925 75.18 256.74 1 75 17434 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 tick-correction-planes 17858 17911 14787 14866 0.907 65.88 219.36 1 74 16945 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 layered-auto 17985 18038 14782 14861 0.907 54.60 249.26 1 87 16909 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_active_power 16384 tick-high-suffix 17280 17333 17347 17426 1.064 16.07 174.24 1 0 17333 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 current 218723 218829 72609 72796 2.222 432.15 906.16 4 29488 27300 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 xdmi-front-tail 234762 234868 36885 37072 1.131 99.64 194.81 4 2518 37429 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 tick-correction-rows 35284 35390 29079 29158 0.890 56.47 219.61 1 166 34250 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 tick-correction-planes 35284 35390 28486 28565 0.872 31.25 188.19 1 132 33444 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 layered-auto 35538 35644 28471 28550 0.871 50.05 156.60 1 153 33357 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_active_power 16384 tick-high-suffix 34380 34486 34500 34579 1.055 20.67 130.38 1 0 34486 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_active_power 6 layered-auto layered-auto 72796 28550 28550 28550 906.16 156.60 156.60 996.77
+=== RUN   TestProfiledZstdSelection/app_grid_energy_counter
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_grid_energy_counter distinct=3 repeats=381 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_energy_counter 16384 current 2737 2790 476 555 0.034 8.22 49.93 1 141 304 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_energy_counter 16384 state-byte-ids 2738 2791 477 556 0.034 7.36 71.58 1 141 306 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_energy_counter 16384 state-runs 2738 2791 477 556 0.034 7.76 98.09 1 141 306 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_energy_counter 16384 integer-prototype-stage1 2976 3029 530 609 0.037 7.58 42.95 1 184 237 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_energy_counter 16384 current 8682 8788 1959 2038 0.062 12.70 49.68 1 678 1152 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_energy_counter 16384 state-byte-ids 8684 8790 1962 2041 0.062 10.42 74.12 1 678 1153 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_energy_counter 16384 state-runs 8684 8790 1962 2041 0.062 11.35 67.07 1 678 1153 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_energy_counter 16384 integer-prototype-stage1 15377 15483 1967 2046 0.062 9.48 51.79 1 852 608 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_energy_counter 4 current current 2038 2038 2038 2038 49.68 49.68 49.68 54.65
+=== RUN   TestProfiledZstdSelection/app_grid_voltage_waveform
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_voltage_waveform {exact:96 repeats:0 wideXOR:11 narrowD2:0 samples:96 period:64 periodTicks:true varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 current 34636 34690 34264 34343 2.096 58.97 213.39 1 155 33812 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-simple8b 21491 21545 21559 21638 1.321 7.52 61.75 1 0 21545 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-tiles-512 21950 22004 21441 21520 1.313 78.89 196.91 1 150 20946 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-front-tail 49541 49595 18029 18108 1.105 58.97 139.26 1 717 16600 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-rows 17025 17079 12679 12758 0.779 58.06 147.53 1 95 16366 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-planes 17025 17079 12679 12758 0.779 40.31 251.74 1 95 16366 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 layered-auto 17152 17206 12690 12769 0.779 63.16 272.04 1 97 16375 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 tick-high-suffix 17025 17079 12679 12758 0.779 54.70 210.02 1 95 16366 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 detected-period 18209 18263 8249 8328 0.508 98.67 237.41 1 856 13356 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_voltage_waveform 16384 detected-period-high-suffix 18209 18263 8249 8328 0.508 84.57 184.72 1 856 13356 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 current 69274 69382 64828 64943 1.982 133.30 348.58 2 1525 60542 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-simple8b 42990 43098 43112 43191 1.318 9.94 89.86 1 0 43098 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 decimal-tiles-512 43916 44024 42187 42266 1.290 87.72 122.87 1 563 40439 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 xdmi-front-tail 99082 99190 36024 36139 1.103 52.28 99.03 2 1463 33154 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-rows 34050 34158 25269 25348 0.774 41.10 165.73 1 194 32670 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 tick-correction-planes 34050 34158 25269 25348 0.774 53.04 167.48 1 194 32670 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 layered-auto 34304 34412 25263 25342 0.773 73.39 244.02 1 203 32663 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 tick-high-suffix 34050 34158 25269 25348 0.774 58.96 226.62 1 194 32670 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 detected-period 36418 36526 16769 16848 0.514 113.41 201.89 1 2730 21312 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_voltage_waveform 16384 detected-period-high-suffix 36418 36526 16769 16848 0.514 83.08 215.68 1 2730 21312 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_voltage_waveform 10 detected-period-high-suffix detected-period 64943 25342 16848 16848 348.58 244.02 215.68 383.44
+=== RUN   TestProfiledZstdSelection/app_grid_current_waveform
+    profiled_zstd_probe_test.go:303: PROFILE app_grid_current_waveform {exact:96 repeats:0 wideXOR:14 narrowD2:0 samples:96 period:64 periodTicks:true varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 current 34619 34673 34687 34766 2.122 6.06 168.19 1 0 34673 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 decimal-simple8b 23803 23857 23871 23950 1.462 7.03 70.27 1 0 23857 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 decimal-tiles-512 24302 24356 24370 24449 1.492 23.36 166.48 1 0 24356 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 xdmi-front-tail 55173 55227 24212 24291 1.483 82.47 195.23 1 1604 20571 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-rows 33345 33399 33413 33492 2.044 6.84 140.35 1 0 33399 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-planes 33345 33399 20825 20904 1.276 102.87 223.43 1 1929 17170 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 layered-auto 33472 33526 20836 20915 1.277 92.10 316.27 1 1938 17164 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 tick-high-suffix 31293 31347 21640 21719 1.326 77.37 224.11 1 1639 18238 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 detected-period 30389 30443 19377 19456 1.188 71.13 223.42 1 1520 19468 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_grid_current_waveform 16384 detected-period-high-suffix 21863 21917 19186 19265 1.176 27.21 147.38 1 184 20799 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 current 69256 69364 69392 69507 2.121 5.08 166.94 2 0 69364 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 decimal-simple8b 47614 47722 47736 47815 1.459 4.16 67.02 1 0 47722 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 decimal-tiles-512 48580 48688 48702 48781 1.489 23.96 84.18 1 0 48688 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 xdmi-front-tail 110346 110454 48798 48913 1.493 95.02 128.31 2 3302 41420 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-rows 66690 66798 66826 66941 2.043 5.97 123.41 2 0 66798 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 tick-correction-planes 66690 66798 41613 41728 1.273 79.16 170.21 2 3849 34172 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 layered-auto 66944 67052 41643 41758 1.274 100.62 208.61 2 3861 34195 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 tick-high-suffix 63510 63618 42903 42982 1.312 125.03 241.51 1 3431 35808 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 detected-period 61168 61276 38773 38852 1.186 81.53 188.64 1 3069 38600 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_grid_current_waveform 16384 detected-period-high-suffix 43843 43951 38229 38308 1.169 23.75 104.73 1 405 41426 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_grid_current_waveform 10 detected-period-high-suffix detected-period-high-suffix 69507 41758 38308 38308 166.94 208.61 104.73 183.64
+=== RUN   TestProfiledZstdSelection/app_alarm_bursts
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_alarm_bursts distinct=2 repeats=379 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_alarm_bursts 16384 current 2057 2110 105 184 0.011 3.92 41.70 1 11 55 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_alarm_bursts 16384 state-byte-ids 16387 16440 109 188 0.011 4.36 131.85 1 16 48 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_alarm_bursts 16384 state-runs 36 89 85 164 0.010 4.66 122.30 1 4 58 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_alarm_bursts 16384 current 4114 4220 163 242 0.007 2.81 28.94 1 21 81 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_alarm_bursts 16384 state-byte-ids 32774 32880 171 250 0.008 2.76 124.69 1 31 64 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_alarm_bursts 16384 state-runs 64 170 128 207 0.006 2.21 123.62 1 9 90 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_alarm_bursts 3 current current 242 242 242 242 28.94 28.94 28.94 31.84
+=== RUN   TestProfiledZstdSelection/app_event_counts
+    profiled_zstd_probe_test.go:305: STATE_PROFILE app_event_counts distinct=4 repeats=367 samples=384
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_event_counts 16384 current 5441 5494 2317 2396 0.146 14.83 50.46 1 498 1567 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_event_counts 16384 state-byte-ids 16668 16721 2142 2221 0.136 15.96 166.17 1 656 1555 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP app_event_counts 16384 state-runs 3288 3341 1905 1984 0.121 17.71 207.24 1 127 1869 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_event_counts 16384 current 11306 11412 4598 4677 0.143 15.84 93.97 1 1037 2965 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_event_counts 16384 state-byte-ids 33333 33439 4300 4379 0.134 22.95 199.89 1 1334 3068 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP app_event_counts 16384 state-runs 6813 6919 3720 3799 0.116 12.56 164.91 1 300 3638 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION app_event_counts 3 current current 4677 4677 4677 4677 93.97 93.97 93.97 103.37
+=== RUN   TestProfiledZstdSelection/mixed_precision
+    profiled_zstd_probe_test.go:303: PROFILE mixed_precision {exact:91 repeats:5 wideXOR:0 narrowD2:2 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 current 88715 88768 70894 71009 4.334 473.39 708.41 2 5553 56651 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 xdmi-front-tail 39198 39251 17966 18045 1.101 52.75 142.84 1 395 22403 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 tick-correction-rows 22653 22706 16078 16157 0.986 62.21 207.85 1 145 21873 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 tick-correction-planes 22653 22706 16078 16157 0.986 70.18 202.03 1 145 21873 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 layered-auto 22780 22833 16128 16207 0.989 81.69 220.37 1 148 21934 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP mixed_precision 16384 tick-high-suffix 22653 22706 16078 16157 0.986 73.00 206.71 1 145 21873 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 current 177160 177266 135735 135886 4.147 408.69 698.42 3 12800 102970 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 xdmi-front-tail 78382 78488 35483 35598 1.086 92.96 106.99 2 797 44613 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 tick-correction-rows 45344 45450 32565 32644 0.996 46.69 169.95 1 255 44015 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 tick-correction-planes 45344 45450 32565 32644 0.996 70.12 153.92 1 255 44015 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 layered-auto 45598 45704 32580 32659 0.997 70.95 291.46 1 418 43221 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP mixed_precision 16384 tick-high-suffix 45344 45450 32565 32644 0.996 48.08 147.74 1 255 44015 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION mixed_precision 6 tick-correction-planes tick-high-suffix 135886 32659 32644 32644 698.42 291.46 153.92 768.26
+=== RUN   TestProfiledZstdSelection/sparse_spikes
+    profiled_zstd_probe_test.go:303: PROFILE sparse_spikes {exact:1 repeats:0 wideXOR:1 narrowD2:92 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 current 21492 21545 1986 2065 0.126 14.51 145.97 1 351 1112 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 xdmi-front-tail 131461 131514 3221 3372 0.206 38.87 99.33 3 1175 1058 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 raw-rows 131073 131126 22033 22184 1.354 324.73 363.31 3 16350 19157 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 raw-planes 131073 131126 2501 2652 0.162 30.75 81.60 3 786 1380 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 layered-auto 131712 131765 3337 3488 0.213 35.62 127.77 3 1220 1082 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP sparse_spikes 16384 ordered-d2-pfor-planes 17393 17446 914 993 0.061 10.74 58.26 1 65 761 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 current 42954 43060 3280 3359 0.103 9.79 163.42 1 590 1798 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 xdmi-front-tail 256778 256884 6271 6458 0.197 37.15 108.56 4 2318 2158 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 raw-rows 262146 262252 42699 42922 1.310 372.26 425.94 5 32701 37528 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 raw-planes 262146 262252 5008 5231 0.160 27.08 105.02 5 1557 2770 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 layered-auto 257280 257386 6480 6667 0.203 32.88 103.69 4 2360 2206 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP sparse_spikes 16384 ordered-d2-pfor-planes 34726 34832 1760 1839 0.056 6.74 45.35 1 132 1487 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION sparse_spikes 6 ordered-d2-pfor-planes ordered-d2-pfor-planes 3359 6667 1839 1839 163.42 103.69 45.35 179.76
+=== RUN   TestProfiledZstdSelection/white_noise
+    profiled_zstd_probe_test.go:303: PROFILE white_noise {exact:0 repeats:0 wideXOR:73 narrowD2:0 samples:96 period:0 periodTicks:false varied:false}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP white_noise 16384 current 133052 133105 133147 133298 8.136 15.31 307.87 3 0 133105 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP white_noise 16384 raw-rows 131073 131126 131167 131318 8.015 12.04 36.05 3 0 131126 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP white_noise 16384 raw-planes 131073 131126 121328 121479 7.414 184.06 253.86 3 1700 117932 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP white_noise 16384 layered-auto 131200 131253 131294 131445 8.023 44.26 175.78 3 0 131253 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP white_noise 16384 current 265921 266027 266097 266320 8.127 16.84 398.30 5 0 266027 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP white_noise 16384 raw-rows 262146 262252 262321 262544 8.012 18.87 129.33 5 0 262252 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP white_noise 16384 raw-planes 262146 262252 245222 245445 7.490 103.68 153.61 5 2934 239365 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP white_noise 16384 layered-auto 262400 262506 262577 262800 8.020 13.62 24.05 5 0 262506 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION white_noise 4 raw-planes raw-planes 266320 262800 245445 245445 398.30 24.05 153.61 438.13
+=== RUN   TestProfiledZstdSelection/changing_regimes
+    profiled_zstd_probe_test.go:303: PROFILE changing_regimes {exact:48 repeats:46 wideXOR:0 narrowD2:44 samples:96 period:0 periodTicks:false varied:true}
+    profiled_zstd_probe_test.go:308: calibration block
+    profiled_zstd_probe_test.go:309: ZSTD_COOP changing_regimes 16384 current 63930 63983 49087 49166 3.001 75.95 270.33 1 1371 45501 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP changing_regimes 16384 xdmi-front-tail 55685 55738 38451 38530 2.352 49.74 109.30 1 445 37451 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:309: ZSTD_COOP changing_regimes 16384 layered-auto 50288 50341 38195 38274 2.336 57.62 114.64 1 484 37099 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:314: held-out blocks
+    profiled_zstd_probe_test.go:317: ZSTD_COOP changing_regimes 16384 current 127935 128041 98387 98502 3.006 119.75 306.80 2 2742 91216 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP changing_regimes 16384 xdmi-front-tail 111370 111476 76919 77034 2.351 69.40 154.01 2 855 74902 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:317: ZSTD_COOP changing_regimes 16384 layered-auto 100576 100682 76427 76542 2.336 71.77 158.02 2 925 74336 0 cpu-cycles/row
+    profiled_zstd_probe_test.go:327: SELECTION changing_regimes 3 layered-auto layered-auto 98502 76542 76542 76542 306.80 158.02 158.02 337.48
+--- PASS: TestProfiledZstdSelection (29.52s)
+    --- PASS: TestProfiledZstdSelection/app_hvac_mode_id (0.46s)
+    --- PASS: TestProfiledZstdSelection/app_hvac_mode_label (0.47s)
+    --- PASS: TestProfiledZstdSelection/app_hvac_mode_bounce (0.47s)
+    --- PASS: TestProfiledZstdSelection/app_temperature_clean (0.28s)
+    --- PASS: TestProfiledZstdSelection/app_temperature_noisy (1.54s)
+    --- PASS: TestProfiledZstdSelection/app_temperature_faults (1.76s)
+    --- PASS: TestProfiledZstdSelection/app_stock_price_ticks (0.33s)
+    --- PASS: TestProfiledZstdSelection/app_stock_price_float (1.61s)
+    --- PASS: TestProfiledZstdSelection/app_stock_quote_bounce (1.52s)
+    --- PASS: TestProfiledZstdSelection/app_sine_periodic (0.98s)
+    --- PASS: TestProfiledZstdSelection/app_sine_clean (1.15s)
+    --- PASS: TestProfiledZstdSelection/app_sine_noisy (1.14s)
+    --- PASS: TestProfiledZstdSelection/app_trend_clean (1.12s)
+    --- PASS: TestProfiledZstdSelection/app_trend_noisy (1.33s)
+    --- PASS: TestProfiledZstdSelection/app_grid_frequency_clean (1.21s)
+    --- PASS: TestProfiledZstdSelection/app_grid_frequency_noisy (1.29s)
+    --- PASS: TestProfiledZstdSelection/app_grid_voltage_rms (1.39s)
+    --- PASS: TestProfiledZstdSelection/app_grid_current_rms (1.51s)
+    --- PASS: TestProfiledZstdSelection/app_grid_active_power (1.55s)
+    --- PASS: TestProfiledZstdSelection/app_grid_energy_counter (0.49s)
+    --- PASS: TestProfiledZstdSelection/app_grid_voltage_waveform (1.76s)
+    --- PASS: TestProfiledZstdSelection/app_grid_current_waveform (1.68s)
+    --- PASS: TestProfiledZstdSelection/app_alarm_bursts (0.39s)
+    --- PASS: TestProfiledZstdSelection/app_event_counts (0.40s)
+    --- PASS: TestProfiledZstdSelection/mixed_precision (1.32s)
+    --- PASS: TestProfiledZstdSelection/sparse_spikes (0.95s)
+    --- PASS: TestProfiledZstdSelection/white_noise (0.75s)
+    --- PASS: TestProfiledZstdSelection/changing_regimes (0.53s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	30.634s

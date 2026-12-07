@@ -1,0 +1,182 @@
+=== RUN   TestResidualPatchLayout
+=== RUN   TestResidualPatchLayout/wide-residuals-regular-gaps
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-regular-gaps interleaved groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-regular-gaps 4096 interleaved 9188 9292 8470 8549 1.044 45.15 212.54 1 39 8331 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-regular-gaps separate groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-regular-gaps 4096 separate 9188 9292 8470 8549 1.044 34.56 251.74 1 39 8331 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-regular-gaps separate-gaps groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-regular-gaps 4096 separate-gaps 9188 9292 8441 8520 1.040 54.38 255.65 1 41 8298 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/wide-residuals-irregular-gaps
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-irregular-gaps interleaved groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-irregular-gaps 4096 interleaved 9188 9292 9306 9385 1.146 26.42 209.86 1 0 9292 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-irregular-gaps separate groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-irregular-gaps 4096 separate 9188 9292 8937 9016 1.101 81.98 254.31 1 38 8822 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:20: RESIDUAL_PATCH wide-residuals-irregular-gaps separate-gaps groups=16 patches=256 patch_bytes=768 value_bytes=9188
+    residual_patch_layout_probe_test.go:20: ZSTD_COOP wide-residuals-irregular-gaps 4096 separate-gaps 9188 9292 8940 9019 1.101 71.75 270.60 1 40 8818 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/app_temperature_clean
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_temperature_clean interleaved groups=0 patches=0 patch_bytes=0 value_bytes=184
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_temperature_clean separate groups=0 patches=0 patch_bytes=0 value_bytes=184
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_temperature_clean separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=184
+=== RUN   TestResidualPatchLayout/app_sine_noisy
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_sine_noisy interleaved groups=16 patches=479 patch_bytes=1437 value_bytes=50753
+    residual_patch_layout_probe_test.go:36: ZSTD_COOP app_sine_noisy 4096 interleaved 50753 50857 50871 50950 6.219 33.83 124.94 1 0 50857 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_sine_noisy separate groups=16 patches=479 patch_bytes=1437 value_bytes=50753
+    residual_patch_layout_probe_test.go:36: ZSTD_COOP app_sine_noisy 4096 separate 50753 50857 50871 50950 6.219 35.11 170.00 1 0 50857 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_sine_noisy separate-gaps groups=16 patches=479 patch_bytes=1437 value_bytes=50753
+    residual_patch_layout_probe_test.go:36: ZSTD_COOP app_sine_noisy 4096 separate-gaps 50753 50857 50247 50326 6.143 257.51 440.49 1 96 49939 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/app_grid_frequency_noisy
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_frequency_noisy interleaved groups=0 patches=0 patch_bytes=0 value_bytes=4716
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_frequency_noisy separate groups=0 patches=0 patch_bytes=0 value_bytes=4716
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_frequency_noisy separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=4716
+=== RUN   TestResidualPatchLayout/app_grid_active_power
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_active_power interleaved groups=0 patches=0 patch_bytes=0 value_bytes=8044
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_active_power separate groups=0 patches=0 patch_bytes=0 value_bytes=8044
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_active_power separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=8044
+=== RUN   TestResidualPatchLayout/app_grid_voltage_waveform
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_voltage_waveform interleaved groups=0 patches=0 patch_bytes=0 value_bytes=10996
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_voltage_waveform separate groups=0 patches=0 patch_bytes=0 value_bytes=10996
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_voltage_waveform separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=10996
+=== RUN   TestResidualPatchLayout/app_grid_current_waveform
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_current_waveform interleaved groups=0 patches=0 patch_bytes=0 value_bytes=12076
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_current_waveform separate groups=0 patches=0 patch_bytes=0 value_bytes=12076
+    residual_patch_layout_probe_test.go:36: RESIDUAL_PATCH app_grid_current_waveform separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=12076
+=== RUN   TestResidualPatchLayout/field
+=== RUN   TestResidualPatchLayout/field/usgs-gage_height_ft-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-gage_height_ft-fixed interleaved groups=0 patches=0 patch_bytes=0 value_bytes=1940
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-gage_height_ft-fixed separate groups=0 patches=0 patch_bytes=0 value_bytes=1940
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-gage_height_ft-fixed separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=1940
+=== RUN   TestResidualPatchLayout/field/usgs-discharge_cfs-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-discharge_cfs-fixed interleaved groups=3 patches=325 patch_bytes=1606 value_bytes=8032
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP usgs-discharge_cfs-fixed 2048 interleaved 8032 10370 3709 3788 0.925 131.43 370.99 1 662 3226 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-discharge_cfs-fixed separate groups=3 patches=325 patch_bytes=1606 value_bytes=8032
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP usgs-discharge_cfs-fixed 2048 separate 8032 10370 3336 3415 0.834 181.33 391.37 1 757 2316 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH usgs-discharge_cfs-fixed separate-gaps groups=3 patches=325 patch_bytes=1606 value_bytes=8032
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP usgs-discharge_cfs-fixed 2048 separate-gaps 8032 10370 3072 3151 0.769 135.80 310.99 1 834 1848 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc41001-sea_surface_temperature-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-sea_surface_temperature-fixed interleaved groups=16 patches=992 patch_bytes=9008 value_bytes=10293
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 interleaved 10293 13695 3493 3572 0.436 98.98 273.73 1 1084 2882 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-sea_surface_temperature-fixed separate groups=16 patches=992 patch_bytes=9008 value_bytes=10293
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 separate 10293 13695 2715 2794 0.341 99.39 252.90 1 551 1923 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-sea_surface_temperature-fixed separate-gaps groups=16 patches=992 patch_bytes=9008 value_bytes=10293
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-sea_surface_temperature-fixed 4096 separate-gaps 10293 13695 2233 2312 0.282 55.59 167.14 1 698 983 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc41001-wind_spd-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-wind_spd-fixed interleaved groups=12 patches=108 patch_bytes=324 value_bytes=58812
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 interleaved 58812 62214 14065 14144 1.727 403.29 593.74 1 2405 12680 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-wind_spd-fixed separate groups=12 patches=108 patch_bytes=324 value_bytes=58812
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 separate 58812 62214 14007 14086 1.719 568.65 736.30 1 2409 12623 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-wind_spd-fixed separate-gaps groups=12 patches=108 patch_bytes=324 value_bytes=58812
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-wind_spd-fixed 4096 separate-gaps 58812 62214 13908 13987 1.707 461.89 715.14 1 2425 12542 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc41001-air_pressure-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-air_pressure-fixed interleaved groups=15 patches=4664 patch_bytes=38564 value_bytes=42929
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 interleaved 42929 46331 14740 14819 1.809 395.00 720.91 1 4474 9355 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-air_pressure-fixed separate groups=15 patches=4664 patch_bytes=38564 value_bytes=42929
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 separate 42929 46331 10853 10932 1.334 287.27 444.27 1 3334 4481 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc41001-air_pressure-fixed separate-gaps groups=15 patches=4664 patch_bytes=38564 value_bytes=42929
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc41001-air_pressure-fixed 4096 separate-gaps 42929 46331 8317 8396 1.025 195.60 383.08 1 3481 2220 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc46042-sea_surface_temperature-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-sea_surface_temperature-fixed interleaved groups=14 patches=140 patch_bytes=1287 value_bytes=2550
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-sea_surface_temperature-fixed 4096 interleaved 2550 5936 1306 1385 0.169 44.30 58.11 1 234 1039 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-sea_surface_temperature-fixed separate groups=14 patches=140 patch_bytes=1287 value_bytes=2550
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-sea_surface_temperature-fixed 4096 separate 2550 5936 1218 1297 0.158 41.04 78.28 1 186 968 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-sea_surface_temperature-fixed separate-gaps groups=14 patches=140 patch_bytes=1287 value_bytes=2550
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-sea_surface_temperature-fixed 4096 separate-gaps 2550 5936 1176 1255 0.153 39.01 81.41 1 205 872 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc46042-wind_spd-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-wind_spd-fixed interleaved groups=13 patches=160 patch_bytes=480 value_bytes=58975
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-wind_spd-fixed 4096 interleaved 58975 62361 14359 14438 1.762 565.93 584.46 1 2290 13492 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-wind_spd-fixed separate groups=13 patches=160 patch_bytes=480 value_bytes=58975
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-wind_spd-fixed 4096 separate 58975 62361 14290 14369 1.754 572.76 573.20 1 2295 13404 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-wind_spd-fixed separate-gaps groups=13 patches=160 patch_bytes=480 value_bytes=58975
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-wind_spd-fixed 4096 separate-gaps 58975 62361 14143 14222 1.736 363.77 719.85 1 2324 13253 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ndbc46042-air_pressure-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-air_pressure-fixed interleaved groups=11 patches=2615 patch_bytes=21412 value_bytes=47232
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-air_pressure-fixed 4096 interleaved 47232 50618 15679 15758 1.924 577.94 669.32 1 3570 12737 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-air_pressure-fixed separate groups=11 patches=2615 patch_bytes=21412 value_bytes=47232
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-air_pressure-fixed 4096 separate 47232 50618 12988 13067 1.595 389.83 547.45 1 2825 9169 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ndbc46042-air_pressure-fixed separate-gaps groups=11 patches=2615 patch_bytes=21412 value_bytes=47232
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ndbc46042-air_pressure-fixed 4096 separate-gaps 47232 50618 11333 11412 1.393 415.89 617.76 1 3008 7398 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/appliances-RH_1-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-RH_1-fixed interleaved groups=16 patches=1874 patch_bytes=13560 value_bytes=51640
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-RH_1-fixed 4096 interleaved 51640 51744 37537 37616 4.592 856.44 903.65 1 2414 34641 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-RH_1-fixed separate groups=16 patches=1874 patch_bytes=13560 value_bytes=51640
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-RH_1-fixed 4096 separate 51640 51744 36808 36887 4.503 703.78 1076.99 1 2403 33516 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-RH_1-fixed separate-gaps groups=16 patches=1874 patch_bytes=13560 value_bytes=51640
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-RH_1-fixed 4096 separate-gaps 51640 51744 35741 35820 4.373 781.00 981.83 1 2542 32105 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/appliances-T6-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-T6-fixed interleaved groups=11 patches=82 patch_bytes=272 value_bytes=58788
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-T6-fixed 4096 interleaved 58788 58892 50478 50557 6.172 661.49 1014.10 1 1461 47060 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-T6-fixed separate groups=11 patches=82 patch_bytes=272 value_bytes=58788
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-T6-fixed 4096 separate 58788 58892 50439 50518 6.167 749.86 1072.89 1 1470 46998 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH appliances-T6-fixed separate-gaps groups=11 patches=82 patch_bytes=272 value_bytes=58788
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP appliances-T6-fixed 4096 separate-gaps 58788 58892 50427 50506 6.165 785.08 1081.89 1 1475 46973 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/nab-ambient-value-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-ambient-value-fixed interleaved groups=6 patches=567 patch_bytes=1701 value_bytes=20591
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP nab-ambient-value-fixed 1536 interleaved 20591 23177 20487 20566 6.695 217.96 331.50 1 23 20397 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-ambient-value-fixed separate groups=6 patches=567 patch_bytes=1701 value_bytes=20591
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP nab-ambient-value-fixed 1536 separate 20591 23177 20164 20243 6.590 309.19 451.31 1 47 20007 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-ambient-value-fixed separate-gaps groups=6 patches=567 patch_bytes=1701 value_bytes=20591
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP nab-ambient-value-fixed 1536 separate-gaps 20591 23177 19599 19678 6.406 264.02 449.95 1 186 19127 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/nab-cpu-value-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-cpu-value-fixed interleaved groups=0 patches=0 patch_bytes=0 value_bytes=21956
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-cpu-value-fixed separate groups=0 patches=0 patch_bytes=0 value_bytes=21956
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH nab-cpu-value-fixed separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=21956
+=== RUN   TestResidualPatchLayout/field/ett2-LULL-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-LULL-fixed interleaved groups=16 patches=1332 patch_bytes=14055 value_bytes=15342
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-LULL-fixed 4096 interleaved 15342 15446 7669 7748 0.946 178.91 385.80 1 1486 4888 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-LULL-fixed separate groups=16 patches=1332 patch_bytes=14055 value_bytes=15342
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-LULL-fixed 4096 separate 15342 15446 7093 7172 0.875 179.12 309.86 1 1339 4569 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-LULL-fixed separate-gaps groups=16 patches=1332 patch_bytes=14055 value_bytes=15342
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-LULL-fixed 4096 separate-gaps 15342 15446 6398 6477 0.791 151.86 278.22 1 1480 3494 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/ett2-HUFL-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-HUFL-fixed interleaved groups=1 patches=2 patch_bytes=6 value_bytes=58522
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-HUFL-fixed 4096 interleaved 58522 58626 32137 32216 3.933 435.46 649.87 1 2432 30149 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-HUFL-fixed separate groups=1 patches=2 patch_bytes=6 value_bytes=58522
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-HUFL-fixed 4096 separate 58522 58626 32137 32216 3.933 559.46 747.39 1 2431 30150 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH ett2-HUFL-fixed separate-gaps groups=1 patches=2 patch_bytes=6 value_bytes=58522
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP ett2-HUFL-fixed 4096 separate-gaps 58522 58626 32136 32215 3.932 493.56 741.45 1 2431 30150 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/power-Voltage-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Voltage-fixed interleaved groups=5 patches=75 patch_bytes=225 value_bytes=10736
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Voltage-fixed 4096 interleaved 10736 10840 9801 9880 1.206 53.40 244.06 1 14 9738 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Voltage-fixed separate groups=5 patches=75 patch_bytes=225 value_bytes=10736
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Voltage-fixed 4096 separate 10736 10840 9717 9796 1.196 84.94 331.04 1 31 9606 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Voltage-fixed separate-gaps groups=5 patches=75 patch_bytes=225 value_bytes=10736
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Voltage-fixed 4096 separate-gaps 10736 10840 9718 9797 1.196 70.13 257.08 1 33 9601 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/power-Global_intensity-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Global_intensity-fixed interleaved groups=1 patches=104 patch_bytes=325 value_bytes=9737
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Global_intensity-fixed 4096 interleaved 9737 9841 5463 5542 0.677 165.03 483.05 1 530 5270 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Global_intensity-fixed separate groups=1 patches=104 patch_bytes=325 value_bytes=9737
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Global_intensity-fixed 4096 separate 9737 9841 5466 5545 0.677 132.03 260.61 1 535 5239 0 cpu-cycles/row
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH power-Global_intensity-fixed separate-gaps groups=1 patches=104 patch_bytes=325 value_bytes=9737
+    residual_patch_layout_probe_test.go:64: ZSTD_COOP power-Global_intensity-fixed 4096 separate-gaps 9737 9841 5385 5464 0.667 109.27 350.80 1 558 5106 0 cpu-cycles/row
+=== RUN   TestResidualPatchLayout/field/binance-close-fixed
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH binance-close-fixed interleaved groups=0 patches=0 patch_bytes=0 value_bytes=15556
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH binance-close-fixed separate groups=0 patches=0 patch_bytes=0 value_bytes=15556
+    residual_patch_layout_probe_test.go:64: RESIDUAL_PATCH binance-close-fixed separate-gaps groups=0 patches=0 patch_bytes=0 value_bytes=15556
+--- PASS: TestResidualPatchLayout (17.97s)
+    --- PASS: TestResidualPatchLayout/wide-residuals-regular-gaps (0.45s)
+    --- PASS: TestResidualPatchLayout/wide-residuals-irregular-gaps (0.32s)
+    --- PASS: TestResidualPatchLayout/app_temperature_clean (0.01s)
+    --- PASS: TestResidualPatchLayout/app_sine_noisy (0.44s)
+    --- PASS: TestResidualPatchLayout/app_grid_frequency_noisy (0.03s)
+    --- PASS: TestResidualPatchLayout/app_grid_active_power (0.01s)
+    --- PASS: TestResidualPatchLayout/app_grid_voltage_waveform (0.02s)
+    --- PASS: TestResidualPatchLayout/app_grid_current_waveform (0.02s)
+    --- PASS: TestResidualPatchLayout/field (16.66s)
+        --- PASS: TestResidualPatchLayout/field/usgs-gage_height_ft-fixed (0.01s)
+        --- PASS: TestResidualPatchLayout/field/usgs-discharge_cfs-fixed (0.40s)
+        --- PASS: TestResidualPatchLayout/field/ndbc41001-sea_surface_temperature-fixed (0.41s)
+        --- PASS: TestResidualPatchLayout/field/ndbc41001-wind_spd-fixed (0.83s)
+        --- PASS: TestResidualPatchLayout/field/ndbc41001-air_pressure-fixed (1.93s)
+        --- PASS: TestResidualPatchLayout/field/ndbc46042-sea_surface_temperature-fixed (1.74s)
+        --- PASS: TestResidualPatchLayout/field/ndbc46042-wind_spd-fixed (2.10s)
+        --- PASS: TestResidualPatchLayout/field/ndbc46042-air_pressure-fixed (0.98s)
+        --- PASS: TestResidualPatchLayout/field/appliances-RH_1-fixed (0.86s)
+        --- PASS: TestResidualPatchLayout/field/appliances-T6-fixed (1.54s)
+        --- PASS: TestResidualPatchLayout/field/nab-ambient-value-fixed (0.61s)
+        --- PASS: TestResidualPatchLayout/field/nab-cpu-value-fixed (0.04s)
+        --- PASS: TestResidualPatchLayout/field/ett2-LULL-fixed (0.65s)
+        --- PASS: TestResidualPatchLayout/field/ett2-HUFL-fixed (0.61s)
+        --- PASS: TestResidualPatchLayout/field/power-Voltage-fixed (0.72s)
+        --- PASS: TestResidualPatchLayout/field/power-Global_intensity-fixed (1.40s)
+        --- PASS: TestResidualPatchLayout/field/binance-close-fixed (0.01s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	20.107s

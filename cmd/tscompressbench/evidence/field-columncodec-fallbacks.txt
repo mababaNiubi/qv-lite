@@ -1,0 +1,173 @@
+=== RUN   TestFieldColumnCodecFallbacks
+=== RUN   TestFieldColumnCodecFallbacks/power-Global_active_power-holdout
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION power-Global_active_power-holdout present=8184 exact_decimal_scale=3 exact_binary32=40 within_one_step=40 byte_corrections=40 max_byte_correction=0
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Global_active_power-holdout 4096 xdmi-exact-grid 12202 12306 11313 11392 1.391 29.05 227.12 1 6 11276 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Global_active_power-holdout xdmi-exact-grid 140.19 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-auto 10330 10434 8050 8129 0.992 45.03 144.44 1 53 9177 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Global_active_power-holdout columncodec-auto 71.08 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-xor-rows 10330 10434 8050 8129 0.992 52.72 170.34 1 53 9177 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Global_active_power-holdout columncodec-xor-rows 69.30 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-xor-widths 10330 10434 8050 8129 0.992 37.90 152.02 1 53 9177 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Global_active_power-holdout columncodec-xor-widths 58.27 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-binary32 10330 10434 8050 8129 0.992 59.23 244.95 1 53 9177 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Global_active_power-holdout columncodec-binary32 83.05 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/power-Voltage-holdout
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION power-Voltage-holdout present=8184 exact_decimal_scale=2 exact_binary32=292 within_one_step=292 byte_corrections=292 max_byte_correction=0
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Voltage-holdout 4096 xdmi-exact-grid 15095 15199 14196 14275 1.743 41.54 326.85 1 13 14140 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Voltage-holdout xdmi-exact-grid 176.31 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Voltage-holdout 4096 columncodec-auto 10464 10568 9562 9641 1.177 33.99 196.67 1 10 9516 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Voltage-holdout columncodec-auto 68.87 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Voltage-holdout 4096 columncodec-xor-rows 10464 10568 9562 9641 1.177 39.67 203.88 1 10 9516 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Voltage-holdout columncodec-xor-rows 96.05 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Voltage-holdout 4096 columncodec-xor-widths 10464 10568 9562 9641 1.177 40.17 222.03 1 10 9516 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Voltage-holdout columncodec-xor-widths 74.39 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP power-Voltage-holdout 4096 columncodec-binary32 10464 10568 9562 9641 1.177 40.17 216.03 1 10 9516 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE power-Voltage-holdout columncodec-binary32 79.56 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/appliances-T1-holdout
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION appliances-T1-holdout present=3072 exact_decimal_scale=-1 exact_binary32=520 within_one_step=520 byte_corrections=520 max_byte_correction=0
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T1-holdout 1536 xdmi-lossless 10001 10105 4823 4902 1.596 275.22 776.02 1 876 2799 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T1-holdout xdmi-lossless 174.41 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T1-holdout 1536 columncodec-auto 13348 13452 4766 4845 1.577 294.96 577.27 1 1344 2683 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T1-holdout columncodec-auto 137.32 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T1-holdout 1536 columncodec-xor-rows 13348 13452 4766 4845 1.577 341.35 660.80 1 1344 2683 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T1-holdout columncodec-xor-rows 106.89 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T1-holdout 1536 columncodec-xor-widths 12170 12274 3010 3089 1.006 184.73 414.08 1 1071 851 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T1-holdout columncodec-xor-widths 98.05 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T1-holdout 1536 columncodec-binary32 12170 12274 3010 3089 1.006 237.44 416.77 1 1071 851 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T1-holdout columncodec-binary32 110.55 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/appliances-RH_1-holdout
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION appliances-RH_1-holdout present=3072 exact_decimal_scale=-1 exact_binary32=284 within_one_step=284 byte_corrections=284 max_byte_correction=0
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-RH_1-holdout 1536 xdmi-lossless 15153 15257 10806 10885 3.543 558.07 1104.95 1 1038 8272 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-RH_1-holdout xdmi-lossless 200.36 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-auto 19675 19779 15346 15425 5.021 659.83 1080.31 1 649 15392 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-RH_1-holdout columncodec-auto 132.58 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-xor-rows 19675 19779 8107 8186 2.665 434.84 752.22 1 1600 4703 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-RH_1-holdout columncodec-xor-rows 120.04 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-xor-widths 17160 17264 7935 8014 2.609 488.38 755.33 1 1662 4288 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-RH_1-holdout columncodec-xor-widths 192.44 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-binary32 17160 17264 7935 8014 2.609 474.44 694.66 1 1662 4288 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-RH_1-holdout columncodec-binary32 115.94 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/appliances-T6-holdout
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION appliances-T6-holdout present=3072 exact_decimal_scale=-1 exact_binary32=244 within_one_step=244 byte_corrections=244 max_byte_correction=0
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T6-holdout 1536 xdmi-lossless 19013 19117 14116 14195 4.621 724.54 1307.43 1 1426 10842 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T6-holdout xdmi-lossless 204.38 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T6-holdout 1536 columncodec-auto 22090 22194 18370 18449 6.006 682.55 929.25 1 644 17006 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T6-holdout columncodec-auto 128.64 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T6-holdout 1536 columncodec-xor-rows 22090 22194 11673 11752 3.826 587.74 981.59 1 1899 7333 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T6-holdout columncodec-xor-rows 142.68 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T6-holdout 1536 columncodec-xor-widths 21067 21171 11749 11828 3.850 814.03 1080.18 1 2017 7233 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T6-holdout columncodec-xor-widths 101.43 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP appliances-T6-holdout 1536 columncodec-binary32 21067 21171 11749 11828 3.850 962.77 1095.22 1 2017 7233 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE appliances-T6-holdout columncodec-binary32 175.77 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett1-HUFL-early
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett1-HUFL-early present=8192 exact_decimal_scale=-1 exact_binary32=6201 within_one_step=8148 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-early 4096 xdmi-lossless 54161 54265 33870 33949 4.144 814.63 1346.70 1 5400 23761 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-early xdmi-lossless 206.52 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-early 4096 columncodec-auto 58410 58514 30597 30676 3.745 363.68 586.86 1 2480 28491 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-early columncodec-auto 118.10 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-early 4096 columncodec-xor-rows 58410 58514 27248 27327 3.336 823.16 922.79 1 6694 12297 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-early columncodec-xor-rows 128.02 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-early 4096 columncodec-xor-widths 58410 58514 27248 27327 3.336 789.88 963.31 1 6694 12297 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-early columncodec-xor-widths 125.32 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-early 4096 columncodec-binary32 29674 29778 26867 26946 3.289 381.51 564.53 1 433 25626 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-early columncodec-binary32 113.06 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett1-OT-early
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett1-OT-early present=8192 exact_decimal_scale=-1 exact_binary32=6041 within_one_step=8104 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-early 4096 xdmi-lossless 51091 51195 30798 30877 3.769 765.96 1216.18 1 5453 20700 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-early xdmi-lossless 202.25 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-early 4096 columncodec-auto 57268 57372 27943 28022 3.421 374.95 534.33 1 2173 26694 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-early columncodec-auto 129.10 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-early 4096 columncodec-xor-rows 57268 57372 26554 26633 3.251 688.83 807.11 1 6455 13685 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-early columncodec-xor-rows 129.64 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-early 4096 columncodec-xor-widths 55690 55794 24965 25044 3.057 670.69 790.04 1 6596 11308 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-early columncodec-xor-widths 220.07 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-early 4096 columncodec-binary32 29245 29349 22787 22866 2.791 447.94 592.94 1 727 23445 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-early columncodec-binary32 99.13 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett1-HUFL-late
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett1-HUFL-late present=8192 exact_decimal_scale=-1 exact_binary32=6206 within_one_step=8027 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-late 4096 xdmi-lossless 58056 58160 37986 38065 4.647 894.29 1399.84 1 5410 28386 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-late xdmi-lossless 225.52 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-late 4096 columncodec-auto 63654 63758 26951 27030 3.300 511.84 668.32 1 4860 18704 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-late columncodec-auto 88.53 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-late 4096 columncodec-xor-rows 63654 63758 27405 27484 3.355 686.12 826.44 1 6843 13501 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-late columncodec-xor-rows 95.19 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-late 4096 columncodec-xor-widths 63654 63758 27405 27484 3.355 708.96 834.50 1 6843 13501 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-late columncodec-xor-widths 90.91 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-HUFL-late 4096 columncodec-binary32 33672 33776 31963 32042 3.911 164.32 368.63 1 128 31567 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-HUFL-late columncodec-binary32 120.01 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett1-OT-late
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett1-OT-late present=8192 exact_decimal_scale=-1 exact_binary32=5701 within_one_step=8068 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-late 4096 xdmi-lossless 50094 50198 28983 29062 3.548 707.23 1203.82 1 5203 18745 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-late xdmi-lossless 199.99 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-late 4096 columncodec-auto 58410 58514 26793 26872 3.280 405.38 657.02 1 2886 24475 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-late columncodec-auto 121.08 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-late 4096 columncodec-xor-rows 58410 58514 22272 22351 2.728 694.69 779.50 1 6440 8038 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-late columncodec-xor-rows 141.18 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-late 4096 columncodec-xor-widths 54905 55009 22653 22732 2.775 827.49 866.21 1 6299 8950 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-late columncodec-xor-widths 98.79 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett1-OT-late 4096 columncodec-binary32 28728 28832 20872 20951 2.557 395.54 698.62 1 1199 20051 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett1-OT-late columncodec-binary32 100.67 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett2-HUFL-early
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett2-HUFL-early present=8192 exact_decimal_scale=-1 exact_binary32=6590 within_one_step=8180 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-early 4096 xdmi-lossless 54596 54700 34277 34356 4.194 845.28 1599.81 1 5717 24171 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-early xdmi-lossless 213.03 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-early 4096 columncodec-auto 58410 58514 27638 27717 3.383 427.48 581.89 1 2573 24960 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-early columncodec-auto 127.74 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-early 4096 columncodec-xor-rows 58410 58514 28129 28208 3.443 861.15 980.99 1 7202 13193 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-early columncodec-xor-rows 130.04 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-early 4096 columncodec-xor-widths 58410 58514 28129 28208 3.443 743.79 933.45 1 7202 13193 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-early columncodec-xor-widths 137.36 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-early 4096 columncodec-binary32 28932 29036 24005 24084 2.940 142.59 337.84 1 292 25416 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-early columncodec-binary32 103.64 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett2-OT-early
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett2-OT-early present=8192 exact_decimal_scale=-1 exact_binary32=6121 within_one_step=8138 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-early 4096 xdmi-lossless 35292 35396 19101 19180 2.341 469.18 878.55 1 3605 12170 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-early xdmi-lossless 186.67 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-early 4096 columncodec-auto 46844 46948 22709 22788 2.782 605.65 765.99 1 5012 18342 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-early columncodec-auto 122.87 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-early 4096 columncodec-xor-rows 46844 46948 22709 22788 2.782 581.72 763.01 1 5012 18342 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-early columncodec-xor-rows 114.62 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-early 4096 columncodec-xor-widths 40496 40600 13316 13395 1.635 346.81 485.62 1 4052 4787 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-early columncodec-xor-widths 89.19 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-early 4096 columncodec-binary32 28839 28943 13524 13603 1.661 263.41 499.14 1 2095 9810 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-early columncodec-binary32 107.83 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett2-HUFL-late
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett2-HUFL-late present=8192 exact_decimal_scale=-1 exact_binary32=6371 within_one_step=8055 byte_corrections=8192 max_byte_correction=6
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-late 4096 xdmi-lossless 56245 56349 36349 36428 4.447 942.52 1500.43 1 5434 27378 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-late xdmi-lossless 225.29 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-late 4096 columncodec-auto 58410 58514 30046 30125 3.677 352.32 602.46 1 2618 27223 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-late columncodec-auto 133.40 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-late 4096 columncodec-xor-rows 58410 58514 30207 30286 3.697 816.48 1033.34 1 7037 15682 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-late columncodec-xor-rows 163.94 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-late 4096 columncodec-xor-widths 58410 58514 30207 30286 3.697 849.59 920.36 1 7037 15682 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-late columncodec-xor-widths 132.47 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-HUFL-late 4096 columncodec-binary32 30713 30817 26733 26812 3.273 127.03 327.60 1 124 28544 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-HUFL-late columncodec-binary32 114.31 cpu-cycles/row
+=== RUN   TestFieldColumnCodecFallbacks/ett2-OT-late
+    field_columncodec_probe_test.go:32: FLOAT_REPRESENTATION ett2-OT-late present=8192 exact_decimal_scale=-1 exact_binary32=6764 within_one_step=8192 byte_corrections=8192 max_byte_correction=2
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-late 4096 xdmi-lossless 34488 34592 17385 17464 2.132 406.48 876.06 1 3668 9779 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-late xdmi-lossless 185.80 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-late 4096 columncodec-auto 45744 45848 21650 21729 2.652 605.78 728.95 1 4901 17785 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-late columncodec-auto 122.39 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-late 4096 columncodec-xor-rows 45744 45848 21650 21729 2.652 605.74 751.45 1 4901 17785 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-late columncodec-xor-rows 114.86 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-late 4096 columncodec-xor-widths 39707 39811 12093 12172 1.486 269.65 438.43 1 3812 3875 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-late columncodec-xor-widths 96.83 cpu-cycles/row
+    field_columncodec_probe_test.go:65: ZSTD_COOP ett2-OT-late 4096 columncodec-binary32 27848 27952 12139 12218 1.491 237.22 481.51 1 2111 8256 0 cpu-cycles/row
+    field_columncodec_probe_test.go:66: FIELD_DECODE ett2-OT-late columncodec-binary32 107.14 cpu-cycles/row
+--- PASS: TestFieldColumnCodecFallbacks (18.87s)
+    --- PASS: TestFieldColumnCodecFallbacks/power-Global_active_power-holdout (0.38s)
+    --- PASS: TestFieldColumnCodecFallbacks/power-Voltage-holdout (0.64s)
+    --- PASS: TestFieldColumnCodecFallbacks/appliances-T1-holdout (1.03s)
+    --- PASS: TestFieldColumnCodecFallbacks/appliances-RH_1-holdout (1.91s)
+    --- PASS: TestFieldColumnCodecFallbacks/appliances-T6-holdout (2.69s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett1-HUFL-early (2.08s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett1-OT-early (1.15s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett1-HUFL-late (1.70s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett1-OT-late (1.37s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett2-HUFL-early (1.78s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett2-OT-early (0.78s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett2-HUFL-late (1.61s)
+    --- PASS: TestFieldColumnCodecFallbacks/ett2-OT-late (1.01s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	19.790s

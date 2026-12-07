@@ -1,0 +1,108 @@
+=== RUN   TestFieldFloatLayouts
+=== RUN   TestFieldFloatLayouts/appliances-RH_1-holdout
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 current-xdmi-lossless 40046 40150 23974 24053 2.936 244.17 454.88 1 3407 15495 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout current-xdmi-lossless 142.07 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 columncodec-tick-repairs 20812 20916 12166 12245 1.495 95.37 286.64 1 1358 10388 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout columncodec-tick-repairs 61.29 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 raw-rows 66566 66670 15564 15679 1.914 255.79 263.37 2 6457 2762 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout raw-rows 28.43 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 raw-byte-planes 66566 66670 34876 34991 4.271 422.38 470.22 2 3336 31518 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout raw-byte-planes 77.43 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 raw-bit-planes 66566 66670 30403 30518 3.725 262.02 549.55 2 880 30357 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout raw-bit-planes 180.62 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 xor-rows 66566 66670 19153 19268 2.352 337.87 441.18 2 5590 8097 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout xor-rows 47.34 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 xor-byte-planes 66566 66670 39431 39546 4.827 601.97 639.72 2 2739 36304 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout xor-byte-planes 103.83 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 xor-bit-planes 66566 66670 29798 29913 3.651 293.98 621.53 2 853 30168 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout xor-bit-planes 211.05 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 raw-bit-groups-8 66566 66670 31425 31540 3.850 350.05 599.38 2 2384 25910 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout raw-bit-groups-8 127.86 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 xor-bit-groups-8 66566 66670 30735 30850 3.766 486.61 659.83 2 2236 25661 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout xor-bit-groups-8 136.69 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 raw-high-byte-planes 66566 66670 13515 13630 1.664 334.01 423.47 2 5184 2673 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout raw-high-byte-planes 56.65 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-RH_1-holdout 4096 xor-high-byte-planes 66566 66670 13541 13656 1.667 349.10 472.94 2 5270 2885 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-RH_1-holdout xor-high-byte-planes 59.89 cpu-cycles/row
+=== RUN   TestFieldFloatLayouts/appliances-T6-holdout
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 current-xdmi-lossless 51719 51823 36436 36515 4.457 1094.06 1388.22 1 4372 25863 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout current-xdmi-lossless 231.32 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 columncodec-tick-repairs 23985 24089 16736 16815 2.053 292.03 589.07 1 1228 15190 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout columncodec-tick-repairs 130.25 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 raw-rows 66566 66670 21163 21278 2.597 643.75 704.54 2 7111 5804 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout raw-rows 58.07 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 raw-byte-planes 66566 66670 43375 43490 5.309 707.18 980.59 2 1875 45013 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout raw-byte-planes 118.55 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 raw-bit-planes 66566 66670 38652 38767 4.732 296.75 564.50 2 948 36686 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout raw-bit-planes 222.01 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 xor-rows 66566 66670 29760 29875 3.647 497.89 408.91 2 5717 17567 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout xor-rows 35.13 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 xor-byte-planes 66566 66670 50493 50608 6.178 513.34 592.84 2 1569 46904 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout xor-byte-planes 109.53 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 xor-bit-planes 66566 66670 38629 38744 4.729 216.49 350.89 2 972 36886 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout xor-bit-planes 152.02 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 raw-bit-groups-8 66566 66670 36544 36659 4.475 535.40 458.14 2 2074 31452 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout raw-bit-groups-8 106.22 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 xor-bit-groups-8 66566 66670 35941 36056 4.401 434.42 637.10 2 2015 31050 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout xor-bit-groups-8 121.84 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 raw-high-byte-planes 66566 66670 19752 19867 2.425 405.78 446.21 2 5906 6689 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout raw-high-byte-planes 50.69 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP appliances-T6-holdout 4096 xor-high-byte-planes 66566 66670 18757 18872 2.304 374.59 508.67 2 6008 6087 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE appliances-T6-holdout xor-high-byte-planes 51.13 cpu-cycles/row
+=== RUN   TestFieldFloatLayouts/ett2-HUFL-holdout
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 current-xdmi-lossless 54910 55014 34336 34415 4.201 719.18 1493.90 1 5752 24178 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout current-xdmi-lossless 219.85 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 columncodec-binary32-rows 42042 42146 13221 13300 1.624 462.47 474.53 1 6500 2031 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout columncodec-binary32-rows 67.69 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 raw-rows 66566 66670 17494 17609 2.150 459.82 617.53 2 7537 2347 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout raw-rows 56.02 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 raw-byte-planes 66566 66670 29037 29152 3.559 487.13 607.15 2 2770 25668 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout raw-byte-planes 147.34 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 raw-bit-planes 66566 66670 24934 25049 3.058 299.18 554.22 2 421 23850 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout raw-bit-planes 223.44 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 xor-rows 66566 66670 29077 29192 3.563 757.71 754.91 2 7738 13996 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout xor-rows 52.29 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 xor-byte-planes 66566 66670 28648 28763 3.511 404.86 504.98 2 2693 25182 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout xor-byte-planes 114.25 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 xor-bit-planes 66566 66670 24515 24630 3.007 201.10 536.98 2 405 23526 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout xor-bit-planes 208.16 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 raw-bit-groups-8 66566 66670 26141 26256 3.205 397.20 510.08 2 1999 22225 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout raw-bit-groups-8 118.40 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 xor-bit-groups-8 66566 66670 26624 26739 3.264 443.32 543.40 2 2156 22129 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout xor-bit-groups-8 136.15 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 raw-high-byte-planes 66566 66670 20213 20328 2.481 550.38 759.16 2 7402 4918 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout raw-high-byte-planes 57.94 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP ett2-HUFL-holdout 4096 xor-high-byte-planes 66566 66670 19968 20083 2.452 756.03 822.30 2 7405 4872 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE ett2-HUFL-holdout xor-high-byte-planes 63.22 cpu-cycles/row
+=== RUN   TestFieldFloatLayouts/nab-ambient-value-independent
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 current-xdmi-lossless 41815 46873 41979 42058 6.845 174.54 733.53 1 25 41882 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent current-xdmi-lossless 318.34 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 raw-rows 49926 54984 45665 45744 7.445 228.25 268.81 1 24 49903 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent raw-rows 58.84 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 raw-byte-planes 49926 54984 38703 38782 6.312 200.17 394.56 1 602 37436 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent raw-byte-planes 149.73 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 raw-bit-planes 49926 54984 38885 38964 6.342 271.94 582.58 1 228 38359 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent raw-bit-planes 219.05 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 xor-rows 49926 54984 43554 43633 7.102 183.32 255.04 1 24 49903 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent xor-rows 52.14 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 xor-byte-planes 49926 54984 38699 38778 6.312 298.47 334.73 1 626 37389 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent xor-byte-planes 112.11 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 xor-bit-planes 49926 54984 38760 38839 6.321 197.72 506.29 1 168 38370 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent xor-bit-planes 224.77 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 raw-bit-groups-8 49926 54984 39009 39088 6.362 593.25 807.15 1 822 37482 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent raw-bit-groups-8 128.27 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 xor-bit-groups-8 49926 54984 39431 39510 6.431 806.70 749.64 1 823 37636 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent xor-bit-groups-8 124.96 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 raw-high-byte-planes 49926 54984 38843 38922 6.335 139.15 235.17 1 617 37573 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent raw-high-byte-planes 52.81 cpu-cycles/row
+    field_float_layout_probe_test.go:44: ZSTD_COOP nab-ambient-value-independent 3072 xor-high-byte-planes 49926 54984 38838 38917 6.334 224.15 346.99 1 637 37519 0 cpu-cycles/row
+    field_float_layout_probe_test.go:45: FIELD_DECODE nab-ambient-value-independent xor-high-byte-planes 45.08 cpu-cycles/row
+--- PASS: TestFieldFloatLayouts (6.30s)
+    --- PASS: TestFieldFloatLayouts/appliances-RH_1-holdout (1.28s)
+    --- PASS: TestFieldFloatLayouts/appliances-T6-holdout (1.53s)
+    --- PASS: TestFieldFloatLayouts/ett2-HUFL-holdout (1.98s)
+    --- PASS: TestFieldFloatLayouts/nab-ambient-value-independent (1.41s)
+=== RUN   TestFieldFloatLayoutRoundTrip
+--- PASS: TestFieldFloatLayoutRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	6.855s

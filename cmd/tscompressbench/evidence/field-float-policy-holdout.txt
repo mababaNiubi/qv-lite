@@ -1,0 +1,346 @@
+=== RUN   TestFieldFloatPolicyHoldout
+=== RUN   TestFieldFloatPolicyHoldout/ett2-LULL
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 xdmi 16833 16937 7760 7839 0.957 94.28 290.07 1 1310 5249 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 auto-512 20963 21067 8539 8618 1.052 146.74 186.50 1 2140 4706 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 auto-4096 20796 20900 8771 8850 1.080 150.84 272.57 1 2147 5169 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 tick-repairs 15947 16051 8100 8179 0.998 163.91 515.98 1 1007 7066 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 binary32-decimal 32658 32762 4049 4128 0.504 112.46 226.10 1 1746 906 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 binary32-rows-512 32658 32762 4049 4128 0.504 109.18 202.31 1 1746 906 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 binary32-rows-4096 42008 42112 3629 3708 0.453 110.44 208.23 1 1738 413 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-calibration 4096 dictionary-4096 10320 10424 2774 2853 0.348 56.30 129.80 1 462 2535 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 xdmi 12291 12395 7212 7291 0.890 203.26 490.97 1 827 6121 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 auto-512 15342 15446 7669 7748 0.946 200.29 338.47 1 1486 4888 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 auto-4096 15164 15268 8027 8106 0.990 226.77 287.71 1 1442 5602 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 tick-repairs 17479 17583 8340 8419 1.028 170.77 480.60 1 869 7393 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 binary32-decimal 42036 42140 3755 3834 0.468 116.36 213.63 1 1459 729 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 binary32-rows-512 42036 42140 3755 3834 0.468 142.36 205.01 1 1459 729 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 binary32-rows-4096 42008 42112 3696 3775 0.461 124.38 201.94 1 1443 711 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-LULL-holdout 4096 dictionary-4096 11201 11305 2969 3048 0.372 60.10 144.07 1 550 2467 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ett2-LULL-holdout xdmi dictionary-4096 dictionary-4096 7291 7291 3048 3048 490.97 490.97 144.07 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/ett2-HUFL
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 xdmi 54910 55014 34336 34415 4.201 895.69 1476.43 1 5752 24178 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 auto-512 58519 58623 28561 28640 3.496 510.46 633.77 1 2749 24951 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 auto-4096 58407 58511 27839 27918 3.408 361.49 603.70 1 2649 24741 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 tick-repairs 33806 33910 29632 29711 3.627 344.24 815.98 1 884 27606 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 binary32-decimal 42036 42140 13223 13302 1.624 523.42 640.92 1 6500 2028 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 binary32-rows-512 42036 42140 13223 13302 1.624 436.71 561.70 1 6500 2028 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 binary32-rows-4096 42008 42112 13179 13258 1.618 540.99 561.14 1 6498 2007 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-calibration 4096 dictionary-4096 42008 42112 13179 13258 1.618 470.98 597.74 1 6498 2007 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 xdmi 56069 56173 36641 36720 4.482 910.83 1597.95 1 5179 28053 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 auto-512 58522 58626 32137 32216 3.933 586.96 685.05 1 2432 30149 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 auto-4096 58410 58514 31509 31588 3.856 428.96 649.83 1 2401 29673 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 tick-repairs 34133 34237 30253 30332 3.703 276.16 655.17 1 827 28341 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 binary32-decimal 42036 42140 12994 13073 1.596 401.12 461.50 1 6327 1974 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 binary32-rows-512 42036 42140 12994 13073 1.596 516.15 563.68 1 6327 1974 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 binary32-rows-4096 42008 42112 12947 13026 1.590 604.44 516.83 1 6321 1958 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ett2-HUFL-holdout 4096 dictionary-4096 42008 42112 12947 13026 1.590 451.80 489.81 1 6321 1958 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ett2-HUFL-holdout auto-4096 binary32-rows-4096 binary32-rows-4096 36720 31588 13026 13026 1597.95 649.83 516.83 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/ndbc41001-sea_surface_temperature
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 xdmi 8307 10072 2411 2490 0.304 49.20 244.73 1 854 752 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 auto-512 9130 10895 3135 3214 0.392 71.96 180.36 1 960 2744 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 auto-4096 8949 10714 2886 2965 0.362 72.09 165.50 1 952 2653 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 tick-repairs 12832 14597 3137 3216 0.393 64.07 315.06 1 917 1824 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 binary32-decimal 4377 6142 1777 1856 0.227 36.52 311.31 1 361 1529 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 binary32-rows-512 33636 35401 2342 2421 0.296 79.49 165.52 1 1095 535 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 binary32-rows-4096 33608 35373 2294 2373 0.290 75.27 167.43 1 1080 518 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-calibration 4096 dictionary-4096 9700 11465 1996 2075 0.253 55.72 93.47 1 622 982 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 xdmi 9082 12484 2548 2627 0.321 66.97 294.15 1 910 736 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 auto-512 10293 13695 3493 3572 0.436 84.38 195.32 1 1084 2882 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 auto-4096 10084 13486 3480 3559 0.434 91.38 177.96 1 1078 3171 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 tick-repairs 12524 15926 3175 3254 0.397 67.47 395.80 1 946 1828 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-decimal 4068 7470 1708 1787 0.218 43.40 311.17 1 309 1515 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-rows-512 33640 37042 2436 2515 0.307 84.17 153.09 1 1213 475 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 binary32-rows-4096 33612 37014 2374 2453 0.299 71.04 148.72 1 1195 445 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-sea_surface_temperature-holdout 4096 dictionary-4096 9661 13063 2014 2093 0.255 46.25 95.46 1 694 947 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ndbc41001-sea_surface_temperature-holdout xdmi dictionary-4096 binary32-decimal 2627 2627 2093 1787 294.15 294.15 95.46 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/ndbc41001-wind_spd
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 xdmi 52540 54305 16580 16659 2.034 467.63 935.45 1 6034 3119 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 auto-512 58883 60648 13958 14037 1.714 487.49 634.76 1 2356 12753 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 auto-4096 58771 60536 13345 13424 1.639 395.66 719.18 1 2344 12573 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 tick-repairs 14858 16623 8764 8843 1.079 149.82 413.14 1 1245 7192 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 binary32-decimal 6348 8113 5393 5472 0.668 47.67 233.83 1 38 5257 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 binary32-rows-512 33836 35601 10444 10523 1.285 279.70 405.85 1 4040 2130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 binary32-rows-4096 33808 35573 10393 10472 1.278 230.45 350.53 1 4034 2099 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-calibration 4096 dictionary-4096 11640 13405 8262 8341 1.018 59.22 179.23 1 81 9194 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 xdmi 52517 55919 16605 16684 2.037 604.34 1173.57 1 6005 3132 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 auto-512 58812 62214 14065 14144 1.727 481.79 607.54 1 2405 12680 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 auto-4096 58700 62102 13488 13567 1.656 328.99 526.38 1 2377 12589 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 tick-repairs 14744 18146 8766 8845 1.080 170.35 397.77 1 1248 7181 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-decimal 6236 9638 5362 5441 0.664 51.33 210.45 1 52 5184 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-rows-512 33828 37230 10563 10642 1.299 280.58 443.45 1 4040 2311 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 binary32-rows-4096 33800 37202 10532 10611 1.295 394.84 407.58 1 4038 2275 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc41001-wind_spd-holdout 4096 dictionary-4096 12062 15464 8545 8624 1.053 59.02 201.20 1 206 9360 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ndbc41001-wind_spd-holdout auto-4096 binary32-decimal binary32-decimal 16684 13567 5441 5441 1173.57 526.38 210.45 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/ndbc46042-sea_surface_temperature
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 xdmi 2594 4335 487 566 0.069 17.01 77.35 1 128 247 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 auto-512 1519 3260 592 671 0.082 19.61 39.18 1 113 405 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 auto-4096 1458 3199 562 641 0.078 18.88 40.12 1 109 396 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 tick-repairs 1721 3462 644 723 0.088 18.51 49.10 1 121 492 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 binary32-decimal 1431 3172 526 605 0.074 17.54 39.27 1 97 395 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 binary32-rows-512 1805 3546 539 618 0.075 17.91 32.21 1 110 351 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 binary32-rows-4096 1776 3517 493 572 0.070 17.19 38.46 1 109 311 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-calibration 4096 dictionary-4096 1398 3139 493 572 0.070 19.49 54.87 1 97 344 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 xdmi 13534 16936 3895 3974 0.485 136.81 428.95 1 1416 998 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 auto-512 16061 19463 5785 5864 0.716 175.53 326.99 1 1695 4701 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 auto-4096 15894 19296 5784 5863 0.716 151.85 260.11 1 1706 5382 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 tick-repairs 11371 14773 3930 4009 0.489 103.32 388.26 1 968 2699 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 binary32-decimal 4082 7484 2103 2182 0.266 37.75 263.37 1 251 2085 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 binary32-rows-512 28968 32370 3468 3547 0.433 118.36 181.63 1 1709 741 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 binary32-rows-4096 28940 32342 3409 3488 0.426 84.69 171.38 1 1700 714 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-sea_surface_temperature-holdout 4096 dictionary-4096 8653 12055 2766 2845 0.347 67.13 168.60 1 754 1667 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ndbc46042-sea_surface_temperature-holdout xdmi xdmi binary32-decimal 3974 3974 3974 2182 428.95 428.95 428.95 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/ndbc46042-wind_spd
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 xdmi 53727 55468 17363 17442 2.129 670.13 1142.21 1 6219 3345 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 auto-512 58956 60697 14437 14516 1.772 308.74 526.70 1 2261 13607 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 auto-4096 58844 60585 13866 13945 1.702 387.89 580.33 1 2251 13419 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 tick-repairs 15016 16757 8957 9036 1.103 129.52 387.08 1 1274 7222 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 binary32-decimal 6508 8249 5518 5597 0.683 42.65 208.68 1 41 5378 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 binary32-rows-512 33828 35569 10889 10968 1.339 348.16 463.53 1 4074 2359 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 binary32-rows-4096 33800 35541 10833 10912 1.332 344.35 408.08 1 4073 2318 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-calibration 4096 dictionary-4096 12038 13779 8550 8629 1.053 56.27 181.85 1 120 9278 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 xdmi 53909 57311 17092 17171 2.096 482.17 1092.25 1 6124 3291 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 auto-512 59699 63101 15176 15255 1.862 452.82 601.01 1 2222 14501 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 auto-4096 59589 62991 14774 14853 1.813 471.95 525.84 1 2194 14454 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 tick-repairs 14767 18169 8766 8845 1.080 143.84 427.85 1 1305 6907 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 binary32-decimal 6260 9662 5335 5414 0.661 48.74 259.60 1 51 5155 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 binary32-rows-512 33824 37226 10186 10265 1.253 267.33 480.47 1 4034 1858 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 binary32-rows-4096 33796 37198 10139 10218 1.247 248.83 361.11 1 4037 1804 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP ndbc46042-wind_spd-holdout 4096 dictionary-4096 11251 14653 7840 7919 0.967 49.99 148.69 1 143 8795 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY ndbc46042-wind_spd-holdout auto-4096 binary32-decimal binary32-decimal 17171 14853 5414 5414 1092.25 525.84 259.60 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/power-Global_active_power
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 xdmi 49020 49124 36653 36732 4.484 907.97 1447.80 1 3769 27240 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 auto-512 10972 11076 8598 8677 1.059 104.43 312.21 1 77 9617 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 auto-4096 10746 10850 8489 8568 1.046 71.10 265.62 1 42 9616 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 tick-repairs 10972 11076 8598 8677 1.059 110.65 309.48 1 77 9617 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 binary32-decimal 10972 11076 8598 8677 1.059 88.81 284.16 1 77 9617 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 binary32-rows-512 10972 11076 8598 8677 1.059 132.36 302.72 1 77 9617 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 binary32-rows-4096 10746 10850 8489 8568 1.046 89.57 325.74 1 42 9616 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-calibration 4096 dictionary-4096 10746 10850 8489 8568 1.046 98.02 317.00 1 42 9616 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 xdmi 47769 47873 34241 34320 4.189 917.15 1307.70 1 3924 24576 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 auto-512 10988 11092 8257 8336 1.018 118.76 337.60 1 104 9482 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 auto-4096 10762 10866 8162 8241 1.006 81.53 302.41 1 46 9611 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 tick-repairs 10988 11092 8257 8336 1.018 141.05 386.66 1 104 9482 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-decimal 10988 11092 8257 8336 1.018 153.31 352.55 1 104 9482 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-rows-512 10988 11092 8257 8336 1.018 94.89 325.88 1 104 9482 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 binary32-rows-4096 10762 10866 8162 8241 1.006 78.23 254.83 1 46 9611 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_active_power-holdout 4096 dictionary-4096 10762 10866 8162 8241 1.006 117.37 339.66 1 46 9611 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY power-Global_active_power-holdout auto-4096 auto-4096 auto-4096 34320 8241 8241 8241 1307.70 302.41 302.41 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/power-Global_intensity
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 xdmi 26416 26520 9963 10042 1.226 344.55 686.19 1 3052 3550 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 auto-512 12394 12498 6691 6770 0.826 145.94 330.29 1 776 5755 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 auto-4096 12522 12626 6266 6345 0.775 153.45 301.68 1 866 4955 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 tick-repairs 12394 12498 6691 6770 0.826 123.06 384.22 1 776 5755 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 binary32-decimal 12394 12498 6691 6770 0.826 203.11 403.68 1 776 5755 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 binary32-rows-512 12394 12498 6691 6770 0.826 185.09 326.44 1 776 5755 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 binary32-rows-4096 12522 12626 6266 6345 0.775 156.60 288.73 1 866 4955 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-calibration 4096 dictionary-4096 11537 11641 4800 4879 0.596 85.53 208.93 1 714 3891 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 xdmi 23795 23899 9243 9322 1.138 336.17 658.05 1 2815 3407 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 auto-512 12812 12916 6028 6107 0.745 160.94 356.93 1 938 4647 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 auto-4096 12610 12714 5914 5993 0.732 133.65 346.41 1 928 4555 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 tick-repairs 12812 12916 6028 6107 0.745 150.17 335.26 1 938 4647 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 binary32-decimal 12812 12916 6028 6107 0.745 165.04 368.37 1 938 4647 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 binary32-rows-512 12812 12916 6028 6107 0.745 156.21 326.89 1 938 4647 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 binary32-rows-4096 12610 12714 5914 5993 0.732 105.37 329.85 1 928 4555 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Global_intensity-holdout 4096 dictionary-4096 10921 11025 4333 4412 0.539 89.89 201.36 1 783 3239 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY power-Global_intensity-holdout auto-4096 dictionary-4096 dictionary-4096 9322 5993 4412 4412 658.05 346.41 201.36 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/power-Voltage
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 xdmi 53578 53682 31355 31434 3.837 990.88 1334.47 1 6884 16197 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 auto-512 14372 14476 13409 13488 1.646 61.85 225.65 1 18 13339 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 auto-4096 14130 14234 13229 13308 1.625 45.18 196.59 1 7 13190 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 tick-repairs 14372 14476 13409 13488 1.646 52.40 213.57 1 18 13339 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 binary32-decimal 14372 14476 13409 13488 1.646 61.62 250.34 1 18 13339 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 binary32-rows-512 14372 14476 13409 13488 1.646 73.99 275.17 1 18 13339 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 binary32-rows-4096 14130 14234 13229 13308 1.625 56.76 256.39 1 7 13190 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-calibration 4096 dictionary-4096 14130 14234 13229 13308 1.625 58.76 266.30 1 7 13190 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 xdmi 53667 53771 31567 31646 3.863 808.72 1264.74 1 6827 16490 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 auto-512 14300 14404 13374 13453 1.642 67.26 213.87 1 8 13333 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 auto-4096 14098 14202 13174 13253 1.618 48.29 201.88 1 8 13130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 tick-repairs 14300 14404 13374 13453 1.642 44.71 214.34 1 8 13333 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 binary32-decimal 14300 14404 13374 13453 1.642 48.12 200.51 1 8 13333 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 binary32-rows-512 14300 14404 13374 13453 1.642 49.97 244.16 1 8 13333 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 binary32-rows-4096 14098 14202 13174 13253 1.618 78.12 256.97 1 8 13130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Voltage-holdout 4096 dictionary-4096 14098 14202 13174 13253 1.618 56.40 242.59 1 8 13130 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY power-Voltage-holdout auto-4096 auto-4096 auto-4096 31646 13253 13253 13253 1264.74 201.88 201.88 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/power-Sub_metering_1
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 xdmi 6990 7094 1608 1687 0.206 52.06 238.86 1 510 787 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 auto-512 3700 3804 1618 1697 0.207 35.71 130.71 1 153 1573 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 auto-4096 3994 4098 1783 1862 0.227 35.49 167.56 1 106 1917 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 tick-repairs 3700 3804 1618 1697 0.207 31.00 123.90 1 153 1573 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 binary32-decimal 3575 3679 1356 1435 0.175 30.86 131.79 1 222 1042 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 binary32-rows-512 3700 3804 1618 1697 0.207 46.87 111.08 1 153 1573 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 binary32-rows-4096 3994 4098 1783 1862 0.227 37.39 182.13 1 106 1917 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-calibration 4096 dictionary-4096 9799 9903 790 869 0.106 31.40 71.11 1 162 589 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 xdmi 7013 7117 1464 1543 0.188 53.64 249.75 1 489 666 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 auto-512 3640 3744 1530 1609 0.196 33.31 133.73 1 155 1464 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 auto-4096 3575 3679 1236 1315 0.161 27.94 116.69 1 190 940 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 tick-repairs 3640 3744 1530 1609 0.196 31.00 103.76 1 155 1464 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 binary32-decimal 3329 3433 1214 1293 0.158 24.35 149.57 1 186 956 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 binary32-rows-512 3640 3744 1530 1609 0.196 29.41 109.33 1 155 1464 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 binary32-rows-4096 3575 3679 1236 1315 0.161 27.40 106.34 1 190 940 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP power-Sub_metering_1-holdout 4096 dictionary-4096 9712 9816 770 849 0.104 28.85 77.83 1 157 541 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY power-Sub_metering_1-holdout xdmi dictionary-4096 dictionary-4096 1543 1543 849 849 249.75 249.75 77.83 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/appliances-RH_1
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 xdmi 15153 15257 10806 10885 3.543 526.75 1240.24 1 1038 8272 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 auto-512 19560 19664 14436 14515 4.725 701.37 917.94 1 799 13821 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 auto-4096 19671 19775 15338 15417 5.019 706.86 1026.05 1 648 15386 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 tick-repairs 7864 7968 4787 4866 1.584 223.61 481.95 1 465 4337 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 binary32-decimal 17189 17293 8001 8080 2.630 568.06 604.09 1 1665 4304 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 binary32-rows-512 17189 17293 8001 8080 2.630 491.83 528.48 1 1665 4304 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 binary32-rows-4096 17156 17260 7929 8008 2.607 603.40 582.81 1 1661 4284 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-calibration 1536 dictionary-4096 17156 17260 7929 8008 2.607 545.94 758.36 1 1661 4284 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 xdmi 15454 15558 11060 11139 3.626 747.22 1306.38 1 1044 8546 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 auto-512 19550 19654 15473 15552 5.062 827.12 1142.02 1 568 15724 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 auto-4096 19515 19619 15449 15528 5.055 909.78 1055.03 1 574 15665 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 tick-repairs 8072 8176 4960 5039 1.640 257.81 451.66 1 471 4508 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-decimal 17456 17560 8439 8518 2.773 533.46 707.00 1 1562 4992 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-rows-512 17456 17560 8439 8518 2.773 458.09 702.51 1 1562 4992 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 binary32-rows-4096 17428 17532 8362 8441 2.748 439.09 679.26 1 1551 4977 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-RH_1-holdout 1536 dictionary-4096 17428 17532 8362 8441 2.748 522.67 916.39 1 1551 4977 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY appliances-RH_1-holdout xdmi tick-repairs tick-repairs 11139 11139 5039 5039 1306.38 1306.38 451.66 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/appliances-T6
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 xdmi 19013 19117 14116 14195 4.621 934.66 1703.72 1 1426 10842 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 auto-512 22118 22222 18476 18555 6.040 855.57 905.66 1 623 17123 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 auto-4096 22086 22190 18364 18443 6.004 769.17 1010.38 1 643 17002 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 tick-repairs 9146 9250 6503 6582 2.143 248.70 568.26 1 447 6074 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 binary32-decimal 21094 21198 11816 11895 3.872 604.32 702.18 1 2016 7248 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 binary32-rows-512 21094 21198 11816 11895 3.872 601.54 676.82 1 2016 7248 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 binary32-rows-4096 21063 21167 11744 11823 3.849 682.92 701.55 1 2016 7229 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-calibration 1536 dictionary-4096 21063 21167 11744 11823 3.849 762.32 918.81 1 2016 7229 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 xdmi 19598 19702 17146 17225 5.607 671.11 1273.07 1 747 15279 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 auto-512 21962 22066 19485 19564 6.368 549.69 806.73 1 405 18559 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 auto-4096 21930 22034 19396 19475 6.340 468.77 676.52 1 404 18511 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 tick-repairs 9614 9718 7458 7537 2.453 255.52 527.96 1 324 7351 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 binary32-decimal 21410 21514 14699 14778 4.811 779.54 890.17 1 1523 11102 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 binary32-rows-512 21410 21514 14699 14778 4.811 791.00 1017.58 1 1523 11102 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 binary32-rows-4096 21389 21493 14454 14533 4.731 1008.65 972.35 1 1527 10885 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP appliances-T6-holdout 1536 dictionary-4096 21389 21493 14454 14533 4.731 849.74 990.41 1 1527 10885 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY appliances-T6-holdout xdmi tick-repairs tick-repairs 17225 17225 7537 7537 1273.07 1273.07 527.96 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/usgs-gage_height_ft
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 xdmi 9403 11717 3718 3797 0.927 190.27 552.25 1 910 1745 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 auto-512 1884 4198 1122 1201 0.293 62.60 203.17 1 69 1271 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 auto-4096 1752 4066 1079 1158 0.283 52.20 217.34 1 54 1260 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 tick-repairs 1884 4198 1122 1201 0.293 56.87 210.38 1 69 1271 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 binary32-decimal 1884 4198 1122 1201 0.293 53.45 183.28 1 69 1271 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 binary32-rows-512 1884 4198 1122 1201 0.293 45.40 253.43 1 69 1271 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 binary32-rows-4096 1752 4066 1079 1158 0.283 53.05 247.97 1 54 1260 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-calibration 2048 dictionary-4096 5686 8000 2175 2254 0.550 120.23 208.63 1 497 1366 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 xdmi 11660 13998 5097 5176 1.264 313.98 582.46 1 1320 2256 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 auto-512 1940 4278 1326 1405 0.343 59.37 194.93 1 75 1399 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 auto-4096 1800 4138 1276 1355 0.331 56.40 183.30 1 61 1379 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 tick-repairs 1940 4278 1326 1405 0.343 53.14 179.56 1 75 1399 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 binary32-decimal 1940 4278 1326 1405 0.343 58.36 192.80 1 75 1399 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 binary32-rows-512 1940 4278 1326 1405 0.343 66.29 184.94 1 75 1399 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 binary32-rows-4096 1800 4138 1276 1355 0.331 48.14 168.42 1 61 1379 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-gage_height_ft-holdout 2048 dictionary-4096 8244 10582 3651 3730 0.911 182.16 317.20 1 668 2597 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY usgs-gage_height_ft-holdout auto-4096 auto-4096 auto-4096 5176 1355 1355 1355 582.46 183.30 183.30 dict_blocks=2/2
+=== RUN   TestFieldFloatPolicyHoldout/usgs-discharge_cfs
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 xdmi 9564 11878 2921 3000 0.732 170.87 494.34 1 1062 1129 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 auto-512 6541 8855 3714 3793 0.926 161.77 479.25 1 323 4161 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 auto-4096 6347 8661 4506 4585 1.119 105.40 315.71 1 54 5860 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 tick-repairs 6541 8855 3714 3793 0.926 156.53 356.71 1 323 4161 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 binary32-decimal 6351 8665 3623 3702 0.904 135.77 522.08 1 315 4009 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 binary32-rows-512 6541 8855 3714 3793 0.926 144.02 356.06 1 323 4161 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 binary32-rows-4096 6347 8661 4506 4585 1.119 87.99 299.11 1 54 5860 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-calibration 2048 dictionary-4096 5703 8017 2090 2169 0.530 81.39 140.56 1 521 1264 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 xdmi 11906 14244 4416 4495 1.097 251.71 576.62 1 1517 2011 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 auto-512 8032 10370 3709 3788 0.925 140.13 368.95 1 662 3226 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 auto-4096 8490 10828 2858 2937 0.717 209.45 519.47 1 900 1179 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 tick-repairs 8032 10370 3709 3788 0.925 186.67 329.30 1 662 3226 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-decimal 8032 10370 3714 3793 0.926 168.92 497.77 1 682 3119 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-rows-512 8032 10370 3709 3788 0.925 155.31 452.50 1 662 3226 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 binary32-rows-4096 8490 10828 2858 2937 0.717 242.72 363.57 1 900 1179 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP usgs-discharge_cfs-holdout 2048 dictionary-4096 8490 10828 2858 2937 0.717 190.64 505.50 1 900 1179 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY usgs-discharge_cfs-holdout xdmi dictionary-4096 auto-4096 4495 4495 2937 2937 576.62 576.62 505.50 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/nab-ambient-value
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 xdmi 20859 23445 21008 21087 6.864 236.30 706.11 1 19 20927 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 auto-512 20591 23177 20487 20566 6.695 341.96 482.55 1 23 20397 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 auto-4096 20557 23143 20454 20533 6.684 217.41 372.24 1 24 20363 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 tick-repairs 20591 23177 20487 20566 6.695 199.61 522.02 1 23 20397 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 binary32-decimal 20591 23177 20487 20566 6.695 251.21 453.85 1 23 20397 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 binary32-rows-512 20591 23177 20487 20566 6.695 231.14 441.04 1 23 20397 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 binary32-rows-4096 20557 23143 20454 20533 6.684 201.23 451.49 1 24 20363 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-calibration 1536 dictionary-4096 20557 23143 20454 20533 6.684 227.20 374.75 1 24 20363 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 xdmi 20975 23553 21100 21179 6.894 226.06 734.79 1 17 21028 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 auto-512 20928 23506 20515 20594 6.704 230.63 420.60 1 77 20308 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 auto-4096 20779 23357 20652 20731 6.748 254.81 422.74 1 20 20572 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 tick-repairs 20928 23506 20795 20874 6.795 219.79 458.59 1 17 20723 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-decimal 20928 23506 20795 20874 6.795 201.17 403.73 1 17 20723 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-rows-512 20928 23506 20795 20874 6.795 200.42 375.02 1 17 20723 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 binary32-rows-4096 20779 23357 20652 20731 6.748 226.32 445.48 1 20 20572 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-ambient-value-holdout 1536 dictionary-4096 20779 23357 20652 20731 6.748 240.77 492.34 1 20 20572 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY nab-ambient-value-holdout auto-4096 auto-4096 auto-512 21179 20731 20731 20594 734.79 422.74 422.74 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/nab-cpu-value
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 xdmi 22835 22939 21544 21623 7.039 939.02 1659.83 1 430 20334 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 auto-512 23976 24080 14171 14250 4.639 547.30 756.57 1 1966 9780 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 auto-4096 23453 23557 16219 16298 5.305 557.55 743.00 1 1422 13085 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 tick-repairs 7903 8007 7266 7345 2.391 148.61 385.55 1 109 6963 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 binary32-decimal 23976 24080 14291 14370 4.678 766.08 852.36 1 1960 9862 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 binary32-rows-512 23976 24080 14291 14370 4.678 576.84 753.81 1 1960 9862 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 binary32-rows-4096 23453 23557 16066 16145 5.256 897.91 976.66 1 1526 12577 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-calibration 1536 dictionary-4096 23453 23557 16066 16145 5.256 697.31 1087.47 1 1526 12577 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 xdmi 22437 22541 22017 22096 7.193 544.83 1271.94 1 99 21650 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 auto-512 21956 22060 20713 20792 6.768 329.99 619.71 1 249 20103 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 auto-4096 21924 22028 21643 21722 7.071 250.47 437.60 1 4 21610 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 tick-repairs 7962 8066 7428 7507 2.444 168.64 354.54 1 78 7205 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 binary32-decimal 21956 22060 19759 19838 6.458 1013.06 1071.31 1 686 18001 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 binary32-rows-512 21956 22060 19759 19838 6.458 738.18 963.27 1 686 18001 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 binary32-rows-4096 21924 22028 19726 19805 6.447 641.30 1006.11 1 687 17969 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP nab-cpu-value-holdout 1536 dictionary-4096 21924 22028 19726 19805 6.447 693.73 1125.22 1 687 17969 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY nab-cpu-value-holdout auto-512 tick-repairs tick-repairs 22096 20792 7507 7507 1271.94 619.71 354.54 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/binance-close
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 xdmi 48943 49047 40141 40220 4.910 853.53 1492.33 1 3013 32717 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 auto-512 13100 13204 12185 12264 1.497 69.78 254.38 1 10 12130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 auto-4096 12858 12962 11921 12000 1.465 57.43 248.00 1 10 11874 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 tick-repairs 13100 13204 12185 12264 1.497 64.84 227.99 1 10 12130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 binary32-decimal 13100 13204 12185 12264 1.497 70.57 218.67 1 10 12130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 binary32-rows-512 13100 13204 12185 12264 1.497 54.65 227.34 1 10 12130 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 binary32-rows-4096 12858 12962 11921 12000 1.465 52.82 191.35 1 10 11874 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-calibration 4096 dictionary-4096 12858 12962 11921 12000 1.465 45.04 172.57 1 10 11874 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 xdmi 51260 51364 42429 42508 5.189 757.94 1522.79 1 3016 35098 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 auto-512 15556 15660 14637 14716 1.796 58.93 247.20 1 6 14600 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 auto-4096 15354 15458 14432 14511 1.771 59.88 246.64 1 7 14393 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 tick-repairs 15556 15660 14637 14716 1.796 76.28 218.76 1 6 14600 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 binary32-decimal 15556 15660 14637 14716 1.796 55.48 243.20 1 6 14600 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 binary32-rows-512 15556 15660 14637 14716 1.796 54.55 202.82 1 6 14600 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 binary32-rows-4096 15354 15458 14432 14511 1.771 54.51 215.59 1 7 14393 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-close-holdout 4096 dictionary-4096 15354 15458 14432 14511 1.771 48.72 211.61 1 7 14393 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY binance-close-holdout auto-4096 auto-4096 auto-4096 42508 14511 14511 14511 1522.79 246.64 246.64 dict_blocks=0/2
+=== RUN   TestFieldFloatPolicyHoldout/binance-volume
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 xdmi 61347 61451 60449 60528 7.389 66.23 790.14 1 4 60417 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 auto-512 42148 42252 37636 37715 4.604 386.80 674.37 1 969 35328 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 auto-4096 42022 42126 37590 37669 4.598 188.33 495.18 1 914 35547 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 tick-repairs 42148 42252 37636 37715 4.604 304.13 565.90 1 969 35328 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 binary32-decimal 42148 42252 37636 37715 4.604 303.41 678.90 1 969 35328 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 binary32-rows-512 42148 42252 37636 37715 4.604 400.35 677.47 1 969 35328 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 binary32-rows-4096 42022 42126 37590 37669 4.598 218.90 586.26 1 914 35547 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-calibration 4096 dictionary-4096 42022 42126 37590 37669 4.598 225.81 595.60 1 914 35547 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 xdmi 61185 61289 60286 60365 7.369 67.83 612.90 1 4 60254 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 auto-512 42148 42252 39881 39960 4.878 297.99 600.10 1 494 38569 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 auto-4096 42022 42126 38345 38424 4.690 115.68 446.95 1 4 41091 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 tick-repairs 42148 42252 39881 39960 4.878 276.15 543.73 1 494 38569 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 binary32-decimal 42148 42252 39881 39960 4.878 248.62 650.80 1 494 38569 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 binary32-rows-512 42148 42252 39881 39960 4.878 244.90 667.86 1 494 38569 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 binary32-rows-4096 42022 42126 38345 38424 4.690 125.42 461.52 1 4 41091 0 cpu-cycles/row
+    field_float_policy_test.go:79: ZSTD_COOP binance-volume-holdout 4096 dictionary-4096 42022 42126 38345 38424 4.690 122.25 476.08 1 4 41091 0 cpu-cycles/row
+    field_float_policy_test.go:43: FLOAT_POLICY binance-volume-holdout auto-4096 auto-4096 auto-4096 60365 38424 38424 38424 612.90 446.95 446.95 dict_blocks=0/2
+--- PASS: TestFieldFloatPolicyHoldout (40.45s)
+    --- PASS: TestFieldFloatPolicyHoldout/ett2-LULL (2.20s)
+    --- PASS: TestFieldFloatPolicyHoldout/ett2-HUFL (2.74s)
+    --- PASS: TestFieldFloatPolicyHoldout/ndbc41001-sea_surface_temperature (1.31s)
+    --- PASS: TestFieldFloatPolicyHoldout/ndbc41001-wind_spd (2.26s)
+    --- PASS: TestFieldFloatPolicyHoldout/ndbc46042-sea_surface_temperature (1.42s)
+    --- PASS: TestFieldFloatPolicyHoldout/ndbc46042-wind_spd (3.39s)
+    --- PASS: TestFieldFloatPolicyHoldout/power-Global_active_power (3.68s)
+    --- PASS: TestFieldFloatPolicyHoldout/power-Global_intensity (1.69s)
+    --- PASS: TestFieldFloatPolicyHoldout/power-Voltage (1.61s)
+    --- PASS: TestFieldFloatPolicyHoldout/power-Sub_metering_1 (1.46s)
+    --- PASS: TestFieldFloatPolicyHoldout/appliances-RH_1 (1.48s)
+    --- PASS: TestFieldFloatPolicyHoldout/appliances-T6 (1.64s)
+    --- PASS: TestFieldFloatPolicyHoldout/usgs-gage_height_ft (1.57s)
+    --- PASS: TestFieldFloatPolicyHoldout/usgs-discharge_cfs (3.40s)
+    --- PASS: TestFieldFloatPolicyHoldout/nab-ambient-value (2.68s)
+    --- PASS: TestFieldFloatPolicyHoldout/nab-cpu-value (1.50s)
+    --- PASS: TestFieldFloatPolicyHoldout/binance-close (1.61s)
+    --- PASS: TestFieldFloatPolicyHoldout/binance-volume (2.11s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	41.283s

@@ -1,0 +1,73 @@
+=== RUN   TestFieldXORMatchRoundTrip
+--- PASS: TestFieldXORMatchRoundTrip (0.00s)
+=== RUN   TestFieldXORRepeatsRoundTrip
+--- PASS: TestFieldXORRepeatsRoundTrip (0.00s)
+=== RUN   TestFieldXORReferences
+=== RUN   TestFieldXORReferences/appliances-T6-held-window
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS appliances-T6-held-window raw-rows repeated_prefixes=7460 zero_prefixes=573 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP appliances-T6-held-window 4096 raw-rows 66566 66670 21163 21278 2.597 263.20 253.72 2 7111 5804 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE appliances-T6-held-window raw-rows 24.84 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS appliances-T6-held-window xor-previous-full repeated_prefixes=4966 zero_prefixes=930 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP appliances-T6-held-window 4096 xor-previous-full 66566 66670 29760 29875 3.647 276.85 408.09 2 5717 17567 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE appliances-T6-held-window xor-previous-full 31.95 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS appliances-T6-held-window xor-previous-low repeated_prefixes=4966 zero_prefixes=930 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP appliances-T6-held-window 4096 xor-previous-low 66566 66670 34502 34617 4.226 348.82 336.62 2 5881 20168 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE appliances-T6-held-window xor-previous-low 54.37 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS appliances-T6-held-window xor-first-same-high repeated_prefixes=5342 zero_prefixes=596 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP appliances-T6-held-window 4096 xor-first-same-high 66566 66670 32622 32737 3.996 416.04 468.42 2 5827 18620 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE appliances-T6-held-window xor-first-same-high 45.79 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS appliances-T6-held-window xor-last-same-high repeated_prefixes=5373 zero_prefixes=1244 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP appliances-T6-held-window 4096 xor-last-same-high 66566 66670 32911 33026 4.031 595.48 521.11 2 6003 18314 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE appliances-T6-held-window xor-last-same-high 51.63 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP appliances-T6-held-window 4096 xor-match-bytes 66774 66878 21432 21547 2.630 291.08 339.61 2 7134 5981 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE appliances-T6-held-window xor-match-bytes 38.61 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP appliances-T6-held-window 4096 xor-repeat-only 66582 66686 21579 21694 2.648 269.89 332.32 2 7167 5957 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE appliances-T6-held-window xor-repeat-only 37.82 cpu-cycles/row
+=== RUN   TestFieldXORReferences/ett2-HUFL-held-window
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS ett2-HUFL-held-window raw-rows repeated_prefixes=7873 zero_prefixes=84 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP ett2-HUFL-held-window 4096 raw-rows 66566 66670 17494 17609 2.150 247.02 278.86 2 7537 2347 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE ett2-HUFL-held-window raw-rows 31.93 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS ett2-HUFL-held-window xor-previous-full repeated_prefixes=5201 zero_prefixes=403 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP ett2-HUFL-held-window 4096 xor-previous-full 66566 66670 29077 29192 3.563 368.50 513.50 2 7738 13996 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE ett2-HUFL-held-window xor-previous-full 35.69 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS ett2-HUFL-held-window xor-previous-low repeated_prefixes=5201 zero_prefixes=403 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP ett2-HUFL-held-window 4096 xor-previous-low 66566 66670 30578 30693 3.747 372.89 409.16 2 7492 18143 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE ett2-HUFL-held-window xor-previous-low 31.01 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS ett2-HUFL-held-window xor-first-same-high repeated_prefixes=7034 zero_prefixes=351 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP ett2-HUFL-held-window 4096 xor-first-same-high 66566 66670 22298 22413 2.736 434.45 502.37 2 7708 7551 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE ett2-HUFL-held-window xor-first-same-high 49.27 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS ett2-HUFL-held-window xor-last-same-high repeated_prefixes=6643 zero_prefixes=617 rows=8192
+    field_xor_reference_probe_test.go:115: ZSTD_COOP ett2-HUFL-held-window 4096 xor-last-same-high 66566 66670 25875 25990 3.173 543.02 623.00 2 7790 10342 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE ett2-HUFL-held-window xor-last-same-high 48.72 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP ett2-HUFL-held-window 4096 xor-match-bytes 67158 67262 18417 18532 2.262 383.56 484.76 2 7582 3061 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE ett2-HUFL-held-window xor-match-bytes 43.33 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP ett2-HUFL-held-window 4096 xor-repeat-only 66582 66686 17496 17611 2.150 358.21 378.57 2 7529 2344 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE ett2-HUFL-held-window xor-repeat-only 55.47 cpu-cycles/row
+=== RUN   TestFieldXORReferences/nab-ambient-value-independent
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS nab-ambient-value-independent raw-rows repeated_prefixes=7 zero_prefixes=0 rows=6144
+    field_xor_reference_probe_test.go:115: ZSTD_COOP nab-ambient-value-independent 3072 raw-rows 49926 54984 45665 45744 7.445 224.24 289.77 1 24 49903 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE nab-ambient-value-independent raw-rows 56.76 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS nab-ambient-value-independent xor-previous-full repeated_prefixes=0 zero_prefixes=0 rows=6144
+    field_xor_reference_probe_test.go:115: ZSTD_COOP nab-ambient-value-independent 3072 xor-previous-full 49926 54984 43554 43633 7.102 208.48 246.61 1 24 49903 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE nab-ambient-value-independent xor-previous-full 56.56 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS nab-ambient-value-independent xor-previous-low repeated_prefixes=0 zero_prefixes=0 rows=6144
+    field_xor_reference_probe_test.go:115: ZSTD_COOP nab-ambient-value-independent 3072 xor-previous-low 49926 54984 45612 45691 7.437 201.13 261.59 1 24 49903 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE nab-ambient-value-independent xor-previous-low 65.28 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS nab-ambient-value-independent xor-first-same-high repeated_prefixes=0 zero_prefixes=0 rows=6144
+    field_xor_reference_probe_test.go:115: ZSTD_COOP nab-ambient-value-independent 3072 xor-first-same-high 49926 54984 45646 45725 7.442 246.97 337.43 1 24 49903 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE nab-ambient-value-independent xor-first-same-high 73.85 cpu-cycles/row
+    field_xor_reference_probe_test.go:113: XOR_ANCHORS nab-ambient-value-independent xor-last-same-high repeated_prefixes=0 zero_prefixes=0 rows=6144
+    field_xor_reference_probe_test.go:115: ZSTD_COOP nab-ambient-value-independent 3072 xor-last-same-high 49926 54984 45524 45603 7.422 182.62 347.30 1 24 49903 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:116: FIELD_DECODE nab-ambient-value-independent xor-last-same-high 85.28 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP nab-ambient-value-independent 3072 xor-match-bytes 49938 54996 45675 45754 7.447 235.51 263.24 1 24 49914 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE nab-ambient-value-independent xor-match-bytes 63.85 cpu-cycles/row
+    field_xor_reference_probe_test.go:123: ZSTD_COOP nab-ambient-value-independent 3072 xor-repeat-only 49938 54996 45675 45754 7.447 236.07 282.00 1 24 49914 0 cpu-cycles/row
+    field_xor_reference_probe_test.go:124: FIELD_DECODE nab-ambient-value-independent xor-repeat-only 63.40 cpu-cycles/row
+--- PASS: TestFieldXORReferences (4.15s)
+    --- PASS: TestFieldXORReferences/appliances-T6-held-window (0.64s)
+    --- PASS: TestFieldXORReferences/ett2-HUFL-held-window (1.09s)
+    --- PASS: TestFieldXORReferences/nab-ambient-value-independent (2.35s)
+=== RUN   TestFieldXORReferenceRoundTrip
+--- PASS: TestFieldXORReferenceRoundTrip (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	4.747s

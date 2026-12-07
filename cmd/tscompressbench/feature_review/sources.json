@@ -1,0 +1,155 @@
+[
+  {
+    "file": "occupancy.zip",
+    "url": "https://archive.ics.uci.edu/static/public/357/occupancy+detection.zip",
+    "bytes": 335713,
+    "sha256": "4ae3f46aa98eedff564a9f6924d1635173e2fd2c816004342a9be93076d3a81a"
+  },
+  {
+    "file": "meters.csv",
+    "url": "https://data.open-power-system-data.org/household_data/2020-04-15/household_data_60min_singleindex.csv",
+    "bytes": 15654559,
+    "sha256": "15956440b27465686eae2abf5895cbc3dab80f934a891bcb2f4f944428e97d60"
+  },
+  {
+    "file": "frequency-0.json",
+    "url": "https://api.neso.energy/api/3/action/datastore_search?resource_id=5da35567-ca7f-4127-861c-cc07d488fd2d&limit=7200&sort=_id&offset=0",
+    "bytes": 373616,
+    "sha256": "80346876ffc04d6e173c002657771843f1bf3fb956ca63c75af780672e9d665c"
+  },
+  {
+    "file": "frequency-1209600.json",
+    "url": "https://api.neso.energy/api/3/action/datastore_search?resource_id=5da35567-ca7f-4127-861c-cc07d488fd2d&limit=7200&sort=_id&offset=1209600",
+    "bytes": 396430,
+    "sha256": "2ec278af36b3c29348c39902dd3312196f54844395a44fa7b291bb8dc3f0a394"
+  },
+  {
+    "file": "tide-9414290.json",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=20230301&end_date=20230331&station=9414290&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json",
+    "bytes": 556753,
+    "sha256": "f11e1dabb5c4ab64e95d19d7da3b83aee0e9a7430574a08b2145456cee08011f"
+  },
+  {
+    "file": "tide-8518750.json",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=20230301&end_date=20230331&station=8518750&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json",
+    "bytes": 556736,
+    "sha256": "bf3372b2954beb338bdd4a951d72a8fedf40fb4afe07bdf16d30ebf0d386021c"
+  },
+  {
+    "file": "LTCBTC-aggTrades-2023-01-05.zip",
+    "url": "https://data.binance.vision/data/spot/daily/aggTrades/LTCBTC/LTCBTC-aggTrades-2023-01-05.zip",
+    "bytes": 377879,
+    "sha256": "906961f6242c9b032ff4f8ed97255da7940152f15a58b6cf2b5296db57232aeb"
+  },
+  {
+    "file": "LTCBTC-aggTrades-2023-01-12.zip",
+    "url": "https://data.binance.vision/data/spot/daily/aggTrades/LTCBTC/LTCBTC-aggTrades-2023-01-12.zip",
+    "bytes": 437363,
+    "sha256": "23aee364e0e2f6b9a43a491d21ed2fdad83ae2d23b32f29023a2c784ea0cfc00"
+  },
+  {
+    "file": "100.hea",
+    "url": "https://physionet.org/files/mitdb/1.0.0/100.hea",
+    "bytes": 143,
+    "sha256": "60ebc904c7bf3e04d142638d3fd5c903e8dc9f10f1ea3264e07926aa089ee75e"
+  },
+  {
+    "file": "100.dat",
+    "url": "https://physionet.org/files/mitdb/1.0.0/100.dat",
+    "bytes": 1950000,
+    "sha256": "b2ea3c250e56e48f4b7b90697832b8ecd1afa1e0bb31f2dcfea4ed6e1075a639"
+  },
+  {
+    "file": "208.hea",
+    "url": "https://physionet.org/files/mitdb/1.0.0/208.hea",
+    "bytes": 308,
+    "sha256": "5a27efda1bea972440a0b5f40a1c322898693e9602d5ce4722fe750b7dea46e9"
+  },
+  {
+    "file": "208.dat",
+    "url": "https://physionet.org/files/mitdb/1.0.0/208.dat",
+    "bytes": 1950000,
+    "sha256": "22873623623c44ee413a5b60cacb15d4af2723734836fb3ae45d9ff96bdb36e7"
+  },
+  {
+    "file": "97.mat",
+    "url": "https://engineering.case.edu/sites/default/files/97.mat",
+    "bytes": 3903344,
+    "sha256": "16bf48babcf1c7ac224bc1a81cd9eafdb27e42d5cf559761907e067e8eeadf3c"
+  },
+  {
+    "file": "98.mat",
+    "url": "https://engineering.case.edu/sites/default/files/98.mat",
+    "bytes": 7742720,
+    "sha256": "37e6612c05e65c415dcfa2ab27a3fda648a5863160fa898b884a14743044e045"
+  },
+  {
+    "file": "105.mat",
+    "url": "https://engineering.case.edu/sites/default/files/105.mat",
+    "bytes": 2910768,
+    "sha256": "f80b0ea04fd06b372a0eaec7c056543ea37e4bb4727a5b173d2a5bacd2aa9cab"
+  },
+  {
+    "file": "106.mat",
+    "url": "https://engineering.case.edu/sites/default/files/106.mat",
+    "bytes": 2928192,
+    "sha256": "e5cec7cdd138e6cd1deb9ed8634e5aaa9bc1bd7094ddc075bff606580eb6e883"
+  },
+  {
+    "file": "plaid-meta.json",
+    "url": "https://ndownloader.figshare.com/files/19812581",
+    "bytes": 786778,
+    "sha256": "f639453a7644321dc520c49983555d1629b442bf2987463fa4340d818311f768"
+  },
+  {
+    "file": "plaid-1.csv",
+    "url": "https://ndownloader.figshare.com/files/18183113",
+    "bytes": 770455,
+    "sha256": "6e65719ecfb0cf843f20d178dcc65401bdf7b136e5982cd54bb2b1c886c4b450",
+    "member": "submetered_new/1.csv",
+    "deflate_range": [
+      457530756,
+      457756933
+    ],
+    "archive_bytes": 708127302,
+    "crc32": "7a138ca1"
+  },
+  {
+    "file": "plaid-6.csv",
+    "url": "https://ndownloader.figshare.com/files/18183113",
+    "bytes": 3829792,
+    "sha256": "bc75a557049f53dabdd04dc3922100405dc1b1044f7f9551590409a8587aa7dc",
+    "member": "submetered_new/6.csv",
+    "deflate_range": [
+      440114477,
+      441323618
+    ],
+    "archive_bytes": 708127302,
+    "crc32": "4442ce8e"
+  },
+  {
+    "file": "plaid-123.csv",
+    "url": "https://ndownloader.figshare.com/files/18183113",
+    "bytes": 1132817,
+    "sha256": "de1e2e11e7b63b144131df9e0bf6a049bf45d83659972f3ca3a66d5835c8d921",
+    "member": "submetered_new/123.csv",
+    "deflate_range": [
+      416032258,
+      416199062
+    ],
+    "archive_bytes": 708127302,
+    "crc32": "69b5b75d"
+  },
+  {
+    "file": "99.mat",
+    "url": "https://engineering.case.edu/sites/default/files/99.mat",
+    "bytes": 15503928,
+    "sha256": "4b97e6b5361f45efb6951dc3b1aebcdb3b89cb69d0f96d6f5c297dd9f45eee75"
+  },
+  {
+    "file": "107.mat",
+    "url": "https://engineering.case.edu/sites/default/files/107.mat",
+    "bytes": 2931672,
+    "sha256": "111ba8996a115684661a13c913bd74d8029a59294492f88aec7b03e175fdd388"
+  }
+]

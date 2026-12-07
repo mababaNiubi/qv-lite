@@ -1,0 +1,131 @@
+=== RUN   TestSlowSeriesBlockFile
+    slow_series_probe_test.go:26: seed=42 costs=cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_hvac_mode_id/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_hvac_mode_id 127 pairs=378 unchanged=376 step1=0 step2=0 other=2
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 127 current 109 262 156 235 0.617 175.66 151.72 1 20 95 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 127 columncodec-auto 76 229 146 225 0.591 128.42 173.01 1 18 91 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 127 columncodec-512 76 229 146 225 0.591 124.03 183.23 1 18 91 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 127 columncodec-4096 76 229 146 225 0.591 126.51 169.78 1 18 91 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_clean/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_clean 127 pairs=378 unchanged=374 step1=0 step2=0 other=4
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 127 current 82 235 157 236 0.619 147.14 168.94 1 19 99 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 127 columncodec-auto 46 199 137 216 0.567 140.25 139.54 1 14 90 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 127 columncodec-512 46 199 137 216 0.567 135.66 164.79 1 14 90 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 127 columncodec-4096 46 199 137 216 0.567 131.69 138.22 1 14 90 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_noisy/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_noisy 127 pairs=378 unchanged=240 step1=0 step2=0 other=138
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 127 current 238 391 338 417 1.094 236.65 345.05 1 17 280 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 127 columncodec-auto 197 350 247 326 0.856 232.96 320.22 1 18 202 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 127 columncodec-512 197 350 247 326 0.856 193.30 285.56 1 18 202 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 127 columncodec-4096 197 350 257 336 0.882 210.96 286.84 1 18 198 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_stock_price_ticks/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_stock_price_ticks 127 pairs=378 unchanged=116 step1=89 step2=33 other=140
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 127 current 203 356 300 379 0.995 214.40 244.79 1 15 247 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 127 columncodec-auto 239 392 316 395 1.037 196.31 233.49 1 18 258 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 127 columncodec-512 239 392 316 395 1.037 208.51 253.58 1 18 258 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 127 columncodec-4096 239 392 316 395 1.037 176.03 228.64 1 18 258 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_frequency_noisy/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_frequency_noisy 127 pairs=378 unchanged=53 step1=0 step2=0 other=325
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 127 current 412 565 524 603 1.583 183.25 327.98 1 15 471 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 127 columncodec-auto 285 438 356 435 1.142 205.45 290.34 1 17 299 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 127 columncodec-512 285 438 356 435 1.142 194.14 279.43 1 17 299 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 127 columncodec-4096 285 438 356 435 1.142 201.10 283.77 1 17 299 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_energy_counter/127
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_energy_counter 127 pairs=378 unchanged=378 step1=0 step2=0 other=0
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 127 current 33 186 99 178 0.467 151.35 199.44 1 11 58 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 127 columncodec-auto 36 189 106 185 0.486 150.16 162.69 1 10 67 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 127 columncodec-512 36 189 106 185 0.486 140.74 158.53 1 10 67 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 127 columncodec-4096 36 189 106 185 0.486 164.17 183.69 1 10 67 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_hvac_mode_id/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_hvac_mode_id 4097 pairs=12288 unchanged=12221 step1=9 step2=12 other=46
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 4097 current 2099 2255 503 582 0.047 10.14 55.25 1 208 253 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 4097 columncodec-auto 1018 1174 491 570 0.046 8.71 90.83 1 89 348 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 4097 columncodec-512 1018 1174 491 570 0.046 7.93 83.79 1 89 348 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 4097 columncodec-4096 356 512 338 417 0.034 6.45 82.31 1 25 302 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_clean/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_clean 4097 pairs=12288 unchanged=12195 step1=0 step2=0 other=93
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 4097 current 1664 1820 466 545 0.044 7.27 72.80 1 103 271 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 4097 columncodec-auto 209 365 276 355 0.029 5.77 9.24 1 17 218 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 4097 columncodec-512 306 462 359 438 0.036 6.26 11.42 1 22 289 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 4097 columncodec-4096 209 365 276 355 0.029 6.00 11.37 1 17 218 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_noisy/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_noisy 4097 pairs=12288 unchanged=7593 step1=0 step2=0 other=4695
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 4097 current 6535 6691 4309 4388 0.357 39.06 201.67 1 523 3684 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 4097 columncodec-auto 4049 4205 2644 2723 0.222 24.12 107.27 1 113 3365 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 4097 columncodec-512 4049 4205 2644 2723 0.222 21.84 102.22 1 113 3365 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 4097 columncodec-4096 3542 3698 2491 2570 0.209 18.93 98.86 1 66 3312 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_stock_price_ticks/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_stock_price_ticks 4097 pairs=12288 unchanged=6065 step1=2598 step2=506 other=3119
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 4097 current 4195 4351 4365 4444 0.362 4.79 61.26 1 0 4351 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 4097 columncodec-auto 4693 4849 3709 3788 0.308 25.77 107.60 1 58 4363 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 4097 columncodec-512 4693 4849 3709 3788 0.308 27.13 130.70 1 58 4363 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 4097 columncodec-4096 4244 4400 3524 3603 0.293 15.08 64.89 1 15 4286 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_frequency_noisy/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_frequency_noisy 4097 pairs=12288 unchanged=1718 step1=0 step2=0 other=10570
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 4097 current 13172 13328 11649 11728 0.954 40.55 220.83 1 56 13006 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 4097 columncodec-auto 7121 7277 6253 6332 0.515 30.61 110.80 1 50 6851 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 4097 columncodec-512 7121 7277 6253 6332 0.515 31.19 125.47 1 50 6851 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 4097 columncodec-4096 6710 6866 6880 6959 0.566 6.04 83.51 1 0 6866 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_energy_counter/4097
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_energy_counter 4097 pairs=12288 unchanged=11519 step1=769 step2=0 other=0
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 4097 current 2043 2199 484 563 0.046 8.22 54.29 1 101 332 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 4097 columncodec-auto 1589 1745 350 429 0.035 6.77 24.50 1 45 238 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 4097 columncodec-512 645 801 388 467 0.038 7.08 11.33 1 49 278 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 4097 columncodec-4096 1589 1745 350 429 0.035 7.05 25.50 1 45 238 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_hvac_mode_id/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_hvac_mode_id 16384 pairs=49149 unchanged=48871 step1=48 step2=49 other=181
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 16384 current 8347 8506 1375 1454 0.030 5.14 55.41 1 709 599 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 16384 columncodec-auto 3935 4094 1266 1345 0.027 5.84 96.26 1 320 964 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 16384 columncodec-512 3935 4094 1266 1345 0.027 4.84 108.48 1 320 964 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_hvac_mode_id 16384 columncodec-4096 1321 1480 794 873 0.018 3.31 82.18 1 85 822 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_clean/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_clean 16384 pairs=49149 unchanged=48802 step1=0 step2=0 other=347
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 16384 current 6538 6697 433 512 0.010 2.76 106.53 1 91 229 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 16384 columncodec-auto 613 772 389 468 0.010 2.28 7.95 1 34 285 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 16384 columncodec-512 988 1147 641 720 0.015 3.29 9.27 1 79 535 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_clean 16384 columncodec-4096 613 772 389 468 0.010 2.05 6.31 1 34 285 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_temperature_noisy/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_temperature_noisy 16384 pairs=49149 unchanged=30215 step1=0 step2=0 other=18934
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 16384 current 26032 26191 14780 14859 0.302 55.56 199.08 1 2813 9712 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 16384 columncodec-auto 16065 16224 9805 9884 0.201 34.42 124.93 1 517 12344 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 16384 columncodec-512 16065 16224 9805 9884 0.201 28.26 122.85 1 517 12344 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_temperature_noisy 16384 columncodec-4096 14037 14196 9284 9363 0.190 23.73 115.76 1 300 12509 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_stock_price_ticks/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_stock_price_ticks 16384 pairs=49149 unchanged=21598 step1=10087 step2=2828 other=14636
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 16384 current 17907 18066 18080 18159 0.369 1.55 54.78 1 0 18066 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 16384 columncodec-auto 19833 19992 15485 15564 0.317 27.71 134.39 1 204 18289 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 16384 columncodec-512 19833 19992 15485 15564 0.317 24.90 131.38 1 204 18289 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_stock_price_ticks 16384 columncodec-4096 18141 18300 18314 18393 0.374 4.32 46.49 1 0 18300 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_frequency_noisy/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_frequency_noisy 16384 pairs=49149 unchanged=6947 step1=0 step2=0 other=42202
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 16384 current 52652 52811 52825 52904 1.076 4.17 165.22 1 0 52811 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 16384 columncodec-auto 28265 28424 24107 24186 0.492 37.28 134.08 1 164 26953 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 16384 columncodec-512 28265 28424 24107 24186 0.492 44.50 162.87 1 164 26953 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_frequency_noisy 16384 columncodec-4096 26653 26812 26826 26905 0.547 2.14 84.22 1 0 26812 0 cpu-cycles/row
+=== RUN   TestSlowSeriesBlockFile/app_grid_energy_counter/16384
+    slow_series_probe_test.go:60: SLOW_PROFILE app_grid_energy_counter 16384 pairs=49149 unchanged=34826 step1=14096 step2=227 other=0
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 16384 current 11419 11578 2388 2467 0.050 7.33 38.77 1 839 1402 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 16384 columncodec-auto 9298 9457 1776 1855 0.038 5.28 22.00 1 431 1063 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 16384 columncodec-512 5939 6098 2144 2223 0.045 5.54 21.08 1 453 1453 0 cpu-cycles/row
+    slow_series_probe_test.go:77: ZSTD_COOP app_grid_energy_counter 16384 columncodec-4096 9298 9457 1776 1855 0.038 5.29 22.90 1 431 1063 0 cpu-cycles/row
+--- PASS: TestSlowSeriesBlockFile (5.43s)
+    --- PASS: TestSlowSeriesBlockFile/app_hvac_mode_id/127 (0.23s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_clean/127 (0.22s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_noisy/127 (0.26s)
+    --- PASS: TestSlowSeriesBlockFile/app_stock_price_ticks/127 (0.23s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_frequency_noisy/127 (0.24s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_energy_counter/127 (0.24s)
+    --- PASS: TestSlowSeriesBlockFile/app_hvac_mode_id/4097 (0.25s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_clean/4097 (0.24s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_noisy/4097 (0.24s)
+    --- PASS: TestSlowSeriesBlockFile/app_stock_price_ticks/4097 (0.22s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_frequency_noisy/4097 (0.23s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_energy_counter/4097 (0.25s)
+    --- PASS: TestSlowSeriesBlockFile/app_hvac_mode_id/16384 (0.34s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_clean/16384 (0.48s)
+    --- PASS: TestSlowSeriesBlockFile/app_temperature_noisy/16384 (0.69s)
+    --- PASS: TestSlowSeriesBlockFile/app_stock_price_ticks/16384 (0.39s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_frequency_noisy/16384 (0.42s)
+    --- PASS: TestSlowSeriesBlockFile/app_grid_energy_counter/16384 (0.22s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	6.009s

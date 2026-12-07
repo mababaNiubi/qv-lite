@@ -1,0 +1,464 @@
+=== RUN   TestMeanDivisiblePhases
+--- PASS: TestMeanDivisiblePhases (0.00s)
+=== RUN   TestMeanSamplePhases
+--- PASS: TestMeanSamplePhases (0.00s)
+=== RUN   TestMeanPublicCodec
+--- PASS: TestMeanPublicCodec (0.00s)
+=== RUN   TestMeanInferenceWorkspace
+--- PASS: TestMeanInferenceWorkspace (0.00s)
+=== RUN   TestMeanDescriptorAndBounds
+--- PASS: TestMeanDescriptorAndBounds (0.00s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/columncodec	1.921s
+=== RUN   TestMeanInferenceFiles
+=== RUN   TestMeanInferenceFiles/appliances-RH_1-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-a 512 decimal 2580 2684 1613 1692 1.652 245.31 452.96 1 147 1519 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-a 512 infer 2023 2127 1631 1710 1.670 255.65 429.17 1 72 1580 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-a 512 xdmi 4785 4889 3754 3833 3.743 507.76 824.68 1 272 3063 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-a decimal 1024 1692 0 190.80 452.96 139.22 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-a infer 1024 1710 2 223.49 429.17 144.26 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-a xdmi 1024 3833 2 412.55 824.68 175.97 1
+=== RUN   TestMeanInferenceFiles/appliances-T6-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-a 512 decimal 2721 2825 1748 1827 1.784 249.08 470.18 1 155 1639 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-a 512 infer 1961 2065 1697 1776 1.734 186.64 373.31 1 37 1717 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-a 512 xdmi 5187 5291 4152 4231 4.132 711.85 1083.91 1 317 3418 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-a decimal 1024 1827 0 178.89 470.18 90.53 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-a infer 1024 1776 2 174.96 373.31 146.56 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-a xdmi 1024 4231 2 444.77 1083.91 207.54 1
+=== RUN   TestMeanInferenceFiles/appliances-T_out-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-a 512 decimal 2468 2572 1084 1163 1.136 277.79 549.28 1 215 848 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-a 512 infer 1311 1415 732 811 0.792 212.76 398.39 1 87 759 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-a 512 xdmi 6230 6334 2795 2874 2.807 601.02 1030.97 1 737 1578 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-a decimal 1024 1163 0 254.79 549.28 122.10 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-a infer 1024 811 2 214.53 398.39 140.38 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-a xdmi 1024 2874 2 443.71 1030.97 224.74 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_5-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-a 512 decimal 2715 2819 2058 2137 2.087 311.03 459.79 1 114 1954 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-a 512 infer 2190 2294 1928 2007 1.960 217.12 436.30 1 23 2024 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-a 512 xdmi 5294 5398 5160 5239 5.116 442.85 943.50 1 55 4965 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-a decimal 1024 2137 0 215.53 459.79 110.22 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-a infer 1024 2007 2 210.88 436.30 129.31 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-a xdmi 1024 5239 2 454.81 943.50 217.41 1
+=== RUN   TestMeanInferenceFiles/appliances-T4-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-a 512 decimal 2406 2510 1153 1232 1.203 223.60 454.51 1 189 911 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-a 512 infer 1535 1639 1094 1173 1.146 180.73 386.10 1 73 1038 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-a 512 xdmi 3114 3218 2368 2447 2.390 291.17 600.06 1 166 1935 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-a decimal 1024 1232 0 203.68 454.51 123.45 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-a infer 1024 1173 2 217.19 386.10 111.86 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-a xdmi 1024 2447 2 328.01 600.06 157.49 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_2-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-a 512 decimal 2542 2646 1553 1632 1.594 248.89 439.66 1 152 1443 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-a 512 infer 1766 1870 1376 1455 1.421 198.49 398.91 1 43 1433 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-a 512 xdmi 4637 4741 3503 3582 3.498 496.10 970.78 1 281 2817 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-a decimal 1024 1632 0 200.94 439.66 102.45 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-a infer 1024 1455 2 224.14 398.91 130.34 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-a xdmi 1024 3582 2 524.17 970.78 212.75 1
+=== RUN   TestMeanInferenceFiles/appliances-T3-new-a
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-a 512 decimal 2378 2482 1108 1187 1.159 227.20 458.64 1 193 907 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-a 512 infer 1437 1541 1021 1100 1.074 179.39 394.48 1 62 1026 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-a 512 xdmi 3142 3246 2208 2287 2.233 482.72 816.77 1 225 1686 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-a decimal 1024 1187 0 218.02 458.64 123.07 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-a infer 1024 1100 2 231.89 394.48 183.19 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-a xdmi 1024 2287 2 394.71 816.77 206.14 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_1-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-b 512 decimal 2556 2660 1570 1649 1.610 336.11 557.87 1 164 1411 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-b 512 infer 1805 1909 1434 1513 1.478 216.37 498.54 1 61 1411 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-new-b 512 xdmi 4455 4559 3551 3630 3.545 532.05 919.83 1 240 2947 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-b decimal 1024 1649 0 213.91 557.87 122.79 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-b infer 1024 1513 2 219.67 498.54 142.21 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-new-b xdmi 1024 3630 2 452.62 919.83 229.23 1
+=== RUN   TestMeanInferenceFiles/appliances-T6-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 decimal 2774 2878 2054 2133 2.083 296.51 608.63 1 135 1901 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 infer 2106 2210 1844 1923 1.878 232.37 433.63 1 36 1859 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 xdmi 6102 6206 5005 5084 4.965 607.80 1185.94 1 346 4188 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 xdmi 6102 6206 5005 5084 4.965 883.66 1467.86 1 346 4188 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 infer 2106 2210 1844 1923 1.878 225.62 393.74 1 36 1859 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 decimal 2774 2878 2054 2133 2.083 323.78 530.24 1 135 1901 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 decimal 2774 2878 2054 2133 2.083 331.77 612.18 1 135 1901 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 infer 2106 2210 1844 1923 1.878 205.97 501.43 1 36 1859 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 xdmi 6102 6206 5005 5084 4.965 885.31 1189.66 1 346 4188 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 xdmi 6102 6206 5005 5084 4.965 925.00 1286.58 1 346 4188 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 infer 2106 2210 1844 1923 1.878 228.91 395.02 1 36 1859 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-new-b 512 decimal 2774 2878 2054 2133 2.083 271.46 502.15 1 135 1901 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-b decimal 1024 2133 0 240.72 569.44 105.66 4
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-b infer 1024 1923 2 228.78 414.33 128.03 4
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-new-b xdmi 1024 5084 2 544.74 1238.12 227.77 4
+=== RUN   TestMeanInferenceFiles/appliances-T_out-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-b 512 decimal 2560 2664 1117 1196 1.168 282.21 436.61 1 232 823 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-b 512 infer 1294 1398 854 933 0.911 151.00 342.46 1 61 896 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-new-b 512 xdmi 6606 6710 3161 3240 3.164 674.44 1057.43 1 793 1796 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-b decimal 1024 1196 0 203.63 436.61 98.47 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-b infer 1024 933 2 201.33 342.46 137.63 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-new-b xdmi 1024 3240 2 452.49 1057.43 258.98 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_5-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-b 512 decimal 2664 2768 1749 1828 1.785 326.61 616.27 1 142 1637 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-b 512 infer 1953 2057 1602 1681 1.642 311.84 468.47 1 56 1591 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-new-b 512 xdmi 4791 4895 4030 4109 4.013 528.72 1126.46 1 218 3470 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-b decimal 1024 1828 0 226.93 616.27 123.44 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-b infer 1024 1681 2 229.56 468.47 188.16 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-new-b xdmi 1024 4109 2 423.96 1126.46 264.28 1
+=== RUN   TestMeanInferenceFiles/appliances-T4-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-b 512 decimal 2209 2313 859 938 0.916 182.92 381.10 1 210 597 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-b 512 infer 2209 2313 859 938 0.916 195.47 489.35 1 210 597 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-new-b 512 xdmi 2452 2556 1754 1833 1.790 336.18 713.49 1 182 1311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-b decimal 1024 938 0 222.40 381.10 105.60 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-b infer 1024 938 0 208.63 489.35 114.10 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-new-b xdmi 1024 1833 2 333.93 713.49 199.85 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_2-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-b 512 decimal 2598 2702 1798 1877 1.833 315.68 442.45 1 140 1668 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-b 512 infer 1900 2004 1579 1658 1.619 180.91 405.67 1 47 1575 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-new-b 512 xdmi 5575 5679 4419 4498 4.393 579.20 1431.32 1 310 3660 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-b decimal 1024 1877 0 202.78 442.45 104.55 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-b infer 1024 1658 2 181.98 405.67 112.23 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-new-b xdmi 1024 4498 2 716.66 1431.32 239.17 1
+=== RUN   TestMeanInferenceFiles/appliances-T3-new-b
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-b 512 decimal 2308 2412 1062 1141 1.114 219.60 439.14 1 200 887 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-b 512 infer 1869 1973 1052 1131 1.104 196.24 425.29 1 133 949 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-new-b 512 xdmi 2939 3043 2092 2171 2.120 284.73 533.50 1 213 1597 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-b decimal 1024 1141 0 240.82 439.14 149.79 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-b infer 1024 1131 1 249.78 425.29 103.20 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-new-b xdmi 1024 2171 2 342.32 533.50 158.95 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_1-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-previous 512 decimal 2590 2694 1736 1815 1.772 267.49 523.04 1 147 1587 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-previous 512 infer 1890 1994 1568 1647 1.608 254.70 566.73 1 42 1597 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-previous 512 xdmi 5081 5185 4136 4215 4.116 652.09 1196.71 1 256 3475 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-previous decimal 1024 1815 0 225.42 523.04 117.18 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-previous infer 1024 1647 2 306.60 566.73 109.59 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-previous xdmi 1024 4215 2 454.44 1196.71 232.33 1
+=== RUN   TestMeanInferenceFiles/appliances-T6-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-previous 512 decimal 3146 3250 2638 2717 2.653 380.76 733.63 1 84 2640 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-previous 512 infer 3177 3281 2894 2973 2.903 332.94 782.35 1 77 2690 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-previous 512 xdmi 6772 6876 6147 6226 6.080 897.94 2002.10 1 220 5574 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-previous decimal 1024 2717 0 381.87 733.63 197.48 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-previous infer 1024 2973 2 240.22 782.35 119.31 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-previous xdmi 1024 6226 2 535.77 2002.10 289.24 1
+=== RUN   TestMeanInferenceFiles/appliances-T_out-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-previous 512 decimal 2640 2744 1169 1248 1.219 327.50 668.89 1 255 841 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-previous 512 infer 1373 1477 911 990 0.967 266.40 495.35 1 63 977 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-previous 512 xdmi 6857 6961 3329 3408 3.328 618.47 1639.86 1 845 1885 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-previous decimal 1024 1248 0 279.03 668.89 182.99 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-previous infer 1024 990 2 245.16 495.35 97.59 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-previous xdmi 1024 3408 2 564.44 1639.86 296.36 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_5-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-previous 512 decimal 2955 3059 2198 2277 2.224 392.01 756.50 1 153 2023 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-previous 512 infer 2671 2775 2606 2685 2.622 315.74 615.49 1 18 2540 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-previous 512 xdmi 6178 6282 5892 5971 5.831 790.10 1966.68 1 96 5579 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-previous decimal 1024 2277 0 256.41 756.50 151.18 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-previous infer 1024 2685 2 329.56 615.49 130.66 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-previous xdmi 1024 5971 2 567.90 1966.68 281.82 1
+=== RUN   TestMeanInferenceFiles/appliances-T4-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-previous 512 decimal 2323 2427 960 1039 1.015 308.93 575.32 1 214 792 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-previous 512 infer 1609 1713 1084 1163 1.136 289.85 438.06 1 91 1033 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-previous 512 xdmi 2800 2904 1925 2004 1.957 373.08 569.26 1 192 1450 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-previous decimal 1024 1039 0 235.54 575.32 140.50 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-previous infer 1024 1163 2 183.52 438.06 121.33 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-previous xdmi 1024 2004 2 354.19 569.26 176.74 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_2-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-previous 512 decimal 2636 2740 1854 1933 1.888 314.19 753.20 1 145 1685 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-previous 512 infer 2186 2290 1820 1899 1.854 256.01 1015.69 1 63 1785 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_2-previous 512 xdmi 5513 5617 4605 4684 4.574 537.27 1058.37 1 262 3927 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-previous decimal 1024 1933 0 277.41 753.20 127.08 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-previous infer 1024 1899 2 220.60 1015.69 211.96 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_2-previous xdmi 1024 4684 2 433.22 1058.37 205.63 1
+=== RUN   TestMeanInferenceFiles/appliances-T3-previous
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-previous 512 decimal 2385 2489 1075 1154 1.127 291.12 494.80 1 205 884 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-previous 512 infer 1915 2019 1118 1197 1.169 272.81 783.84 1 127 1030 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T3-previous 512 xdmi 3065 3169 2157 2236 2.184 579.74 1033.89 1 218 1643 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-previous decimal 1024 1154 0 255.53 494.80 131.14 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-previous infer 1024 1197 1 203.76 783.84 131.20 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T3-previous xdmi 1024 2236 2 350.85 1033.89 160.66 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_1-matched
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-matched 1536 decimal 7826 7930 4895 4974 1.619 466.98 610.64 1 445 4516 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-matched 1536 infer 5808 5912 4437 4516 1.470 187.09 723.81 1 180 4422 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_1-matched 1536 xdmi 15476 15580 10734 10813 3.520 875.29 1361.40 1 1095 8056 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-matched decimal 3072 4974 0 224.76 610.64 105.03 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-matched infer 3072 4516 2 278.63 723.81 101.68 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_1-matched xdmi 3072 10813 2 398.67 1361.40 194.53 1
+=== RUN   TestMeanInferenceFiles/appliances-T6-matched
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-matched 1536 decimal 9127 9231 6841 6920 2.253 384.68 688.90 1 371 6590 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-matched 1536 infer 8202 8306 7089 7168 2.333 307.74 560.24 1 224 6562 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T6-matched 1536 xdmi 20015 20119 16072 16151 5.257 941.27 1763.51 1 1194 13228 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-matched decimal 3072 6920 0 260.44 688.90 113.72 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-matched infer 3072 7168 2 275.18 560.24 126.23 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T6-matched xdmi 3072 16151 2 532.27 1763.51 229.85 1
+=== RUN   TestMeanInferenceFiles/appliances-T_out-matched
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-matched 1536 decimal 8006 8110 3103 3182 1.036 226.85 559.03 1 780 1903 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-matched 1536 infer 4064 4168 2350 2429 0.791 218.28 459.64 1 232 2354 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T_out-matched 1536 xdmi 20518 20622 9026 9105 2.964 659.81 1364.97 1 2445 4499 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-matched decimal 3072 3182 0 250.40 559.03 123.50 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-matched infer 3072 2429 2 252.60 459.64 187.28 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T_out-matched xdmi 3072 9105 2 547.82 1364.97 185.15 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_5-matched
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-matched 1536 decimal 8411 8515 5750 5829 1.897 213.78 466.80 1 441 5301 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-matched 1536 infer 6974 7078 6143 6222 2.025 132.58 347.20 1 154 5756 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_5-matched 1536 xdmi 17567 17671 13573 13652 4.444 375.64 924.95 1 871 11357 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-matched decimal 3072 5829 0 196.64 466.80 77.45 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-matched infer 3072 6222 2 182.25 347.20 104.43 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_5-matched xdmi 3072 13652 2 401.07 924.95 258.97 1
+=== RUN   TestMeanInferenceFiles/appliances-T4-matched
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-matched 1536 decimal 6928 7032 2942 3021 0.983 181.83 411.79 1 592 2278 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-matched 1536 infer 5750 5854 3268 3347 1.090 273.94 455.99 1 373 2965 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T4-matched 1536 xdmi 9019 9123 6313 6392 2.081 586.20 694.16 1 568 4951 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-matched decimal 3072 3021 0 190.96 411.79 113.81 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-matched infer 3072 3347 2 219.12 455.99 88.12 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T4-matched xdmi 3072 6392 2 305.54 694.16 159.84 1
+=== RUN   TestMeanInferenceFiles/appliances-RH_6-final
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_6-final 512 decimal 3006 3110 2408 2487 2.429 335.80 758.23 1 100 2376 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_6-final 512 infer 2651 2755 2198 2277 2.224 345.70 1004.13 1 73 2192 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-RH_6-final 512 xdmi 6094 6198 5452 5531 5.401 1121.99 1734.64 1 205 4912 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_6-final decimal 1024 2487 0 244.82 758.23 128.11 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_6-final infer 1024 2277 2 443.90 1004.13 160.51 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-RH_6-final xdmi 1024 5531 2 685.13 1734.64 370.32 1
+=== RUN   TestMeanInferenceFiles/appliances-T8-final
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T8-final 512 decimal 2483 2587 1401 1480 1.445 324.32 1346.00 1 182 1252 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T8-final 512 infer 1924 2028 1352 1431 1.397 606.47 1143.17 1 86 1375 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-T8-final 512 xdmi 3974 4078 3029 3108 3.035 632.64 1104.26 1 250 2415 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T8-final decimal 1024 1480 0 197.47 1346.00 117.69 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T8-final infer 1024 1431 2 215.07 1143.17 212.82 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-T8-final xdmi 1024 3108 2 349.91 1104.26 148.61 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-new-a-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-a-mean15 1024 decimal 9325 9429 6805 6884 3.361 405.56 906.25 1 550 5696 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-a-mean15 1024 infer 5703 5807 4950 5029 2.456 201.82 491.05 1 161 4550 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-a-mean15 1024 known 5703 5807 4950 5029 2.456 230.31 502.74 1 161 4550 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-a-mean15 1024 hint7 9325 9429 6805 6884 3.361 423.60 987.12 1 550 5696 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-a-mean15 1024 xdmi 15365 15469 15232 15311 7.476 244.52 889.55 1 4 15201 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-a-mean15 decimal 2048 6884 0 358.17 906.25 117.95 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-a-mean15 infer 2048 5029 2 266.81 491.05 112.51 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-a-mean15 known 2048 5029 2 255.45 502.74 448.59 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-a-mean15 hint7 2048 6884 0 366.40 987.12 113.88 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-a-mean15 xdmi 2048 15311 2 614.10 889.55 260.78 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-previous-a-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-a-mean15 1024 decimal 10712 10816 8856 8935 4.363 369.03 800.85 1 406 8041 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-a-mean15 1024 infer 5505 5609 4853 4932 2.408 197.78 561.86 1 150 4478 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-a-mean15 1024 known 5505 5609 4853 4932 2.408 202.99 467.43 1 150 4478 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-a-mean15 1024 hint7 10712 10816 8856 8935 4.363 314.92 662.23 1 406 8041 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-a-mean15 1024 xdmi 15286 15390 15159 15238 7.440 244.05 895.38 1 5 15126 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-a-mean15 decimal 2048 8935 0 302.93 800.85 244.33 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-a-mean15 infer 2048 4932 2 233.17 561.86 111.99 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-a-mean15 known 2048 4932 2 215.41 467.43 103.67 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-a-mean15 hint7 2048 8935 0 309.53 662.23 126.90 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-a-mean15 xdmi 2048 15238 2 564.86 895.38 248.43 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-final-a-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-a-mean15 1024 decimal 10759 10863 9124 9203 4.494 282.14 641.72 1 375 8348 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-a-mean15 1024 infer 5620 5724 4897 4976 2.430 165.60 455.61 1 157 4510 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-a-mean15 1024 known 5620 5724 4897 4976 2.430 191.98 477.47 1 157 4510 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-a-mean15 1024 hint7 10759 10863 9124 9203 4.494 306.09 617.47 1 375 8348 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-a-mean15 1024 xdmi 15275 15379 15143 15222 7.433 228.32 858.67 1 4 15112 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-a-mean15 decimal 2048 9203 0 276.79 641.72 222.14 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-a-mean15 infer 2048 4976 2 262.44 455.61 102.02 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-a-mean15 known 2048 4976 2 219.12 477.47 278.22 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-a-mean15 hint7 2048 9203 0 300.79 617.47 113.29 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-a-mean15 xdmi 2048 15222 2 562.04 858.67 238.59 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-previous-b-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-b-mean15 1024 decimal 9466 9570 6876 6955 3.396 297.37 693.91 1 546 5762 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-b-mean15 1024 infer 5677 5781 4972 5051 2.466 188.87 510.08 1 157 4596 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-b-mean15 1024 known 5677 5781 4972 5051 2.466 192.62 488.35 1 157 4596 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-b-mean15 1024 hint7 9466 9570 6876 6955 3.396 332.27 658.35 1 546 5762 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-b-mean15 1024 xdmi 15473 15577 15322 15401 7.520 278.88 856.86 1 8 15280 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-b-mean15 decimal 2048 6955 0 327.45 693.91 219.08 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-b-mean15 infer 2048 5051 2 285.70 510.08 109.35 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-b-mean15 known 2048 5051 2 238.16 488.35 115.75 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-b-mean15 hint7 2048 6955 0 315.67 658.35 97.81 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-b-mean15 xdmi 2048 15401 2 591.05 856.86 264.26 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-new-b-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 decimal 10738 10842 9051 9130 4.458 339.45 597.55 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 infer 5591 5695 4885 4964 2.424 160.45 490.09 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 known 5591 5695 4885 4964 2.424 173.97 463.23 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 hint7 10738 10842 9051 9130 4.458 264.74 594.42 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 xdmi 15294 15398 15162 15241 7.442 274.01 918.02 1 4 15131 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 xdmi 15294 15398 15162 15241 7.442 232.45 764.46 1 4 15131 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 hint7 10738 10842 9051 9130 4.458 323.26 654.95 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 known 5591 5695 4885 4964 2.424 175.19 441.54 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 infer 5591 5695 4885 4964 2.424 178.08 569.01 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 decimal 10738 10842 9051 9130 4.458 285.08 844.03 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 decimal 10738 10842 9051 9130 4.458 260.22 588.06 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 infer 5591 5695 4885 4964 2.424 193.58 532.09 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 known 5591 5695 4885 4964 2.424 220.30 559.39 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 hint7 10738 10842 9051 9130 4.458 316.87 603.59 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 xdmi 15294 15398 15162 15241 7.442 300.50 1062.77 1 4 15131 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 xdmi 15294 15398 15162 15241 7.442 295.59 880.05 1 4 15131 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 hint7 10738 10842 9051 9130 4.458 446.12 869.94 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 known 5591 5695 4885 4964 2.424 296.29 625.86 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 infer 5591 5695 4885 4964 2.424 165.82 523.18 1 151 4544 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-b-mean15 1024 decimal 10738 10842 9051 9130 4.458 542.52 872.23 1 367 8311 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-b-mean15 decimal 2048 9130 0 315.96 720.79 133.38 4
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-b-mean15 infer 2048 4964 2 237.75 527.64 107.39 4
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-b-mean15 known 2048 4964 2 234.67 511.31 104.25 4
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-b-mean15 hint7 2048 9130 0 292.02 629.27 122.69 4
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-b-mean15 xdmi 2048 15241 2 649.71 899.03 260.91 4
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-previous-c-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-c-mean15 1024 decimal 10523 10627 8881 8960 4.375 371.67 563.92 1 355 8162 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-c-mean15 1024 infer 5615 5719 4826 4905 2.395 264.78 595.45 1 164 4458 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-c-mean15 1024 known 5615 5719 4826 4905 2.395 343.82 644.93 1 164 4458 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-c-mean15 1024 hint7 10523 10627 8881 8960 4.375 376.87 822.53 1 355 8162 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-previous-c-mean15 1024 xdmi 15281 15385 15147 15226 7.435 333.41 948.04 1 5 15113 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-c-mean15 decimal 2048 8960 0 311.08 563.92 109.98 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-c-mean15 infer 2048 4905 2 392.00 595.45 478.94 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-c-mean15 known 2048 4905 2 256.63 644.93 110.51 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-c-mean15 hint7 2048 8960 0 363.97 822.53 132.95 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-previous-c-mean15 xdmi 2048 15226 2 600.77 948.04 251.47 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-new-c-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15 1024 decimal 8546 8650 6241 6320 3.086 526.65 631.07 1 503 5224 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15 1024 infer 5227 5331 4577 4656 2.273 188.25 384.52 1 146 4208 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15 1024 known 5227 5331 4577 4656 2.273 233.65 515.74 1 146 4208 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15 1024 hint7 8546 8650 6241 6320 3.086 595.94 709.66 1 503 5224 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15 1024 xdmi 14236 14340 14111 14190 6.929 266.53 1185.46 1 6 14074 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15 decimal 2048 6320 0 287.92 631.07 94.35 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15 infer 2048 4656 2 261.19 384.52 319.39 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15 known 2048 4656 2 362.52 515.74 132.27 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15 hint7 2048 6320 0 339.75 709.66 134.32 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15 xdmi 2048 14190 2 607.11 1185.46 270.79 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-new-c-mean15-15-to-7-blockwise-true
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-true 1024 decimal 7660 7764 6067 6146 3.001 410.25 864.30 1 356 5385 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-true 1024 infer 4987 5091 4371 4450 2.173 153.88 362.17 1 125 4036 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-true 1024 known 6075 6179 5200 5279 2.578 193.95 397.26 1 184 4813 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-true 1024 hint7 6572 6676 5246 5325 2.600 406.94 591.44 1 294 4666 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-true 1024 xdmi 14295 14399 14172 14251 6.958 307.63 913.98 1 5 14139 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-true decimal 2048 6146 0 276.40 864.30 82.14 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-true infer 2048 4450 2 214.77 362.17 219.28 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-true known 2048 5279 1 241.82 397.26 88.49 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-true hint7 2048 5325 1 304.07 591.44 153.65 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-true xdmi 2048 14251 2 599.86 913.98 244.91 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-new-c-mean15-15-to-7-blockwise-false
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-false 1024 decimal 9152 9256 6746 6825 3.333 318.84 675.45 1 522 5676 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-false 1024 infer 7485 7589 5874 5953 2.907 268.15 550.74 1 305 5633 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-false 1024 known 7377 7481 6176 6255 3.054 281.73 617.07 1 288 5553 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-false 1024 hint7 8288 8392 6408 6487 3.167 245.98 782.16 1 465 5480 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-new-c-mean15-15-to-7-blockwise-false 1024 xdmi 14266 14370 14139 14218 6.942 241.59 786.79 1 7 14099 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-false decimal 2048 6825 0 317.43 675.45 109.27 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-false infer 2048 5953 2 314.91 550.74 83.10 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-false known 2048 6255 2 308.93 617.07 87.52 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-false hint7 2048 6487 2 260.97 782.16 83.82 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-new-c-mean15-15-to-7-blockwise-false xdmi 2048 14218 2 501.90 786.79 210.66 1
+=== RUN   TestMeanInferenceFiles/power-Global_active_power-final-b-mean15
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-b-mean15 1024 decimal 9375 9479 6738 6817 3.329 362.39 1097.32 1 554 5621 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-b-mean15 1024 infer 5605 5709 4897 4976 2.430 188.49 504.71 1 152 4531 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-b-mean15 1024 known 5605 5709 4897 4976 2.430 244.26 450.26 1 152 4531 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-b-mean15 1024 hint7 9375 9479 6738 6817 3.329 360.78 724.99 1 554 5621 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP power-Global_active_power-final-b-mean15 1024 xdmi 15403 15507 15271 15350 7.495 215.73 791.02 1 4 15240 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-b-mean15 decimal 2048 6817 0 409.45 1097.32 120.28 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-b-mean15 infer 2048 4976 2 240.20 504.71 122.39 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-b-mean15 known 2048 4976 2 237.29 450.26 116.24 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-b-mean15 hint7 2048 6817 0 322.64 724.99 97.05 1
+    mean_inference_field_test.go:30: MEAN_FIELD power-Global_active_power-final-b-mean15 xdmi 2048 15350 2 612.92 791.02 314.91 1
+=== RUN   TestMeanInferenceFiles/binance-close-new-mean21
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 decimal 3811 3915 3780 3859 3.769 195.96 502.83 1 8 3738 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 infer 3441 3545 3229 3308 3.230 261.00 577.09 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 known 3441 3545 3229 3308 3.230 279.20 535.91 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 xdmi 6451 6555 6427 6506 6.354 356.82 871.06 1 8 6386 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 xdmi 6451 6555 6427 6506 6.354 374.58 980.09 1 8 6386 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 known 3441 3545 3229 3308 3.230 478.04 638.37 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 infer 3441 3545 3229 3308 3.230 258.64 597.33 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 decimal 3811 3915 3780 3859 3.769 269.62 628.16 1 8 3738 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 decimal 3811 3915 3780 3859 3.769 239.34 531.79 1 8 3738 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 infer 3441 3545 3229 3308 3.230 260.85 651.88 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 known 3441 3545 3229 3308 3.230 266.46 507.29 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 xdmi 6451 6555 6427 6506 6.354 281.97 797.66 1 8 6386 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 xdmi 6451 6555 6427 6506 6.354 295.01 810.01 1 8 6386 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 known 3441 3545 3229 3308 3.230 252.64 578.76 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 infer 3441 3545 3229 3308 3.230 265.40 496.59 1 52 3083 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean21 512 decimal 3811 3915 3780 3859 3.769 233.11 557.38 1 8 3738 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean21 decimal 1024 3859 0 338.91 544.58 136.70 4
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean21 infer 1024 3308 2 254.73 587.21 176.64 4
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean21 known 1024 3308 2 291.26 557.34 215.41 4
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean21 xdmi 1024 6506 2 494.20 840.54 225.53 4
+=== RUN   TestMeanInferenceFiles/binance-close-new-mean60
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean60 192 decimal 2668 2772 2658 2737 7.128 585.19 948.87 1 19 2588 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean60 192 infer 1666 1770 1721 1800 4.688 438.71 776.40 1 5 1689 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean60 192 known 1570 1674 1466 1545 4.023 453.73 877.91 1 10 1556 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-new-mean60 192 xdmi 2515 2619 2568 2647 6.893 525.97 1085.87 1 9 2526 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean60 decimal 384 2737 0 457.89 948.87 280.70 1
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean60 infer 384 1800 2 403.53 776.40 161.94 1
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean60 known 384 1545 2 287.83 877.91 193.10 1
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-new-mean60 xdmi 384 2647 2 627.61 1085.87 300.90 1
+=== RUN   TestMeanInferenceFiles/appliances-rv1-raw
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-rv1-raw 512 decimal 8342 8446 6512 6591 6.437 1283.17 871.66 1 100 7818 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-rv1-raw 512 infer 8342 8446 6512 6591 6.437 1000.29 1124.05 1 100 7818 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP appliances-rv1-raw 512 xdmi 7877 7981 7014 7093 6.927 344.50 1023.56 1 5 7837 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-rv1-raw decimal 1024 6591 0 70.85 871.66 78.19 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-rv1-raw infer 1024 6591 0 82.84 1124.05 67.21 1
+    mean_inference_field_test.go:30: MEAN_FIELD appliances-rv1-raw xdmi 1024 7093 2 659.00 1023.56 414.98 1
+=== RUN   TestMeanInferenceFiles/ett2-HUFL-raw
+    mean_inference_field_test.go:30: ZSTD_COOP ett2-HUFL-raw 512 decimal 4316 4420 4287 4366 4.264 415.03 931.75 1 7 4249 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP ett2-HUFL-raw 512 infer 4316 4420 4287 4366 4.264 235.28 611.06 1 7 4249 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP ett2-HUFL-raw 512 xdmi 7057 7161 4898 4977 4.860 721.58 1202.62 1 386 5140 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD ett2-HUFL-raw decimal 1024 4366 0 396.56 931.75 204.77 1
+    mean_inference_field_test.go:30: MEAN_FIELD ett2-HUFL-raw infer 1024 4366 0 327.12 611.06 275.51 1
+    mean_inference_field_test.go:30: MEAN_FIELD ett2-HUFL-raw xdmi 1024 4977 2 519.75 1202.62 253.12 1
+=== RUN   TestMeanInferenceFiles/ndbc46042-wind_spd-raw
+    mean_inference_field_test.go:30: ZSTD_COOP ndbc46042-wind_spd-raw 512 decimal 1864 1968 1296 1375 1.343 201.34 511.06 1 57 1503 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP ndbc46042-wind_spd-raw 512 infer 1864 1968 1296 1375 1.343 194.37 485.88 1 57 1503 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP ndbc46042-wind_spd-raw 512 xdmi 6643 6747 2683 2762 2.697 563.60 1139.71 1 832 1096 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD ndbc46042-wind_spd-raw decimal 1024 1375 0 255.69 511.06 104.33 1
+    mean_inference_field_test.go:30: MEAN_FIELD ndbc46042-wind_spd-raw infer 1024 1375 0 237.20 485.88 100.79 1
+    mean_inference_field_test.go:30: MEAN_FIELD ndbc46042-wind_spd-raw xdmi 1024 2762 2 607.80 1139.71 242.43 1
+=== RUN   TestMeanInferenceFiles/usgs-gage_height_ft-raw
+    mean_inference_field_test.go:30: ZSTD_COOP usgs-gage_height_ft-raw 512 decimal 488 869 379 458 0.447 94.53 277.93 1 19 388 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP usgs-gage_height_ft-raw 512 infer 488 869 379 458 0.447 89.87 201.77 1 19 388 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP usgs-gage_height_ft-raw 512 xdmi 2118 2499 1281 1360 1.328 209.74 419.38 1 172 885 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD usgs-gage_height_ft-raw decimal 1024 458 0 120.71 277.93 79.28 1
+    mean_inference_field_test.go:30: MEAN_FIELD usgs-gage_height_ft-raw infer 1024 458 0 133.43 201.77 78.95 1
+    mean_inference_field_test.go:30: MEAN_FIELD usgs-gage_height_ft-raw xdmi 1024 1360 2 225.90 419.38 128.11 1
+=== RUN   TestMeanInferenceFiles/nab-ambient-value-raw
+    mean_inference_field_test.go:30: ZSTD_COOP nab-ambient-value-raw 512 decimal 6904 7421 6896 6975 6.812 289.80 441.53 1 11 6847 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP nab-ambient-value-raw 512 infer 6904 7421 6896 6975 6.812 391.43 690.27 1 11 6847 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP nab-ambient-value-raw 512 xdmi 6957 7474 7057 7136 6.969 331.13 894.71 1 9 7014 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD nab-ambient-value-raw decimal 1024 6975 0 165.12 441.53 206.83 1
+    mean_inference_field_test.go:30: MEAN_FIELD nab-ambient-value-raw infer 1024 6975 0 209.64 690.27 163.56 1
+    mean_inference_field_test.go:30: MEAN_FIELD nab-ambient-value-raw xdmi 1024 7136 2 673.73 894.71 292.37 1
+=== RUN   TestMeanInferenceFiles/binance-close-raw
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-raw 512 decimal 1896 2000 1847 1926 1.881 155.65 290.76 1 11 1802 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-raw 512 infer 1896 2000 1847 1926 1.881 168.64 359.34 1 11 1802 0 cpu-cycles/row
+    mean_inference_field_test.go:30: ZSTD_COOP binance-close-raw 512 xdmi 6369 6473 6261 6340 6.191 589.87 1261.84 1 58 6052 0 cpu-cycles/row
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-raw decimal 1024 1926 0 155.21 290.76 90.91 1
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-raw infer 1024 1926 0 149.94 359.34 111.69 1
+    mean_inference_field_test.go:30: MEAN_FIELD binance-close-raw xdmi 1024 6340 2 579.61 1261.84 293.08 1
+--- PASS: TestMeanInferenceFiles (205.72s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_1-new-a (0.33s)
+    --- PASS: TestMeanInferenceFiles/appliances-T6-new-a (0.27s)
+    --- PASS: TestMeanInferenceFiles/appliances-T_out-new-a (0.31s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_5-new-a (0.28s)
+    --- PASS: TestMeanInferenceFiles/appliances-T4-new-a (0.27s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_2-new-a (0.28s)
+    --- PASS: TestMeanInferenceFiles/appliances-T3-new-a (0.32s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_1-new-b (0.37s)
+    --- PASS: TestMeanInferenceFiles/appliances-T6-new-b (1.35s)
+    --- PASS: TestMeanInferenceFiles/appliances-T_out-new-b (0.33s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_5-new-b (0.43s)
+    --- PASS: TestMeanInferenceFiles/appliances-T4-new-b (0.64s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_2-new-b (0.78s)
+    --- PASS: TestMeanInferenceFiles/appliances-T3-new-b (0.35s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_1-previous (1.09s)
+    --- PASS: TestMeanInferenceFiles/appliances-T6-previous (2.68s)
+    --- PASS: TestMeanInferenceFiles/appliances-T_out-previous (4.14s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_5-previous (6.20s)
+    --- PASS: TestMeanInferenceFiles/appliances-T4-previous (1.23s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_2-previous (1.68s)
+    --- PASS: TestMeanInferenceFiles/appliances-T3-previous (3.21s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_1-matched (9.17s)
+    --- PASS: TestMeanInferenceFiles/appliances-T6-matched (14.36s)
+    --- PASS: TestMeanInferenceFiles/appliances-T_out-matched (16.19s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_5-matched (0.45s)
+    --- PASS: TestMeanInferenceFiles/appliances-T4-matched (8.48s)
+    --- PASS: TestMeanInferenceFiles/appliances-RH_6-final (20.24s)
+    --- PASS: TestMeanInferenceFiles/appliances-T8-final (20.24s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-new-a-mean15 (1.48s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-previous-a-mean15 (1.81s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-final-a-mean15 (1.46s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-previous-b-mean15 (0.83s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-new-b-mean15 (5.68s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-previous-c-mean15 (1.59s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-new-c-mean15 (1.40s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-new-c-mean15-15-to-7-blockwise-true (1.52s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-new-c-mean15-15-to-7-blockwise-false (0.60s)
+    --- PASS: TestMeanInferenceFiles/power-Global_active_power-final-b-mean15 (1.41s)
+    --- PASS: TestMeanInferenceFiles/binance-close-new-mean21 (5.38s)
+    --- PASS: TestMeanInferenceFiles/binance-close-new-mean60 (0.39s)
+    --- PASS: TestMeanInferenceFiles/appliances-rv1-raw (0.45s)
+    --- PASS: TestMeanInferenceFiles/ett2-HUFL-raw (0.74s)
+    --- PASS: TestMeanInferenceFiles/ndbc46042-wind_spd-raw (0.90s)
+    --- PASS: TestMeanInferenceFiles/usgs-gage_height_ft-raw (0.36s)
+    --- PASS: TestMeanInferenceFiles/nab-ambient-value-raw (0.44s)
+    --- PASS: TestMeanInferenceFiles/binance-close-raw (0.43s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	208.728s

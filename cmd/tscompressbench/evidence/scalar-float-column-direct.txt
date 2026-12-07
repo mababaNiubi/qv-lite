@@ -1,0 +1,143 @@
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=18.9638ms/97.9681ms
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=11.2605ms/13.5622ms
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=10.1869ms/9.2481ms
+--- PASS: TestScalarFloatColumnCodecField (1.04s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.57s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.25s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.22s)
+=== RUN   TestScalarFloatColumnCodecReopen
+--- PASS: TestScalarFloatColumnCodecReopen (0.37s)
+=== RUN   TestScalarFloatColumnCodecCompatibleTicks
+--- PASS: TestScalarFloatColumnCodecCompatibleTicks (0.24s)
+=== RUN   TestScalarFloatColumnCodecRejectsCountMismatch
+--- PASS: TestScalarFloatColumnCodecRejectsCountMismatch (0.00s)
+=== RUN   TestScalarFloatColumnCodecDirectRoundingBoundary
+    segment_compression_columncodec_test.go:251: input 19570273590271.594, direct 19570273590271.602, XDMI 19570273590271.609
+--- PASS: TestScalarFloatColumnCodecDirectRoundingBoundary (0.00s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=16.3332ms/31.44ms
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=100.2873ms/17.6672ms
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=251.1399ms/17.6956ms
+--- PASS: TestScalarFloatColumnCodecField (2.36s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.73s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.60s)
+    --- PASS: TestScalarFloatColumnCodecField/close (1.03s)
+=== RUN   TestScalarFloatColumnCodecReopen
+--- PASS: TestScalarFloatColumnCodecReopen (2.39s)
+=== RUN   TestScalarFloatColumnCodecCompatibleTicks
+--- PASS: TestScalarFloatColumnCodecCompatibleTicks (0.21s)
+=== RUN   TestScalarFloatColumnCodecRejectsCountMismatch
+--- PASS: TestScalarFloatColumnCodecRejectsCountMismatch (0.00s)
+=== RUN   TestScalarFloatColumnCodecDirectRoundingBoundary
+    segment_compression_columncodec_test.go:251: input 19570273590271.594, direct 19570273590271.602, XDMI 19570273590271.609
+--- PASS: TestScalarFloatColumnCodecDirectRoundingBoundary (0.00s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=28.4749ms/25.6062ms
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=26.4447ms/40.4888ms
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=12.2426ms/11.3132ms
+--- PASS: TestScalarFloatColumnCodecField (1.97s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (1.03s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.65s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.29s)
+=== RUN   TestScalarFloatColumnCodecReopen
+--- PASS: TestScalarFloatColumnCodecReopen (0.28s)
+=== RUN   TestScalarFloatColumnCodecCompatibleTicks
+--- PASS: TestScalarFloatColumnCodecCompatibleTicks (0.11s)
+=== RUN   TestScalarFloatColumnCodecRejectsCountMismatch
+--- PASS: TestScalarFloatColumnCodecRejectsCountMismatch (0.00s)
+=== RUN   TestScalarFloatColumnCodecDirectRoundingBoundary
+    segment_compression_columncodec_test.go:251: input 19570273590271.594, direct 19570273590271.602, XDMI 19570273590271.609
+--- PASS: TestScalarFloatColumnCodecDirectRoundingBoundary (0.00s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=32.3389ms/12.3538ms
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=51.605ms/10.3176ms
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=12.0555ms/76.4464ms
+--- PASS: TestScalarFloatColumnCodecField (1.25s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (0.33s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (0.38s)
+    --- PASS: TestScalarFloatColumnCodecField/close (0.54s)
+=== RUN   TestScalarFloatColumnCodecReopen
+--- PASS: TestScalarFloatColumnCodecReopen (1.08s)
+=== RUN   TestScalarFloatColumnCodecCompatibleTicks
+--- PASS: TestScalarFloatColumnCodecCompatibleTicks (0.45s)
+=== RUN   TestScalarFloatColumnCodecRejectsCountMismatch
+--- PASS: TestScalarFloatColumnCodecRejectsCountMismatch (0.00s)
+=== RUN   TestScalarFloatColumnCodecDirectRoundingBoundary
+    segment_compression_columncodec_test.go:251: input 19570273590271.594, direct 19570273590271.602, XDMI 19570273590271.609
+--- PASS: TestScalarFloatColumnCodecDirectRoundingBoundary (0.00s)
+=== RUN   TestScalarFloatColumnCodecField
+=== RUN   TestScalarFloatColumnCodecField/gage_height_ft
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4094 baseline_marker=3 trial_marker=12 tsb_bytes=1922/1148 seal_elapsed=277.2532ms/69.1981ms
+=== RUN   TestScalarFloatColumnCodecField/wind_spd
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4091 baseline_marker=3 trial_marker=12 tsb_bytes=5256/2981 seal_elapsed=385.9412ms/113.893ms
+=== RUN   TestScalarFloatColumnCodecField/close
+    segment_compression_columncodec_field_test.go:40: SCALAR_FLOAT_COLUMN_FIELD rows=4096 baseline_marker=3 trial_marker=12 tsb_bytes=8181/6148 seal_elapsed=17.5492ms/138.8031ms
+--- PASS: TestScalarFloatColumnCodecField (5.49s)
+    --- PASS: TestScalarFloatColumnCodecField/gage_height_ft (1.35s)
+    --- PASS: TestScalarFloatColumnCodecField/wind_spd (2.18s)
+    --- PASS: TestScalarFloatColumnCodecField/close (1.96s)
+=== RUN   TestScalarFloatColumnCodecReopen
+--- PASS: TestScalarFloatColumnCodecReopen (1.00s)
+=== RUN   TestScalarFloatColumnCodecCompatibleTicks
+--- PASS: TestScalarFloatColumnCodecCompatibleTicks (0.48s)
+=== RUN   TestScalarFloatColumnCodecRejectsCountMismatch
+--- PASS: TestScalarFloatColumnCodecRejectsCountMismatch (0.00s)
+=== RUN   TestScalarFloatColumnCodecDirectRoundingBoundary
+    segment_compression_columncodec_test.go:251: input 19570273590271.594, direct 19570273590271.602, XDMI 19570273590271.609
+--- PASS: TestScalarFloatColumnCodecDirectRoundingBoundary (0.00s)
+goos: windows
+goarch: amd64
+pkg: github.com/mababaNiubi/qv-lite/tsdb
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkScalarFloatColumnCodecDirect
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI         	     100	   5519945 ns/op	   5.93 MB/s	       181.1 cycles/row	      40 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI         	     264	    768655 ns/op	  42.61 MB/s	       192.8 cycles/row	      15 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI         	     234	   2034333 ns/op	  16.10 MB/s	       170.5 cycles/row	      17 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI         	     424	    513371 ns/op	  63.80 MB/s	       148.0 cycles/row	       9 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/XDMI         	     585	   1417666 ns/op	  23.10 MB/s	       170.0 cycles/row	       6 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks 	     436	    743706 ns/op	  44.04 MB/s	       141.0 cycles/row	     101 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks 	     687	    533111 ns/op	  61.44 MB/s	       130.2 cycles/row	      64 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks 	     100	   2028339 ns/op	  16.15 MB/s	       182.2 cycles/row	     442 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks 	     171	   1210005 ns/op	  27.07 MB/s	       130.7 cycles/row	     258 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/gage_height_ft/direct_ticks 	     338	    693979 ns/op	  47.19 MB/s	       126.3 cycles/row	     131 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI               	     153	   1342059 ns/op	  24.39 MB/s	       277.0 cycles/row	     106 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI               	     255	    952599 ns/op	  34.36 MB/s	       229.3 cycles/row	      64 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI               	     354	    741136 ns/op	  44.16 MB/s	       203.9 cycles/row	      46 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI               	     571	    584251 ns/op	  56.02 MB/s	       228.7 cycles/row	      28 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/XDMI               	     195	   1046833 ns/op	  31.26 MB/s	       233.3 cycles/row	      83 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks       	     477	   1863690 ns/op	  17.56 MB/s	       143.5 cycles/row	     103 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks       	     528	   1326464 ns/op	  24.67 MB/s	       138.7 cycles/row	      93 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks       	     237	   1374675 ns/op	  23.81 MB/s	       131.9 cycles/row	     208 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks       	     546	    895083 ns/op	  36.56 MB/s	       144.5 cycles/row	      90 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/wind_spd/direct_ticks       	     741	    623499 ns/op	  52.49 MB/s	       144.2 cycles/row	      66 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI                  	     458	   2661127 ns/op	  12.31 MB/s	       262.3 cycles/row	      35 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI                  	     100	   5726466 ns/op	   5.72 MB/s	       265.0 cycles/row	     163 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI                  	     100	   4970512 ns/op	   6.59 MB/s	       291.5 cycles/row	     163 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI                  	     100	   4871740 ns/op	   6.73 MB/s	       291.1 cycles/row	     163 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/XDMI                  	     100	   2488310 ns/op	  13.17 MB/s	       276.4 cycles/row	     163 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks          	     282	   4412067 ns/op	   7.43 MB/s	       160.3 cycles/row	     233 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks          	     439	   1423179 ns/op	  23.02 MB/s	       166.0 cycles/row	     149 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks          	     477	   1522454 ns/op	  21.52 MB/s	       163.4 cycles/row	     137 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks          	     542	    646323 ns/op	  50.70 MB/s	       162.3 cycles/row	     121 B/op	       0 allocs/op
+BenchmarkScalarFloatColumnCodecDirect/close/direct_ticks          	     666	    332811 ns/op	  98.46 MB/s	       139.2 cycles/row	      98 B/op	       0 allocs/op
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdb	34.362s

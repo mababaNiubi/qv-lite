@@ -1,0 +1,137 @@
+=== RUN   TestFieldFloatBlockFile
+=== RUN   TestFieldFloatBlockFile/power-Global_active_power-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT power-Global_active_power-holdout rows=8192 missing=8 exact_milli=8184/8184 exact_scale=3 first=2008-11-10 04:04:00 +0000 UTC last=2008-11-15 20:35:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xdmi-lossless 48164 48268 35348 35427 4.325 294.54 566.43 1 3818 25942 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xdmi-lossless 164.39 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xdmi-auto-precision 48164 48268 35356 35435 4.326 311.65 742.24 1 3816 25955 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xdmi-auto-precision 141.94 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xor-rows 66574 66678 30329 30444 3.716 447.56 588.28 2 5376 19110 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xor-rows 81.51 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xor-width-inline 53283 53387 29973 30052 3.668 343.08 573.38 1 4553 19946 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xor-width-inline 109.01 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xor-width-separate 53283 53387 29957 30036 3.667 385.01 477.31 1 5296 17155 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xor-width-separate 105.06 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 columncodec-auto 10330 10434 8050 8129 0.992 51.89 168.72 1 53 9177 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout columncodec-auto 59.68 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 xdmi-exact-grid 12202 12306 11313 11392 1.391 31.82 289.18 1 6 11276 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout xdmi-exact-grid 159.67 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 exact-ticks-simple8b 10272 10376 7979 8058 0.984 46.58 194.77 1 41 9168 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout exact-ticks-simple8b 101.20 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_active_power-holdout 4096 selected-exact-grid-or-xor 10276 10380 7980 8059 0.984 36.82 131.34 1 41 9167 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_active_power-holdout selected-exact-grid-or-xor 87.56 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_reactive_power-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT power-Global_reactive_power-holdout rows=8192 missing=8 exact_milli=8184/8184 exact_scale=3 first=2008-11-10 04:04:00 +0000 UTC last=2008-11-15 20:35:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xdmi-lossless 36162 36266 22032 22111 2.699 250.50 538.34 1 3071 14256 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xdmi-lossless 153.24 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xdmi-auto-precision 36162 36266 22033 22112 2.699 288.87 715.64 1 3071 14256 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xdmi-auto-precision 173.55 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xor-rows 66574 66678 18526 18641 2.276 338.56 377.66 2 4857 9043 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xor-rows 114.10 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xor-width-inline 42055 42159 17135 17214 2.101 287.18 284.36 1 3572 9415 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xor-width-inline 108.66 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xor-width-separate 42055 42159 17584 17663 2.156 373.52 435.01 1 3904 8529 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xor-width-separate 100.27 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 columncodec-auto 9178 9282 5734 5813 0.710 96.87 224.63 1 286 6474 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout columncodec-auto 71.19 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 xdmi-exact-grid 11000 11104 8851 8930 1.090 82.54 358.36 1 293 8011 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout xdmi-exact-grid 168.89 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 exact-ticks-simple8b 9120 9224 5707 5786 0.706 94.44 232.33 1 287 6522 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout exact-ticks-simple8b 105.15 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_reactive_power-holdout 4096 selected-exact-grid-or-xor 9124 9228 5706 5785 0.706 94.92 252.25 1 287 6523 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_reactive_power-holdout selected-exact-grid-or-xor 104.30 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Voltage-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT power-Voltage-holdout rows=8192 missing=8 exact_milli=8184/8184 exact_scale=2 first=2008-11-10 04:04:00 +0000 UTC last=2008-11-15 20:35:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xdmi-lossless 53685 53789 31437 31516 3.847 669.99 1190.66 1 6862 16280 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xdmi-lossless 177.38 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xdmi-auto-precision 53685 53789 31438 31517 3.847 761.94 1301.80 1 6862 16280 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xdmi-auto-precision 191.82 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xor-rows 58390 58494 23490 23569 2.877 603.93 686.47 1 7750 7023 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xor-rows 117.80 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xor-width-inline 58371 58475 23744 23823 2.908 581.36 745.73 1 7699 7255 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xor-width-inline 148.33 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xor-width-separate 58371 58475 23849 23928 2.921 623.03 842.38 1 8049 8336 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xor-width-separate 138.00 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 columncodec-auto 10464 10568 9562 9641 1.177 41.19 234.11 1 10 9516 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout columncodec-auto 77.55 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 xdmi-exact-grid 15095 15199 14196 14275 1.743 52.75 353.62 1 13 14140 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout xdmi-exact-grid 210.97 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 exact-ticks-simple8b 10592 10696 9693 9772 1.193 48.00 224.77 1 9 9648 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout exact-ticks-simple8b 122.71 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Voltage-holdout 4096 selected-exact-grid-or-xor 10596 10700 9727 9806 1.197 41.04 195.79 1 10 9676 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Voltage-holdout selected-exact-grid-or-xor 145.67 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/power-Global_intensity-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT power-Global_intensity-holdout rows=8192 missing=8 exact_milli=8184/8184 exact_scale=1 first=2008-11-10 04:04:00 +0000 UTC last=2008-11-15 20:35:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xdmi-lossless 22936 23040 8666 8745 1.068 201.99 525.86 1 2645 3123 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xdmi-lossless 153.49 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xdmi-auto-precision 6041 6145 5139 5218 0.637 31.20 296.27 1 11 5088 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xdmi-auto-precision 143.38 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xor-rows 66574 66678 7552 7667 0.936 211.19 389.44 2 3966 704 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xor-rows 119.62 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xor-width-inline 29592 29696 6624 6703 0.818 242.79 458.44 1 2995 884 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xor-width-inline 134.66 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xor-width-separate 29592 29696 6841 6920 0.845 170.77 334.96 1 2882 1246 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xor-width-separate 105.80 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 columncodec-auto 6274 6378 3487 3566 0.435 68.37 249.05 1 283 3739 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout columncodec-auto 71.15 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 xdmi-exact-grid 6041 6145 5139 5218 0.637 39.89 267.05 1 11 5088 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout xdmi-exact-grid 159.57 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 exact-ticks-simple8b 6216 6320 3466 3545 0.433 64.16 250.29 1 279 3765 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout exact-ticks-simple8b 120.63 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP power-Global_intensity-holdout 4096 selected-exact-grid-or-xor 6220 6324 3466 3545 0.433 68.90 232.26 1 279 3765 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE power-Global_intensity-holdout selected-exact-grid-or-xor 109.72 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T1-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT appliances-T1-holdout rows=3072 missing=0 exact_milli=2538/3072 exact_scale=-1 first=2016-03-08 14:20:00 +0000 UTC last=2016-03-29 22:10:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 xdmi-lossless 10001 10105 4823 4902 1.596 214.42 595.92 1 876 2799 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout xdmi-lossless 170.81 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 xdmi-auto-precision 10001 10105 4823 4902 1.596 250.38 735.31 1 876 2799 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout xdmi-auto-precision 188.11 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 xor-rows 21926 22030 3041 3120 1.016 257.28 364.91 1 1228 754 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout xor-rows 122.20 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 xor-width-inline 12140 12244 3010 3089 1.006 186.31 310.36 1 1009 846 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout xor-width-inline 155.16 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 xor-width-separate 12140 12244 2990 3069 0.999 210.55 322.62 1 1070 835 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout xor-width-separate 130.64 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 columncodec-auto 13348 13452 4766 4845 1.577 264.64 503.25 1 1344 2683 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout columncodec-auto 136.46 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T1-holdout 1536 selected-exact-grid-or-xor 12142 12246 2992 3071 1.000 193.44 336.89 1 1070 837 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T1-holdout selected-exact-grid-or-xor 118.88 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-RH_1-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT appliances-RH_1-holdout rows=3072 missing=0 exact_milli=2075/3072 exact_scale=-1 first=2016-03-08 14:20:00 +0000 UTC last=2016-03-29 22:10:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 xdmi-lossless 15153 15257 10806 10885 3.543 486.25 1110.81 1 1038 8272 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout xdmi-lossless 202.61 cpu-cycles/row
+    field_float_probe_test.go:302: FIELD_ROUTE_SKIP appliances-RH_1-holdout xdmi-auto-precision fails exact readback: block 0: row 19: got 0x404358bf258bf253, expected 0x404358bf258bf254
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 xor-rows 21926 22030 8154 8233 2.680 396.34 671.09 1 1679 4351 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout xor-rows 139.08 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 xor-width-inline 17130 17234 8259 8338 2.714 564.37 860.59 1 1483 4745 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout xor-width-inline 187.13 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 xor-width-separate 17130 17234 7917 7996 2.603 439.00 686.17 1 1661 4272 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout xor-width-separate 143.85 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 columncodec-auto 19675 19779 15346 15425 5.021 950.85 1255.93 1 649 15392 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout columncodec-auto 118.76 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-RH_1-holdout 1536 selected-exact-grid-or-xor 17132 17236 7919 7998 2.604 655.62 655.22 1 1661 4274 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-RH_1-holdout selected-exact-grid-or-xor 121.19 cpu-cycles/row
+=== RUN   TestFieldFloatBlockFile/appliances-T6-holdout
+    field_float_probe_test.go:281: FIELD_FLOAT appliances-T6-holdout rows=3072 missing=0 exact_milli=1598/3072 exact_scale=-1 first=2016-03-08 14:20:00 +0000 UTC last=2016-03-29 22:10:00 +0000 UTC
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 xdmi-lossless 19013 19117 14116 14195 4.621 739.01 1258.66 1 1426 10842 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout xdmi-lossless 200.60 cpu-cycles/row
+    field_float_probe_test.go:302: FIELD_ROUTE_SKIP appliances-T6-holdout xdmi-auto-precision fails exact readback: block 0: row 107: got 0x400ee81b4e81b4e0, expected 0x400ee81b4e81b4e1
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 xor-rows 24998 25102 11783 11862 3.861 676.27 685.74 1 1983 7834 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout xor-rows 126.21 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 xor-width-inline 21037 21141 11616 11695 3.807 585.47 728.81 1 1722 8097 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout xor-width-inline 153.54 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 xor-width-separate 21037 21141 11733 11812 3.845 788.77 1214.72 1 2015 7222 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout xor-width-separate 151.27 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 columncodec-auto 22090 22194 18370 18449 6.006 1091.86 981.75 1 644 17006 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout columncodec-auto 151.51 cpu-cycles/row
+    field_float_probe_test.go:306: ZSTD_COOP appliances-T6-holdout 1536 selected-exact-grid-or-xor 21039 21143 11733 11812 3.845 834.03 921.82 1 2016 7219 0 cpu-cycles/row
+    field_float_probe_test.go:307: FIELD_DECODE appliances-T6-holdout selected-exact-grid-or-xor 147.53 cpu-cycles/row
+--- PASS: TestFieldFloatBlockFile (7.53s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_active_power-holdout (0.87s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_reactive_power-holdout (0.84s)
+    --- PASS: TestFieldFloatBlockFile/power-Voltage-holdout (1.31s)
+    --- PASS: TestFieldFloatBlockFile/power-Global_intensity-holdout (1.29s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T1-holdout (0.78s)
+    --- PASS: TestFieldFloatBlockFile/appliances-RH_1-holdout (1.01s)
+    --- PASS: TestFieldFloatBlockFile/appliances-T6-holdout (0.86s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/cmd/tscompressbench	8.325s

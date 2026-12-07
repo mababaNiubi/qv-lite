@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-05",
+  "platform": "windows/amd64, Intel Core i5-1135G7, Go 1.26.5, GOMAXPROCS=1, -benchtime=300ms",
+  "manifest": "temporal.py --packet-holdout, check split",
+  "manifest_sha256": "bedfdef85f1a1f44ac34497b55d6b9e522fd4d22b0b543e9b025d68799384c57",
+  "size_pair_order": [
+    "zstd",
+    "zstd-literals"
+  ],
+  "qvp_rows_per_packet": 4096,
+  "window_count": 39,
+  "total_rows": 962205,
+  "total_qvp_packets": 273,
+  "stage_one_sha256": "bb2bffdfad7171f1e93f1c5911aea233e8e871d712a66059ea9ed7994a52d58d",
+  "digest_input": "uvarint(byte length) + complete QVC payload, in manifest order",
+  "totals": {
+    "auto_qvp_bytes": [
+      927433,
+      917697
+    ],
+    "auto_tsb_bytes": [
+      996876,
+      995071
+    ],
+    "scalar_tsb_bytes": [
+      2436685,
+      2436279
+    ]
+  },
+  "windows": [
+    {"window": "office-Occupancy", "rows": 9752, "packets": 3, "auto_qvp_bytes": [306, 306], "auto_tsb_bytes": [366, 366], "scalar_tsb_bytes": [317, 317]},
+    {"window": "office-Temperature", "rows": 9752, "packets": 3, "auto_qvp_bytes": [9364, 9364], "auto_tsb_bytes": [9131, 9131], "scalar_tsb_bytes": [11479, 11479]},
+    {"window": "tide-9414290", "rows": 3840, "packets": 1, "auto_qvp_bytes": [3502, 3502], "auto_tsb_bytes": [3627, 3627], "scalar_tsb_bytes": [22081, 22081]},
+    {"window": "tide-8518750", "rows": 3840, "packets": 1, "auto_qvp_bytes": [3526, 3526], "auto_tsb_bytes": [3651, 3651], "scalar_tsb_bytes": [22481, 22481]},
+    {"window": "residential3_grid_import", "rows": 4529, "packets": 2, "auto_qvp_bytes": [6591, 6591], "auto_tsb_bytes": [6345, 6345], "scalar_tsb_bytes": [21787, 21787]},
+    {"window": "residential3_pv", "rows": 8263, "packets": 5, "auto_qvp_bytes": [8410, 8410], "auto_tsb_bytes": [8366, 8366], "scalar_tsb_bytes": [24393, 24393]},
+    {"window": "residential4_grid_import", "rows": 8722, "packets": 20, "auto_qvp_bytes": [12191, 12191], "auto_tsb_bytes": [12260, 12260], "scalar_tsb_bytes": [40944, 40944]},
+    {"window": "residential4_pv", "rows": 8757, "packets": 4, "auto_qvp_bytes": [9366, 9366], "auto_tsb_bytes": [9307, 9307], "scalar_tsb_bytes": [27296, 27296]},
+    {"window": "grid-frequency", "rows": 7200, "packets": 2, "auto_qvp_bytes": [3438, 3438], "auto_tsb_bytes": [3427, 3427], "scalar_tsb_bytes": [22666, 22666]},
+    {"window": "trade-price", "rows": 27559, "packets": 7, "auto_qvp_bytes": [9556, 9556], "auto_tsb_bytes": [52644, 52644], "scalar_tsb_bytes": [117277, 116871]},
+    {"window": "trade-quantity", "rows": 27559, "packets": 7, "auto_qvp_bytes": [55720, 55720], "auto_tsb_bytes": [102584, 102584], "scalar_tsb_bytes": [228928, 228928]},
+    {"window": "plaid-1-A", "rows": 30000, "packets": 8, "auto_qvp_bytes": [14342, 14342], "auto_tsb_bytes": [13360, 13360], "scalar_tsb_bytes": [39456, 39456]},
+    {"window": "plaid-1-V", "rows": 30000, "packets": 8, "auto_qvp_bytes": [89405, 80739], "auto_tsb_bytes": [79976, 79976], "scalar_tsb_bytes": [157155, 157155]},
+    {"window": "plaid-123-A", "rows": 45000, "packets": 11, "auto_qvp_bytes": [35358, 35358], "auto_tsb_bytes": [33838, 33838], "scalar_tsb_bytes": [147971, 147971]},
+    {"window": "plaid-123-V", "rows": 45000, "packets": 11, "auto_qvp_bytes": [35828, 35828], "auto_tsb_bytes": [35386, 35386], "scalar_tsb_bytes": [31529, 31529]},
+    {"window": "ecg-100", "rows": 43200, "packets": 11, "auto_qvp_bytes": [23190, 23127], "auto_tsb_bytes": [23229, 23229], "scalar_tsb_bytes": [22311, 22311]},
+    {"window": "ecg-208", "rows": 43200, "packets": 11, "auto_qvp_bytes": [31070, 31070], "auto_tsb_bytes": [34052, 34052], "scalar_tsb_bytes": [31105, 31105]},
+    {"window": "active-power-summer", "rows": 10080, "packets": 3, "auto_qvp_bytes": [9149, 8940], "auto_tsb_bytes": [8809, 8809], "scalar_tsb_bytes": [36129, 36129]},
+    {"window": "active-power-winter", "rows": 10080, "packets": 3, "auto_qvp_bytes": [10798, 10494], "auto_tsb_bytes": [12155, 10350], "scalar_tsb_bytes": [44042, 44042]},
+    {"window": "active-power-2009july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [9550, 9550], "auto_tsb_bytes": [9387, 9387], "scalar_tsb_bytes": [37356, 37356]},
+    {"window": "active-power-2010july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [9111, 9111], "auto_tsb_bytes": [8943, 8943], "scalar_tsb_bytes": [36444, 36444]},
+    {"window": "active-power-2010oct", "rows": 10080, "packets": 3, "auto_qvp_bytes": [10878, 10560], "auto_tsb_bytes": [10416, 10416], "scalar_tsb_bytes": [43467, 43467]},
+    {"window": "reactive-power-summer", "rows": 10080, "packets": 3, "auto_qvp_bytes": [6927, 6927], "auto_tsb_bytes": [6796, 6796], "scalar_tsb_bytes": [27635, 27635]},
+    {"window": "reactive-power-winter", "rows": 10080, "packets": 3, "auto_qvp_bytes": [6854, 6854], "auto_tsb_bytes": [6715, 6715], "scalar_tsb_bytes": [26354, 26354]},
+    {"window": "reactive-power-2009july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [7431, 7431], "auto_tsb_bytes": [7298, 7298], "scalar_tsb_bytes": [30514, 30514]},
+    {"window": "reactive-power-2010july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [7412, 7412], "auto_tsb_bytes": [7299, 7299], "scalar_tsb_bytes": [29009, 29009]},
+    {"window": "reactive-power-2010oct", "rows": 10080, "packets": 3, "auto_qvp_bytes": [7916, 7916], "auto_tsb_bytes": [7804, 7804], "scalar_tsb_bytes": [29182, 29182]},
+    {"window": "minute-voltage-summer", "rows": 10080, "packets": 3, "auto_qvp_bytes": [11274, 11274], "auto_tsb_bytes": [11357, 11357], "scalar_tsb_bytes": [37461, 37461]},
+    {"window": "minute-voltage-winter", "rows": 10080, "packets": 3, "auto_qvp_bytes": [11877, 11877], "auto_tsb_bytes": [11960, 11960], "scalar_tsb_bytes": [38102, 38102]},
+    {"window": "minute-voltage-2009july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [11571, 11571], "auto_tsb_bytes": [11654, 11654], "scalar_tsb_bytes": [37215, 37215]},
+    {"window": "minute-voltage-2010july", "rows": 10080, "packets": 3, "auto_qvp_bytes": [11349, 11349], "auto_tsb_bytes": [11432, 11432], "scalar_tsb_bytes": [37467, 37467]},
+    {"window": "minute-voltage-2010oct", "rows": 10080, "packets": 3, "auto_qvp_bytes": [11438, 11438], "auto_tsb_bytes": [11521, 11521], "scalar_tsb_bytes": [37560, 37560]},
+    {"window": "ett2-2018jan-HUFL", "rows": 2976, "packets": 1, "auto_qvp_bytes": [10712, 10712], "auto_tsb_bytes": [10805, 10805], "scalar_tsb_bytes": [13294, 13294]},
+    {"window": "ett2-2018jan-OT", "rows": 2976, "packets": 1, "auto_qvp_bytes": [6430, 6430], "auto_tsb_bytes": [6530, 6530], "scalar_tsb_bytes": [6156, 6156]},
+    {"window": "sleep-stage", "rows": 2880, "packets": 1, "auto_qvp_bytes": [255, 255], "auto_tsb_bytes": [344, 344], "scalar_tsb_bytes": [324, 324]},
+    {"window": "plaid-12-A", "rows": 60000, "packets": 15, "auto_qvp_bytes": [27795, 27795], "auto_tsb_bytes": [26360, 26360], "scalar_tsb_bytes": [68589, 68589]},
+    {"window": "plaid-12-V", "rows": 60000, "packets": 15, "auto_qvp_bytes": [155257, 155257], "auto_tsb_bytes": [152237, 152237], "scalar_tsb_bytes": [318370, 318370]},
+    {"window": "plaid-193-A", "rows": 163000, "packets": 40, "auto_qvp_bytes": [104338, 104162], "auto_tsb_bytes": [100536, 100536], "scalar_tsb_bytes": [416179, 416179]},
+    {"window": "plaid-193-V", "rows": 163000, "packets": 40, "auto_qvp_bytes": [127948, 127948], "auto_tsb_bytes": [124969, 124969], "scalar_tsb_bytes": [116660, 116660]}
+  ],
+  "pipeline_samples": [
+    {"first_stage": "old", "benchmark": "zstd/encode/QVC", "cpu_cycles_per_row": [78.78, 55.59, 53.69, 59.7, 54.84], "ns_per_row": [33.79, 23.22, 22.29, 25.2, 22.8], "allocated_bytes_per_replay": [6800, 6800, 6800, 6800, 6800], "allocations_per_replay": [20, 20, 20, 20, 20]},
+    {"first_stage": "old", "benchmark": "zstd/decode/QVC", "cpu_cycles_per_row": [39.24, 30.46, 33.03, 32.49, 33.45], "ns_per_row": [16.33, 12.81, 13.74, 13.58, 14.01], "allocated_bytes_per_replay": [9924817, 9924816, 9924817, 9924817, 9924816], "allocations_per_replay": [1340, 1340, 1340, 1340, 1340]},
+    {"first_stage": "old", "benchmark": "zstd/encode/QVC+Zstd", "cpu_cycles_per_row": [123.0, 110.4, 97.91, 103.1, 118.2], "ns_per_row": [51.1, 46.18, 41.11, 43.0, 49.26], "allocated_bytes_per_replay": [1724041, 1724041, 1724040, 1724040, 1724040], "allocations_per_replay": [1060, 1060, 1060, 1060, 1060]},
+    {"first_stage": "old", "benchmark": "zstd/decode/QVC+Zstd", "cpu_cycles_per_row": [48.46, 47.6, 40.1, 43.34, 41.22], "ns_per_row": [20.13, 19.98, 16.88, 18.17, 17.32], "allocated_bytes_per_replay": [11161376, 11161208, 11161254, 11161179, 11161208], "allocations_per_replay": [1556, 1555, 1555, 1555, 1555]},
+    {"first_stage": "old", "benchmark": "zstd-literals/encode/QVC+Zstd", "cpu_cycles_per_row": [130.8, 103.3, 99.93, 109.4, 104.8], "ns_per_row": [54.63, 43.54, 41.46, 45.59, 43.48], "allocated_bytes_per_replay": [1714952, 1714952, 1714952, 1714953, 1714952], "allocations_per_replay": [1060, 1060, 1060, 1060, 1060]},
+    {"first_stage": "old", "benchmark": "zstd-literals/decode/QVC+Zstd", "cpu_cycles_per_row": [50.63, 41.78, 40.96, 42.72, 44.71], "ns_per_row": [21.27, 17.41, 17.18, 17.82, 18.71], "allocated_bytes_per_replay": [11259040, 11258817, 11258954, 11258843, 11258843], "allocations_per_replay": [1568, 1567, 1567, 1567, 1567]},
+    {"first_stage": "new", "benchmark": "zstd/encode/QVC", "cpu_cycles_per_row": [67.06, 103.5, 52.64, 52.08, 52.12], "ns_per_row": [28.23, 47.85, 21.94, 21.7, 21.86], "allocated_bytes_per_replay": [6800, 6800, 6800, 6800, 6800], "allocations_per_replay": [20, 20, 20, 20, 20]},
+    {"first_stage": "new", "benchmark": "zstd/decode/QVC", "cpu_cycles_per_row": [37.66, 55.6, 32.78, 30.54, 30.33], "ns_per_row": [15.83, 23.41, 13.66, 12.86, 12.68], "allocated_bytes_per_replay": [9924817, 9924816, 9924817, 9924817, 9924817], "allocations_per_replay": [1340, 1340, 1340, 1340, 1340]},
+    {"first_stage": "new", "benchmark": "zstd/encode/QVC+Zstd", "cpu_cycles_per_row": [122.6, 152.6, 92.66, 100.6, 99.82], "ns_per_row": [50.93, 65.55, 38.58, 42.17, 41.79], "allocated_bytes_per_replay": [1724041, 1724040, 1724040, 1724040, 1724040], "allocations_per_replay": [1060, 1060, 1060, 1060, 1060]},
+    {"first_stage": "new", "benchmark": "zstd/decode/QVC+Zstd", "cpu_cycles_per_row": [48.35, 79.96, 39.84, 41.44, 40.43], "ns_per_row": [20.29, 37.39, 16.79, 17.25, 16.9], "allocated_bytes_per_replay": [11161312, 11161515, 11161208, 11161152, 11161152], "allocations_per_replay": [1556, 1556, 1555, 1555, 1555]},
+    {"first_stage": "new", "benchmark": "zstd-literals/encode/QVC+Zstd", "cpu_cycles_per_row": [204.1, 229.8, 121.9, 107.1, 101.1], "ns_per_row": [86.41, 98.85, 50.89, 44.66, 41.96], "allocated_bytes_per_replay": [1714952, 1714952, 1714952, 1714952, 1714952], "allocations_per_replay": [1060, 1060, 1060, 1060, 1060]},
+    {"first_stage": "new", "benchmark": "zstd-literals/decode/QVC+Zstd", "cpu_cycles_per_row": [60.62, 70.63, 39.4, 63.96, 41.24], "ns_per_row": [25.6, 31.53, 16.54, 30.08, 17.18], "allocated_bytes_per_replay": [11259326, 11259326, 11258853, 11258872, 11258817], "allocations_per_replay": [1568, 1568, 1567, 1567, 1567]}
+  ],
+  "random_byte_controls": [
+    {"benchmark": "64-symbols/zstd", "frame_bytes": 65550, "ns_per_64KiB": [60446.0, 60289.0, 29441.0, 50065.0, 31460.0]},
+    {"benchmark": "64-symbols/zstd-literals", "frame_bytes": 49215, "ns_per_64KiB": [300573.0, 202273.0, 154370.0, 318536.0, 168656.0]},
+    {"benchmark": "256-symbols/zstd", "frame_bytes": 65550, "ns_per_64KiB": [69112.0, 31179.0, 29591.0, 54229.0, 27505.0]},
+    {"benchmark": "256-symbols/zstd-literals", "frame_bytes": 65550, "ns_per_64KiB": [175429.0, 74822.0, 69519.0, 89850.0, 68126.0]}
+  ]
+}

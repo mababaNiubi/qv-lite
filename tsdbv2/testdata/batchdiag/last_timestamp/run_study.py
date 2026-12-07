@@ -27,7 +27,7 @@ def replace_once(code, old, new):
     return code.replace(old, new)
 
 
-def build(base, arm):
+def prepare_overlay(base, arm):
     base.mkdir()
     src = base / "tsdbv2"
     src.mkdir()
@@ -59,6 +59,11 @@ def build(base, arm):
         mapping[str(STORE / ("arrival_" + path.name))] = str(path)
     mapping[str(STORE / "arrival_reads_test.go")] = str(HERE.parent / "clock_steps/read_test.go.in")
     overlay.write_text(json.dumps({"Replace": mapping}), encoding="utf-8")
+    return overlay
+
+
+def build(base, arm):
+    overlay = prepare_overlay(base, arm)
     binary = base / "arrival.test.exe"
     subprocess.run(["go", "test", "-p=1", "-c", "-overlay", str(overlay), "-o", str(binary),
                     "./tsdbv2"], cwd=REPO, env=ENV, check=True)

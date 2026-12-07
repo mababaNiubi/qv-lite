@@ -111,6 +111,21 @@ func TestArrivalStudy(t *testing.T) {
 	}
 	wall, cpu := monotonicNanos()-start, cpuNanos()-cpu
 	blocks, loop, stats := db.arrivalBlocks, db.arrivalLoopNS, db.Stats()
+	layout, checked := verifyArrivalArchive(t, db, root, opts, d)
+	reads := make(map[string]clockReads)
+	for _, family := range []string{"four", "latest", "long"} {
+		reads[family] = readClockWorkload(t, root, opts, d, family)
+	}
+	writeArrivalResult(t, filepath.Join(job, "result.json"), map[string]any{
+		"Rows": len(d.points), "Tags": len(d.tags), "Checked": checked, "Stats": stats,
+		"AdmitNS": admit, "WallNS": wall, "CPUNS": cpu, "Blocks": blocks, "LoopNS": loop,
+		"Layout": map[string]any{"ArchiveBytes": layout.ArchiveBytes, "Parts": layout.Parts, "Frames": layout.Frames},
+		"Reads":  reads,
+	})
+}
+
+func verifyArrivalArchive(t *testing.T, db *DB, root string, opts Options, d *profileData) (profileLayout, int) {
+	t.Helper()
 	db.wal.mu.Lock()
 	last := db.wal.nextSeq - 1
 	db.wal.mu.Unlock()
@@ -138,14 +153,5 @@ func TestArrivalStudy(t *testing.T) {
 	if err := reopened.Close(); err != nil {
 		t.Fatal(err)
 	}
-	reads := make(map[string]clockReads)
-	for _, family := range []string{"four", "latest", "long"} {
-		reads[family] = readClockWorkload(t, root, opts, d, family)
-	}
-	writeArrivalResult(t, filepath.Join(job, "result.json"), map[string]any{
-		"Rows": len(d.points), "Tags": len(d.tags), "Checked": checked, "Stats": stats,
-		"AdmitNS": admit, "WallNS": wall, "CPUNS": cpu, "Blocks": blocks, "LoopNS": loop,
-		"Layout": map[string]any{"ArchiveBytes": layout.ArchiveBytes, "Parts": layout.Parts, "Frames": layout.Frames},
-		"Reads":  reads,
-	})
+	return layout, checked
 }

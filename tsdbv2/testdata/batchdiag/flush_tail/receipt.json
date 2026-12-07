@@ -1,0 +1,214 @@
+{
+  "engine": "bed4d83d14f6e38ba328dc493cb1fcebd0bb4357",
+  "budget": {
+    "threshold_ns": 1000000000,
+    "max_windows": 4
+  },
+  "outcome": "budget_exhausted",
+  "windows": [
+    {
+      "feed_ns": 2250526400,
+      "tail_ns": 516728900,
+      "tail_process_cpu_ns": 234375000,
+      "drain_ingest_ns": 147900,
+      "seal_ns": 5600,
+      "wait_commits_ns": 510357800,
+      "final_sync_ns": 6217600,
+      "overlapping_tables": [
+        {
+          "table": 6,
+          "rows": 2088960,
+          "overlap_ns": 307374300
+        },
+        {
+          "table": 7,
+          "rows": 722270,
+          "overlap_ns": 202951100
+        }
+      ],
+      "commit_phases_ns": {
+        "enter_commit": 500,
+        "catalog": 2594200,
+        "encode_rows": 389795300,
+        "finish_images": 8388400,
+        "append_archives": 53238200,
+        "publish_manifest": 18483000,
+        "swap_snapshot": 35800,
+        "retire_wal": 37778200,
+        "finish_commit": 11800,
+        "outside_commits": 32400
+      },
+      "nested_file_ns": {
+        "archive_write": 10063200,
+        "archive_sync": 40925700,
+        "manifest_sync": 18216500
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "final_sha256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18",
+      "checked": 13255006
+    },
+    {
+      "feed_ns": 2261357500,
+      "tail_ns": 211207900,
+      "tail_process_cpu_ns": 187500000,
+      "drain_ingest_ns": 372100,
+      "seal_ns": 18200,
+      "wait_commits_ns": 203853600,
+      "final_sync_ns": 6964000,
+      "overlapping_tables": [
+        {
+          "table": 6,
+          "rows": 2088960,
+          "overlap_ns": 100757000
+        },
+        {
+          "table": 7,
+          "rows": 723294,
+          "overlap_ns": 103066800
+        }
+      ],
+      "commit_phases_ns": {
+        "enter_commit": 800,
+        "catalog": 2924400,
+        "encode_rows": 141764100,
+        "finish_images": 2507100,
+        "append_archives": 25645800,
+        "publish_manifest": 11792800,
+        "swap_snapshot": 28000,
+        "retire_wal": 19125700,
+        "finish_commit": 35100,
+        "outside_commits": 29800
+      },
+      "nested_file_ns": {
+        "archive_write": 5109100,
+        "archive_sync": 18572500,
+        "manifest_sync": 11573000
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "final_sha256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18",
+      "checked": 13255006
+    },
+    {
+      "feed_ns": 1824236200,
+      "tail_ns": 212867000,
+      "tail_process_cpu_ns": 156250000,
+      "drain_ingest_ns": 228500,
+      "seal_ns": 7800,
+      "wait_commits_ns": 206250600,
+      "final_sync_ns": 6380100,
+      "overlapping_tables": [
+        {
+          "table": 6,
+          "rows": 2088960,
+          "overlap_ns": 143614600
+        },
+        {
+          "table": 7,
+          "rows": 721246,
+          "overlap_ns": 62622100
+        }
+      ],
+      "commit_phases_ns": {
+        "enter_commit": 400,
+        "catalog": 500,
+        "encode_rows": 84305000,
+        "finish_images": 2119100,
+        "append_archives": 26454600,
+        "publish_manifest": 11878800,
+        "swap_snapshot": 17200,
+        "retire_wal": 81451100,
+        "finish_commit": 10000,
+        "outside_commits": 13900
+      },
+      "nested_file_ns": {
+        "archive_write": 3890600,
+        "archive_sync": 21090000,
+        "manifest_sync": 11654300
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "final_sha256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18",
+      "checked": 13255006
+    },
+    {
+      "feed_ns": 1383035000,
+      "tail_ns": 157772200,
+      "tail_process_cpu_ns": 93750000,
+      "drain_ingest_ns": 203000,
+      "seal_ns": 5400,
+      "wait_commits_ns": 152108300,
+      "final_sync_ns": 5455500,
+      "overlapping_tables": [
+        {
+          "table": 6,
+          "rows": 2089984,
+          "overlap_ns": 75445400
+        },
+        {
+          "table": 7,
+          "rows": 718686,
+          "overlap_ns": 76642600
+        }
+      ],
+      "commit_phases_ns": {
+        "enter_commit": 700,
+        "catalog": 2908200,
+        "encode_rows": 98336700,
+        "finish_images": 1899300,
+        "append_archives": 24525500,
+        "publish_manifest": 11686700,
+        "swap_snapshot": 104600,
+        "retire_wal": 12618000,
+        "finish_commit": 8300,
+        "outside_commits": 20300
+      },
+      "nested_file_ns": {
+        "archive_write": 4454300,
+        "archive_sync": 18466800,
+        "manifest_sync": 11402800
+      },
+      "disk": {
+        "final": 37735729,
+        "allocated": 37761080,
+        "wal": 20,
+        "wal_allocated": 24,
+        "data": 37686217,
+        "files": 15,
+        "data_files": 13,
+        "MANIFEST": 52,
+        "SERIES": 49460
+      },
+      "final_sha256": "bcfe9f6bbe4728c19af17bd3b3a667ce8177ec681b633ec9665d3afe30e8cc18",
+      "checked": 13255006
+    }
+  ]
+}

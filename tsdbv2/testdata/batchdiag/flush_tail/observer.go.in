@@ -1,0 +1,53 @@
+package tsdbv2
+
+import "sync/atomic"
+
+type tailEdge struct {
+	Stage string
+	At    int64
+}
+
+type tailIOCall struct {
+	Stage      string
+	Start, End int64
+}
+
+type tailTable struct {
+	Rows                 int
+	SealedAt, Start, End int64
+}
+
+type tailTrace struct {
+	Start, Admitted, Published, Sealed, Flushed, Synced int64
+	TailCPUNS                                           int64
+	Tables                                              []tailTable
+	Edges                                               []tailEdge
+	FileCalls                                           []tailIOCall
+}
+
+// One private DB per process. Only its flush goroutine records table edges
+// and file calls. The caller reads them after Flush and before final compaction.
+var activeTail atomic.Pointer[tailTrace]
+
+func recordTailTable(m *memtable) {
+	if t := activeTail.Load(); t != nil {
+		t.Tables = append(t.Tables, tailTable{Rows: m.rows, SealedAt: m.sealedAt})
+	}
+}
+
+func recordTailEdge(stage string) {
+	if t := activeTail.Load(); t != nil {
+		t.Edges = append(t.Edges, tailEdge{stage, monotonicNanos()})
+	}
+}
+
+func timeTailFile(stage string, call func() error) error {
+	t := activeTail.Load()
+	if t == nil {
+		return call()
+	}
+	start := monotonicNanos()
+	err := call()
+	t.FileCalls = append(t.FileCalls, tailIOCall{stage, start, monotonicNanos()})
+	return err
+}

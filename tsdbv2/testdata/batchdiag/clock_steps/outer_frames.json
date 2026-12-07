@@ -1,0 +1,117 @@
+{
+  "hourly-strict": {
+    "frames": 12,
+    "switched_level": 0,
+    "default_to_fast": 0,
+    "stock_bytes": 569340,
+    "step_bytes": 569340,
+    "step_at_stock_levels": 569340,
+    "larger_at_stock_level": 0,
+    "smaller_at_stock_level": 0,
+    "both_stock_default": 563089,
+    "both_step_default": 563089,
+    "choice_counts": {
+      "constant": 121,
+      "short": 44
+    }
+  },
+  "hourly-mixed": {
+    "frames": 13,
+    "switched_level": 5,
+    "default_to_fast": 5,
+    "stock_bytes": 585367,
+    "step_bytes": 592661,
+    "step_at_stock_levels": 584846,
+    "larger_at_stock_level": 1,
+    "smaller_at_stock_level": 10,
+    "both_stock_default": 581959,
+    "both_step_default": 581344,
+    "choice_counts": {
+      "budget": 1,
+      "constant": 167,
+      "exceptions": 50,
+      "short": 20
+    }
+  },
+  "daily-gaps": {
+    "frames": 19,
+    "switched_level": 0,
+    "default_to_fast": 0,
+    "stock_bytes": 335092,
+    "step_bytes": 335092,
+    "step_at_stock_levels": 335092,
+    "larger_at_stock_level": 0,
+    "smaller_at_stock_level": 0,
+    "both_stock_default": 335092,
+    "both_step_default": 335092,
+    "choice_counts": {
+      "short": 2844
+    }
+  },
+  "buoy": {
+    "frames": 20,
+    "switched_level": 0,
+    "default_to_fast": 0,
+    "stock_bytes": 116483,
+    "step_bytes": 114222,
+    "step_at_stock_levels": 114222,
+    "larger_at_stock_level": 0,
+    "smaller_at_stock_level": 20,
+    "both_stock_default": 116483,
+    "both_step_default": 114222,
+    "choice_counts": {
+      "budget": 1,
+      "constant": 46,
+      "exceptions": 65
+    }
+  },
+  "parking": {
+    "frames": 30,
+    "switched_level": 0,
+    "default_to_fast": 0,
+    "stock_bytes": 1022361,
+    "step_bytes": 1022361,
+    "step_at_stock_levels": 1022361,
+    "larger_at_stock_level": 0,
+    "smaller_at_stock_level": 0,
+    "both_stock_default": 1022361,
+    "both_step_default": 1022361,
+    "choice_counts": {
+      "no_majority": 2520,
+      "short": 1334
+    }
+  },
+  "room-jitter": {
+    "frames": 19,
+    "switched_level": 0,
+    "default_to_fast": 0,
+    "stock_bytes": 66398,
+    "step_bytes": 66398,
+    "step_at_stock_levels": 66398,
+    "larger_at_stock_level": 0,
+    "smaller_at_stock_level": 0,
+    "both_stock_default": 66398,
+    "both_step_default": 66398,
+    "choice_counts": {
+      "budget": 52
+    }
+  },
+  "bdg-2016-q1": {
+    "frames": 231,
+    "switched_level": 82,
+    "default_to_fast": 82,
+    "stock_bytes": 7562757,
+    "step_bytes": 7673258,
+    "step_at_stock_levels": 7563150,
+    "larger_at_stock_level": 25,
+    "smaller_at_stock_level": 153,
+    "both_stock_default": 7522595,
+    "both_step_default": 7525529,
+    "choice_counts": {
+      "budget": 2,
+      "constant": 1751,
+      "exceptions": 865,
+      "short": 112
+    }
+  }
+}

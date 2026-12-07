@@ -58,6 +58,8 @@ table/
 
 统一压实后的整库字节、实采与高基数短序列的实际读帧数，以及有界抽样识别刻度和时间规律的误判见[终态归档研究](testdata/batchdiag/archive_profile/README.md)。
 
+在相同行组和帧切点下，压实时间戳采用常见步长与例外时，各批量的持续吞吐、最终整库大小、四点窗口、首次末值和长范围实测见[六组实采对照](testdata/batchdiag/clock_steps/RESULTS.md)。
+
 ```powershell
 go test ./tsdbv2 -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1

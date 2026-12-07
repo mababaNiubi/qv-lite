@@ -1,0 +1,200 @@
+package tsdbv2
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+)
+
+type clockStudy struct {
+	Name, Batch, Cuts        string
+	Rows, Tags, Checked      int
+	WriteNS, GateNS, FinalNS int64
+	Steady                   Stats
+	Layout                   clockLayoutResult
+	Queries                  map[string]clockReads
+}
+
+func writeClockBatch(db *DB, points []Point, mode string, ordinal *int) error {
+	varied := [...]int{3, 17, 65, 257, 513, 2049, 8193, 16387}
+	n, err := strconv.Atoi(mode)
+	if err != nil && mode != "var" {
+		return err
+	}
+	for len(points) > 0 {
+		k := n
+		if mode == "var" {
+			k = varied[*ordinal%len(varied)]
+			(*ordinal)++
+		}
+		if k < 1 {
+			return fmt.Errorf("bad batch size %d", k)
+		}
+		k = min(k, len(points))
+		if n == 1 {
+			p := points[0]
+			err = db.Write(p.Tag, p.Timestamp, p.Value)
+		} else {
+			err = db.WriteBatch(points[:k])
+		}
+		if err != nil {
+			return err
+		}
+		points = points[k:]
+	}
+	return nil
+}
+
+func fourWriters(db *DB, p []Point) error {
+	var group sync.WaitGroup
+	var errs [4]error
+	for i := range 4 {
+		group.Go(func() { var n int; errs[i] = writeClockBatch(db, p[i*len(p)/4:(i+1)*len(p)/4], "512", &n) })
+	}
+	group.Wait()
+	for _, e := range errs {
+		if e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+// Deterministic ID creation for the four-writer case uses each series' first
+// real observation, counted in both time and rows. No synthetic seed points.
+func concurrentInput(d *profileData) []Point {
+	seen := make(map[string]bool, len(d.tags))
+	first := make([]Point, 0, len(d.points))
+	rest := make([]Point, 0, len(d.points)-len(d.tags))
+	for _, p := range d.points {
+		if seen[p.Tag] {
+			rest = append(rest, p)
+		} else {
+			seen[p.Tag] = true
+			first = append(first, p)
+		}
+	}
+	return append(first, rest...)
+}
+
+func TestClockStudy(t *testing.T) {
+	name, batch, job := os.Getenv("QV_CLOCK_INPUT"), os.Getenv("QV_CLOCK_BATCH"), os.Getenv("QV_CLOCK_JOB")
+	if job == "" {
+		t.Skip("clock_steps/run_study.py")
+	}
+	d := panelData(t, name)
+	p := d.points
+	if batch == "4x512" {
+		p = concurrentInput(d)
+	}
+	dbpath := filepath.Join(job, "db")
+	opts := Options{PartitionInterval: 31 * 24 * time.Hour, FlushInterval: -1, Sync: Synced, MaxParts: 1, MemtableBytes: 32 << 20}
+	db, err := Open(dbpath, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := clockStudy{Name: name, Batch: batch, Rows: len(p), Tags: len(d.tags), Queries: map[string]clockReads{}}
+	clockCuts = make(map[uint64][]string)
+	ordinal := 0
+	begin := monotonicNanos()
+	for start := 0; start < len(p); start += 65536 {
+		end := min(start+65536, len(p))
+		piece := p[start:end]
+		if batch == "4x512" {
+			if start == 0 {
+				if len(d.tags) > len(piece) {
+					t.Fatal("registration exceeds one seal")
+				}
+				if err := writeClockBatch(db, piece[:len(d.tags)], "512", &ordinal); err != nil {
+					t.Fatal(err)
+				}
+				piece = piece[len(d.tags):]
+			}
+			err = fourWriters(db, piece)
+		} else {
+			err = writeClockBatch(db, piece, batch, &ordinal)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if end < len(p) {
+			gate := monotonicNanos()
+			if err = db.waitIngest(); err != nil {
+				t.Fatal(err)
+			}
+			db.sealMu.Lock()
+			err = db.sealActive()
+			db.sealMu.Unlock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.GateNS += monotonicNanos() - gate
+		}
+	}
+	if err = db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	r.WriteNS = monotonicNanos() - begin
+	r.Steady = db.Stats()
+	db.wal.mu.Lock()
+	last := db.wal.nextSeq - 1
+	db.wal.mu.Unlock()
+	if db.man.currentWatermark() != last {
+		t.Fatal("pending WAL")
+	}
+	begin = monotonicNanos()
+	finalizeProfile(t, db)
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	man, err := readManifest(filepath.Join(dbpath, "MANIFEST"))
+	if err != nil || man.tornAt >= 0 || man.watermark != last {
+		t.Fatal("final manifest", err)
+	}
+	if err := man.compact(); err != nil {
+		t.Fatal(err)
+	}
+	r.FinalNS = monotonicNanos() - begin
+	audit, err := json.Marshal(clockCuts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Cuts = fmt.Sprintf("%x", sha256.Sum256(audit))
+	clockCuts = nil
+	db, err = Open(dbpath, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Layout = clockLayoutAudit(t, db)
+	r.Checked = verifyProfile(t, db, d)
+	if r.Checked != len(p) {
+		t.Fatal("visible rows", r.Checked)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, cache := range []string{"default", "off"} {
+		if cache == "off" {
+			opts.FrameCacheBytes = -1
+		}
+		for _, family := range []string{"four", "latest", "long"} {
+			r.Queries[cache+"/"+family] = readClockWorkload(t, dbpath, opts, d, family)
+		}
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(job, "run.json"), b, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

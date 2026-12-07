@@ -1,0 +1,36 @@
+package tsdbv2
+
+// A compressed clock changes both vector lengths and the varint offsets in
+// the run table. Reconstruct stock byte lengths, not a second encoded copy,
+// for both packing decisions. Real offsets always address the encoded frame.
+type clockGeometry struct {
+	vectors, table int
+	refs           map[int][2]int
+}
+
+func (c *clockGeometry) vector(dst []byte, ts []int64, base int64) []byte {
+	off := len(dst)
+	encoded, stock := appendClock(dst, ts, base)
+	actual := len(encoded) - off
+	if stock != actual || c.vectors != 0 {
+		if c.refs == nil {
+			c.refs = make(map[int][2]int)
+		}
+		c.refs[off] = [2]int{off + c.vectors, stock}
+	}
+	c.vectors += stock - actual
+	return encoded
+}
+func (c *clockGeometry) reference(off, size int) {
+	if v, ok := c.refs[off]; ok {
+		c.table += uvBytes(uint64(v[0])) - uvBytes(uint64(off)) + uvBytes(uint64(v[1])) - uvBytes(uint64(size))
+	}
+}
+func (c *clockGeometry) frameDelta(g *groupBuilder) int {
+	return c.vectors + c.table + uvBytes(uint64(len(g.vecs)+c.vectors)) - uvBytes(uint64(len(g.vecs))) +
+		uvBytes(uint64(len(g.runTab)+c.table)) - uvBytes(uint64(len(g.runTab)))
+}
+func (c *clockGeometry) reset() {
+	c.vectors, c.table = 0, 0
+	clear(c.refs)
+}

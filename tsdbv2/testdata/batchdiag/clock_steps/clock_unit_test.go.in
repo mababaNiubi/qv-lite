@@ -1,0 +1,168 @@
+package tsdbv2
+
+import (
+	"encoding/binary"
+	"math"
+	"slices"
+	"testing"
+)
+
+func TestClockMergeOnly(t *testing.T) {
+	root := t.TempDir()
+	db, err := Open(root, Options{FlushInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 100 {
+		ts := int64(i) * 1000000
+		if i >= 56 {
+			ts += 1000000
+		}
+		if err = db.Write("clock", ts, float64(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	check := func(wantVersion, wantMode byte) {
+		s := db.acquire()
+		defer db.release(s)
+		if len(s.parts) != 1 {
+			t.Fatal("parts", len(s.parts))
+		}
+		p := s.parts[0]
+		var head [5]byte
+		if _, err := p.f.ReadAt(head[:], 0); err != nil || head[4] != wantVersion {
+			t.Fatal("extent", head, err)
+		}
+		raw, err := p.frame(0, &readBuf{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ref := p.dir.group(0)
+		g, err := openRowGroup(raw[ref.off : ref.off+ref.rawLen])
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, err := g.next()
+		if err != nil || run.times[0] != wantMode {
+			t.Fatal("clock", err)
+		}
+	}
+	check(partVersion, timeDeltas)
+	finalizeProfile(t, db)
+	check(clockExtentVersion, exceptionClock)
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStepBlocks(t *testing.T) {
+	for _, width := range []int{1, 2, 34, 35, 127, 128, 513, 4096} {
+		for shape := range 5 {
+			times := make([]int64, width)
+			times[0] = 11
+			for i := 1; i < width; i++ {
+				step := int64(1000000)
+				switch shape {
+				case 1:
+					if i == width/2 {
+						step *= 5
+					}
+				case 2:
+					if i == width/3 {
+						step += 2
+					}
+					if i == width/3+1 {
+						step -= 2
+					}
+				case 3:
+					step = int64(i*i + 1)
+				case 4:
+					if i%3 == 0 {
+						step = 2
+					}
+				}
+				times[i] = times[i-1] + step
+			}
+			old := appendTimeBlock(nil, times, 100)
+			got, stock := appendClock([]byte{42}, times, 100)
+			if got[0] != 42 || stock != len(old) || len(got)-1 > stock {
+				t.Fatal(width, shape, stock, len(old))
+			}
+			if (shape == 0 || width <= 34 || shape == 3) && !slices.Equal(got[1:], old) {
+				t.Fatal("fallback", width, shape)
+			}
+			if (shape == 1 || shape == 2) && width >= 35 && got[1] != exceptionClock {
+				t.Fatal("missed sparse exception", width, shape)
+			}
+			ts, rest, err := decodeTimeBlock(got[1:], 100, width, nil)
+			if err != nil || len(rest) != 0 || !slices.Equal(ts, times) {
+				t.Fatal(width, shape, err)
+			}
+		}
+	}
+}
+
+func TestBadStepBlocks(t *testing.T) {
+	block := func(first, step int64, pairs ...int64) []byte {
+		b := binary.AppendUvarint([]byte{exceptionClock}, 4)
+		b = binary.AppendVarint(b, first)
+		b = binary.AppendUvarint(b, uint64(step))
+		for i, v := range pairs {
+			if i%2 == 0 {
+				b = binary.AppendUvarint(b, uint64(v))
+			} else {
+				b = binary.AppendVarint(b, v)
+			}
+		}
+		return b
+	}
+	for _, b := range [][]byte{block(0, 1), block(0, 1, 0, 1), block(0, 1, 4, 1),
+		block(0, 1, 1, -1), block(0, 1, 1, 0), block(0, 1, 1), block(-1, 1, 1, 1),
+		block(math.MaxInt64-1, 2, 1, 1), block(0, math.MaxInt64, 1, 1), block(0, math.MaxInt64, 2, -1)} {
+		if _, _, err := decodeTimeBlock(b, 0, 4, nil); err == nil {
+			t.Fatal("accepted", b)
+		}
+	}
+}
+
+func TestVirtualStockLengths(t *testing.T) {
+	a, b := newGroupBuilder(), newGroupBuilder()
+	b.clock = &clockGeometry{}
+	for cycle := range 3 {
+		var previous []int64
+		for id := range 70 {
+			ts := make([]int64, 37+id%9)
+			ts[0] = int64(cycle*1000 + id)
+			for i := 1; i < len(ts); i++ {
+				ts[i] = ts[i-1] + 1000000
+				if i == 7 {
+					ts[i] += int64(id + 1)
+				}
+			}
+			if id%4 == 3 {
+				ts = previous
+			}
+			previous = ts
+			val := make([]float64, len(ts))
+			if err := a.addRun(uint32(id), ts, val); err != nil {
+				t.Fatal(err)
+			}
+			if err := b.addRun(uint32(id), ts, val); err != nil {
+				t.Fatal(err)
+			}
+			if a.rawLen() != b.rawLen() {
+				t.Fatal("group cut size", id)
+			}
+		}
+		delta := b.clock.frameDelta(&b)
+		var x, y []byte
+		a.appendTo(&x)
+		b.appendTo(&y)
+		if len(x) != len(y)+delta {
+			t.Fatal("frame cut size", delta)
+		}
+	}
+}

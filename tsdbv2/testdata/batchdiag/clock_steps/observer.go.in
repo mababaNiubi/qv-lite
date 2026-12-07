@@ -1,0 +1,28 @@
+package tsdbv2
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+)
+
+var clockCuts map[uint64][]string
+
+func observeClockExtent(pw *partWriter) {
+	if clockCuts == nil {
+		return
+	}
+	dir := &pw.dir
+	h := sha256.New()
+	var row [32]byte
+	for i := range dir.n {
+		binary.LittleEndian.PutUint32(row[0:], dir.sidLo[i])
+		binary.LittleEndian.PutUint32(row[4:], dir.sidHi[i])
+		binary.LittleEndian.PutUint64(row[8:], uint64(dir.tsLo[i]))
+		binary.LittleEndian.PutUint64(row[16:], uint64(dir.tsHi[i]))
+		binary.LittleEndian.PutUint32(row[24:], uint32(dir.rows[i]))
+		binary.LittleEndian.PutUint32(row[28:], uint32(dir.frame[i]))
+		h.Write(row[:])
+	}
+	clockCuts[pw.pid] = append(clockCuts[pw.pid], fmt.Sprintf("%t/%x", pw.merged, h.Sum(nil)))
+}

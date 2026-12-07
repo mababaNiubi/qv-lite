@@ -1,0 +1,158 @@
+package tsdbv2
+
+import (
+	"encoding/binary"
+	"math"
+	"math/bits"
+)
+
+// Private research format, used only by the isolated compaction binary.
+const exceptionClock = 3
+const clockExtentVersion = 8
+const clockProbes = 17
+
+func uvBytes(v uint64) int { return max(1, (bits.Len64(v)+6)/7) }
+func svBytes(v int64) int  { return uvBytes(uint64(v<<1) ^ uint64(v>>63)) }
+
+// A strict majority among a bounded set of adjacent intervals nominates a
+// step. A systematic sample can alias a periodic pattern: every interval is
+// still encoded exactly, and the completed representation must beat deltas.
+func stepCandidate(ts []int64) int64 {
+	var observations [clockProbes]int64
+	var step int64
+	vote := 0
+	for j := range observations {
+		i := 1 + j*(len(ts)-2)/(clockProbes-1)
+		d := ts[i] - ts[i-1]
+		observations[j] = d
+		if vote == 0 {
+			step = d
+		}
+		if d == step {
+			vote++
+		} else {
+			vote--
+		}
+	}
+	count := 0
+	for _, d := range observations {
+		if d == step {
+			count++
+		}
+	}
+	if count <= clockProbes/2 {
+		return 0
+	}
+	return step
+}
+
+// Return the new representation and the exact size the stock writer would
+// have used. Neither choice needs a second encoding of successful exceptions.
+func appendClock(dst []byte, ts []int64, base int64) ([]byte, int) {
+	start, n := len(dst), len(ts)
+	stock := func() ([]byte, int) {
+		out := appendTimeBlock(dst[:start], ts, base)
+		return out, len(out) - start
+	}
+	if n <= 2*clockProbes {
+		return stock()
+	}
+	step := stepCandidate(ts)
+	if step <= 0 {
+		return stock()
+	}
+	first := ts[0] - base
+	dst = append(dst, exceptionClock)
+	dst = binary.AppendUvarint(dst, uint64(n))
+	dst = binary.AppendVarint(dst, first)
+	header := len(dst) - start
+	dst = binary.AppendUvarint(dst, uint64(step))
+	unit := svBytes(step)
+	ordinary := header + (n-1)*unit
+	last := 0
+	for i := 1; i < n; i++ {
+		d := ts[i] - ts[i-1]
+		if d == step {
+			continue
+		}
+		ordinary += svBytes(d) - unit
+		dst = binary.AppendUvarint(dst, uint64(i-last))
+		dst = binary.AppendVarint(dst, d-step)
+		last = i
+		// At most a byte of speculative output per observed point.
+		if len(dst)-start-header > n {
+			return stock()
+		}
+	}
+	if last == 0 {
+		dst = dst[:start+header]
+		dst[start] = timeRLE
+		dst = binary.AppendVarint(dst, step)
+		return dst, len(dst) - start
+	}
+	if len(dst)-start >= ordinary {
+		return stock()
+	}
+	return dst, ordinary
+}
+
+func decodeExceptionClock(src []byte, base int64, rows int, dst []int64) ([]int64, []byte, error) {
+	invalid := func() ([]int64, []byte, error) { return dst, nil, errCorrupt }
+	n, k := binary.Uvarint(src)
+	if k <= 0 || rows < 2 || rows > defaultGroupRows || n != uint64(rows) {
+		return invalid()
+	}
+	src = src[k:]
+	off, k := binary.Varint(src)
+	if k <= 0 || base < 0 || off < -base || off > math.MaxInt64-base {
+		return invalid()
+	}
+	src = src[k:]
+	u, k := binary.Uvarint(src)
+	if k <= 0 || u == 0 || u > math.MaxInt64 {
+		return invalid()
+	}
+	src = src[k:]
+	if len(src) == 0 {
+		return invalid()
+	}
+	step, t := int64(u), base+off
+	dst = append(dst, t)
+	pos := 0
+	for {
+		at := rows
+		var corrected int64
+		if len(src) > 0 {
+			gap, k := binary.Uvarint(src)
+			if k <= 0 || gap == 0 || gap >= uint64(rows-pos) {
+				return invalid()
+			}
+			src = src[k:]
+			e, k := binary.Varint(src)
+			if k <= 0 || e == 0 || e <= -step || e > math.MaxInt64-step {
+				return invalid()
+			}
+			src = src[k:]
+			at, corrected = pos+int(gap), step+e
+		}
+		// Validate the whole regular span before expanding it.
+		count := at - pos - 1
+		if count > 0 && step > (math.MaxInt64-t)/int64(count) {
+			return invalid()
+		}
+		for range count {
+			t += step
+			dst = append(dst, t)
+		}
+		if at == rows {
+			break
+		}
+		if t > math.MaxInt64-corrected {
+			return invalid()
+		}
+		t += corrected
+		dst = append(dst, t)
+		pos = at
+	}
+	return dst, src, nil
+}

@@ -1,0 +1,182 @@
+package tsdbv2
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"math"
+	"math/rand/v2"
+	"slices"
+	"sort"
+	"testing"
+)
+
+type clockLayoutResult struct {
+	Parts, Frames, Groups, Runs, ArchiveBytes, TimeBytes, RawBytes int
+	Vectors, VectorRows                                            [4]int
+	Exceptions                                                     int
+	Signature                                                      string
+}
+
+func clockLayoutAudit(t *testing.T, db *DB) clockLayoutResult {
+	simple := inspectFinal(t, db, false)
+	out := clockLayoutResult{Parts: simple.Parts, Frames: simple.Frames, ArchiveBytes: int(simple.ArchiveBytes)}
+	snap := db.acquire()
+	defer db.release(snap)
+	parts := slices.Clone(snap.parts)
+	sort.Slice(parts, func(i, j int) bool { return parts[i].pid < parts[j].pid })
+	h := sha256.New()
+	var word [8]byte
+	add := func(v uint64) { binary.LittleEndian.PutUint64(word[:], v); h.Write(word[:]) }
+	for _, p := range parts {
+		var buf readBuf
+		var raw []byte
+		prev := int32(-1)
+		for i := range p.dir.n {
+			ref := p.dir.group(i)
+			var err error
+			if ref.frame != prev {
+				raw, err = p.frame(int(ref.frame), &buf)
+				if err != nil {
+					t.Fatal(err)
+				}
+				prev = ref.frame
+				out.RawBytes += len(raw)
+			}
+			g, err := openRowGroup(raw[ref.off : ref.off+ref.rawLen])
+			if err != nil {
+				t.Fatal(err)
+			}
+			add(p.pid)
+			add(uint64(i))
+			add(uint64(ref.frame))
+			add(g.remaining)
+			out.Groups++
+			out.TimeBytes += len(g.vectors)
+			seen := map[*byte]bool{}
+			for g.remaining > 0 {
+				run, err := g.next()
+				if err != nil {
+					t.Fatal(err)
+				}
+				ts, rest, err := decodeTimeBlock(run.times, g.base, run.rows, buf.rows.ts[:0])
+				if err != nil || len(rest) != 0 {
+					t.Fatal("clock audit", err)
+				}
+				buf.rows.ts = ts
+				out.Runs++
+				add(uint64(run.sid))
+				add(uint64(run.rows))
+				add(uint64(ts[0]))
+				add(uint64(ts[len(ts)-1]))
+				add(uint64(len(run.values)))
+				h.Write(run.values)
+				if !seen[&run.times[0]] {
+					seen[&run.times[0]] = true
+					mode := run.times[0]
+					out.Vectors[mode]++
+					out.VectorRows[mode] += run.rows
+					if mode == 3 {
+						v := run.times[1:]
+						_, k := binary.Uvarint(v)
+						v = v[k:]
+						_, k = binary.Varint(v)
+						v = v[k:]
+						_, k = binary.Uvarint(v)
+						v = v[k:]
+						for len(v) > 0 {
+							_, k = binary.Uvarint(v)
+							v = v[k:]
+							_, k = binary.Varint(v)
+							v = v[k:]
+							out.Exceptions++
+						}
+					}
+				}
+			}
+		}
+	}
+	out.Signature = hex.EncodeToString(h.Sum(nil))
+	return out
+}
+
+type clockReads struct {
+	Requests, Rows, Frames, FileBytes, Expanded int
+	TotalNS, P50NS, P99NS, MaxNS                int64
+}
+
+func readClockWorkload(t *testing.T, root string, opts Options, data *profileData, family string) clockReads {
+	db, err := Open(root, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	var ioStats profileReads
+	snap := db.acquire()
+	for _, p := range snap.parts {
+		p.f = profileReader{p.f, &ioStats}
+	}
+	db.release(snap)
+	rng := rand.New(rand.NewPCG(62873, 30431))
+	ids := rng.Perm(len(data.tags))
+	var eligible []int
+	for _, id := range ids {
+		if len(data.series[id]) >= 4 {
+			eligible = append(eligible, id)
+		}
+	}
+	requests := min(128, len(ids))
+	if family == "four" {
+		requests = 256
+	}
+	if family == "latest" {
+		requests = min(1000, len(ids))
+	}
+	ns := make([]int64, requests)
+	out := clockReads{Requests: requests}
+	for i := range requests {
+		id := ids[i%len(ids)]
+		if family == "four" {
+			id = eligible[rng.IntN(len(eligible))]
+		}
+		series := data.series[id]
+		if family == "latest" {
+			a := monotonicNanos()
+			row, ok, err := db.QueryLatest(data.tags[id])
+			ns[i] = monotonicNanos() - a
+			if !ok || err != nil {
+				t.Fatal("latest", id, err)
+			}
+			checkProfileRow(t, row, series[len(series)-1])
+			out.Rows++
+		} else {
+			lo, hi := 0, len(series)
+			if family == "four" {
+				lo = rng.IntN(hi - 3)
+				hi = lo + 4
+			}
+			start, end := series[lo].Tms, series[hi-1].Tms
+			a := monotonicNanos()
+			rows, err := db.Query(data.tags[id], start, end)
+			ns[i] = monotonicNanos() - a
+			if err != nil || len(rows) != hi-lo {
+				t.Fatal(family, id, err, len(rows), hi-lo)
+			}
+			for j, v := range rows {
+				checkProfileRow(t, v, series[lo+j])
+			}
+			out.Rows += len(rows)
+		}
+		out.TotalNS += ns[i]
+	}
+	slices.Sort(ns)
+	out.P50NS = ns[(requests-1)/2]
+	out.P99NS = ns[int(math.Ceil(.99*float64(requests)))-1]
+	out.MaxNS = ns[requests-1]
+	out.Frames, out.FileBytes, out.Expanded = ioStats.Frames, ioStats.FileBytes, ioStats.Expanded
+	return out
+}

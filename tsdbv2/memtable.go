@@ -3,6 +3,7 @@ package tsdbv2
 import (
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -44,6 +45,17 @@ type seriesBuf struct {
 	wUnordered bool
 	wDup       bool
 	block      uint32 // the block of the last publish
+}
+
+// Double budgeted row arrays explicitly so cumulative backing stores still
+// reachable through an older reader have a predictable per-row bound.
+func (b *seriesBuf) appendRow(r row) {
+	if len(b.wrows) == cap(b.wrows) && b.m != nil && b.m.writeRefs.Load() > 0 {
+		next := make([]row, len(b.wrows), 2*cap(b.wrows))
+		copy(next, b.wrows)
+		b.wrows = next
+	}
+	b.wrows = append(b.wrows, r)
 }
 
 // A series' rows arrive in runs: timestamps rise until one goes backwards,
@@ -107,6 +119,9 @@ type memtable struct {
 	// flush, and how long that flush spent sorting out-of-order series.
 	sealedAt  int64
 	sortNanos int64
+
+	writeRefs  atomic.Int32 // snapshots plus a flusher during commit, if budgeted
+	writeBytes int64        // accumulated by its writer, read on final release
 }
 
 func newMemtable() *memtable {
@@ -208,7 +223,7 @@ func (m *memtable) appendWord(s *series, ts int64, word uint64) {
 			b.dup = true
 		}
 	}
-	b.wrows = append(b.wrows, row{ts, word})
+	b.appendRow(row{ts, word})
 	b.rows, b.runs = b.wrows, b.publishedRuns()
 	b.unordered = b.unordered || b.wUnordered
 	m.rows++

@@ -106,6 +106,13 @@ func (db *DB) restoreParts() error {
 }
 
 func (db *DB) replayWAL(cutoff int64) error {
+	dir := filepath.Join(db.dir, "wal")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	if db.writeBudget != nil {
+		return db.replayBudgetedWAL(dir, cutoff)
+	}
 	var byID map[uint32]*series // built only if a live frame needs replay
 	replay := func(sid uint32, ts int64, val float64) {
 		if ts < cutoff {
@@ -119,10 +126,6 @@ func (db *DB) replayWAL(cutoff int64) error {
 		} else {
 			db.droppedRows++ // the series record was lost
 		}
-	}
-	dir := filepath.Join(db.dir, "wal")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
 	}
 	w, err := openWAL(dir, defaultWALSize, db.man.watermark, replay)
 	if err != nil {

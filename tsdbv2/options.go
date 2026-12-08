@@ -12,6 +12,11 @@ const (
 )
 
 type Options struct {
+	// WriteBufferBytes bounds reserved ingestion, WAL workspace and live
+	// memtable bytes for a standalone float table. Zero uses the original
+	// queue and seal limits. Catalogue, query results and QVP encoding
+	// workspace are separate from this budget.
+	WriteBufferBytes int64
 	// WALBudgetBytes controls retained shared WAL bytes per named database.
 	// Zero selects four normal WAL segments. Already accepted batches can
 	// temporarily exceed this admission threshold.

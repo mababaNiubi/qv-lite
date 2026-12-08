@@ -54,7 +54,7 @@ type scratchRows struct {
 
 // decodeFramePayload walks the runs of one frame: base timestamp, run count,
 // then per run a series delta, a row count, a time block and a value block.
-func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64), s *scratchRows) error {
+func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64), s *scratchRows, limit int) error {
 	base, n := binary.Varint(b)
 	if n <= 0 {
 		return errCorrupt
@@ -79,6 +79,15 @@ func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64)
 			return errCorrupt
 		}
 		b = b[n:]
+		if limit > 0 {
+			if rows > uint64(limit) {
+				return ErrWALFrameTooLarge
+			}
+			limit -= int(rows)
+			if limit == 0 && i+1 < runs {
+				return ErrWALFrameTooLarge
+			}
+		}
 		s.ts, b, err = decodeTimeBlock(b, base, int(rows), s.ts[:0])
 		if err != nil {
 			return errCorrupt

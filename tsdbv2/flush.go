@@ -104,7 +104,13 @@ func (db *DB) flushLoop() {
 
 		start, sealedAt := monotonicNanos(), m.sealedAt
 		m.sortNanos = 0
+		if db.writeBudget != nil {
+			m.writeRefs.Add(1)
+		}
 		err := db.commit(m)
+		if db.writeBudget != nil {
+			db.releaseWriteMemtable(m)
+		}
 		db.ftiming.flushed(sealedAt, start, m.sortNanos)
 
 		db.mu.Lock()
@@ -114,6 +120,7 @@ func (db *DB) flushLoop() {
 			db.fail(err)
 		}
 		db.cond.Broadcast()
+		db.notifyWriteBuffer()
 	}
 }
 

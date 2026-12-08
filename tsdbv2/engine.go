@@ -68,7 +68,9 @@ type DB struct {
 	precMul float64 // 10^FloatPrecision, 0 when values are kept exactly
 
 	// ingest hands batches from the writers to the worker; see ingest.go.
-	ingest ingest
+	ingest         ingest
+	writeBudget    *writeBufferBudget // immutable pointer, counters guarded by ingest.mu
+	budgetRecovery bool               // only during Open, before goroutines start
 	// how long the flush pipeline made things wait; for the cost tests.
 	ftiming flushTiming
 	// Only the flush goroutine uses these buffers. Parts and snapshots
@@ -126,6 +128,10 @@ func openTableEngine(dir string, opts Options, profile *ingestProfile, shared *s
 		limit = maxManagedPrecision
 	}
 	opts.setTableDefaults(limit)
+	budget, err := newWriteBufferBudget(opts.WriteBufferBytes)
+	if err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -144,11 +150,14 @@ func openTableEngine(dir string, opts Options, profile *ingestProfile, shared *s
 	}
 	db := &DB{
 		dir: dir, opts: opts, parts: parts, owner: owner, shared: shared,
-		quit: make(chan struct{}),
+		quit: make(chan struct{}), writeBudget: budget,
 	}
 	db.cond = sync.NewCond(&db.mu)
 	db.ingest.cond = sync.NewCond(&db.ingest.mu)
 	db.ingest.blockPoints, db.ingest.maxQueued = opts.IngestBlock, 1
+	if budget != nil {
+		db.ingest.blockPoints = min(db.ingest.blockPoints, budget.maxBatchRows)
+	}
 	db.ingest.profile = profile
 	db.now = func() int64 { return time.Now().UnixNano() }
 
@@ -182,7 +191,7 @@ func (db *DB) startWorkers() {
 
 // A shared log can be reclaimed by another table's checkpoint. Every managed
 // checkpoint must survive loss of power even when periodic WAL sync is off.
-func (db *DB) synced() bool { return db.shared != nil || db.opts.Sync == Synced }
+func (db *DB) synced() bool { return db.shared != nil || db.opts.Sync == Synced || db.budgetRecovery }
 
 // Sync waits for the worker and synchronizes the series records and live WAL segments.
 func (db *DB) Sync() error {
@@ -216,8 +225,8 @@ type dbFailure struct{ err error }
 
 // fail records the first fatal error.
 func (db *DB) fail(err error) {
-	if err != nil {
-		db.failed.CompareAndSwap(nil, &dbFailure{err})
+	if err != nil && db.failed.CompareAndSwap(nil, &dbFailure{err}) {
+		db.notifyWriteBuffer()
 	}
 }
 

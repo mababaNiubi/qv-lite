@@ -1,9 +1,11 @@
 package tsdbv2
 
 import (
+	"bufio"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"os"
 	"path/filepath"
@@ -29,6 +31,20 @@ func walSegmentName(name string) bool {
 // openWAL validates the complete uncommitted history before changing files.
 // Only the last segment can legitimately end in an interrupted append.
 func openWAL(dir string, maxSize int64, watermark uint64, replay func(uint32, int64, float64)) (*wal, error) {
+	var scratch scratchRows
+	if replay == nil {
+		replay = ignoreWALRow
+	}
+	return openWALFrames(dir, maxSize, watermark, 0, func(_ uint64, kind byte, data []byte) error {
+		return decodeWALFrame(kind, data, replay, &scratch, 0)
+	})
+}
+
+type walFrameVisitor func(seq uint64, kind byte, data []byte) error
+
+func ignoreWALRow(uint32, int64, float64) {}
+
+func openWALFrames(dir string, maxSize int64, watermark uint64, frameLimit int64, visit walFrameVisitor) (*wal, error) {
 	entries, err := os.ReadDir(dir) // sorted by name, hence by segment number
 	if err != nil {
 		return nil, err
@@ -40,31 +56,27 @@ func openWAL(dir string, maxSize int64, watermark uint64, replay func(uint32, in
 		}
 	}
 	w := &wal{dir: dir, maxSize: maxSize, nextSeq: watermark + 1}
-	var scratch scratchRows
 	type repair struct {
 		path string
-		keep int // zero removes an obsolete or incomplete empty segment
+		keep int64 // zero removes an obsolete or incomplete empty segment
 	}
 	var repairs []repair
+	var body []byte
 	for i, name := range names {
 		path := filepath.Join(dir, name)
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		good, maxSeq, err := w.replaySegment(data, watermark, replay, &scratch)
+		scan, err := w.scanSegment(path, watermark, frameLimit, &body, visit)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		if (good == 0 || good < len(data)) && i != len(names)-1 {
-			return nil, fmt.Errorf("%s at offset %d before %s: %w", name, good, names[i+1], errCorrupt)
+		if (scan.good == 0 || scan.good < scan.size) && i != len(names)-1 {
+			return nil, fmt.Errorf("%s at offset %d before %s: %w", name, scan.good, names[i+1], errCorrupt)
 		}
-		if good == 0 {
+		if scan.good == 0 {
 			repairs = append(repairs, repair{path, 0})
 			continue
 		}
-		if good == walHeaderSize {
-			first := binary.LittleEndian.Uint64(data[8:])
+		if scan.good == walHeaderSize {
+			first := scan.first
 			if first > w.nextSeq && name == walName(first) {
 				return nil, fmt.Errorf("%s: %w: expected frame %d before segment %d", name, ErrWALSequence, w.nextSeq, first)
 			}
@@ -74,16 +86,16 @@ func openWAL(dir string, maxSize int64, watermark uint64, replay func(uint32, in
 				continue
 			}
 		}
-		w.segments = append(w.segments, walSegment{name: name, maxSeq: maxSeq})
-		if good < len(data) {
-			repairs = append(repairs, repair{path, good})
+		w.segments = append(w.segments, walSegment{name: name, maxSeq: scan.last})
+		if scan.good < scan.size {
+			repairs = append(repairs, repair{path, scan.good})
 		}
 	}
 	for _, r := range repairs {
 		if r.keep == 0 {
 			err = os.Remove(r.path)
 		} else {
-			err = os.Truncate(r.path, int64(r.keep))
+			err = os.Truncate(r.path, r.keep)
 		}
 		if err != nil {
 			return nil, err
@@ -108,48 +120,115 @@ func openWAL(dir string, maxSize int64, watermark uint64, replay func(uint32, in
 	return w, nil
 }
 
-// replaySegment returns the byte length of the checksummed prefix. A verified
-// record with a sequence, format or payload error cannot be treated as a torn tail.
-func (w *wal) replaySegment(data []byte, watermark uint64, replay func(uint32, int64, float64), scratch *scratchRows) (int, uint64, error) {
-	if len(data) < walHeaderSize || crc32c(data[:16]) != binary.LittleEndian.Uint32(data[16:]) {
-		return 0, 0, nil
+type walScan struct {
+	good, size  int64
+	first, last uint64
+}
+
+// scanSegment validates a segment one frame at a time. Covered records need
+// only CRC validation and never allocate their full payload.
+func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]byte, visit walFrameVisitor) (walScan, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return walScan{}, err
 	}
-	if string(data[:4]) != walMagic || data[4] != walVersion {
-		return 0, 0, fmt.Errorf("%w: magic %q version %d", ErrUnsupportedWALFormat, data[:4], data[4])
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return walScan{}, err
 	}
-	var maxSeq uint64
-	off := walHeaderSize
-	for len(data)-off >= walFrameHeader {
-		n := uint64(binary.LittleEndian.Uint32(data[off:]))
-		if n < 9 || n > uint64(len(data)-off-8) {
+	scan := walScan{size: info.Size()}
+	if scan.size < walHeaderSize {
+		return scan, nil
+	}
+	r := bufio.NewReader(f)
+	var header [walHeaderSize]byte
+	if _, err := io.ReadFull(r, header[:]); err != nil {
+		return scan, err
+	}
+	if crc32c(header[:16]) != binary.LittleEndian.Uint32(header[16:]) {
+		return scan, nil
+	}
+	if string(header[:4]) != walMagic || header[4] != walVersion {
+		return scan, fmt.Errorf("%w: magic %q version %d", ErrUnsupportedWALFormat, header[:4], header[4])
+	}
+	scan.first = binary.LittleEndian.Uint64(header[8:])
+	scan.good = walHeaderSize
+	var h [walFrameHeader]byte
+	var checksumBuf [4096]byte
+	for scan.size-scan.good >= walFrameHeader {
+		if _, err := io.ReadFull(r, h[:]); err != nil {
+			return scan, err
+		}
+		n := int64(binary.LittleEndian.Uint32(h[:]))
+		if n < 9 || n > scan.size-scan.good-8 {
 			break
 		}
-		end := off + 8 + int(n)
-		body := data[off+8 : end]
-		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) {
-			break
-		}
-		seq := binary.LittleEndian.Uint64(body[1:])
-		if seq > watermark {
+		seq := binary.LittleEndian.Uint64(h[9:])
+		tooLarge := n > int64(int(^uint(0)>>1)) || (limit > 0 && n > limit)
+		wantCRC := binary.LittleEndian.Uint32(h[4:])
+		if seq <= watermark || tooLarge {
+			sum := crc32c(h[8:])
+			for left := n - 9; left > 0; {
+				chunk := checksumBuf[:min(left, int64(len(checksumBuf)))]
+				if _, err := io.ReadFull(r, chunk); err != nil {
+					return scan, err
+				}
+				sum = crc32.Update(sum, crc32cTable, chunk)
+				left -= int64(len(chunk))
+			}
+			if sum != wantCRC {
+				break
+			}
+			if seq > watermark {
+				return scan, fmt.Errorf("frame %d: %w (%d encoded bytes)", seq, ErrWALFrameTooLarge, n)
+			}
+		} else {
+			if int(n) > cap(*body) {
+				*body = make([]byte, int(n))
+			}
+			data := (*body)[:int(n)]
+			copy(data, h[8:])
+			if _, err := io.ReadFull(r, data[9:]); err != nil {
+				return scan, err
+			}
+			if crc32c(data) != wantCRC {
+				break
+			}
 			if seq != w.nextSeq {
-				return off, maxSeq, fmt.Errorf("%w: expected frame %d, found %d", ErrWALSequence, w.nextSeq, seq)
+				return scan, fmt.Errorf("%w: expected frame %d, found %d", ErrWALSequence, w.nextSeq, seq)
 			}
-			var err error
-			switch body[0] {
-			case walFrameData:
-				err = decodeFramePayload(body[9:], replay, scratch)
-			case walFrameColumns:
-				err = decodeFrameColumns(body[9:], replay, scratch)
-			default:
-				err = fmt.Errorf("%w: frame type %d", ErrUnsupportedWALFormat, body[0])
-			}
-			if err != nil {
-				return off, maxSeq, fmt.Errorf("frame %d: %w", seq, err)
+			if err := visit(seq, h[8], data[9:]); err != nil {
+				return scan, fmt.Errorf("frame %d: %w", seq, err)
 			}
 			w.nextSeq++
 		}
-		maxSeq = max(maxSeq, seq)
-		off = end
+		scan.last = max(scan.last, seq)
+		scan.good += 8 + n
 	}
-	return off, maxSeq, nil
+	return scan, nil
+}
+
+func decodeWALFrame(kind byte, data []byte, replay func(uint32, int64, float64), scratch *scratchRows, limit int) error {
+	switch kind {
+	case walFrameColumns:
+		if limit > 0 {
+			_, n := binary.Varint(data)
+			if n <= 0 {
+				return errCorrupt
+			}
+			rows, n := binary.Uvarint(data[n:])
+			if n <= 0 {
+				return errCorrupt
+			}
+			if rows > uint64(limit) {
+				return fmt.Errorf("%w: %d rows, maximum %d", ErrWALFrameTooLarge, rows, limit)
+			}
+		}
+		return decodeFrameColumns(data, replay, scratch)
+	case walFrameData:
+		return decodeFramePayload(data, replay, scratch, limit)
+	default:
+		return fmt.Errorf("%w: frame type %d", ErrUnsupportedWALFormat, kind)
+	}
 }

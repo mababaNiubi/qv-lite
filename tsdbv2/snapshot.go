@@ -61,6 +61,14 @@ func (db *DB) swap(update func(*snapshot)) {
 // Called during Open or under snapMu.
 func (db *DB) installSnapshot(next *snapshot) {
 	next.refs.Store(1)
+	if db.writeBudget != nil {
+		if next.active != nil {
+			next.active.writeRefs.Add(1)
+		}
+		for _, m := range next.sealed {
+			m.writeRefs.Add(1)
+		}
+	}
 	for _, p := range next.parts {
 		p.refs.Add(1)
 		next.maxPartTs = max(next.maxPartTs, p.maxTs)
@@ -84,5 +92,11 @@ func (db *DB) release(s *snapshot) {
 	}
 	for _, p := range s.parts {
 		p.release()
+	}
+	if db.writeBudget != nil {
+		db.releaseWriteMemtable(s.active)
+		for _, m := range s.sealed {
+			db.releaseWriteMemtable(m)
+		}
 	}
 }

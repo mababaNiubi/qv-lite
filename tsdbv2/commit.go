@@ -24,6 +24,12 @@ func (db *DB) hook(step CommitStep) error {
 // archive reaches disk before its manifest reference. The manifest watermark
 // tells recovery which WAL frames have already been included in the snapshot.
 func (db *DB) commit(m *memtable) error {
+	return db.commitMemtable(m, true)
+}
+
+// Recovery publishes a verified prefix with the normal protocol, and
+// reclaims WAL files only after the last recovery reader has closed them.
+func (db *DB) commitMemtable(m *memtable, retireWAL bool) error {
 	if err := db.hook(StepSealed); err != nil {
 		return err
 	}
@@ -88,20 +94,22 @@ func (db *DB) commit(m *memtable) error {
 		closeParts(parts)
 		return err
 	}
+	m.detach()
 	if err := db.hook(StepSnapshotSwapped); err != nil {
 		return err
 	}
-	m.detach()
-	if db.shared != nil {
-		err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
-	} else {
-		err = db.wal.truncateBefore(m.maxSeq)
-	}
-	if err != nil {
-		return err
-	}
-	if err := db.hook(StepWALTruncated); err != nil {
-		return err
+	if retireWAL {
+		if db.shared != nil {
+			err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
+		} else {
+			err = db.wal.truncateBefore(m.maxSeq)
+		}
+		if err != nil {
+			return err
+		}
+		if err := db.hook(StepWALTruncated); err != nil {
+			return err
+		}
 	}
 	for _, p := range published {
 		if err := db.mergeIfNeeded(p.pid); err != nil {

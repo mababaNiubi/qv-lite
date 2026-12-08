@@ -1,0 +1,89 @@
+package tsdbv2
+
+import (
+	"fmt"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestWriteBufferBudgetThroughput(t *testing.T) {
+	const tags, rounds, batch = 100_000, 12, 512
+	const points = tags * rounds
+	tagNames := make([]string, tags)
+	for i := range tagNames {
+		tagNames[i] = fmt.Sprintf("meter-%06d", i)
+	}
+	pointAt := func(i, round int) Point {
+		return Point{
+			Tag: tagNames[i], Timestamp: int64(round+1) * int64(time.Second),
+			Value: float64(i%1024)/8 + float64(round/3),
+		}
+	}
+	const wideBudget, tightBudget = 256 << 20, 32 << 20
+	for run, budget := range []int64{0, wideBudget, tightBudget, tightBudget, wideBudget, 0} {
+		t.Run(fmt.Sprintf("run%d-%dMiB", run+1, budget>>20), func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "table")
+			opts := Options{WriteBufferBytes: budget, MemtableBytes: 8 << 20, FlushInterval: -1, Sync: Synced}
+			db, err := Open(dir, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = db.Close() })
+			buf := make([]Point, 0, batch)
+			start := time.Now()
+			for round := range rounds {
+				for id := range tags {
+					buf = append(buf, pointAt(id, round))
+					if len(buf) == batch {
+						if err := db.WriteBatch(buf); err != nil {
+							t.Fatal(err)
+						}
+						buf = buf[:0]
+					}
+				}
+			}
+			if len(buf) > 0 {
+				if err := db.WriteBatch(buf); err != nil {
+					t.Fatal(err)
+				}
+			}
+			accepted := time.Since(start)
+			if err := db.Flush(); err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Sync(); err != nil {
+				t.Fatal(err)
+			}
+			drained := time.Since(start)
+			stats, mem := db.Stats(), db.WriteBufferStats()
+			t.Logf("budget=%d points=%d accepted_ms=%.3f drained_ms=%.3f points_per_s=%.0f commits=%d merges=%d peak_reserved=%d",
+				budget, points, float64(accepted)/1e6, float64(drained)/1e6,
+				float64(points)/drained.Seconds(), stats.Commits, stats.Merges, mem.Peak)
+			if mem.Peak > budget || db.man.currentWatermark() != db.frameSeq {
+				t.Fatalf("budget or checkpoint mismatch: %+v", mem)
+			}
+			if err := db.Close(); err != nil {
+				t.Fatal(err)
+			}
+			reopened, err := Open(dir, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer reopened.Close()
+			for check := range 1000 {
+				id := check * 4733 % tags
+				samples, err := reopened.Query(tagNames[id], 0, int64(rounds+1)*int64(time.Second))
+				if err != nil || len(samples) != rounds {
+					t.Fatalf("tag %d has %d rows: %v", id, len(samples), err)
+				}
+				for round, sample := range samples {
+					want := pointAt(id, round)
+					if sample.Tms != want.Timestamp || sample.V != want.Value {
+						t.Fatalf("tag %d round %d: %+v, want %+v", id, round, sample, want)
+					}
+				}
+			}
+		})
+	}
+}

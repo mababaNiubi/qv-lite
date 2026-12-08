@@ -27,6 +27,7 @@ type ingestBlock struct {
 	textBytes int64    // retained text bytes and per-point storage at admission
 	frameEnds []int    // exclusive ends in pts
 	batches   int      // admission acknowledgements carried by this block
+	reserved  int64    // budget owned by this block, excluding bytes transferred to the table
 }
 
 func (b *ingestBlock) endBatch() {
@@ -114,6 +115,13 @@ func (db *DB) resolveSeries(tag string) *series {
 func (db *DB) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
 	in := &db.ingest
 	in.mu.Lock()
+	if db.writeBudget != nil {
+		blk, err := db.reserveWriteBlock(n)
+		if err != nil {
+			in.mu.Unlock()
+		}
+		return blk, err
+	}
 	for len(in.queue) >= in.maxQueued && in.err == nil {
 		in.cond.Wait()
 	}
@@ -141,9 +149,19 @@ func (db *DB) acceptBatch(blk *ingestBlock, n int) {
 	// An awake worker looks at the queue before it sleeps, so only a
 	// sleeping one is signalled.
 	if !in.busy {
-		in.cond.Signal()
+		db.wakeIngestLocked()
 	}
 	in.mu.Unlock()
+}
+
+func (db *DB) wakeIngestLocked() {
+	if db.writeBudget == nil {
+		db.ingest.cond.Signal()
+	} else {
+		// The condition also serves admission waiters; a single Signal
+		// can wake another writer instead of the worker that can drain.
+		db.ingest.cond.Broadcast()
+	}
 }
 
 // freezeLocked moves the active block to the queue and reports whether
@@ -174,6 +192,10 @@ func (db *DB) takeBlockLocked(n int) *ingestBlock {
 // every string. The memtable now owns those values for its query snapshots.
 func (db *DB) recycleLocked(blk *ingestBlock) {
 	in := &db.ingest
+	if db.writeBudget != nil {
+		db.recycleWriteBlock(blk)
+		return
+	}
 	if len(blk.texts) > 0 {
 		clear(blk.texts)
 		if cap(blk.texts) > in.blockPoints || cap(blk.pts) > in.blockPoints {
@@ -209,7 +231,7 @@ func (db *DB) ingestLoop() {
 		// What the writers left in the active block goes first: a writer
 		// does not signal while the worker is awake.
 		db.freezeLocked()
-		for len(in.queue) == 0 && !in.closing {
+		for len(in.queue) == 0 && !in.closing && (db.writeBudget == nil || !db.writeBudget.pressure) {
 			in.busy = false
 			in.cond.Wait()
 			in.busy = true
@@ -219,7 +241,9 @@ func (db *DB) ingestLoop() {
 		in.queue = nil
 		// The queue has room again: writers waiting for it may hand over
 		// the next block while this one is being worked on.
-		in.cond.Broadcast()
+		if len(blocks) > 0 {
+			in.cond.Broadcast()
+		}
 		if in.abort {
 			// A crash with work still queued: those points are lost the
 			// way an accepted point is lost when a process dies.
@@ -232,10 +256,14 @@ func (db *DB) ingestLoop() {
 			in.mu.Unlock()
 			return
 		}
-		if len(blocks) == 0 {
+		if len(blocks) == 0 && in.closing {
 			// Closing, and nothing left to do.
 			in.mu.Unlock()
 			return
+		}
+		pressure := db.writeBudget != nil && db.writeBudget.pressure
+		if pressure {
+			db.writeBudget.pressure = false
 		}
 		// The worker is awake and holds blocks: from here to the end of the
 		// iteration is what a hand-off costs around the block itself.
@@ -280,8 +308,13 @@ func (db *DB) ingestLoop() {
 		for _, blk := range blocks {
 			db.recycleLocked(blk)
 		}
-		in.cond.Broadcast()
+		if len(blocks) > 0 {
+			in.cond.Broadcast()
+		}
 		in.mu.Unlock()
+		if pressure {
+			db.sealForWritePressure()
+		}
 		profile.endTurn()
 		if failed != nil {
 			db.fail(failed)
@@ -305,7 +338,7 @@ func (db *DB) waitIngest() error {
 	in.mu.Lock()
 	target := in.seq
 	if db.freezeLocked() && !in.busy {
-		in.cond.Signal()
+		db.wakeIngestLocked()
 	}
 	for in.done < target && in.fail == nil {
 		in.cond.Wait()
@@ -329,6 +362,7 @@ func (db *DB) stopIngest() error {
 	if db.freezeLocked() && !in.busy {
 		in.cond.Signal()
 	}
+	in.cond.Broadcast()
 	for in.done < target && in.fail == nil {
 		in.cond.Wait()
 	}

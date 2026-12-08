@@ -107,6 +107,23 @@ func (db *DB) closeFiles() error {
 		for _, p := range s.parts {
 			err = errors.Join(err, p.close())
 		}
+		if db.writeBudget != nil {
+			// Keep a terminal view for writes that raced with Close before
+			// they reach admission. Retire the engine's ownership of rows.
+			db.swap(func(next *snapshot) {
+				next.active, next.sealed, next.parts = nil, nil, nil
+			})
+			if s.active != nil {
+				s.active.detach()
+			}
+			for _, m := range s.sealed {
+				m.detach()
+			}
+			db.active = nil
+		}
+	}
+	if db.writeBudget != nil {
+		db.closeWriteBuffer()
 	}
 	if db.wal != nil {
 		err = errors.Join(err, db.wal.close())

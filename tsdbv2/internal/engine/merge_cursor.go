@@ -2,7 +2,7 @@ package engine
 
 import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 
-import "github.com/mababaNiubi/qv-lite/internal/columncodec"
+import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 
 // mergeRun is one series' rows inside the row group a cursor has loaded.
 type mergeRun struct {

@@ -1,6 +1,6 @@
 package qvp
 
-import "github.com/mababaNiubi/qv-lite/internal/columncodec"
+import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 
 // These two QVP layout codes describe an engine-owned collection of QVC
 // columns. They are never passed to the leaf-column encoder as scalar kinds.

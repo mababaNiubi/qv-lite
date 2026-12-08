@@ -79,7 +79,7 @@ if err := table.WriteBatchRefs(batch); err != nil { return err }
 
 1. `Write` 和 `WriteBatch` 校验输入，解析 tag，将整批点复制到接入队列。成功返回表示队列已经接收这批数据。同一接入块内，相邻小批合成最多 256 点的 WAL 帧，大批独占一帧。worker 先写新序列记录，再按接入块写 WAL，成功后一次性发布内存行。查询等到自己的接入批号完成，恢复按持久化帧号推进水位。[写入入口与发布](internal/engine/write.go) · [队列与批所有权](internal/engine/ingest.go) · [断尾与重放回归](internal/engine/wal_coalesce_test.go)
 2. 客户端可以立即调用 `Query` 或 `QueryLatest`。查询先等待此前接收的批次完成发布，再取得快照。需要等待序列目录和未提交 WAL 同步的调用方使用 `Sync`。`Options{Sync: Synced}` 启用后台分组同步。每组先记下已写入的最后一帧，再同步序列目录和这组 WAL。后续批次可以继续追加，下一组同步才确认它们的持久化水位。该模式的检查点先同步有更新的 `SERIES`，再同步数据区和清单。同步或刷出发生持久化错误后，后续写入会收到保存的错误。进程在接收后、写 WAL 前退出时，队列中尚未发布的点可能丢失。[同步入口](internal/engine/engine.go) · [分组同步与轮转](internal/wal/wal_sync.go) · [检查点顺序](internal/engine/commit.go) · [同步失败回归](internal/engine/durability_test.go)
-3. 活动内存表默认到 32 MiB 或 120 秒封存，也可以显式调用 `Flush`。短序列缓冲按块分配，每个缓冲自带前四行。从首个 ID 起连续出现的序列共用切片索引，稀疏 ID 按实际命中数建映射。刷出先按分区和序列组织点，处理乱序与覆盖，再把值的原始 64 位表示交给 `internal/columncodec`。每次提交向每个涉及的分区追加一个不可变数据区。[序列缓冲与索引](internal/memtable/index.go) · [刷出与排序](internal/engine/flush_rows.go) · [QVC 适配](internal/qvp/value_column.go)
+3. 活动内存表默认到 32 MiB 或 120 秒封存，也可以显式调用 `Flush`。短序列缓冲按块分配，每个缓冲自带前四行。从首个 ID 起连续出现的序列共用切片索引，稀疏 ID 按实际命中数建映射。刷出先按分区和序列组织点，处理乱序与覆盖，再把值的原始 64 位表示交给 `tsdbv2/internal/columncodec`。每次提交向每个涉及的分区追加一个不可变数据区。[序列缓冲与索引](internal/memtable/index.go) · [刷出与排序](internal/engine/flush_rows.go) · [QVC 适配](internal/qvp/value_column.go)
 4. 写完数据区后，单条 `MANIFEST` 记录登记新数据区和 WAL 水位。新快照发布后才回收被水位完全覆盖的旧 WAL。达到 256 KiB 的当前 WAL 段若已被完全覆盖，会在该检查点轮转。仍有未提交帧的段按正常 64 MiB 阈值轮转。[提交顺序](internal/engine/commit.go) · [WAL 回归](internal/engine/wal_rotation_test.go)
 
 ## 文件与迁移
@@ -105,11 +105,11 @@ table/
 | 分区文件 `.qvp` | 一条或多条 `QVA1 头 + QVP2 正文`，连续追加。32 B 小端头依次是魔数 4 B、正文长度 8 B、数据区 ID 8 B、分区号 8 B、前 28 B 的 CRC32C 4 B。 | 恢复时按长度跳过正文，为清单中的 ID 建立文件、起点与长度的映射。[容器编码](internal/qvp/archive/store.go) · [恢复扫描](internal/qvp/archive/recovery.go) |
 | QVP2 正文 v5 | 80 B 头、压缩帧、稀疏行组目录、32 B 尾。值列支持帧内十进制刻度。头部偏移 72 的小端 uint32 为零时目录原样存储，为正时记录 Zstd 解压字节数。尾部 CRC32C 覆盖实际存储的目录字节。 | 刷出直接发布写入器生成的索引。首次读帧可接管空闲的分区写句柄，遇到正在追加或同步的写句柄时独立打开文件。重开时校验头、尾、目录及其长度，再装入序列、时间和帧位置索引。[正文格式](internal/qvp/part_format.go) · [目录编码](internal/qvp/part_directory.go) · [归档句柄](internal/qvp/archive/handles.go) |
 | 数据帧 | 13 B 头依次为原长、存储长度、原始内容 CRC32C（各 4 B）和编码标识（1 B）。标识 0 为原样载荷，1 为 Zstd。行组完整地放在同一帧内。 | 查询按偏移一次读取帧头与载荷，按标识还原并校验后放入缓存。[帧写入](internal/engine/part_writer.go) · [帧读取](internal/engine/part_frame.go) |
-| 行组与序列 run | 组头、run 目录、共享时间向量区、值区。每个 run 是一个序列在组内的连续点，含一个完整的稠密 Float64 QVC 列。相同的时间向量只存一次。 | 从 run 目录定位目标序列的时间和值。精度 0 保留 IEEE 754 位，包括负零和 NaN 载荷。精度 1–7 按配置在写入时处理，内存、WAL 和落盘值可逐位比对。[行组解析](internal/qvp/rowgroup_reader.go) · [QVC 格式与十六进制样例](../internal/columncodec/FORMAT.md) · [逐位回归](internal/engine/columncodec_test.go) |
+| 行组与序列 run | 组头、run 目录、共享时间向量区、值区。每个 run 是一个序列在组内的连续点，含一个完整的稠密 Float64 QVC 列。相同的时间向量只存一次。 | 从 run 目录定位目标序列的时间和值。精度 0 保留 IEEE 754 位，包括负零和 NaN 载荷。精度 1–7 按配置在写入时处理，内存、WAL 和落盘值可逐位比对。[行组解析](internal/qvp/rowgroup_reader.go) · [QVC 格式与十六进制样例](internal/columncodec/FORMAT.md) · [逐位回归](internal/engine/columncodec_test.go) |
 
 新刷出每组至多 512 行。组内少于 16 个 run 时，封帧目标为 16 KiB，其余为 64 KiB。合并时每组至多 4,096 行，帧目标为 64 KiB。两条路径还在组的编码大小达到约 32 KiB 时提前封组，完整行组可能让实际大小越过目标。[行组与封帧选择](internal/engine/part_writer.go)
 
-刷出和合并均使用列编码器的 `FrameTicks` 策略。它验证整组数值能否按十进制刻度逐位还原，再根据实际步长和取值范围选择布局。相邻短序列可用两字节起始刻度对齐，等间隔的单向变化可只写首次变化位置和间隔。同帧多条值列共同做 Zstd 压缩，查询命中帧后只解码目标序列的值列。[接入入口](internal/engine/part_store.go) · [值列写入](../internal/columncodec/frame_ticks.go) · [值列读取](../internal/columncodec/frame_ticks_decode.go)
+刷出和合并均使用列编码器的 `FrameTicks` 策略。它验证整组数值能否按十进制刻度逐位还原，再根据实际步长和取值范围选择布局。相邻短序列可用两字节起始刻度对齐，等间隔的单向变化可只写首次变化位置和间隔。同帧多条值列共同做 Zstd 压缩，查询命中帧后只解码目标序列的值列。[接入入口](internal/engine/part_store.go) · [值列写入](internal/columncodec/frame_ticks.go) · [值列读取](internal/columncodec/frame_ticks_decode.go)
 
 每个数据区从 Zstd 默认档开始。如果上一帧原长至少 4 KiB、压缩后节省不足 1/16，后续提交的帧使用快速档。写入器按完成并写出的帧更新选择。每帧最终取原始载荷和压缩结果中较小的一个，平手时存原始载荷。目录始终使用默认档比较大小。[帧压缩](internal/engine/part_compression.go) · [交替输入与并行回读回归](internal/engine/part_compression_test.go)
 
@@ -142,7 +142,7 @@ table/
 ```powershell
 go test ./tsdbv2/... -run '^(TestWAL(Rotation|Sync).*|TestCoveredWALSmallCheckpoint|TestExpire.*|TestArchive.*|TestQVC.*|TestWorkerProfilingIsOptIn)$' -count=1
 go test -p=1 ./... -count=1
-go test -race -p=1 ./tsdbv2/... ./internal/columncodec -count=1 -timeout=30m
+go test -race -p=1 ./tsdbv2/... -count=1 -timeout=30m
 
 $env:GOMAXPROCS = '4'
 $env:QV2_AB = '1'

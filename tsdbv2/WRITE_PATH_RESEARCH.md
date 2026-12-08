@@ -354,7 +354,7 @@ python -B tsdbv2/testdata/batchdiag/order_check/field_frame.py --out "$benchDir/
 python -B tsdbv2/testdata/batchdiag/order_check/compare.py --wal-frame --out $benchDir
 python -B tsdbv2/testdata/batchdiag/order_check/bandwidth.py --out $benchDir
 python -B tsdbv2/testdata/batchdiag/order_check/compare.py --out $benchDir
-go test -count=1 ./tsdbv2/... ./internal/columncodec
+go test -count=1 ./tsdbv2/...
 go test ./tsdbv2/... -run '^$' -bench '^BenchmarkWALFrameBuild$' -benchtime=400ms -cpu=1
 ```
 

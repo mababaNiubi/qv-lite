@@ -10,10 +10,11 @@ tsdbv2
     ├── memtable    内存行、序列槽、读前缀、引用与容量结算
     ├── qvp         数据区头尾、索引、帧与行组、值列
     │   └── archive 分区文件追加、换代、句柄与物理回收
+    ├── columncodec V2 的 QVC 值列编解码
     └── disk        校验、目录同步和两个文件格式共用的时间块
 ```
 
-引擎从上面直接调用存储组件。`wal` 和 `memtable` 各自管理资源。`qvp` 通过仓库共用的 [columncodec](../../../internal/columncodec) 编码值列。持久化组件收到序列号、正文范围、类型或回调，通过这些参数就能工作。
+引擎从上面直接调用存储组件。`wal` 和 `memtable` 各自管理资源。`qvp` 通过V2 私有的 [columncodec](../columncodec/README.md) 编码值列。持久化组件收到序列号、正文范围、类型或回调，通过这些参数就能工作。
 
 ## 从哪里读
 

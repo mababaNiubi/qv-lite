@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )

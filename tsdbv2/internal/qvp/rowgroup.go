@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"slices"
 
-	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 

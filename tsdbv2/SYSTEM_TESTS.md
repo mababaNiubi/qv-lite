@@ -119,7 +119,7 @@
 ```powershell
 $env:GOMAXPROCS = '4'
 go test -p=1 ./... -count=1 -timeout=30m
-go test -race -p=1 ./tsdbv2/... ./internal/columncodec -count=1 -timeout=30m
+go test -race -p=1 ./tsdbv2/... -count=1 -timeout=30m
 go test -race ./tsdbv2/... -run '^Test(SeriesLifecycleModel|ConcurrentReplacementBatches)$' -shuffle=98431 -count=3 -timeout=10m
 go test ./internal/columncodec -run '^$' -fuzz '^FuzzDecode$' -fuzztime=15s -parallel=2
 go vet ./tsdbv2 ./internal/columncodec

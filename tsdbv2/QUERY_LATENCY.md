@@ -129,7 +129,7 @@ python -B tsdbv2/testdata/batchdiag/test_run.py
 $env:GOMAXPROCS = '4'
 go test ./tsdbv2/... -run '^(TestMixedWorstReadUsesOneRequest|TestQueryLatest.*|TestPartFrameErrorReachesLatest)$' -count=1
 go test -p=1 ./... -count=1 -timeout=30m
-go test -race -p=1 ./tsdbv2/... ./internal/columncodec -count=1 -timeout=30m
+go test -race -p=1 ./tsdbv2/... -count=1 -timeout=30m
 $env:QV2_AB = '1'
 go test ./tsdbv2/... -run '^$' -bench '^BenchmarkE2E_(WriteAndQuery|WriteBatchAndQuery)$' -benchtime=1x -count=1 -timeout=30m
 $env:QV2_TIMER_CONTROL = '1'

@@ -54,7 +54,7 @@
 
 ## 标量值如何选表示
 
-QVC 块记录列类型、行数、tile 行数等信息。一个 tile 是选择数值表示的单位，通常为 512 或 4,096 行，实际取决于列和选项。一个 run 可以包括多个 tile。外层 Zstd 帧负责磁盘读取和二次压缩，QVC 的 tile 负责还原该列，两者边界用途不同。类型、长度和局部编码标识足以驱动解码，读端无需重做写端的选型。[QVC 布局与逐字节算例](../../internal/columncodec/FORMAT.md) · [列入口](../../internal/columncodec/codec.go)
+QVC 块记录列类型、行数、tile 行数等信息。一个 tile 是选择数值表示的单位，通常为 512 或 4,096 行，实际取决于列和选项。一个 run 可以包括多个 tile。外层 Zstd 帧负责磁盘读取和二次压缩，QVC 的 tile 负责还原该列，两者边界用途不同。类型、长度和局部编码标识足以驱动解码，读端无需重做写端的选型。[QVC 布局与逐字节算例](../../tsdbv2/internal/columncodec/FORMAT.md) · [列入口](../../tsdbv2/internal/columncodec/codec.go)
 
 | 表或值的特性 | 当前实际路径 |
 |---|---|
@@ -64,7 +64,7 @@ QVC 块记录列类型、行数、tile 行数等信息。一个 tile 是选择�
 | Int | 以完整 64 位补码入列。累计量的小步进、长时间驻留的少数状态、一般差分或组内偏移各有相应表示。回绕、复位或大跳变仍能逐值还原。 |
 | Bool、String | Bool 可选择常量、每行一位或连续段。String 根据实际字节和字典成本决定写原文、词编号或连续段。重复状态词与每次不同的文本自然有不同结果。固定 String 的单值上限为 65,536 字节。 |
 
-例如 `pump-01` 的四个 Float 值为 `21.25, 21.26, 21.27, 21.28`，按两位刻度还原的 IEEE 位若与输入一致，就可用首刻度 2125 和增量 1 表示。若某行偏离候选刻度，编码器须保存足以重建该行的信息或回退。**抽样只提议表示**，全列精确核验用于保证数据正确，猜错的代价是额外 CPU 或较大的表示。显式设置表精度会在接收时先处理值，编码的还原目标是这个已接收值。具名 Float 表和固定 Float 字段支持 1～19 位，0 保留原精度。[浮点路径](../../internal/columncodec/float.go) · [四点探查](../../internal/columncodec/frame_scale.go) · [刻度布局](../../internal/columncodec/frame_ticks.go) · [精度回归](../../tsdbv2/internal/engine/managed_precision_test.go)
+例如 `pump-01` 的四个 Float 值为 `21.25, 21.26, 21.27, 21.28`，按两位刻度还原的 IEEE 位若与输入一致，就可用首刻度 2125 和增量 1 表示。若某行偏离候选刻度，编码器须保存足以重建该行的信息或回退。**抽样只提议表示**，全列精确核验用于保证数据正确，猜错的代价是额外 CPU 或较大的表示。显式设置表精度会在接收时先处理值，编码的还原目标是这个已接收值。具名 Float 表和固定 Float 字段支持 1～19 位，0 保留原精度。[浮点路径](../../tsdbv2/internal/columncodec/float.go) · [四点探查](../../tsdbv2/internal/columncodec/frame_scale.go) · [刻度布局](../../tsdbv2/internal/columncodec/frame_ticks.go) · [精度回归](../../tsdbv2/internal/engine/managed_precision_test.go)
 
 `AdaptiveFrameTicks` 在前段失败后还会抽样决定是否试 `Binary32Rows` 或 `TickRepairs`。它是显式对照选项，当前表写入器指定的是 `FrameTicks`。固定浮点表的策略也不能套到结构内所有叶列，QCX1 的标量子列用 QVC 默认选项。查看候选的收益和退化时，要同时核对整帧大小、Zstd 档位与输入采样方式。[实际写入配置](../../tsdbv2/internal/engine/part_store.go) · [策略比较记录](../../tsdbv2/testdata/batchdiag/frame_fallback/README.md) · [现场读数来源与行为](../encoding/archive/field-data/TIME_SERIES_FEATURE_REVIEW.md)
 

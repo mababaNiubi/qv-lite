@@ -30,11 +30,7 @@ func (db *DB) Expire(t int64) (int, error) {
 	for _, p := range retired {
 		rec.removes = append(rec.removes, partRef{ID: p.id, Partition: p.pid})
 	}
-	if err := db.man.append(rec, db.synced()); err != nil {
-		db.fail(err)
-		return 0, err
-	}
-	db.swap(func(s *snapshot) {
+	if err := db.publishCheckpointLocked(rec, 0, func(s *snapshot) {
 		for _, p := range retired {
 			p.unlinked.Store(true)
 		}
@@ -43,6 +39,9 @@ func (db *DB) Expire(t int64) (int, error) {
 		}
 		s.expireBefore = t
 		s.commitGen++
-	})
+	}); err != nil {
+		db.fail(err)
+		return 0, err
+	}
 	return n, nil
 }

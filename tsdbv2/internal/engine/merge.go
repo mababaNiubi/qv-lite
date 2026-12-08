@@ -39,14 +39,7 @@ func (db *DB) mergeIfNeededLocked(pid uint64) error {
 	if merged != nil {
 		rec.adds = append(rec.adds, partRef{ID: merged.id, Partition: merged.pid})
 	}
-	if err := db.man.append(rec, db.synced()); err != nil {
-		if merged != nil {
-			merged.close()
-		}
-		db.release(snap)
-		return err
-	}
-	db.swap(func(s *snapshot) {
+	if err := db.publishCheckpointLocked(rec, 0, func(s *snapshot) {
 		out := make([]*part, 0, len(s.parts))
 		for _, p := range s.parts {
 			if old[p] {
@@ -60,7 +53,13 @@ func (db *DB) mergeIfNeededLocked(pid uint64) error {
 			sortParts(out)
 		}
 		s.parts = out
-	})
+	}); err != nil {
+		if merged != nil {
+			merged.close()
+		}
+		db.release(snap)
+		return err
+	}
 	db.release(snap)
 	db.addStat(func(s *Stats) { s.Merges++; s.MergeBytes += written })
 	return nil

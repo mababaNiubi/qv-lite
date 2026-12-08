@@ -111,18 +111,29 @@ func (db *DB) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 		kept = append(kept, p)
 		rec.adds = append(rec.adds, partRef{ID: p.id, Partition: p.pid})
 	}
-	if err := db.man.append(rec, db.synced()); err != nil {
-		return nil, err
-	}
-	if err := db.hook(StepManifestCommitted); err != nil {
-		return nil, err
-	}
-	db.swap(func(s *snapshot) {
+	if err := db.publishCheckpointLocked(rec, StepManifestCommitted, func(s *snapshot) {
 		s.sealed = removeMemtable(s.sealed, m)
 		s.parts = insertParts(s.parts, kept)
 		s.commitGen++
-	})
+	}); err != nil {
+		return nil, err
+	}
 	return kept, nil
+}
+
+// publishCheckpointLocked 先追加清单，再切换查询快照。调用者持有 mergeMu，
+// 并通过 update 决定数据区、封存表和读边界如何变化。刷出在两步之间保留故障注入点。
+func (db *DB) publishCheckpointLocked(rec *manRecord, afterManifest CommitStep, update func(*snapshot)) error {
+	if err := db.man.append(rec, db.synced()); err != nil {
+		return err
+	}
+	if afterManifest != 0 {
+		if err := db.hook(afterManifest); err != nil {
+			return err
+		}
+	}
+	db.swap(update)
+	return nil
 }
 
 func closeParts(parts []*part) {

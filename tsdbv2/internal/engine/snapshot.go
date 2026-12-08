@@ -37,7 +37,13 @@ func removeMemtable(sealed []*tableBuffer, m *tableBuffer) []*tableBuffer {
 }
 
 func insertParts(parts []*part, added []*part) []*part {
-	out := append(slices.Clone(parts), added...)
+	if len(added) == 0 {
+		return parts
+	}
+	// 旧快照还可能被查询持有。一次按目标大小分配，排序只修改新切片。
+	out := make([]*part, len(parts)+len(added))
+	copy(out, parts)
+	copy(out[len(parts):], added)
 	sortParts(out)
 	return out
 }

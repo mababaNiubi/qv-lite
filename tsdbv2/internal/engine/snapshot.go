@@ -1,0 +1,109 @@
+package engine
+
+import (
+	"cmp"
+	"slices"
+	"sync"
+	"sync/atomic"
+)
+
+// tableView 持有当前查询快照。mu 串行切换快照与读者取得引用，
+// 使读者获取的视图在释放以前一直有效。
+type tableView struct {
+	mu      sync.Mutex
+	current atomic.Pointer[snapshot]
+}
+
+// snapshot 固定查询可用的内存表、数据区和过期边界。
+// 活动内存表允许继续发布，读者取得行前缀后可以无锁读取该范围。
+type snapshot struct {
+	active       *memtable
+	sealed       []*memtable // newest first, still being flushed
+	parts        []*part     // partition ascending, then newest first
+	maxPartTs    int64       // latest timestamp in any committed extent
+	expireBefore int64       // inclusive lower bound for this reader
+	commitGen    uint64      // generation of the committed rows used by QueryLatest
+	refs         atomic.Int32
+}
+
+func removeMemtable(sealed []*memtable, m *memtable) []*memtable {
+	out := make([]*memtable, 0, len(sealed))
+	for _, s := range sealed {
+		if s != m {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func insertParts(parts []*part, added []*part) []*part {
+	out := append(slices.Clone(parts), added...)
+	sortParts(out)
+	return out
+}
+
+// sortParts orders parts by partition, newest first inside a partition.
+func sortParts(parts []*part) {
+	slices.SortFunc(parts, func(a, b *part) int {
+		if a.pid != b.pid {
+			return cmp.Compare(a.pid, b.pid)
+		}
+		return cmp.Compare(b.id, a.id)
+	})
+}
+
+// swap 发布新视图并释放表对旧视图的引用。旧读者持有的引用仍有效。
+func (db *DB) swap(update func(*snapshot)) {
+	db.view.mu.Lock()
+	old := db.view.current.Load()
+	next := &snapshot{active: old.active, sealed: old.sealed, parts: old.parts,
+		expireBefore: old.expireBefore, commitGen: old.commitGen}
+	update(next)
+	db.installSnapshot(next)
+	db.view.mu.Unlock()
+	db.release(old)
+}
+
+// installSnapshot 为新视图取得所含资源的引用，然后登记为当前视图。
+// 只在打开阶段或持有 view.mu 时调用。
+func (db *DB) installSnapshot(next *snapshot) {
+	next.refs.Store(1)
+	if db.write.budget != nil {
+		if next.active != nil {
+			next.active.writeRefs.Add(1)
+		}
+		for _, m := range next.sealed {
+			m.writeRefs.Add(1)
+		}
+	}
+	for _, p := range next.parts {
+		p.refs.Add(1)
+		next.maxPartTs = max(next.maxPartTs, p.maxTs)
+	}
+	db.view.current.Store(next)
+}
+
+func (db *DB) acquire() *snapshot {
+	db.view.mu.Lock()
+	s := db.view.current.Load()
+	s.refs.Add(1)
+	db.view.mu.Unlock()
+	return s
+}
+
+// release 释放一份查询视图引用。最后一份引用释放时，
+// 视图才放下它持有的磁盘数据区和受预算管理的内存表。
+func (db *DB) release(s *snapshot) {
+	if s.refs.Add(-1) != 0 {
+		return
+	}
+	for _, p := range s.parts {
+		p.release()
+	}
+	if db.write.budget != nil {
+		db.releaseWriteMemtable(s.active)
+		for _, m := range s.sealed {
+			db.releaseWriteMemtable(m)
+		}
+	}
+}

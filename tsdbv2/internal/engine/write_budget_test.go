@@ -1,0 +1,422 @@
+package engine
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"testing"
+	"time"
+	"unsafe"
+)
+
+const budgetTestBytes = 512 << 10
+const budgetTestRows = 512
+
+func budgetTestOptions() Options {
+	return Options{WriteBufferBytes: budgetTestBytes, IngestBlock: budgetTestRows, FlushInterval: -1, Sync: Synced}
+}
+
+func budgetTestBatch(first, n int) []Point {
+	p := make([]Point, n)
+	for i := range p {
+		id := first + i
+		p[i] = Point{Tag: fmt.Sprintf("meter-%06d", id), Timestamp: 1, Value: float64(id)}
+	}
+	return p
+}
+
+func budgetTestDB(t *testing.T, opts Options) *DB {
+	t.Helper()
+	db, err := Open(t.TempDir(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func budgetTestWait(t *testing.T, db *DB) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for db.WriteBufferStats().Waiting == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("batch did not reach write-buffer backpressure")
+		}
+		runtime.Gosched()
+	}
+}
+
+func budgetTestResult(t *testing.T, result <-chan error, want error) {
+	t.Helper()
+	select {
+	case err := <-result:
+		if !errors.Is(err, want) {
+			t.Fatalf("write returned %v, want %v", err, want)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("write did not resume")
+	}
+}
+
+func budgetTestUsage(t *testing.T, db *DB) WriteBufferStats {
+	t.Helper()
+	s := db.WriteBufferStats()
+	if s.Peak > s.Limit || s.Used > s.Limit {
+		t.Fatalf("write-buffer limit exceeded: %+v", s)
+	}
+	return s
+}
+
+func TestWriteBufferBudgetSettlesInlineRowsWithTheirSlots(t *testing.T) {
+	opts := budgetTestOptions()
+	opts.WriteBufferBytes = 8 << 20
+	db := budgetTestDB(t, opts)
+	const tags = 2048
+	publish := func(round int) {
+		t.Helper()
+		for begin := 0; begin < tags; begin += budgetTestRows {
+			rows := budgetTestBatch(begin, budgetTestRows)
+			for i := range rows {
+				rows[i].Timestamp = int64(round + 1)
+			}
+			if err := db.WriteBatch(rows); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish(0)
+	m := db.write.active
+	first := m.writeBytes
+	var slots int64
+	for _, chunk := range m.bufs.chunks {
+		slots += int64(cap(chunk)) * int64(unsafe.Sizeof(seriesSlot{}))
+	}
+	if first < slots || first > slots+tags*64 {
+		t.Fatalf("first rows: settled %d B for %d B of allocated slots", first, slots)
+	}
+	for round := 1; round < 4; round++ {
+		publish(round)
+	}
+	if db.write.active != m || m.writeBytes != first {
+		t.Fatalf("inline rows charged again: first=%d four=%d", first, m.writeBytes)
+	}
+	publish(4)
+	minPromoted := int64(tags) * 8 * int64(unsafe.Sizeof(row{}))
+	if delta := m.writeBytes - first; delta < minPromoted {
+		t.Fatalf("row array promotion retained at least %d B, charged %d B", minPromoted, delta)
+	}
+	budgetTestUsage(t, db)
+}
+
+func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
+	db := budgetTestDB(t, budgetTestOptions())
+	var held [][]row
+	var backingBytes int64
+	for begin, end := 0, seriesSeedRows+1; end <= 129; end = 2*(end-1) + 1 {
+		for i := begin; i < end; i++ {
+			if err := db.Write("tag", int64(i), float64(i)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+		b := db.write.active.bufs.get(0)
+		held = append(held, b.rows)
+		backingBytes += int64(cap(b.wrows)) * int64(unsafe.Sizeof(row{}))
+		if db.write.active.writeAlloc-bufferSlotBytes < backingBytes {
+			t.Fatalf("after %d rows, charge %d omits earlier arrays totaling %d B", end, db.write.active.writeAlloc, backingBytes)
+		}
+		begin = end
+	}
+	for _, rows := range held {
+		for i, point := range rows {
+			if point != floatRow(int64(i), float64(i)) {
+				t.Fatalf("earlier published rows changed at %d", i)
+			}
+		}
+	}
+	budgetTestUsage(t, db)
+}
+
+func TestWriteBufferBudgetDrainsOnSlowCommit(t *testing.T) {
+	db := budgetTestDB(t, budgetTestOptions())
+	started, allow := make(chan struct{}), make(chan struct{})
+	var startOnce, allowOnce sync.Once
+	unblock := func() { allowOnce.Do(func() { close(allow) }) }
+	defer unblock()
+	db.CommitHook = func(step CommitStep) error {
+		if step == StepSealed {
+			startOnce.Do(func() { close(started) })
+			<-allow
+		}
+		return nil
+	}
+	if err := db.WriteBatch(budgetTestBatch(0, budgetTestRows)); err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan error, 1)
+	go func() { result <- db.WriteBatch(budgetTestBatch(budgetTestRows, budgetTestRows)) }()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("budget pressure did not start draining the first batch")
+	}
+	budgetTestWait(t, db)
+	budgetTestUsage(t, db)
+	if db.cat.resolve("meter-000512") != nil {
+		t.Fatal("blocked batch registered its tag before admission")
+	}
+	unblock()
+	budgetTestResult(t, result, nil)
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int{0, budgetTestRows, 2*budgetTestRows - 1} {
+		r, found, err := db.QueryLatest(fmt.Sprintf("meter-%06d", id))
+		if err != nil || !found || r.V != float64(id) {
+			t.Fatalf("latest %d: %+v %t %v", id, r, found, err)
+		}
+	}
+	budgetTestUsage(t, db)
+}
+
+func TestWriteBufferBudgetWaitsForLastSnapshot(t *testing.T) {
+	db := budgetTestDB(t, budgetTestOptions())
+	if err := db.WriteBatch(budgetTestBatch(0, budgetTestRows)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+	first, last := db.acquire(), db.acquire()
+	defer func() {
+		if first != nil {
+			db.release(first)
+		}
+		if last != nil {
+			db.release(last)
+		}
+	}()
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	held := budgetTestUsage(t, db)
+	result := make(chan error, 1)
+	go func() { result <- db.WriteBatch(budgetTestBatch(budgetTestRows, budgetTestRows)) }()
+	budgetTestWait(t, db)
+	db.release(first)
+	first = nil
+	if s := budgetTestUsage(t, db); s.Used != held.Used || s.Waiting == 0 {
+		t.Fatalf("first reader released the shared buffers: held=%+v now=%+v", held, s)
+	}
+	rows, err := db.query(last, 0, 1, 1)
+	if err != nil || len(rows) != 1 || rows[0].V != 0 {
+		t.Fatalf("old snapshot returned %v, %v", rows, err)
+	}
+	db.release(last)
+	last = nil
+	budgetTestResult(t, result, nil)
+}
+
+func TestWriteBufferBudgetLetsInFlightCommitReleaseCredit(t *testing.T) {
+	opts := budgetTestOptions()
+	opts.WriteBufferBytes = 640 << 10
+	db := budgetTestDB(t, opts)
+	entered, proceed := make(chan struct{}), make(chan struct{})
+	var once, allow sync.Once
+	release := func() { allow.Do(func() { close(proceed) }) }
+	defer release()
+	db.CommitHook = func(step CommitStep) error {
+		if step == StepSealed {
+			once.Do(func() { close(entered) })
+			<-proceed
+		}
+		return nil
+	}
+	if err := db.WriteBatch(budgetTestBatch(0, budgetTestRows)); err != nil {
+		t.Fatal(err)
+	}
+	flushed := make(chan error, 1)
+	go func() { flushed <- db.Flush() }()
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("first commit did not start")
+	}
+	if err := db.WriteBatch(budgetTestBatch(budgetTestRows, budgetTestRows)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+	db.sealForWritePressure()
+	snapshot := db.acquire()
+	got := len(snapshot.sealed)
+	db.release(snapshot)
+	if got != 1 {
+		t.Fatalf("pressure sealed a second table while the first was still committing: %d sealed", got)
+	}
+	result := make(chan error, 1)
+	go func() { result <- db.WriteBatch(budgetTestBatch(2*budgetTestRows, budgetTestRows)) }()
+	budgetTestWait(t, db)
+	release()
+	budgetTestResult(t, flushed, nil)
+	budgetTestResult(t, result, nil)
+	budgetTestUsage(t, db)
+}
+
+func TestWriteBufferBudgetDrainsWALDuringRecovery(t *testing.T) {
+	dir := t.TempDir()
+	opts := budgetTestOptions()
+	seed := opts
+	seed.WriteBufferBytes = 0
+	db, err := Open(dir, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const batchCount = 12
+	for i := range batchCount {
+		if err := db.WriteBatch(budgetTestBatch(i*budgetTestRows, budgetTestRows)); err != nil {
+			db.abandon()
+			t.Fatal(err)
+		}
+	}
+	if err := db.Sync(); err != nil {
+		db.abandon()
+		t.Fatal(err)
+	}
+	db.abandon()
+	for range 2 {
+		db, err := Open(dir, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if db.PartCount() == 0 || db.write.active.rows == batchCount*budgetTestRows {
+			_ = db.Close()
+			t.Fatal("recovery did not drain old WAL within the write-buffer budget")
+		}
+		budgetTestUsage(t, db)
+		for id := range batchCount * budgetTestRows {
+			row, found, err := db.QueryLatest(fmt.Sprintf("meter-%06d", id))
+			if err != nil || !found || row.V != float64(id) {
+				_ = db.Close()
+				t.Fatalf("recovered %d: %+v %t %v", id, row, found, err)
+			}
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestWriteBufferBudgetWakesOnCloseOrCommitFailure(t *testing.T) {
+	diskErr := errors.New("injected commit I/O failure")
+	for _, closeTable := range []bool{false, true} {
+		t.Run(fmt.Sprint("close=", closeTable), func(t *testing.T) {
+			db := budgetTestDB(t, budgetTestOptions())
+			allow := make(chan struct{})
+			var once sync.Once
+			release := func() { once.Do(func() { close(allow) }) }
+			defer release()
+			db.CommitHook = func(step CommitStep) error {
+				if step == StepSealed {
+					<-allow
+					if !closeTable {
+						return diskErr
+					}
+				}
+				return nil
+			}
+			if err := db.WriteBatch(budgetTestBatch(0, budgetTestRows)); err != nil {
+				t.Fatal(err)
+			}
+			result := make(chan error, 1)
+			go func() { result <- db.WriteBatch(budgetTestBatch(budgetTestRows, budgetTestRows)) }()
+			budgetTestWait(t, db)
+			closing := make(chan error, 1)
+			if closeTable {
+				go func() { closing <- db.Close() }()
+				budgetTestResult(t, result, ErrClosed)
+			} else {
+				release()
+				budgetTestResult(t, result, diskErr)
+				go func() { closing <- db.Close() }()
+			}
+			release()
+			var want error
+			if !closeTable {
+				want = diskErr
+			}
+			budgetTestResult(t, closing, want)
+			if got := budgetTestUsage(t, db).Used; got != 0 {
+				t.Fatalf("closed table retained %d bytes of budget", got)
+			}
+		})
+	}
+}
+
+func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T) {
+	dir := t.TempDir()
+	opts := budgetTestOptions()
+	rows := budgetTestBatch(0, 2*budgetTestRows)
+	open := func(options Options) *DB {
+		t.Helper()
+		db, err := Open(dir, options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return db
+	}
+	db := open(opts)
+	if err := db.WriteBatch(rows); !errors.Is(err, ErrWriteBatchTooLarge) {
+		_ = db.Close()
+		t.Fatalf("large batch: %v", err)
+	}
+	if db.cat.count() != 0 {
+		_ = db.Close()
+		t.Fatal("oversized batch registered tags")
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	legacy := opts
+	legacy.WriteBufferBytes = 0
+	db = open(legacy)
+	if err := db.WriteBatch(rows); err != nil {
+		db.abandon()
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		db.abandon()
+		t.Fatal(err)
+	}
+	log := filepath.Join(dir, "wal", walName(1))
+	db.abandon()
+	before, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if db, err := Open(dir, opts); !errors.Is(err, ErrWALFrameTooLarge) {
+		if db != nil {
+			_ = db.Close()
+		}
+		t.Fatalf("unfittable WAL frame: %v", err)
+	}
+	after, err := os.ReadFile(log)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("unfittable WAL was modified: %v", err)
+	}
+	db = open(legacy)
+	defer db.Close()
+	if p, ok, err := db.QueryLatest(rows[len(rows)-1].Tag); err != nil || !ok || p.V != float64(len(rows)-1) {
+		t.Fatalf("larger budget retry: %+v %t %v", p, ok, err)
+	}
+}

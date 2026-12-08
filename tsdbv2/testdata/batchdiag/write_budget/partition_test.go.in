@@ -1,8 +1,6 @@
-package tsdbv2
+package engine
 
 import (
-	"crypto/sha256"
-	"io"
 	"os"
 	"reflect"
 	"slices"
@@ -14,7 +12,7 @@ import (
 // Count direct scratch capacity. vecIndex's timestamps and lastTs alias
 // tsArena. Map buckets, Zstd state and allocator overhead are outside this count.
 func probeWriterCapacity(w *partWriter) int64 {
-	n := int64(unsafe.Sizeof(*w)) + int64(unsafe.Sizeof(*w.image)) + probeCapacity(w.image.buf) +
+	n := int64(unsafe.Sizeof(*w)) + int64(unsafe.Sizeof(*w.image)) + w.image.ProbeCapacity() +
 		probeCapacity(w.raw) + probeCapacity(w.comp) + probeCapacity(w.compLens) +
 		probeCapacity(w.g.runTab) + probeCapacity(w.g.vecs) + probeCapacity(w.g.vals) + probeCapacity(w.g.tsArena) +
 		probeSliceFields(w.dir) + probeSliceFields(w.g.valueEncoder.encoder)
@@ -37,15 +35,10 @@ func probeSliceFields(record any) int64 {
 
 func probeExtentHash(t *testing.T, w *partWriter) [32]byte {
 	t.Helper()
-	if w.image.spill == nil {
-		return sha256.Sum256(w.image.buf)
-	}
-	h := sha256.New()
-	if _, err := io.Copy(h, io.NewSectionReader(w.image.spill, 0, w.image.size)); err != nil {
+	sum, err := w.image.ProbeHash()
+	if err != nil {
 		t.Fatal(err)
 	}
-	var sum [32]byte
-	copy(sum[:], h.Sum(nil))
 	return sum
 }
 
@@ -60,7 +53,7 @@ func probeConcurrentWriters(t *testing.T, db *DB) probePartitionResult {
 	t.Helper()
 	r := probePartitionResult{hashes: make(map[uint64][32]byte)}
 	start := time.Now()
-	writers, err := db.encodeMemtable(db.active, nil)
+	writers, err := db.encodeMemtable(db.write.active, nil)
 	defer abortWriters(writers)
 	if err != nil {
 		t.Fatal(err)
@@ -73,10 +66,10 @@ func probeConcurrentWriters(t *testing.T, db *DB) probePartitionResult {
 	r.elapsed = time.Since(start)
 	for _, w := range writers {
 		r.scratch += probeWriterCapacity(w)
-		r.disk += w.image.size
+		r.disk += w.image.ProbeSize()
 		r.hashes[w.pid] = probeExtentHash(t, w)
 	}
-	r.scratch += probeSliceFields(db.flushBuf) + probeCapacity(writers)
+	r.scratch += probeSliceFields(db.flush.scratch) + probeCapacity(writers)
 	r.partitions = len(writers)
 	return r
 }
@@ -98,15 +91,15 @@ func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
 	t.Helper()
 	r := probePartitionResult{hashes: make(map[uint64][32]byte)}
 	start := time.Now()
-	cutoff := db.snap.Load().expireBefore
+	cutoff := db.view.current.Load().expireBefore
 	interval := db.opts.PartitionInterval
-	buf := &db.flushBuf
+	buf := &db.flush.scratch
 	buf.ts = make([]int64, defaultGroupRows)
 	buf.val = make([]uint64, defaultGroupRows)
 	var partitions []probePartition
 	byID := make(map[uint64]int)
-	for _, s := range db.active.bufs.sorted() {
-		rows := db.active.rowsForFlush(s, cutoff, buf)
+	for _, s := range db.write.active.bufs.sorted() {
+		rows := db.write.active.rowsForFlush(s, cutoff, buf)
 		if s.unordered || s.dup {
 			rows = slices.Clone(rows)
 			r.plan += probeCapacity(rows)
@@ -152,7 +145,7 @@ func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
 		}
 		r.elapsed += time.Since(start)
 		r.scratch = max(r.scratch, probeWriterCapacity(w))
-		r.disk += w.image.size
+	r.disk += w.image.ProbeSize()
 		r.hashes[p.pid] = probeExtentHash(t, w)
 		w.abort()
 		partitions[i].spans = nil
@@ -167,12 +160,12 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 	t.Helper()
 	r := probePartitionResult{hashes: make(map[uint64][32]byte), partitions: total}
 	start := time.Now()
-	cutoff := db.snap.Load().expireBefore
+	cutoff := db.view.current.Load().expireBefore
 	interval := db.opts.PartitionInterval
-	buf := &db.flushBuf
+	buf := &db.flush.scratch
 	buf.ts = make([]int64, defaultGroupRows)
 	buf.val = make([]uint64, defaultGroupRows)
-	series := db.active.bufs.sorted()
+	series := db.write.active.bufs.sorted()
 	r.elapsed = time.Since(start)
 	for lo := 0; lo < total; lo += width {
 		start = time.Now()
@@ -182,7 +175,7 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 			writers[i] = db.parts.newWriter(uint64(lo+i), nil)
 		}
 		for _, s := range series {
-			rows := db.active.rowsForFlush(s, cutoff, buf)
+			rows := db.write.active.rowsForFlush(s, cutoff, buf)
 			for off := 0; off < len(rows); {
 				pid := partitionOf(rows[off].ts, interval)
 				end := off + 1
@@ -208,7 +201,7 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 		scratch := probeCapacity(writers) + probeSliceFields(*buf)
 		for _, w := range writers {
 			scratch += probeWriterCapacity(w)
-			r.disk += w.image.size
+		r.disk += w.image.ProbeSize()
 			r.hashes[w.pid] = probeExtentHash(t, w)
 		}
 		r.scratch = max(r.scratch, scratch)
@@ -256,7 +249,7 @@ func TestWriteBudgetPartitionProbe(t *testing.T) {
 			id := db.parts.nextID.Load()
 			stock := probeConcurrentWriters(t, db)
 			db.parts.nextID.Store(id)
-			db.flushBuf = flushScratch{}
+			db.flush.scratch = flushScratch{}
 			one := probeOneWriter(t, db)
 			if stock.partitions != shape.partitions {
 				t.Fatalf("stock produced %d partitions, want %d", stock.partitions, shape.partitions)
@@ -266,7 +259,7 @@ func TestWriteBudgetPartitionProbe(t *testing.T) {
 				stock.partitions, one.spans, stock.disk, stock.scratch, stock.elapsed, one.plan, one.scratch, one.elapsed)
 			if shape.name == "late-many-spans" {
 				db.parts.nextID.Store(id)
-				db.flushBuf = flushScratch{}
+				db.flush.scratch = flushScratch{}
 				windowed := probePartitionWindows(t, db, shape.partitions, 8)
 				probeEqualImages(t, stock, windowed)
 				t.Logf("partition_window=8 window_scratch=%d window_encode=%v hashes=equal", windowed.scratch, windowed.elapsed)

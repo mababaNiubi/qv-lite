@@ -6,13 +6,13 @@
 
 | 复现条件 | 修复后的行为 |
 |---|---|
-| 关闭后重开，新增 tag，再次重开。原有 tag 名被覆盖。含 4,098 字节 UTF-8 或 8,192 字节 ASCII 名称的目录也会被误截断。 | 恢复后从最后一条完整记录末尾追加，写入和恢复共用目录记录的长度约束。连续三轮新增 tag 后逐个读回。[序列目录回归](catalog_recovery_test.go) |
-| 设置小数精度后写入最大有限浮点数，旧实现将其变成无穷大。 | 缩放超出可表示范围时保存原始位。正负有限极值、无穷、两种 NaN 载荷、负零和负次正规数经内存、WAL、刷出、合并与重开逐位核对。[浮点极值回归](float_limits_test.go) |
-| 换用与已有数据冲突的分区时长重开，精确时间查询漏点。 | 打开时校验每个非空数据区的时间上下界，返回 `ErrPartitionInterval`。用原配置重开继续读取。[分区回归](partition_reopen_test.go) |
-| `Synced` 下新序列的目录同步失败，刷出仍可推进水位，后续调用还会接收写入。 | 先同步序列目录，成功后才能发布检查点。显式同步或刷出失败后保存原始 I/O 错误。测试核对水位、数据区数、被拒写的 tag 和重启后已接收的数据。[持久化错误回归](durability_test.go) |
-| 同一目录在两个 DB 实例或两个进程中同时打开，两者都能写日志。 | 恢复前获取表锁，释放所有数据句柄后解锁。测试覆盖路径别名、第二个进程、正常关闭后重新接管，以及写进程退出后重开。[独占打开](ownership_test.go) · [子进程退出](crash_test.go) |
-| 移走三段 WAL 的中段，旧实现返回缺一段的结果。中段损坏或格式未知时，恢复还会删除后面的好段。 | 重放检查清单水位后的连续序号。缺段、重复、非末段破损或已校验的格式不受支持时拒绝打开。测试逐字节比较 WAL，补回原段后读回三条记录。另测末段断尾后只回放完整批次。[多段 WAL](wal_recovery_test.go) · [批次断尾](wal_coalesce_test.go) |
-| 迁移漏拷 `MANIFEST`，原恢复流程会按空清单删除已归档的分区。漏拷 `SERIES` 会重建空目录，使原 tag 无法查询。 | 从序列目录、清单、编号 WAL 或分区文件识别已有表，缺少必要元数据即报告缺失路径。回归比较失败前后所有文件的 SHA-256，补回文件后核对已归档行与仅在 WAL 中的行。首次建表在创建空目录后中断仍可重试。[不完整迁移和首次打开](metadata_recovery_test.go) |
+| 关闭后重开，新增 tag，再次重开。原有 tag 名被覆盖。含 4,098 字节 UTF-8 或 8,192 字节 ASCII 名称的目录也会被误截断。 | 恢复后从最后一条完整记录末尾追加，写入和恢复共用目录记录的长度约束。连续三轮新增 tag 后逐个读回。[序列目录回归](internal/engine/catalog_recovery_test.go) |
+| 设置小数精度后写入最大有限浮点数，旧实现将其变成无穷大。 | 缩放超出可表示范围时保存原始位。正负有限极值、无穷、两种 NaN 载荷、负零和负次正规数经内存、WAL、刷出、合并与重开逐位核对。[浮点极值回归](internal/engine/float_limits_test.go) |
+| 换用与已有数据冲突的分区时长重开，精确时间查询漏点。 | 打开时校验每个非空数据区的时间上下界，返回 `ErrPartitionInterval`。用原配置重开继续读取。[分区回归](internal/engine/partition_reopen_test.go) |
+| `Synced` 下新序列的目录同步失败，刷出仍可推进水位，后续调用还会接收写入。 | 先同步序列目录，成功后才能发布检查点。显式同步或刷出失败后保存原始 I/O 错误。测试核对水位、数据区数、被拒写的 tag 和重启后已接收的数据。[持久化错误回归](internal/engine/durability_test.go) |
+| 同一目录在两个 DB 实例或两个进程中同时打开，两者都能写日志。 | 恢复前获取表锁，释放所有数据句柄后解锁。测试覆盖路径别名、第二个进程、正常关闭后重新接管，以及写进程退出后重开。[独占打开](internal/engine/ownership_test.go) · [子进程退出](internal/engine/crash_test.go) |
+| 移走三段 WAL 的中段，旧实现返回缺一段的结果。中段损坏或格式未知时，恢复还会删除后面的好段。 | 重放检查清单水位后的连续序号。缺段、重复、非末段破损或已校验的格式不受支持时拒绝打开。测试逐字节比较 WAL，补回原段后读回三条记录。另测末段断尾后只回放完整批次。[多段 WAL](internal/engine/wal_recovery_test.go) · [批次断尾](internal/engine/wal_coalesce_test.go) |
+| 迁移漏拷 `MANIFEST`，原恢复流程会按空清单删除已归档的分区。漏拷 `SERIES` 会重建空目录，使原 tag 无法查询。 | 从序列目录、清单、编号 WAL 或分区文件识别已有表，缺少必要元数据即报告缺失路径。回归比较失败前后所有文件的 SHA-256，补回文件后核对已归档行与仅在 WAL 中的行。首次建表在创建空目录后中断仍可重试。[不完整迁移和首次打开](internal/engine/metadata_recovery_test.go) |
 
 已由旧版本覆盖的 tag 名，或已按无穷大写入的有限值，需要从完整备份或原始采集数据恢复。
 
@@ -20,10 +20,10 @@
 
 | 场景 | 核对内容 |
 |---|---|
-| 六组确定性参考模型 | 三个随机种子各做 24 轮，分别覆盖原始精度、缓冲 WAL、无帧缓存，以及两位小数、同步 WAL、默认缓存、两个压缩 worker。独立 map 保存每个 tag 和时间戳最后一次写入。每轮在写入后和状态转换后核对范围与末值，最后重开再核对全部 tag。[参考模型](lifecycle_model_test.go) |
-| 批次与时间边界 | 生成乱序、同批和跨批覆盖、晚到数据、空 tag、大小写不同的 tag 和 Unicode 名称。检查闭区间、反向区间、分区边界、最大时间戳和过期边界。混有负时间戳或过期点时，整批拒绝。[参考模型](lifecycle_model_test.go) · [刷出与过期交错](expiry_test.go) |
-| 并发范围与末值 | 三个写入者用不同值整批覆盖 32 个时间戳，横跨四个分区。两个读取者与刷出并发，返回的 32 行必须属于同一批。16 轮分别核对静止后的末值，确认实际发生合并，再重开核对最后一批。[并发整批覆盖](atomic_batch_test.go) |
-| 提交中断 | 在封存、编码完成、追加分区、发布清单、切换快照和回收 WAL 六个位置分别让子进程实际退出，父进程重开核对。另测 WAL、清单、序列目录、归档的残尾，以及损坏数据区的隔离。[中断与残尾](crash_test.go) · [归档恢复](archive_recovery_test.go) |
+| 六组确定性参考模型 | 三个随机种子各做 24 轮，分别覆盖原始精度、缓冲 WAL、无帧缓存，以及两位小数、同步 WAL、默认缓存、两个压缩 worker。独立 map 保存每个 tag 和时间戳最后一次写入。每轮在写入后和状态转换后核对范围与末值，最后重开再核对全部 tag。[参考模型](internal/engine/lifecycle_model_test.go) |
+| 批次与时间边界 | 生成乱序、同批和跨批覆盖、晚到数据、空 tag、大小写不同的 tag 和 Unicode 名称。检查闭区间、反向区间、分区边界、最大时间戳和过期边界。混有负时间戳或过期点时，整批拒绝。[参考模型](internal/engine/lifecycle_model_test.go) · [刷出与过期交错](internal/engine/expiry_test.go) |
+| 并发范围与末值 | 三个写入者用不同值整批覆盖 32 个时间戳，横跨四个分区。两个读取者与刷出并发，返回的 32 行必须属于同一批。16 轮分别核对静止后的末值，确认实际发生合并，再重开核对最后一批。[并发整批覆盖](internal/engine/atomic_batch_test.go) |
+| 提交中断 | 在封存、编码完成、追加分区、发布清单、切换快照和回收 WAL 六个位置分别让子进程实际退出，父进程重开核对。另测 WAL、清单、序列目录、归档的残尾，以及损坏数据区的隔离。[中断与残尾](internal/engine/crash_test.go) · [归档恢复](internal/engine/archive_recovery_test.go) |
 
 ## 批量、负载与空间
 
@@ -41,7 +41,7 @@
 
 ### 单序列全天读写
 
-每档独立建表三次，每次写入 86,400,000 个毫秒采样点，值每次增加 0.01。写入时间到最后一次调用返回，查询时间包含等待已接收的批次可见和物化完整结果。九次共逐行核对 777,600,000 个时间戳和值。重开在两种缓存设置下也都通过，三轮共 36,864 个计时四点窗口，超过 5 ms 的有 0 次。下表各列取三轮中位数，磁盘字节在正常关闭后统计。[全天基准](e2e_bench_test.go) · [各轮读写、大小与短窗口耗时](testdata/batchdiag/system_runs.jsonl.gz)
+每档独立建表三次，每次写入 86,400,000 个毫秒采样点，值每次增加 0.01。写入时间到最后一次调用返回，查询时间包含等待已接收的批次可见和物化完整结果。九次共逐行核对 777,600,000 个时间戳和值。重开在两种缓存设置下也都通过，三轮共 36,864 个计时四点窗口，超过 5 ms 的有 0 次。下表各列取三轮中位数，磁盘字节在正常关闭后统计。[全天基准](internal/engine/e2e_bench_test.go) · [各轮读写、大小与短窗口耗时](testdata/batchdiag/system_runs.jsonl.gz)
 
 | 每次写入点数 | 写入秒 | 全量查询秒 | 数据文件 B | 整库 B |
 |---:|---:|---:|---:|---:|
@@ -51,7 +51,7 @@
 
 ### 本轮修复前的同步写查延迟
 
-每批最多 512 点，启用 `Synced`，定期显式刷出，同时执行两个查询流。耗时从查询计划到达算起，包含等待。写速、B/点和 p99 取三轮中位数，最大值与超时次数覆盖三轮全部查询。千序列每轮写 4,096,000 点，十万序列每轮写 1,600,000 点。写速计预写完成后的点，整库 B/点计全部输入。在十万序列负载中，每一轮范围查询的 p99 都超过了 5 ms。[混合负载](mixedload_test.go) · [逐轮统计](testdata/batchdiag/system_runs.jsonl.gz)
+每批最多 512 点，启用 `Synced`，定期显式刷出，同时执行两个查询流。耗时从查询计划到达算起，包含等待。写速、B/点和 p99 取三轮中位数，最大值与超时次数覆盖三轮全部查询。千序列每轮写 4,096,000 点，十万序列每轮写 1,600,000 点。写速计预写完成后的点，整库 B/点计全部输入。在十万序列负载中，每一轮范围查询的 p99 都超过了 5 ms。[混合负载](internal/engine/mixedload_test.go) · [逐轮统计](testdata/batchdiag/system_runs.jsonl.gz)
 
 | 序列数 | 写入点/s | 整库 B/点 | 查询 | p99 ms | 最大 ms | 超过 5 ms / 总数 |
 |---:|---:|---:|---|---:|---:|---:|
@@ -62,9 +62,9 @@
 
 ### 高基数同步写查修复
 
-在 Windows x64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4` 上，用同一份计时测试驱动修复前 `bf4a148` 和最终版 `dee02ad`。两个预编译程序每轮交替先后顺序，各自使用新进程和新表目录。十万序列先写 40 万点，再按 100 万点/秒提交 120 万点，每批至多 512 点，每 40 万点等待一次 `Flush`。四点范围和末值查询各按每秒 800 次计划到达，两个版本都使用 `Synced`。千序列沿用每秒 45 万个写点、每类 480 次查询的同一场景。[混合测试](mixedload_test.go) · [逐轮样本](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
+在 Windows x64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4` 上，用同一份计时测试驱动修复前 `bf4a148` 和最终版 `dee02ad`。两个预编译程序每轮交替先后顺序，各自使用新进程和新表目录。十万序列先写 40 万点，再按 100 万点/秒提交 120 万点，每批至多 512 点，每 40 万点等待一次 `Flush`。四点范围和末值查询各按每秒 800 次计划到达，两个版本都使用 `Synced`。千序列沿用每秒 45 万个写点、每类 480 次查询的同一场景。[混合测试](internal/engine/mixedload_test.go) · [逐轮样本](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
 
-表内依次给出修复前和修复后。端到端从计划到达算到结果返回，调用耗时从实际进入 API 算起。p99 和写速取各轮中位数，最大值和超过阈值的次数取全部样本。十万序列跑 13 对，千序列跑 3 对。[分段统计口径](mixedload_test.go)
+表内依次给出修复前和修复后。端到端从计划到达算到结果返回，调用耗时从实际进入 API 算起。p99 和写速取各轮中位数，最大值和超过阈值的次数取全部样本。十万序列跑 13 对，千序列跑 3 对。[分段统计口径](internal/engine/mixedload_test.go)
 
 | 序列数 | 查询 | 端到端 p99 ms | 调用 p99 ms | 端到端最大 ms | 超过 5 ms 次数 | 每版样本 |
 |---:|---|---:|---:|---:|---:|---:|
@@ -77,16 +77,16 @@
 
 #### 定位与修复
 
-1. **刷出后重建短序列。** 四千零九十六个稀疏 ID 各写四行，堆分配从 8,256 次降到 97 次。序列缓冲按块取得，自带前四行，连续 ID 直接索引，稀疏 ID 按实际数量建映射。单独比较加入连续索引前后的五对基准，创建并释放十万序列的中位耗时，连续 ID 从 33.98 降到 21.62 ms，稀疏 ID 从 29.35 降到 27.74 ms。[短序列基准和 ID 边界](memtable_short_series_test.go) · [内存索引](memtable_series.go)
-2. **首查分区。** 原实现三次首次打开只读文件花了 9.51、21.26、11.43 ms。首个读取者现在接管空闲的归档写句柄，后续追加独立取写句柄。若首次读取恰好遇到追加，读取者直接打开独立句柄。回归分别阻住这两种时序下的写入，校验已提交行仍能读回。[归档句柄](archive_handles.go) · [并发读回归](archive_read_handle_test.go)
-3. **WAL 分组同步。** 同步先固定段和帧水位，再释放追加锁。后续批次可以发布，下一组才确认它们的持久化。仅放开 Go 锁后，Windows 追加与同句柄同步仍有 4.22–9.32 ms 的系统调用重叠。改用 `ReOpenFile` 从原句柄取得同一文件的独立同步句柄后，五轮均未观测到与同步重叠的慢追加，探针阈值为 0.5 ms。独立打开失败时同步原句柄。回归覆盖句柄的路径标签指向另一个文件、独占打开、同步时轮转、检查点回收、下一批新增序列和重开恢复。[分组水位](wal_sync.go) · [交错回归](wal_sync_test.go) · [文件身份与退路](wal_sync_windows_test.go) · [Windows 文件重开](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile) · [Windows 文件同步](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)
-4. **写入线程和追赶期间的积压。** 此前正常写入也会绑定操作系统线程并采集 CPU 时间和周期。一个点的普通写入就填入了原本用于成本测试的周期计数器。独立诊断里，范围请求因上一个请求尚未返回形成的积压 p99 为 11.58–28.01 ms。九轮原型对照中，关闭线程绑定与采样使范围 / 末值端到端 p99 从 12.36 / 11.53 降到 6.85 / 6.85 ms，写速为 95.19 / 94.92 万点/秒。同时试验了读屏障期间暂停后续写入的方案，单独使用时写速为 93.31 万点/秒。最终版保留现有写入队列，只有成本测试绑定线程和采样。原来的 `TestWorkerBreakdown` 和 `TestBlockTimes` 都已复跑。[工作线程](ingest.go) · [采样回归](ingest_profile_test.go) · [原型逐轮对照](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
+1. **刷出后重建短序列。** 四千零九十六个稀疏 ID 各写四行，堆分配从 8,256 次降到 97 次。序列缓冲按块取得，自带前四行，连续 ID 直接索引，稀疏 ID 按实际数量建映射。单独比较加入连续索引前后的五对基准，创建并释放十万序列的中位耗时，连续 ID 从 33.98 降到 21.62 ms，稀疏 ID 从 29.35 降到 27.74 ms。[短序列基准和 ID 边界](internal/engine/memtable_short_series_test.go) · [内存索引](internal/engine/memtable_series.go)
+2. **首查分区。** 原实现三次首次打开只读文件花了 9.51、21.26、11.43 ms。首个读取者现在接管空闲的归档写句柄，后续追加独立取写句柄。若首次读取恰好遇到追加，读取者直接打开独立句柄。回归分别阻住这两种时序下的写入，校验已提交行仍能读回。[归档句柄](internal/engine/archive/handles.go) · [并发读回归](internal/engine/archive/read_handle_test.go)
+3. **WAL 分组同步。** 同步先固定段和帧水位，再释放追加锁。后续批次可以发布，下一组才确认它们的持久化。仅放开 Go 锁后，Windows 追加与同句柄同步仍有 4.22–9.32 ms 的系统调用重叠。改用 `ReOpenFile` 从原句柄取得同一文件的独立同步句柄后，五轮均未观测到与同步重叠的慢追加，探针阈值为 0.5 ms。独立打开失败时同步原句柄。回归覆盖句柄的路径标签指向另一个文件、独占打开、同步时轮转、检查点回收、下一批新增序列和重开恢复。[分组水位](internal/engine/wal_sync.go) · [交错回归](internal/engine/wal_sync_test.go) · [文件身份与退路](internal/engine/wal_sync_windows_test.go) · [Windows 文件重开](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile) · [Windows 文件同步](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)
+4. **写入线程和追赶期间的积压。** 此前正常写入也会绑定操作系统线程并采集 CPU 时间和周期。一个点的普通写入就填入了原本用于成本测试的周期计数器。独立诊断里，范围请求因上一个请求尚未返回形成的积压 p99 为 11.58–28.01 ms。九轮原型对照中，关闭线程绑定与采样使范围 / 末值端到端 p99 从 12.36 / 11.53 降到 6.85 / 6.85 ms，写速为 95.19 / 94.92 万点/秒。同时试验了读屏障期间暂停后续写入的方案，单独使用时写速为 93.31 万点/秒。最终版保留现有写入队列，只有成本测试绑定线程和采样。原来的 `TestWorkerBreakdown` 和 `TestBlockTimes` 都已复跑。[工作线程](internal/engine/ingest.go) · [采样回归](internal/engine/ingest_profile_test.go) · [原型逐轮对照](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
 
 不同测试时段的基线波动很大。两个中间版本的对照中，基线范围 p99 中位数分别是 14.78 和 64.77 ms。第一轮实验中内存索引版有一次范围最大值 196.05 ms，单轮 677 次超过 5 ms。当时只记录了端到端时间。后续混合测试同时保留计划到达至实际调用的等待和调用本身的耗时。[中间版和最终版原始记录](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
 
 #### 全天与批量复验
 
-每档独立跑三对全天测试，每次写入同一序列 86,400,000 点并逐行核对。下表取每档中位数。重开后每种帧缓存配置分别读取 2,048 个四点窗口，每版累计 36,864 个窗口。[全天测试](e2e_bench_test.go) · [各轮写、查、空间与短窗口](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
+每档独立跑三对全天测试，每次写入同一序列 86,400,000 点并逐行核对。下表取每档中位数。重开后每种帧缓存配置分别读取 2,048 个四点窗口，每版累计 36,864 个窗口。[全天测试](internal/engine/e2e_bench_test.go) · [各轮写、查、空间与短窗口](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
 
 | 每批点数 | 写入秒，前 / 后 | 全天查询秒，前 / 后 | 整库 B，前 / 后 |
 |---:|---:|---:|---:|
@@ -119,8 +119,8 @@
 ```powershell
 $env:GOMAXPROCS = '4'
 go test -p=1 ./... -count=1 -timeout=30m
-go test -race -p=1 ./tsdbv2 ./internal/columncodec -count=1 -timeout=30m
-go test -race ./tsdbv2 -run '^Test(SeriesLifecycleModel|ConcurrentReplacementBatches)$' -shuffle=98431 -count=3 -timeout=10m
+go test -race -p=1 ./tsdbv2/... ./internal/columncodec -count=1 -timeout=30m
+go test -race ./tsdbv2/... -run '^Test(SeriesLifecycleModel|ConcurrentReplacementBatches)$' -shuffle=98431 -count=3 -timeout=10m
 go test ./internal/columncodec -run '^$' -fuzz '^FuzzDecode$' -fuzztime=15s -parallel=2
 go vet ./tsdbv2 ./internal/columncodec
 go build ./...
@@ -129,14 +129,14 @@ python tsdbv2/testdata/batchdiag/run.py --engine v2 --suite capacity --suite wri
 python tsdbv2/testdata/batchdiag/run.py --suite capacity --suite mixed --shape cardinality --batch 1 --batch 512 --batch 8192 --rounds 3 --out v1-v2-cardinality-local.jsonl
 $env:QV2_AB = '1'
 1..3 | ForEach-Object {
-    go test ./tsdbv2 -run '^TestStorageMixedLoad$' -count=1 -v
-    go test ./tsdbv2 -run '^$' -bench '^BenchmarkE2E_(WriteAndQuery|WriteBatchAndQuery)$' -benchtime=1x -count=1 -timeout=15m -v
+    go test ./tsdbv2/... -run '^TestStorageMixedLoad$' -count=1 -v
+    go test ./tsdbv2/... -run '^$' -bench '^BenchmarkE2E_(WriteAndQuery|WriteBatchAndQuery)$' -benchtime=1x -count=1 -timeout=15m -v
 }
 Remove-Item Env:QV2_AB
 ```
 
 ## 验证边界
 
-本机是 Windows x64 本地磁盘。V2 测试二进制另通过 Linux/amd64 和 macOS/amd64 交叉编译。交叉编译还发现原四点窗口测试文件误用 `_windows_test.go` 后缀，已更名，使所有平台的全天基准都能引用同一套窗口检查。[四点窗口基准](e2e_short_range_test.go)
+本机是 Windows x64 本地磁盘。V2 测试二进制另通过 Linux/amd64 和 macOS/amd64 交叉编译。交叉编译还发现原四点窗口测试文件误用 `_windows_test.go` 后缀，已更名，使所有平台的全天基准都能引用同一套窗口检查。[四点窗口基准](internal/engine/e2e_short_range_test.go)
 
-目录锁在 Windows 使用字节范围锁，在 Linux、macOS、FreeBSD、NetBSD、OpenBSD、DragonFly BSD、illumos 使用 `flock`。其余 Go 平台的实现只保护同进程内的多个实例。同步错误测试使用真实文件句柄注入失败。整盘写满、整机断电、网络文件系统锁和跨日持续压测仍需相应环境实测。WAL 能利用后续帧识别缺口。如果所有未提交的尾段都被外部删除，且没有留下更高序号的记录，现有格式无法自行推断丢失行数。[Windows 目录锁](table_lock_windows.go) · [Unix 目录锁](table_lock_unix.go) · [其他平台](table_lock_other.go)
+目录锁在 Windows 使用字节范围锁，在 Linux、macOS、FreeBSD、NetBSD、OpenBSD、DragonFly BSD、illumos 使用 `flock`。其余 Go 平台的实现只保护同进程内的多个实例。同步错误测试使用真实文件句柄注入失败。整盘写满、整机断电、网络文件系统锁和跨日持续压测仍需相应环境实测。WAL 能利用后续帧识别缺口。如果所有未提交的尾段都被外部删除，且没有留下更高序号的记录，现有格式无法自行推断丢失行数。[Windows 目录锁](internal/engine/table_lock_windows.go) · [Unix 目录锁](internal/engine/table_lock_unix.go) · [其他平台](internal/engine/table_lock_other.go)

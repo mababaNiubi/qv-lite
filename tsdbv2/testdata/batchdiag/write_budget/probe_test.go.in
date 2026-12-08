@@ -1,4 +1,4 @@
-package tsdbv2
+package engine
 
 import (
 	"fmt"
@@ -95,8 +95,8 @@ func TestWriteBudgetProbe(t *testing.T) {
 			probeWrite(t, db, shape.tags, shape.rounds, func(sid, i int, tag string) Point {
 				return Point{Tag: tag, Timestamp: int64(i) + 1, Value: float64(sid + i)}
 			})
-			m := db.active
-			if m.rows != shape.tags*shape.rounds || len(db.snap.Load().parts) != 0 {
+			m := db.write.active
+			if m.rows != shape.tags*shape.rounds || len(db.view.current.Load().parts) != 0 {
 				t.Fatal("expected one complete active memtable")
 			}
 			t.Logf("rows=%d active_estimate=%d active_capacity=%d", m.rows, m.bytes, probeMemtableBytes(m))
@@ -157,9 +157,9 @@ func TestWriteBudgetProbe(t *testing.T) {
 		db.abandon()
 		db = probeOpen(t, dir, 4<<20)
 		defer db.abandon()
-		if db.active.rows != 100_000 {
+		if db.write.active.rows != 100_000 {
 			t.Fatal("replay lost rows")
 		}
-		t.Logf("threshold=%d active_estimate=%d active_capacity=%d rows=%d", db.opts.MemtableBytes, db.active.bytes, probeMemtableBytes(db.active), db.active.rows)
+		t.Logf("threshold=%d active_estimate=%d active_capacity=%d rows=%d", db.opts.MemtableBytes, db.write.active.bytes, probeMemtableBytes(db.write.active), db.write.active.rows)
 	})
 }

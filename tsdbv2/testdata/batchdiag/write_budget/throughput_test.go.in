@@ -1,4 +1,4 @@
-package tsdbv2
+package engine
 
 import (
 	"fmt"
@@ -60,7 +60,7 @@ func TestWriteBufferBudgetThroughput(t *testing.T) {
 			t.Logf("budget=%d points=%d accepted_ms=%.3f drained_ms=%.3f points_per_s=%.0f commits=%d merges=%d peak_reserved=%d",
 				budget, points, float64(accepted)/1e6, float64(drained)/1e6,
 				float64(points)/drained.Seconds(), stats.Commits, stats.Merges, mem.Peak)
-			if mem.Peak > budget || db.man.currentWatermark() != db.frameSeq {
+			if mem.Peak > budget || db.man.currentWatermark() != db.write.seq {
 				t.Fatalf("budget or checkpoint mismatch: %+v", mem)
 			}
 			if err := db.Close(); err != nil {

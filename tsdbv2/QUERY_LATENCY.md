@@ -4,7 +4,7 @@
 
 上次千序列测试中，两个版本各跑三轮，每轮 4,334 次末值查询。旧版本 `bf4a148` 的单轮最大值依次为 15.75、12.92、13.05 ms。上一轮修复版 `dee02ad` 分别为 17.91、34.07、13.09 ms，本轮对照起点 `a363558` 与它的引擎逻辑相同。第二轮从计划到达至进入 API 的最大等待，与端到端最大值同为 34.070667 ms。该轮实际调用最大值为 2.2904 ms，调用 p99 为 0.6630 ms。旧日志只保留各项分布，无法追溯这一次等待对应的操作系统事件。[历史逐轮记录](testdata/batchdiag/mixed_latency_runs.jsonl.gz)
 
-新测量给每个读者保留计划到达、进入 API、返回三个时间戳。固定节拍的读者每次发一个请求。上一请求结束晚于本次计划到达的部分计入积压，剩余调用前时间计入读者调度，包括定时器唤醒及发起调用。三项加起来等于该请求的端到端耗时。独立空定时器与真实读者使用同一节拍，通过序号关联。Windows 使用性能计数器统一计时，计时从计划到达开始，所有落后的请求照常执行。[测量实现](mixed_latency_test.go) · [负载代码](mixedload_test.go)
+新测量给每个读者保留计划到达、进入 API、返回三个时间戳。固定节拍的读者每次发一个请求。上一请求结束晚于本次计划到达的部分计入积压，剩余调用前时间计入读者调度，包括定时器唤醒及发起调用。三项加起来等于该请求的端到端耗时。独立空定时器与真实读者使用同一节拍，通过序号关联。Windows 使用性能计数器统一计时，计时从计划到达开始，所有落后的请求照常执行。[测量实现](internal/engine/mixed_latency_test.go) · [负载代码](internal/engine/mixedload_test.go)
 
 在修复前的五轮诊断中，有四轮最慢末值主要慢在调用前，同一时刻空定时器也迟到。一次读者迟到 84.01 ms，同序号空定时器迟到 83.85 ms，实际查询用了 0.49 ms。另有一轮最慢请求的 8.77 ms 中，8.31 ms 花在等待查询可见性屏障。附加 Go 运行时跟踪复现了两种时序。一次最慢请求期间读者处于 `sleep` 约 10.70 ms，另一次先前写入的 WAL 系统调用占了 15.64 ms 屏障等待中的 15.50 ms。查询必须等这些已接收的批次写 WAL 并发布。诊断数据也保留了 234.17 ms 的一次屏障等待，目标批次在查询进入约 217.81 ms 后才开始处理。这一轮的 WAL 写调用与等待重叠了约 2.41 ms。运行时跟踪在这些慢请求区间测得的全局 GC 暂停为零。[诊断分段与慢样本](testdata/batchdiag/query_tail_runs.jsonl.gz)
 
@@ -12,15 +12,15 @@
 
 ## 引擎变更
 
-原实现取得内存末值后，在序列的归档缓存失效时仍解码旧行组。现在每个快照维护其中所有归档数据区的最大时间戳。内存末值达到这个上界就能返回，时间戳相同时内存中的后写值优先。上界不足以判定时，再按数据区上界筛选。序列缓存记录归档中的确切末值，或已验证的时间上界。一位读者得到的上界只有在另一位读者的候选时间足够新时才能复用。每次提交或过期发布均使用新的缓存代次。[快照](snapshot.go) · [查询](latest.go) · [序列缓存](latest_cache.go)
+原实现取得内存末值后，在序列的归档缓存失效时仍解码旧行组。现在每个快照维护其中所有归档数据区的最大时间戳。内存末值达到这个上界就能返回，时间戳相同时内存中的后写值优先。上界不足以判定时，再按数据区上界筛选。序列缓存记录归档中的确切末值，或已验证的时间上界。一位读者得到的上界只有在另一位读者的候选时间足够新时才能复用。每次提交或过期发布均使用新的缓存代次。[快照](internal/engine/snapshot.go) · [查询](internal/engine/latest.go) · [序列缓存](internal/engine/latest_cache.go)
 
-关闭帧缓存后，原版本在内存值更新、时间戳为零且相等、时间戳为 MaxInt64 且相等的三个用例中均多读一次帧。修复后这些用例的归档读取次数为零。另一个用例将不同序列的未来点放进同一分区。首次查找排除旧数据区，重复查询复用上界，持有较早候选时间的读者仍取回归档中的正确值。涉及损坏帧的既有用例继续验证读取错误的返回。[按实际读取次数断言的回归](latest_bounds_test.go) · [损坏帧回归](part_storage_test.go)
+关闭帧缓存后，原版本在内存值更新、时间戳为零且相等、时间戳为 MaxInt64 且相等的三个用例中均多读一次帧。修复后这些用例的归档读取次数为零。另一个用例将不同序列的未来点放进同一分区。首次查找排除旧数据区，重复查询复用上界，持有较早候选时间的读者仍取回归档中的正确值。涉及损坏帧的既有用例继续验证读取错误的返回。[按实际读取次数断言的回归](internal/engine/latest_bounds_test.go) · [损坏帧回归](internal/engine/part_storage_test.go)
 
 三轮独立的千序列探针每版各读 13,002 次末值。修复前后实际进入归档查找的次数为 12,752 / 716。内存时间戳已经覆盖所有归档时，访问旧行组的次数为 12,170 / 0。这类请求从写入可见性屏障返回到末值查询结束，各轮中位耗时的中位数为 10.70 / 1.90 微秒。探针记录阶段耗时，下面的性能对照使用常规引擎。[本轮逐次结果](testdata/batchdiag/query_tail_runs.jsonl.gz)
 
 ## 同机同步写查对照
 
-Windows amd64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4`，每批最多 512 点，WAL 使用 `Synced`。千序列写 409.6 万点，每 3.2 万点显式刷出，每个读者计划每秒发 480 次请求。十万序列写 160 万点，每 40 万点刷出，每个读者每秒 800 次。三个版本使用同一份测试驱动，各跑九轮，轮换顺序，每次启动新进程并使用新表目录。[工作负载](mixedload_test.go) · [跨版本驱动](testdata/batchdiag/mixed_ab.py)
+Windows amd64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4`，每批最多 512 点，WAL 使用 `Synced`。千序列写 409.6 万点，每 3.2 万点显式刷出，每个读者计划每秒发 480 次请求。十万序列写 160 万点，每 40 万点刷出，每个读者每秒 800 次。三个版本使用同一份测试驱动，各跑九轮，轮换顺序，每次启动新进程并使用新表目录。[工作负载](internal/engine/mixedload_test.go) · [跨版本驱动](testdata/batchdiag/mixed_ab.py)
 
 写速和 p99 均取九轮中位数，最大值和阈值计数覆盖全部样本。每版每类查询在千序列场景有 39,006 次，在十万序列场景有 8,640 次。
 
@@ -91,7 +91,7 @@ Windows amd64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4`，每批最多 512 点，
 
 ## 单序列全天读回
 
-每档每版写入 86,400,000 个点，随后查询全天并逐行核对，独立交替各跑三轮。表内取各档中位数。重开后在默认帧缓存和关闭缓存两种配置下，每次各读 2,048 个四点窗口。[全天基准](e2e_bench_test.go) · [短窗口核对](e2e_short_range_test.go)
+每档每版写入 86,400,000 个点，随后查询全天并逐行核对，独立交替各跑三轮。表内取各档中位数。重开后在默认帧缓存和关闭缓存两种配置下，每次各读 2,048 个四点窗口。[全天基准](internal/engine/e2e_bench_test.go) · [短窗口核对](internal/engine/e2e_short_range_test.go)
 
 | 批长 | 写入秒，前 / 后 | 全天查询秒，前 / 后 | 整库字节，前 / 后 |
 |---:|---:|---:|---:|
@@ -127,11 +127,11 @@ python tsdbv2/testdata/batchdiag/run.py --suite capacity --suite mixed --shape s
 python tsdbv2/testdata/batchdiag/run.py --compare-ref a363558 --engine v2 --suite capacity --shape dense --shape steady --batch 1 --batch 512 --rounds 11 --out write-repeat-local.jsonl
 python -B tsdbv2/testdata/batchdiag/test_run.py
 $env:GOMAXPROCS = '4'
-go test ./tsdbv2 -run '^(TestMixedWorstReadUsesOneRequest|TestQueryLatest.*|TestPartFrameErrorReachesLatest)$' -count=1
+go test ./tsdbv2/... -run '^(TestMixedWorstReadUsesOneRequest|TestQueryLatest.*|TestPartFrameErrorReachesLatest)$' -count=1
 go test -p=1 ./... -count=1 -timeout=30m
-go test -race -p=1 ./tsdbv2 ./internal/columncodec -count=1 -timeout=30m
+go test -race -p=1 ./tsdbv2/... ./internal/columncodec -count=1 -timeout=30m
 $env:QV2_AB = '1'
-go test ./tsdbv2 -run '^$' -bench '^BenchmarkE2E_(WriteAndQuery|WriteBatchAndQuery)$' -benchtime=1x -count=1 -timeout=30m
+go test ./tsdbv2/... -run '^$' -bench '^BenchmarkE2E_(WriteAndQuery|WriteBatchAndQuery)$' -benchtime=1x -count=1 -timeout=30m
 $env:QV2_TIMER_CONTROL = '1'
-go test ./tsdbv2 -run '^TestStorageMixedLoad$/steady$' -v -count=1 -trace steady-local.trace
+go test ./tsdbv2/... -run '^TestStorageMixedLoad$/steady$' -v -count=1 -trace steady-local.trace
 ```

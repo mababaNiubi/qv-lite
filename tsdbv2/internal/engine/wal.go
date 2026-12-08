@@ -1,0 +1,216 @@
+package engine
+
+import (
+	"encoding/binary"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+)
+
+const (
+	walMagic       = "QVW2"
+	walVersion     = 1
+	walHeaderSize  = 20 // magic, version, flags, reserved, first sequence, crc
+	walFrameHeader = 17 // length, crc32c, type, sequence
+	walFrameData   = 1  // runs of a series' rows, each with a time block and a value block
+	defaultWALSize = 64 << 20
+	// coveredRotateSize is the size from which a fully committed open
+	// segment is rotated and reclaimed by the same checkpoint.
+	coveredRotateSize = 256 << 10
+)
+
+func walName(seq uint64) string { return fmt.Sprintf("%020d.wal", seq) }
+
+type walSegment struct {
+	name   string
+	maxSeq uint64 // highest frame sequence in the segment, 0 when empty
+}
+
+// wal 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
+// 表提交后提供检查点，已被水位完整覆盖的旧文件才具备回收条件。
+// 同步、回收和关闭先获取 syncMu 再获取 mu，追加只使用 mu。
+type wal struct {
+	syncMu        sync.Mutex // acquired before mu by group sync, segment retirement and close
+	mu            sync.Mutex // the flush goroutine retires segments while writers append
+	dir           string
+	maxSize       int64
+	f             *os.File
+	syncing       *os.File // an active sync owns this writer if it rotates
+	size          int64
+	nextSeq       uint64       // first unwritten frame, also the start of the next worker hand-off
+	syncedThrough uint64       // highest frame covered by a successful WAL sync
+	segments      []walSegment // oldest first; the last one is open for append
+	undone        []walSegment // retired segments whose file could not be removed yet
+	dirty         atomic.Bool
+}
+
+type scratchRows struct {
+	sid []uint32
+	ts  []int64
+	val []float64
+}
+
+// decodeFramePayload walks the runs of one frame: base timestamp, run count,
+// then per run a series delta, a row count, a time block and a value block.
+func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64), s *scratchRows, limit int) error {
+	base, n := binary.Varint(b)
+	if n <= 0 {
+		return errCorrupt
+	}
+	b = b[n:]
+	runs, n := binary.Uvarint(b)
+	if n <= 0 || runs > uint64(len(b)) {
+		return errCorrupt
+	}
+	b = b[n:]
+	var sid uint32
+	var err error
+	for i := uint64(0); i < runs; i++ {
+		d, n := binary.Varint(b)
+		if n <= 0 {
+			return errCorrupt
+		}
+		b = b[n:]
+		sid = uint32(int64(sid) + d)
+		rows, n := binary.Uvarint(b)
+		if n <= 0 {
+			return errCorrupt
+		}
+		b = b[n:]
+		if limit > 0 {
+			if rows > uint64(limit) {
+				return ErrWALFrameTooLarge
+			}
+			limit -= int(rows)
+			if limit == 0 && i+1 < runs {
+				return ErrWALFrameTooLarge
+			}
+		}
+		s.ts, b, err = decodeTimeBlock(b, base, int(rows), s.ts[:0])
+		if err != nil {
+			return errCorrupt
+		}
+		s.val, b, err = decodeFloatBlock(b, int(rows), s.val[:0])
+		if err != nil {
+			return err
+		}
+		for k := range s.ts {
+			replay(sid, s.ts[k], s.val[k])
+		}
+	}
+	return nil
+}
+
+// The worker hands over contiguous frames in one write. nextSeq names the
+// segment if it rotates here; lastSeq is the watermark for retiring it.
+func (w *wal) append(frames []byte, lastSeq uint64) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.f == nil || w.size >= w.maxSize {
+		if err := w.rotateLocked(); err != nil {
+			return err
+		}
+	}
+	n, err := w.f.Write(frames)
+	w.size += int64(n)
+	if err != nil {
+		return err
+	}
+	w.segments[len(w.segments)-1].maxSeq = lastSeq
+	w.nextSeq = lastSeq + 1
+	w.dirty.Store(true)
+	return nil
+}
+
+func (w *wal) rotateLocked() error {
+	previous := w.f
+	if err := w.create(w.nextSeq); err != nil {
+		return err
+	}
+	if previous != nil && previous != w.syncing {
+		return previous.Close()
+	}
+	return nil
+}
+
+func (w *wal) create(seq uint64) error {
+	name := walName(seq)
+	path := filepath.Join(w.dir, name)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	var hdr [walHeaderSize]byte
+	copy(hdr[:4], walMagic)
+	hdr[4] = walVersion
+	binary.LittleEndian.PutUint64(hdr[8:], seq)
+	binary.LittleEndian.PutUint32(hdr[16:], crc32c(hdr[:16]))
+	n, err := f.Write(hdr[:])
+	if err != nil {
+		f.Close()
+		os.Remove(path)
+		return err
+	}
+	w.f, w.size = f, int64(n)
+	w.segments = append(w.segments, walSegment{name: name})
+	return nil
+}
+
+// truncateBefore deletes every closed segment whose frames are all at or
+// below the watermark. The open segment is kept: on Windows a file cannot be
+// deleted while it is open for writing.
+//
+// Retiring is done under the lock; deleting is done outside it, because a
+// removal can take milliseconds on Windows and the data is already committed
+// in parts. A segment that cannot be removed now, for instance because
+// another process holds it, stays on the list and the next commit tries
+// again; that must not fail the commit.
+func (w *wal) truncateBefore(watermark uint64) error {
+	w.syncMu.Lock()
+	w.mu.Lock()
+	if n := len(w.segments); n > 0 {
+		last := w.segments[n-1]
+		if last.maxSeq != 0 && last.maxSeq <= watermark && w.size >= coveredRotateSize {
+			if err := w.rotateLocked(); err != nil {
+				w.mu.Unlock()
+				w.syncMu.Unlock()
+				return err
+			}
+		}
+	}
+	i := 0
+	for i < len(w.segments)-1 && w.segments[i].maxSeq <= watermark {
+		i++
+	}
+	doomed := append(w.undone, w.segments[:i]...)
+	w.undone = nil
+	w.segments = append(w.segments[:0], w.segments[i:]...)
+	w.mu.Unlock()
+	w.syncMu.Unlock()
+
+	keep := doomed[:0]
+	for _, seg := range doomed {
+		if err := os.Remove(filepath.Join(w.dir, seg.name)); err != nil && !os.IsNotExist(err) {
+			keep = append(keep, seg)
+		}
+	}
+	w.mu.Lock()
+	w.undone = append(w.undone, keep...)
+	w.mu.Unlock()
+	return nil
+}
+
+func (w *wal) close() error {
+	w.syncMu.Lock()
+	defer w.syncMu.Unlock()
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.f == nil {
+		return nil
+	}
+	err := w.f.Close()
+	w.f = nil
+	return err
+}

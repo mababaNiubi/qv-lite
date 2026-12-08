@@ -55,21 +55,21 @@
 
 | 交付 | 已覆盖的路径与用例 |
 |---|---|
-| 库级 WAL 和表级检查点 | 两库三表交错写，只刷一张表后子进程退出，重开可找回新 tag。回归覆盖最老段回收、保持活动批次排干、唤醒预算等待者、处理断尾和报告已提交序列目录的损坏。[入口及恢复测试](../tsdbv2/store_test.go) · [背压测试](../tsdbv2/db_journal_test.go) |
-| 固定整数、布尔 | 写入、范围与末值、共享 WAL 恢复、覆盖合并、重开均走原生定长值路径。验证大于 2^53 的整数、int64 两端、false 以及一批含越界点时整批拒绝。浮点格式沿用 v5，整数和布尔使用带列类型的 v6 部件。[端到端回归](../tsdbv2/typed_table_test.go) · [归档与合并](../tsdbv2/native_column_test.go) |
-| 短文本 | QVC String 及 WAL 长度前缀保留空串、零字节和原始文本。按行数与字节数切组，边界值可单独占帧。在内存查询、子进程恢复、同时间戳覆盖、合并和重开后核对 65,536 字节的文本，65,537 字节在整批入队前拒绝。[端到端回归](../tsdbv2/typed_string_test.go) · [帧上限回归](../tsdbv2/part_text_test.go) |
-| 动态标量与固定结构 | QVP v7 用类型列和稀疏字段位置保存逐点类型、缺失与显式 null。子进程在旧版本尚有日志时加字段，写新点后退出；回放、与旧分区合并、再次重开后检查类型与字段。混合叶及 UInt64 两端、128 KiB 整点边界均有独立回归。[模式演进与并发写](../tsdbv2/schema_test.go) · [输入与边界](../tsdbv2/compound_value_test.go) · [归档与稀疏结构](../tsdbv2/compound_column_test.go) |
-| 查询表定义 | `DescribeTable` 从 TABLES 返回当前版本、逻辑类型、分区时长、精度和字段定义的独立副本。已有表句柄在 `AddFields` 成功后可写入新的可选字段。[Go 接口](../tsdbv2/schema.go) |
-| 托管浮点精度 | 日志的整数刻度码支持到 7 位。8–19 位写入规格化后的 float64 位；精度 9、19 以及最大有限浮点数已在内存、进程重启后的 WAL、刷出后和再次重开后逐位核对。[精度回归](../tsdbv2/managed_precision_test.go) |
+| 库级 WAL 和表级检查点 | 两库三表交错写，只刷一张表后子进程退出，重开可找回新 tag。回归覆盖最老段回收、保持活动批次排干、唤醒预算等待者、处理断尾和报告已提交序列目录的损坏。[入口及恢复测试](../tsdbv2/internal/engine/store_test.go) · [背压测试](../tsdbv2/internal/engine/db_journal_test.go) |
+| 固定整数、布尔 | 写入、范围与末值、共享 WAL 恢复、覆盖合并、重开均走原生定长值路径。验证大于 2^53 的整数、int64 两端、false 以及一批含越界点时整批拒绝。浮点格式沿用 v5，整数和布尔使用带列类型的 v6 部件。[端到端回归](../tsdbv2/internal/engine/typed_table_test.go) · [归档与合并](../tsdbv2/internal/engine/native_column_test.go) |
+| 短文本 | QVC String 及 WAL 长度前缀保留空串、零字节和原始文本。按行数与字节数切组，边界值可单独占帧。在内存查询、子进程恢复、同时间戳覆盖、合并和重开后核对 65,536 字节的文本，65,537 字节在整批入队前拒绝。[端到端回归](../tsdbv2/internal/engine/typed_string_test.go) · [帧上限回归](../tsdbv2/internal/engine/part_text_test.go) |
+| 动态标量与固定结构 | QVP v7 用类型列和稀疏字段位置保存逐点类型、缺失与显式 null。子进程在旧版本尚有日志时加字段，写新点后退出；回放、与旧分区合并、再次重开后检查类型与字段。混合叶及 UInt64 两端、128 KiB 整点边界均有独立回归。[模式演进与并发写](../tsdbv2/internal/engine/schema_test.go) · [输入与边界](../tsdbv2/internal/engine/compound_value_test.go) · [归档与稀疏结构](../tsdbv2/internal/engine/compound_column_test.go) |
+| 查询表定义 | `DescribeTable` 从 TABLES 返回当前版本、逻辑类型、分区时长、精度和字段定义的独立副本。已有表句柄在 `AddFields` 成功后可写入新的可选字段。[Go 接口](../tsdbv2/internal/engine/schema.go) |
+| 托管浮点精度 | 日志的整数刻度码支持到 7 位。8–19 位写入规格化后的 float64 位；精度 9、19 以及最大有限浮点数已在内存、进程重启后的 WAL、刷出后和再次重开后逐位核对。[精度回归](../tsdbv2/internal/engine/managed_precision_test.go) |
 
-实现结构归档时发现，只含少量变长值的在线合并可能在清空输入前把输出判成空，从而丢掉数据。原始回归在重放后读到三行结构、合并后读到零行。修正为先把末尾变长 run 交给行组，再判断是否所有输入已经过期。另以两条短文本经过同一条合并路径覆盖此边界。[合并输出](../tsdbv2/merge_rows.go) · [短文本合并回归](../tsdbv2/part_text_test.go)
+实现结构归档时发现，只含少量变长值的在线合并可能在清空输入前把输出判成空，从而丢掉数据。原始回归在重放后读到三行结构、合并后读到零行。修正为先把末尾变长 run 交给行组，再判断是否所有输入已经过期。另以两条短文本经过同一条合并路径覆盖此边界。[合并输出](../tsdbv2/internal/engine/merge_rows.go) · [短文本合并回归](../tsdbv2/internal/engine/part_text_test.go)
 
-QVP 的目标帧为 64 KiB，目录校验与读帧代码把解压后帧长上限设为 256 KiB。短文本的 64 KiB 单字段上限和 128 KiB 结构点总上限，为时间及目录留出空间。表内使用同一分区容器。[目录约束](../tsdbv2/part_directory.go) · [读帧约束](../tsdbv2/part_frame.go)
+QVP 的目标帧为 64 KiB，目录校验与读帧代码把解压后帧长上限设为 256 KiB。短文本的 64 KiB 单字段上限和 128 KiB 结构点总上限，为时间及目录留出空间。表内使用同一分区容器。[目录约束](../tsdbv2/internal/engine/part_directory.go) · [读帧约束](../tsdbv2/internal/engine/part_frame.go)
 
-共享 WAL 有一条额外的提交约束。已持久化的表清单包含库级序号，库恢复时会检查该序号是否落在可恢复的日志范围内。首次写一个点后立即刷表，原实现可出现 MANIFEST 水位为 1、日志同步水位仍为 0。现在刷表发布清单前会要求共享 WAL 的持久化水位至少覆盖该表当前封存内存表的最后一条记录，同时处理新段目录项。若另一张表或周期同步已经覆盖该序号，可以直接复用。额外的同步等待取决于刷表和周期同步的相对时刻。回归能观测到清单发布时的同步顺序；物理掉电还取决于文件系统和设备。[刷表顺序](../tsdbv2/commit.go) · [水位复用与恢复约束回归](../tsdbv2/shared_checkpoint_test.go)
+共享 WAL 有一条额外的提交约束。已持久化的表清单包含库级序号，库恢复时会检查该序号是否落在可恢复的日志范围内。首次写一个点后立即刷表，原实现可出现 MANIFEST 水位为 1、日志同步水位仍为 0。现在刷表发布清单前会要求共享 WAL 的持久化水位至少覆盖该表当前封存内存表的最后一条记录，同时处理新段目录项。若另一张表或周期同步已经覆盖该序号，可以直接复用。额外的同步等待取决于刷表和周期同步的相对时刻。回归能观测到清单发布时的同步顺序；物理掉电还取决于文件系统和设备。[刷表顺序](../tsdbv2/internal/engine/commit.go) · [水位复用与恢复约束回归](../tsdbv2/internal/engine/shared_checkpoint_test.go)
 
 ### 多表资源的下一项评估
 
-`OpenStore` 只开根目录清单；打开某个库时会检查其全部表的 MANIFEST 和 SERIES 头，恢复时按各表的检查点决定哪些表需要打开并重放。已创建、访问或参与回放的表会一直打开到 `Store.Close`。按默认配置，这样的表各有写入、刷出和按龄封存三个后台任务，至少三个元数据文件句柄。帧缓存上限 4 MiB、活动内存表封存阈值 32 MiB 均按表配置。Zstd 解码器的并发槽数还与 GOMAXPROCS 有关。未打开的冷表只保留目录定义和库级水位等记录。[库恢复与按需开表](../tsdbv2/database.go) · [后台任务](../tsdbv2/engine.go) · [每表压缩与缓存资源](../tsdbv2/part_store.go)
+`OpenStore` 只开根目录清单；打开某个库时会检查其全部表的 MANIFEST 和 SERIES 头，恢复时按各表的检查点决定哪些表需要打开并重放。已创建、访问或参与回放的表会一直打开到 `Store.Close`。按默认配置，这样的表各有写入、刷出和按龄封存三个后台任务，至少三个元数据文件句柄。帧缓存上限 4 MiB、活动内存表封存阈值 32 MiB 均按表配置。Zstd 解码器的并发槽数还与 GOMAXPROCS 有关。未打开的冷表只保留目录定义和库级水位等记录。[库恢复与按需开表](../tsdbv2/internal/engine/database.go) · [后台任务](../tsdbv2/internal/engine/engine.go) · [每表压缩与缓存资源](../tsdbv2/internal/engine/part_store.go)
 
 需要评估的是曾访问过、随后长期闲置的表。每多打开一张小表占多少实际常驻堆和句柄，决定是否值得回收表引擎或按需分配读资源。比较时应固定 CPU 配额、表内数据和访问方式。自动回收还涉及已有表句柄的再次使用，以及旧查询快照与共享日志的所有权，需在实施前确认策略。

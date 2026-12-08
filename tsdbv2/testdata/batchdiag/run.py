@@ -44,18 +44,39 @@ def add_counter(overlays, build_dir, path, anchor, addition, count):
 def build(build_dir, env, root=ROOT):
     # These files exist only in the Go tool's build view. V1's normal flusher
     # handles the final WAL so both archived sizes cover every submitted row.
+    v2_api = root / "tsdbv2"
+    v2_engine = v2_api / "internal/engine"
+    moved = v2_engine.is_dir()
+    if not moved:
+        v2_engine = v2_api
+    v2_probe = HERE / "v2_probe.go.in"
+    if moved:
+        source = v2_probe.read_text(encoding="utf-8")
+        v2_probe = build_dir / v2_probe.name
+        v2_probe.write_text(source.replace("package tsdbv2", "package engine", 1)
+                            .replace("db.frameSeq", "db.write.seq"), encoding="utf-8")
     overlays = {
         str(root / "tsdb/bench_matrix_probe.go"): str(HERE / "v1_probe.go.in"),
-        str(root / "tsdbv2/bench_matrix_probe.go"): str(HERE / "v2_probe.go.in"),
+        str(v2_engine / "bench_matrix_probe.go"): str(v2_probe),
     }
+    if moved:
+        # The driver uses the public package in both versions. Forward the
+        # diagnostic clock only in the overlay; DB's probe method is already
+        # accessible through the type alias.
+        clock = build_dir / "v2_clock.go.in"
+        clock.write_text('package tsdbv2\n'
+                         'import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine"\n'
+                         'func BenchmarkClockNanos() int64 { return engine.BenchmarkClockNanos() }\n',
+                         encoding="utf-8")
+        overlays[str(v2_api / "bench_clock_probe.go")] = str(clock)
     if root != ROOT:
         for driver in HERE.glob("*.go"):
-            overlays[str(root / "tsdbv2/testdata/batchdiag" / driver.name)] = str(driver)
+            overlays[str(v2_api / "testdata/batchdiag" / driver.name)] = str(driver)
     write_v1 = "if _, err := ws.writeBuffer.Write(batchBuf); err != nil {"
     add_counter(overlays, build_dir, root / "tsdb/wal_write.go", write_v1,
                 "diagV1WalBytes.Add(uint64(len(batchBuf))); diagV1Calls.Add(1)\n" + write_v1, 2)
     write_v2 = "n, err := w.f.Write(frames)"
-    add_counter(overlays, build_dir, root / "tsdbv2/wal.go", write_v2,
+    add_counter(overlays, build_dir, v2_engine / "wal.go", write_v2,
                 write_v2 + "\n diagWalB.Add(uint64(n)); diagWalCalls.Add(1)", 1)
     overlay = build_dir / "overlay.json"
     overlay.write_text(json.dumps({"Replace": overlays}), encoding="utf-8")

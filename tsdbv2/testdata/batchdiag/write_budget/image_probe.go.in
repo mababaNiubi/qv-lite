@@ -1,0 +1,22 @@
+package archive
+
+import (
+	"crypto/sha256"
+	"io"
+)
+
+func (s *Image) ProbeCapacity() int64 { return int64(cap(s.buf)) }
+func (s *Image) ProbeSize() int64     { return s.size }
+
+func (s *Image) ProbeHash() ([32]byte, error) {
+	if s.spill == nil {
+		return sha256.Sum256(s.buf), nil
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, io.NewSectionReader(s.spill, 0, s.size)); err != nil {
+		return [32]byte{}, err
+	}
+	var sum [32]byte
+	copy(sum[:], h.Sum(nil))
+	return sum, nil
+}

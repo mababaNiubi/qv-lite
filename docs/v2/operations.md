@@ -4,7 +4,7 @@
 
 ## 打开时哪些设置会生效
 
-`OpenStore(root, Options{...})` 的参数既包括建表默认值，也包括本次运行的资源配置。对已有托管表，打开时从 TABLES 重新装入表类型、字段模式、浮点精度和分区时长。换机器或者改进程配置时，用 `Database.DescribeTable(name)` 核对实际表定义。独立浮点入口 `Open` 没有这份库级表注册目录，重开时应传回原精度和分区时长。[默认值](../../tsdbv2/options.go) · [按表定义打开](../../tsdbv2/database.go) · [定义查询](../../tsdbv2/schema.go)
+`OpenStore(root, Options{...})` 的参数既包括建表默认值，也包括本次运行的资源配置。对已有托管表，打开时从 TABLES 重新装入表类型、字段模式、浮点精度和分区时长。换机器或者改进程配置时，用 `Database.DescribeTable(name)` 核对实际表定义。独立浮点入口 `Open` 没有这份库级表注册目录，重开时应传回原精度和分区时长。[默认值](../../tsdbv2/internal/engine/options.go) · [按表定义打开](../../tsdbv2/internal/engine/database.go) · [定义查询](../../tsdbv2/internal/engine/schema.go)
 
 | Options 字段 | 零值对应的行为 | 作用及取舍 |
 |---|---|---|
@@ -21,26 +21,26 @@
 | `CompressWorkers` | 0，在提交线程顺序压帧 | 0 和 1 均顺序执行。设为 2–32 可并行压帧，提交线程仍按顺序写帧。活跃表同时刷出时，CPU 和在途帧内存按并发工作量增长。 |
 | `FrameCacheBytes` | 每表 4 MiB | 前台缓存通过校验的解压帧；负值关闭缓存。冷启动千序列末值与重复查同一小窗口的缓存行为不同。 |
 
-实现可从[接入批所有权](../../tsdbv2/ingest.go)、[封表和排干](../../tsdbv2/flush.go)、[库级水位](../../tsdbv2/db_journal.go)、[压缩工作线程](../../tsdbv2/part_compression.go)和[帧缓存](../../tsdbv2/frame_cache.go)核对。
+实现可从[接入批所有权](../../tsdbv2/internal/engine/ingest.go)、[封表和排干](../../tsdbv2/internal/engine/flush.go)、[库级水位](../../tsdbv2/internal/engine/db_journal.go)、[压缩工作线程](../../tsdbv2/internal/engine/part_compression.go)和[帧缓存](../../tsdbv2/internal/engine/frame_cache.go)核对。
 
 ### 独立浮点表的写入缓冲额度
 
-嵌入 Go 时可以用 `tsdbv2.Open(dir, tsdbv2.Options{WriteBufferBytes: 64 << 20, Sync: tsdbv2.Synced})`。这给接入、构帧与内存表预留 64 MiB 的写入额度，含等待刷出的表和仍被旧查询持有的写入缓冲。QVP 刷出及合并的临时工作区、序列目录、查询结果和 Go 运行时另外占用内存。根据这些开销给进程留出额外空间。[额度实现](../../tsdbv2/write_budget.go)
+嵌入 Go 时可以用 `tsdbv2.Open(dir, tsdbv2.Options{WriteBufferBytes: 64 << 20, Sync: tsdbv2.Synced})`。这给接入、构帧与内存表预留 64 MiB 的写入额度，含等待刷出的表和仍被旧查询持有的写入缓冲。QVP 刷出及合并的临时工作区、序列目录、查询结果和 Go 运行时另外占用内存。根据这些开销给进程留出额外空间。[额度实现](../../tsdbv2/internal/engine/write_budget.go)
 
 - `db.WriteBufferStats()` 返回当前使用的预留字节、打开以来的峰值、上限和正在等待额度的调用数。它反映资源归属与保守预留，可与进程 RSS 配合观察。内存表排干后，已缓存的接入块和固定 WAL 工作区仍可能占一小部分额度。
 - 可容纳的批次在空间不足时等待，已有批次继续追加、发布、刷出。旧读者结束后，它最后引用的已提交内存表才能归还额度。大于单批上限返回 `ErrWriteBatchTooLarge`，错误里带最大行数，调用方可在下一次接入前缩小批次。
-- 打开目录时按帧读取并校验 WAL。需要腾出额度时，将已验证的完整帧前缀刷入 QVP 和清单。遇到大于当前恢复工作区的历史帧，会返回 `ErrWALFrameTooLarge` 并保留 WAL。用较大额度或原配置重开并完成 `Flush()`，随后可采用小额度再次打开。[恢复实现](../../tsdbv2/write_budget_recovery.go) · [回归](../../tsdbv2/write_budget_test.go)
+- 打开目录时按帧读取并校验 WAL。需要腾出额度时，将已验证的完整帧前缀刷入 QVP 和清单。遇到大于当前恢复工作区的历史帧，会返回 `ErrWALFrameTooLarge` 并保留 WAL。用较大额度或原配置重开并完成 `Flush()`，随后可采用小额度再次打开。[恢复实现](../../tsdbv2/internal/engine/write_budget_recovery.go) · [回归](../../tsdbv2/internal/engine/write_budget_test.go)
 
 ### 两种经常混淆的等待
 
-- **写入返回前等待。** 库级 WAL 接收预算或本表接入队列可能阻塞调用方。队列后面还有每表有界的封存队列。查询一个刚写入的 tag 时也可能要等本表写线程先发布。若关心写入是否跟得上，分别计接收返回、查询可见和 Flush/Sync 排干三个时刻。[接入与背压](../../tsdbv2/ingest.go) · [多表验收口径](../../tsdbv2/testdata/batchdiag/managed_store/README.md)
-- **调用 Sync 与 Flush。** 托管表的 Sync 先等本表此前批次发布，再同步共享日志。它不会替其他表把还在各自接入队列中的批次推进到 WAL。Flush 等本表此前点提交到分区并完成相应后台工作。做一致的离线复制时，应让整个实例成功关闭。[同步](../../tsdbv2/engine.go) · [刷表](../../tsdbv2/flush.go) · [关闭实例](../../tsdbv2/store.go)
+- **写入返回前等待。** 库级 WAL 接收预算或本表接入队列可能阻塞调用方。队列后面还有每表有界的封存队列。查询一个刚写入的 tag 时也可能要等本表写线程先发布。若关心写入是否跟得上，分别计接收返回、查询可见和 Flush/Sync 排干三个时刻。[接入与背压](../../tsdbv2/internal/engine/ingest.go) · [多表验收口径](../../tsdbv2/testdata/batchdiag/managed_store/README.md)
+- **调用 Sync 与 Flush。** 托管表的 Sync 先等本表此前批次发布，再同步共享日志。它不会替其他表把还在各自接入队列中的批次推进到 WAL。Flush 等本表此前点提交到分区并完成相应后台工作。做一致的离线复制时，应让整个实例成功关闭。[同步](../../tsdbv2/internal/engine/engine.go) · [刷表](../../tsdbv2/internal/engine/flush.go) · [关闭实例](../../tsdbv2/internal/engine/store.go)
 
 ## 过期与磁盘空间何时回收
 
-若当前时刻为 `now`，正数保留时长为 `R`，写入检查的下界是 `max(已发布截止值, now-R)`。查询使用所取快照中的已发布截止值。长时间运行的程序若希望历史查询随时间滑动，可在应用维护时机调用表的 `Expire(now-R)` 并检查错误；按年龄刷表的定时器只负责封表。清单把截止值持久化，重新打开时正数 Retention 也会参与推进截止值。[写入校验](../../tsdbv2/write.go) · [打开时处理](../../tsdbv2/shared_table.go) · [查询截止值](../../tsdbv2/query.go)
+若当前时刻为 `now`，正数保留时长为 `R`，写入检查的下界是 `max(已发布截止值, now-R)`。查询使用所取快照中的已发布截止值。长时间运行的程序若希望历史查询随时间滑动，可在应用维护时机调用表的 `Expire(now-R)` 并检查错误；按年龄刷表的定时器只负责封表。清单把截止值持久化，重新打开时正数 Retention 也会参与推进截止值。[写入校验](../../tsdbv2/internal/engine/write.go) · [打开时处理](../../tsdbv2/internal/engine/shared_table.go) · [查询截止值](../../tsdbv2/internal/engine/query.go)
 
-`Expire(t)` 保留时间 `>= t` 的点，返回退役的**数据区数**。即便返回 0，位于边界分区内且早于 t 的行也会对新查询隐藏。物理回收还要等整个分区退役或数据重新合并，以及最后持有旧版本的读者释放引用。传入的 t 若不大于已记录的截止值，水位保持原值。[过期提交](../../tsdbv2/expiry.go) · [快照引用](../../tsdbv2/snapshot.go)
+`Expire(t)` 保留时间 `>= t` 的点，返回退役的**数据区数**。即便返回 0，位于边界分区内且早于 t 的行也会对新查询隐藏。物理回收还要等整个分区退役或数据重新合并，以及最后持有旧版本的读者释放引用。传入的 t 若不大于已记录的截止值，水位保持原值。[过期提交](../../tsdbv2/internal/engine/expiry.go) · [快照引用](../../tsdbv2/internal/engine/snapshot.go)
 
 ## 如何解释整库大小
 
@@ -61,7 +61,7 @@
 3. 恢复到独立目录，使用支持该格式的引擎和预期的运行选项打开副本，尤其核对 Retention。依次打开需要验收的库、表，核对定义、历史范围和末值。只执行 `OpenStore` 尚未触发每个库的日志恢复，也没有读到每个数据帧。
 4. 核对成功后再让应用切换路径。保留原始备份，后续验证使用它的副本；打开和恢复本身可能截断不完整的末次追加、清理临时文件或回收过期数据。
 
-整个实例根目录可以改名或迁移。库和表的数字 ID 子目录及内部相对路径须原样保留，混入另一份备份的同名文件可能破坏目录身份或检查点之间的对应关系。现有 V1 存储通过原入口读取，当前手册覆盖同格式 V2 实例的复制；V1 历史导入需要单独的数据转换流程。[目录身份检查](../../tsdbv2/catalog_registry.go) · [完整性与恢复用例](../../tsdbv2/store_test.go)
+整个实例根目录可以改名或迁移。库和表的数字 ID 子目录及内部相对路径须原样保留，混入另一份备份的同名文件可能破坏目录身份或检查点之间的对应关系。现有 V1 存储通过原入口读取，当前手册覆盖同格式 V2 实例的复制；V1 历史导入需要单独的数据转换流程。[目录身份检查](../../tsdbv2/internal/engine/catalog_registry.go) · [完整性与恢复用例](../../tsdbv2/internal/engine/store_test.go)
 
 ## 从症状找到下一步
 
@@ -75,4 +75,4 @@
 | 出现 `.bad` 或查询读帧报错 | 某些在打开时已证实损坏的数据区会先保留坏副本，再从清单退役；按需解帧时的 CRC 错误可在实际查询才出现。 | 把受影响历史范围与原始采集、备份对照。隔离后的成功打开并不构成所有行完整的证明。 |
 | 写入长时间等待或返回 I/O 错误 | 分清是接收前背压、库级日志同步、分区提交还是查询等发布；核对剩余空间和保留日志。持久化错误可能随后续写入、Flush、Sync 或 Close 返回。 | 预算阻塞时保留已有工作让它排干；遇持久化错误应保留首个错误及路径，恢复健康存储并从一致状态重开，对照业务数据边界。 |
 
-对应实现和故障用例见[库级背压](../../tsdbv2/db_journal_test.go)、[日志断尾与损坏](../../tsdbv2/shared_wal_test.go)、[损坏区处理](../../tsdbv2/recovery.go)及[已验证的平台边界](../../tsdbv2/SYSTEM_TESTS.md)。子进程退出回归验证进程故障；实际设备掉电保障还受文件系统和磁盘写缓存影响。
+对应实现和故障用例见[库级背压](../../tsdbv2/internal/engine/db_journal_test.go)、[日志断尾与损坏](../../tsdbv2/internal/engine/shared_wal_test.go)、[损坏区处理](../../tsdbv2/internal/engine/recovery.go)及[已验证的平台边界](../../tsdbv2/SYSTEM_TESTS.md)。子进程退出回归验证进程故障；实际设备掉电保障还受文件系统和磁盘写缓存影响。

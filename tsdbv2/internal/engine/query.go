@@ -1,0 +1,221 @@
+package engine
+
+import (
+	"cmp"
+	"math"
+	"slices"
+	"sort"
+)
+
+type wordSample struct {
+	Tms int64
+	V   uint64
+}
+
+// MaxTextBytes bounds one stored text field in bytes. The writer can fit a
+// single maximum-size value and its QVC/index overhead in the read-frame limit.
+const MaxTextBytes = defaultFrameRaw
+
+type textSample struct {
+	Tms int64
+	V   string
+}
+
+func (s textSample) timestamp() int64 { return s.Tms }
+
+func (s wordSample) floatSample() Sample { return Sample{s.Tms, math.Float64frombits(s.V)} }
+func (s Sample) timestamp() int64        { return s.Tms }
+func (s wordSample) timestamp() int64    { return s.Tms }
+
+// The timestamp index and source priority are shared by fixed-width types.
+// Build each result in its final representation while visiting its source.
+type rangeProjection[S timestamped] struct {
+	memory func(row, []string) S
+	text   func(*memtable) []string
+	disk   func(*part, uint32, int64, int64, []S, *readBuf) ([]S, error)
+}
+
+var floatProjection = rangeProjection[Sample]{
+	memory: func(r row, _ []string) Sample { return Sample{r.ts, math.Float64frombits(r.word)} },
+	disk:   (*part).read,
+}
+
+var wordProjection = rangeProjection[wordSample]{
+	memory: func(r row, _ []string) wordSample { return wordSample{r.ts, r.word} },
+	disk:   (*part).readWords,
+}
+
+var textProjection = rangeProjection[textSample]{
+	memory: func(r row, values []string) textSample { return textSample{r.ts, values[r.word]} },
+	disk:   (*part).readText,
+	text:   (*memtable).textSnapshot,
+}
+
+func (db *DB) queryText(tag string, start, end int64) ([]textSample, error) {
+	return textProjection.query(db, tag, start, end)
+}
+
+// Query returns the rows of tag in [start, end], ordered by timestamp. When
+// several sources hold the same timestamp the newest one wins.
+func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
+	return floatProjection.query(db, tag, start, end)
+}
+
+func (db *DB) queryWords(tag string, start, end int64) ([]wordSample, error) {
+	return wordProjection.query(db, tag, start, end)
+}
+
+func (p rangeProjection[S]) query(db *DB, tag string, start, end int64) ([]S, error) {
+	db.filesMu.RLock()
+	defer db.filesMu.RUnlock()
+	if err := db.errClosed(); err != nil {
+		return nil, err
+	}
+	// Admission assigns the series ID. Wait for the worker to write the
+	// preceding batches to the WAL and publish their rows before taking
+	// the read snapshot.
+	if err := db.waitIngest(); err != nil {
+		return nil, err
+	}
+	s := db.cat.resolve(tag)
+	if s == nil {
+		return nil, ErrTagNotFound
+	}
+	snap := db.acquire()
+	defer db.release(snap)
+	return p.readSnapshot(db, snap, s.id, start, end)
+}
+
+// query merges the sources newest first: the active memtable, the sealed
+// ones, then the parts. Each source is read without touching any other.
+// The query reuses a single set of frame buffers across all sources.
+func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, error) {
+	return floatProjection.readSnapshot(db, snap, sid, start, end)
+}
+
+func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, start, end int64) ([]S, error) {
+	start = max(start, snap.expireBefore)
+	if start > end {
+		return nil, nil
+	}
+	b := borrowReadBuf(db.parts.cache)
+	defer b.recycle()
+	var local [8][]S
+	srcs := local[:0]
+	addMemtable := func(m *memtable, active bool) {
+		if rows, runs, unordered, dup, ok := m.lookup(sid, active); ok {
+			var values []string
+			if p.text != nil {
+				values = p.text(m)
+			}
+			if found := p.appendRows(nil, rows, runs, start, end, unordered, dup, values); len(found) > 0 {
+				srcs = append(srcs, found)
+			}
+		}
+	}
+	addMemtable(snap.active, true)
+	for _, m := range snap.sealed {
+		addMemtable(m, false)
+	}
+	// The cutoff makes start nonnegative, and the range is nonempty.
+	lo, hi := partitionOf(start, db.opts.PartitionInterval), partitionOf(end, db.opts.PartitionInterval)
+	first := sort.Search(len(snap.parts), func(i int) bool { return snap.parts[i].pid >= lo })
+	for _, part := range snap.parts[first:] {
+		if part.pid > hi {
+			break
+		}
+		if part.maxTs < start || part.minTs > end {
+			continue
+		}
+		found, err := p.disk(part, sid, start, end, nil, b)
+		if err != nil {
+			return nil, err
+		}
+		if len(found) > 0 {
+			srcs = append(srcs, found)
+		}
+	}
+	switch len(srcs) {
+	case 0:
+		return nil, nil
+	case 1:
+		return srcs[0], nil
+	}
+	return mergeSamples(srcs), nil
+}
+
+// appendRows appends the rows in [start, end] to dst, in the order they
+// arrived, so that a stable sort keeps that order among equal timestamps
+// and the newest of them can win. The memtable itself is never modified,
+// because other readers may be looking at it.
+//
+// The rows arrive in runs of rising timestamps, and the window of each
+// run is found by binary search, so only the window's rows are looked at:
+// a dense series holds two million rows in a memtable, and a query for a
+// second of it must not read all of them, late rows or not. A buffer
+// whose runs are not tracked, because there were too many of them, is
+// looked at row by row.
+func appendRows(dst []Sample, rows []row, runs []int32, start, end int64, unordered, dup bool) []Sample {
+	return floatProjection.appendRows(dst, rows, runs, start, end, unordered, dup, nil)
+}
+
+func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start, end int64, unordered, dup bool, values []string) []S {
+	n0 := len(dst)
+	if len(rows) == 0 {
+		return dst
+	}
+	if unordered && len(runs) == 0 {
+		for i := range rows {
+			if rows[i].ts >= start && rows[i].ts <= end {
+				dst = append(dst, p.memory(rows[i], values))
+			}
+		}
+	} else {
+		for from, r := 0, 0; ; r++ {
+			to := len(rows)
+			if r < len(runs) {
+				to = int(runs[r])
+			}
+			lo, hi := runWindow(rows[from:to], start, end)
+			dst = slices.Grow(dst, hi-lo)
+			for _, r := range rows[from+lo : from+hi] {
+				dst = append(dst, p.memory(r, values))
+			}
+			if to == len(rows) {
+				break
+			}
+			from = to
+		}
+	}
+	if unordered {
+		slices.SortStableFunc(dst[n0:], func(a, b S) int { return cmp.Compare(a.timestamp(), b.timestamp()) })
+	}
+	if unordered || dup {
+		// A stable sort keeps arrival order among equal timestamps, so the
+		// last of them is the newest.
+		n := n0
+		for i := n0; i < len(dst); i++ {
+			if n > n0 && dst[n-1].timestamp() == dst[i].timestamp() {
+				dst[n-1] = dst[i]
+			} else {
+				dst[n] = dst[i]
+				n++
+			}
+		}
+		dst = dst[:n]
+	}
+	return dst
+}
+
+// runWindow returns, as indexes into run, the rows of one run, whose
+// timestamps rise, that lie in [start, end].
+func runWindow(run []row, start, end int64) (lo, hi int) {
+	lo, hi = 0, len(run)
+	if run[0].ts < start {
+		lo = sort.Search(len(run), func(i int) bool { return run[i].ts >= start })
+	}
+	if run[len(run)-1].ts > end {
+		hi = sort.Search(len(run), func(i int) bool { return run[i].ts > end })
+	}
+	return lo, hi
+}

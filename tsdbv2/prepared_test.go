@@ -423,3 +423,70 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 	}
 	check(table, "reopened")
 }
+
+func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
+	dir := t.TempDir()
+	opts := Options{FlushInterval: -1}
+	s, err := OpenStore(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	database, err := s.CreateDatabase("plant")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := database.CreateFloatTable("temperature", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const tags = 1000
+	names := make([]string, tags)
+	for i := range names {
+		names[i] = tagN(i)
+	}
+	refs, err := table.PrepareTags(names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Reference only the last prepared id. The shared WAL must declare every
+	// name in between so recovery can rebuild the catalog in id order.
+	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[tags-1], Timestamp: testBase, Value: 1.5}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := table.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := table.Query(names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
+		t.Fatalf("before crash: %v, %v", got, err)
+	}
+
+	// Drop the table without a checkpoint, leaving the accepted batch only in
+	// the shared WAL. Capture the engine before Store.Close tears it down.
+	view, ok := table.(floatTableView)
+	if !ok {
+		t.Fatalf("table handle type %T", table)
+	}
+	engine, ok := view.FloatTable.(*DB)
+	if !ok {
+		t.Fatalf("table engine type %T", view.FloatTable)
+	}
+	engine.abandon()
+	_ = s.Close()
+
+	s, err = OpenStore(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	database, err = s.Database("plant")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err = database.FloatTable("temperature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := table.Query(names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
+		t.Fatalf("after WAL recovery: %v, %v", got, err)
+	}
+}

@@ -708,6 +708,19 @@ Windows x64、Go 1.26.5、GOMAXPROCS=4，代码为 `97ac4db`。下表每格依�
 
 最后一列是普通端到端时间除以 prepared 端到端时间加 `prep`，大于 1 表示含准备仍更快。1/10/100 序列的差异落在运行波动内；1,000 序列 prepared 只有 0.82×，因为每点要现场构造 `RefPoint`，而 1,000 个 tag 的哈希和查表本来就大多命中缓存；10,000 序列持平。10 万序列是明确的正结果：写入 2.54×，端到端 1.50×，把 60.3 ms 的一次性准备算进去仍有约 1.21×。重复轮询时准备只付一次，后续轮次才接近排除准备后的 1.50×。预构造版本的 5 轮复跑中位数为普通写入 3.54 Mpts/s、prepared 6.45 Mpts/s（1.82×），端到端 1.96 → 2.69 Mpts/s（1.37×），`prep` 中位数 98 ms，含准备约 1.08×；方向与上表一致，数值差异来自计时口径和运行波动。
 
+**轮询摊销实测。** `qv2pollbench` 固定 10 万 tag，每 tag 每轮 10 点，共 100 万点/轮，连续 5 轮，每轮写完立即 `Flush`，句柄跨轮复用；两种模式 ABBA 交替 3 轮，`CompressWorkers=0`。普通模式每轮现场构造 `Point`，prepared 每轮现场构造 `RefPoint`，避免把全量数组预构造的偏差带进来。
+
+| 口径 | 普通 | prepared | 比值 |
+|---|---:|---:|---:|
+| 5 轮总写入 | 5.53 Mpts/s | 11.17 Mpts/s | 2.02× |
+| 5 轮总端到端（不含 `prep`） | 3.10 Mpts/s | 4.33 Mpts/s | 1.40× |
+| 首轮端到端，prepared 加 `PrepareTags` | 0.358 s | 0.295 s | 1.21× |
+| 第 2–5 轮平均端到端 | 0.297 s/轮 | 0.224 s/轮 | 1.32× |
+
+每轮 100 万点的刷出时间中位数普通约 146 ms、prepared 约 138 ms，端到端差距主要来自写入段。`PrepareTags` 中位数 62 ms，10 万句柄占 1.6 MB；后续轮次没有再次分配句柄。两种模式 5 轮后的 payload 均为 16,366,067 B、整库 18,755,141 B，首 tag 50 行校验和均为 `99df91b65372e4e8`。这组结果直接验证了准备成本可在持续轮询中摊销；当前程序每轮只写 10 点/tag，若现场每轮点数更多，首轮占比还会更低。
+
+**CPU 剖面。** 同一轮询负载用 `runtime/pprof` 各采一份，profiling 会放大刷出等待和 GC，绝对值不能对比，只看热点占比。普通模式总样本 2.53 s：`catalog.resolve` 0.68 s 累计（26.9%），`WriteBatch`/`enqueue` 0.77 s（30.4%），`encodeMemtable` 0.91 s（36.0%），Zstd 0.43 s（17.0%）。prepared 总样本 3.83 s：`catalog.resolve` 已不在前列，`WriteBatchRefs` 只有 0.09 s（2.4%），`main.main` 含每批构造 `RefPoint` 为 0.30 s（7.8%），而 `encodeMemtable` 2.22 s（58.0%），其中 Zstd 1.09 s（28.5%）、QVC `Encoder.Append` 0.85 s（22.2%）、`appendBatch` 0.60 s（15.7%）。prepared 把目标热点从 tag 解析移走，下一层限制已经落到刷出的列编码、Zstd 和提交路径；profiling 轮次的刷出时间波动较大，这组比例只用于定位，不作为吞吐结论。
+
 **落盘与回读。** 六个档位中，两种模式的 `payload_bytes`、`stored_bytes` 和查询校验和逐项相同；例如 10 万序列均为 payload 3,273,387 B、整库 5,662,401 B、校验和 `4d4ae96b7f079550`。生产 API 的 5 轮结果也保持同一组字节。逐字节回归另在 `prepared_test.go` 中比较两份目录的 `.qvp` 文件，普通与 prepared 生成的文件名和内容相同。原因很直接：prepared 只跳过 tag 解析，后端的精度取整、帧编码、WAL、封存、压缩和提交仍走原路径。
 
 **边界和资源。** 句柄只在返回它的那次 `Open` 内有效，跨 `Flush` 和封存有效；`Close` 后或重新打开目录后必须重新 `PrepareTags`。`SeriesRef` 占 16 B，`RefPoint` 占 32 B；10 万个句柄约 1.6 MB，按 8,192 点一批构造 `RefPoint` 时额外约 256 KB，不需要为全量数据保留一份展开后的切片。非浮点表返回 `ErrPreparedNotFloat`；零句柄、别的表或重开前的句柄返回 `ErrInvalidSeriesRef`。`PrepareTags` 会登记整组 tag，即使某些 tag 之后没有写入；需要控制无点序列时应只准备确实会轮询的集合。
@@ -716,4 +729,4 @@ Windows x64、Go 1.26.5、GOMAXPROCS=4，代码为 `97ac4db`。下表每格依�
 
 **采纳动作。** 生产代码新增 `tsdbv2/prepared.go`，并把 `PrepareTags`/`WriteBatchRefs` 加到 `FloatTable` 接口。回归覆盖普通路径与 prepared 的逐字节落盘一致、跨封存和 `Flush`、关闭/重开后的句柄失效、保留期和负时间戳错误、托管浮点表，以及非浮点表的拒绝。托管表共用库级 WAL，原本假设新序列按首点顺序声明；预解析会一次分配连续 ID，所以 `appendShared` 现在会在首个被引用的 ID 前补齐中间未写过的 prepared 名称，保证恢复仍能按 ID 顺序重建目录，新增回归 `TestPreparedManagedTagGaps`。`WriteBatch` 仍是默认入口；没有改动文件格式、编码器或恢复路径。
 
-**下一项待评估。** 先用真实轮询轮次测摊销：固定 10 万 tag，重复 N 轮每 tag 的 10 个点，把 `PrepareTags` 计入首轮端到端，确认后续轮次的稳定吞吐和句柄内存峰值。然后重新看 prepared 路径的 CPU 剖面，当前 10 万序列的写入已从约 5 提升到约 10 Mpts/s，刷出、压缩和 GC 可能成为新的限制。并行压缩已在 10,000 和 100,000 序列的成对试验中缩短端到端，下一步补峰值 RSS/CPU 和 1,000–10,000 序列之间的切点，再决定是否按刷出规模自动启用。若现场 tag 集合持续变化，还需评估只准备已知集合、按需补充新句柄的接口，而不是每轮全量重建。
+**下一项待评估。** prepared 的下一层热点已定位到 `encodeMemtable` 的 QVC/Zstd 和提交路径，下一步按同一负载对比 `CompressWorkers=0/4` 的 CPU、峰值 RSS 和 1,000–10,000 序列之间的切点，决定是否按刷出规模自动启用。`RefPoint` 构造约占 prepared 样本 7.8%，若现场每批都重新分配，可评估复用输入缓冲或让调用方直接持有 `[]RefPoint`；这不是当前首要瓶颈。托管表首个高 ID 引用会补齐中间 prepared 名称，若现场一次准备大量暂时不写的 tag，需要测首块 WAL 的名称字节和延迟。若现场 tag 集合持续变化，还需评估只准备已知集合、按需补充新句柄的接口，而不是每轮全量重建。

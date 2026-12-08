@@ -57,7 +57,7 @@ return status.Sync()
 
 ### 重复 tag 的批量写
 
-采集端反复轮询同一组 tag 时，可以先解析一次，之后每批写入不再计算 tag 哈希、也不再查序列表。句柄在同一张打开的表内跨封存和 `Flush` 保持有效，关闭或重开目录后必须重新准备。它只适用于浮点表；其他类型仍使用 `WriteBatch` 或 `ValueTable`。一次性 tag 集合或 tag 很少时直接使用 `WriteBatch` 即可，准备和构造 `RefPoint` 的成本可能抵消节省；高基数短序列的收益最明显。
+采集端反复轮询同一组 tag 时，可以先解析一次，之后每批写入不再计算 tag 哈希、也不再查序列表。句柄在同一张打开的表内跨封存和 `Flush` 保持有效，关闭或重开目录后必须重新准备。它只适用于浮点表；其他类型仍使用 `WriteBatch` 或 `ValueTable`。一次性 tag 集合或 tag 很少时直接使用 `WriteBatch` 即可，准备和构造 `RefPoint` 的成本可能抵消节省；高基数短序列的收益最明显。tag 集合增长时只把新增 tag 传给 `PrepareTags`，已有 tag 不会重复创建；单个新增可用 `PrepareTag`，批量新增仍应使用 `PrepareTags`。
 
 ```go
 refs, err := table.PrepareTags(tags)

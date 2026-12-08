@@ -383,25 +383,32 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The first published block references ids 50, 3 and 99. The prepared
-	// ids in between have no points yet and must still be declared in order.
+	// The first published block references ids 50, 3, 99 and a later
+	// incremental id. The prepared ids in between have no points yet and
+	// must still be declared in order.
+	extra, err := table.PrepareTag(tagN(100))
+	if err != nil {
+		t.Fatal(err)
+	}
 	var points []RefPoint
 	for _, i := range []int{50, 3, 99} {
 		points = append(points, RefPoint{Ref: refs[i], Timestamp: testBase + int64(i), Value: float64(i)})
 	}
+	points = append(points, RefPoint{Ref: extra, Timestamp: testBase + 100, Value: 100})
 	if err := table.WriteBatchRefs(points); err != nil {
 		t.Fatal(err)
 	}
 	check := func(table FloatTable, stage string) {
 		t.Helper()
-		for _, i := range []int{50, 3, 99} {
-			got, err := table.Query(names[i], 0, 1<<62)
+		for _, i := range []int{50, 3, 99, 100} {
+			tag := tagN(i)
+			got, err := table.Query(tag, 0, 1<<62)
 			if err != nil {
-				t.Fatalf("%s: %s: %v", stage, names[i], err)
+				t.Fatalf("%s: %s: %v", stage, tag, err)
 			}
 			want := []Sample{{testBase + int64(i), float64(i)}}
 			if !slices.Equal(got, want) {
-				t.Fatalf("%s: %s = %v, want %v", stage, names[i], got, want)
+				t.Fatalf("%s: %s = %v, want %v", stage, tag, got, want)
 			}
 		}
 	}
@@ -488,5 +495,58 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 	}
 	if got, err := table.Query(names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
 		t.Fatalf("after WAL recovery: %v, %v", got, err)
+	}
+}
+
+func TestPreparedIncrementalTags(t *testing.T) {
+	opts := Options{FlushInterval: -1, FloatPrecision: 2}
+	db, err := Open(t.TempDir(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	first, err := db.PrepareTags([]string{tagN(0), tagN(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := db.PrepareTag(tagN(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := db.PrepareTag(tagN(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again != first[0] {
+		t.Fatal("preparing an existing tag returned a different ref")
+	}
+	more, err := db.PrepareTags([]string{tagN(1), tagN(3)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if more[0] != first[1] {
+		t.Fatal("PrepareTags changed an existing tag's ref")
+	}
+	refs := []SeriesRef{first[0], first[1], second, more[1]}
+	for i, ref := range refs {
+		if err := db.WriteBatchRefs([]RefPoint{{Ref: ref, Timestamp: testBase + int64(i), Value: float64(i)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, tag := range []string{tagN(0), tagN(1), tagN(2), tagN(3)} {
+		got, err := db.Query(tag, 0, 1<<62)
+		if err != nil || !slices.Equal(got, []Sample{{testBase + int64(i), float64(i)}}) {
+			t.Fatalf("%s: %v, %v", tag, got, err)
+		}
+	}
+	if _, err := db.PrepareTag(tagN(4)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.PrepareTag(tagN(5)); !errors.Is(err, ErrClosed) {
+		t.Errorf("prepare after close: %v, want ErrClosed", err)
 	}
 }

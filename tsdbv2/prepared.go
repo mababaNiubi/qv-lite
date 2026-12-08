@@ -64,6 +64,25 @@ func (db *DB) PrepareTags(tags []string) ([]SeriesRef, error) {
 	return refs, nil
 }
 
+// PrepareTag resolves or creates one tag. It is the incremental form for a
+// producer that discovers tags one at a time; use PrepareTags for a batch of
+// new tags.
+func (db *DB) PrepareTag(tag string) (SeriesRef, error) {
+	db.closeMu.Lock()
+	defer db.closeMu.Unlock()
+
+	if err := db.err(); err != nil {
+		return SeriesRef{}, err
+	}
+	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+		return SeriesRef{}, ErrPreparedNotFloat
+	}
+	if uint64(len(tag)) > maxSeriesName {
+		return SeriesRef{}, ErrTagTooLong
+	}
+	return SeriesRef{db: db, s: db.resolveSeries(tag)}, nil
+}
+
 // WriteBatchRefs is the pre-resolved equivalent of WriteBatch. It applies
 // the same retention, timestamp and queue checks, and the worker encodes and
 // publishes the points through the same frame path.

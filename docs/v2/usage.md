@@ -62,7 +62,7 @@ func record(db *tsdbv2.Database) error {
 - **FloatTable** 适用于采集值已经是 `float64` 的程序。单点写用 `Write(tag, ts, float64Value)`，多点写用 `WriteBatch([]tsdbv2.Point{...})`。范围结果是 `[]tsdbv2.Sample`，通过 `Tms` 和 `V` 读取时间和值。用 `FloatTable(name)` 取得其他类型的表会返回 `ErrTableKind`。
 - **ValueTable** 适用于 V2 的六种顶层类型，包括浮点表。写入 `variant.Variant` 或一批 `[]tsdbv2.ValuePoint`。范围结果是 `[]tsdbv2.ValueSample`，通过 `Tms` 和 `Value` 读取。已知整数类型时使用 `AsInt64()`，动态读数先看 `Value.Type()`，无符号计数器使用 `AsUInt64()`。两个句柄都有 `QueryLatest`、`Sync`、`Flush` 和 `Expire`。[浮点接口](../../tsdbv2/database.go) · [带类型接口](../../tsdbv2/typed_table.go)
 
-采集端反复轮询同一组 tag 时，`FloatTable` 可先用 `PrepareTags` 取得稳定句柄，再用 `WriteBatchRefs` 写 `[]tsdbv2.RefPoint`，省去每点的 tag 哈希和查表。句柄跨封存和 `Flush` 有效，关闭或重开库后要重新准备；它只支持浮点表。一次性 tag 集合或 tag 很少时直接使用 `WriteBatch`，准备和构造 `RefPoint` 的成本未必划算；高基数短序列收益最明显。[实现与边界](../../tsdbv2/prepared.go) · [逐字节对照](../../tsdbv2/prepared_test.go)
+采集端反复轮询同一组 tag 时，`FloatTable` 可先用 `PrepareTags` 取得稳定句柄，再用 `WriteBatchRefs` 写 `[]tsdbv2.RefPoint`，省去每点的 tag 哈希和查表。句柄跨封存和 `Flush` 有效，关闭或重开库后要重新准备；它只支持浮点表。一次性 tag 集合或 tag 很少时直接使用 `WriteBatch`，准备和构造 `RefPoint` 的成本未必划算；高基数短序列收益最明显。tag 集合增长时只把新增 tag 传给 `PrepareTags`，已有 tag 不会重复创建；单个新增可用 `PrepareTag`，批量新增仍应使用 `PrepareTags`。[实现与边界](../../tsdbv2/prepared.go) · [逐字节对照](../../tsdbv2/prepared_test.go)
 
 ## 类型和输入边界
 

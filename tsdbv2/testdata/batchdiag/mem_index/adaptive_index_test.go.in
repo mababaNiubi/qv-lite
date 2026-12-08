@@ -1,0 +1,106 @@
+package memtable
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"testing"
+)
+
+var adaptiveCount int
+
+func TestAdaptiveIndexTransitions(t *testing.T) {
+	// A high sentinel keeps every test ID off the dense-prefix fast path.
+	m := New(ChunkSlots)
+	m.RestoreFloat(&Series{ID: math.MaxUint32}, 0, 1)
+	start := m.bufs.pageBytes
+	ids := []uint32{87, 81, 85, 82, 80}
+	buffers := make(map[uint32]*Buffer)
+	for i, id := range ids {
+		before := m.bufs.pageBytes
+		m.RestoreFloat(&Series{ID: id}, 0, float64(id))
+		buf := m.bufs.get(id)
+		buffers[id] = buf
+		if m.bufs.pageBytes-before > bufferSparseBytes {
+			t.Fatalf("ID %d charged more than its index reservation", id)
+		}
+		for _, prior := range ids[:i+1] {
+			got, _, _, _, ok := m.Lookup(prior, true)
+			if !ok || len(got) != 1 || got[0].Float64() != float64(prior) || m.bufs.get(prior) != buffers[prior] {
+				t.Fatalf("page transition at %d lost ID %d", id, prior)
+			}
+		}
+		if _, _, _, _, ok := m.Lookup(83, true); ok {
+			t.Fatal("unset bit matched a live slot")
+		}
+	}
+	if need := bufferSparseBytes + indexPageBytes; m.bufs.pageBytes-start != need {
+		t.Fatalf("full page cost %d, want %d", m.bufs.pageBytes-start, need)
+	}
+	ordered := m.Series()
+	for i, id := range []uint32{80, 81, 82, 85, 87, math.MaxUint32} {
+		if ordered[i].id != id {
+			t.Fatalf("sorted slot %d has ID %d, want %d", i, ordered[i].id, id)
+		}
+	}
+}
+
+func adaptiveIndexFixture(groups, members int) []*Series {
+	var tags []*Series
+	for page := 1; page <= groups; page++ {
+		for i := range members {
+			// Set bits in an order that includes a lower ID arriving later.
+			offset := [...]int{6, 2, 5, 1, 4, 0, 3, 7}[i]
+			tags = append(tags, &Series{ID: uint32(page*8 + offset)})
+		}
+	}
+	return tags
+}
+
+func BenchmarkAdaptivePageCosts(b *testing.B) {
+	for _, members := range []int{2, 3, 8} {
+		b.Run(fmt.Sprintf("members-%d", members), func(b *testing.B) {
+			// Equal group counts expose the absolute per-group allocation delta.
+			const groups = 25000
+			tags := adaptiveIndexFixture(groups, members)
+			first := &Series{ID: math.MaxUint32}
+			fill := func() *Table {
+				m := New(ChunkSlots)
+				m.RestoreFloat(first, 0, 0)
+				for _, tag := range tags {
+					m.RestoreFloat(tag, 0, 0)
+				}
+				return &m
+			}
+			b.Run("register", func(b *testing.B) {
+				ref := fill()
+				charged := float64(ref.bufs.pageBytes) / groups
+				b.ReportAllocs()
+				for b.Loop() {
+					m := fill()
+					rows, _, _, _, _ := m.Lookup(tags[len(tags)-1].ID, true)
+					adaptiveCount = len(rows)
+				}
+				b.ReportMetric(charged, "index-B/group")
+			})
+			m := fill()
+			random := rand.New(rand.NewSource(42))
+			ids := make([]uint32, len(tags))
+			for i, pos := range random.Perm(len(tags)) {
+				ids[i] = tags[pos].ID
+			}
+			b.Run("lookup", func(b *testing.B) {
+				i := 0
+				b.ReportAllocs()
+				for b.Loop() {
+					rows, _, _, _, _ := m.Lookup(ids[i], true)
+					adaptiveCount = len(rows)
+					i++
+					if i == len(ids) {
+						i = 0
+					}
+				}
+			})
+		})
+	}
+}

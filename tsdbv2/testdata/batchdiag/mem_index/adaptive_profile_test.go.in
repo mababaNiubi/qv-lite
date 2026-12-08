@@ -1,0 +1,96 @@
+package engine
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func adaptiveMember(shape string, id int) bool {
+	page, slot := id/8, id%8
+	return shape == "page-full" || shape == "page-mixed" && page%5 == 0 || slot == 2 || slot == 6
+}
+
+func adaptiveTags(t *testing.T, db *DB, shape string, active int) []string {
+	t.Helper()
+	tags := make([]string, 0, active)
+	pending := make([]string, 0, 4096)
+	prepare := func() {
+		if _, err := db.PrepareTags(pending); err != nil {
+			t.Fatal(err)
+		}
+		pending = pending[:0]
+	}
+	for id := 0; len(tags) < active; id++ {
+		tag := fmt.Sprintf("sensor/%07d", id)
+		pending = append(pending, tag)
+		if adaptiveMember(shape, id) {
+			tags = append(tags, tag)
+		}
+		if len(pending) == cap(pending) {
+			prepare()
+		}
+	}
+	prepare()
+	for i, tag := range tags {
+		if s := db.cat.resolve(tag); s == nil || !adaptiveMember(shape, int(s.ID)) || fmt.Sprintf("sensor/%07d", s.ID) != tag {
+			t.Fatalf("fixture tag %d has unexpected ID: %v", i, s)
+		}
+	}
+	if err := db.cat.flushPending(); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	// Start the polling cycle in the middle of the catalog's ID range.
+	offset := 3 * len(tags) / 4
+	return append(slices.Clone(tags[offset:]), tags[:offset]...)
+}
+
+func TestAdaptivePageActiveQuery(t *testing.T) {
+	job, shape := os.Getenv("QV_ADAPTIVE_QUERY_JOB"), os.Getenv("QV_WRITE_PROFILE_CASE")
+	if job == "" {
+		t.Skip("use adaptive_compare.py")
+	}
+	db, err := Open(filepath.Join(t.TempDir(), "db"), Options{FlushInterval: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	tags := adaptiveTags(t, db, shape, 25_000)
+	const rounds = 4
+	cfg := writeProfileCase{batch: 512}
+	if err := feedWriteProfileFloat(db, tags, cfg, 0, len(tags), rounds); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+	if db.PartCount() != 0 || db.write.active.Rows != rounds*len(tags) {
+		t.Fatal("the query fixture must be entirely in the active memtable")
+	}
+	latest := timeStudyReads(t, db, len(tags), 1, func(i int) (int, error) {
+		at := i * 457 % len(tags)
+		row, ok, err := db.QueryLatest(tags[at])
+		if ok && row == (Sample{Tms: writeProfileTime(rounds - 1), V: writeProfileValue(at, rounds-1)}) {
+			return 1, err
+		}
+		return 0, err
+	})
+	four := timeStudyReads(t, db, len(tags), 4, func(i int) (int, error) {
+		at := i * 311 % len(tags)
+		rows, err := db.Query(tags[at], writeProfileTime(0), writeProfileTime(rounds-1))
+		return len(rows), err
+	})
+	raw, err := json.MarshalIndent(struct{ Four, Latest studyReads }{four, latest}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(job, "active.json"), raw, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

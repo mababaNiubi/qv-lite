@@ -1,0 +1,602 @@
+{
+  "local_cost": {
+    "base": "fa717a3018dfeb38e5c6d803855f76591a51e8a0",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "micro": [
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-2/register-4         \t      25\t  10449704 ns/op\t       160.0 index-B/group\t14034358 B/op\t   25555 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-2/lookup-4           \t 1713129\t       145.7 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-3/register-4         \t      18\t  14414961 ns/op\t       160.0 index-B/group\t19380940 B/op\t   25751 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-3/lookup-4           \t 1471333\t       190.3 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-8/register-4         \t       7\t  32199529 ns/op\t       160.0 index-B/group\t46063960 B/op\t   26729 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-8/lookup-4           \t 1552519\t       165.5 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-2/register-4         \t      22\t  11091977 ns/op\t       128.0 index-B/group\t13234383 B/op\t   25555 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-2/lookup-4           \t 2225229\t       115.8 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-3/register-4         \t      18\t  13574461 ns/op\t       128.0 index-B/group\t18577854 B/op\t   25751 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-3/lookup-4           \t 2353274\t       122.8 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-8/register-4         \t       8\t  30476200 ns/op\t       160.0 index-B/group\t46863928 B/op\t   51729 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-8/lookup-4           \t 1769341\t       201.3 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-2/register-4         \t      24\t  10602579 ns/op\t       128.0 index-B/group\t13234124 B/op\t   25555 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-2/lookup-4           \t 1777201\t       156.1 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-3/register-4         \t      15\t  14730880 ns/op\t       128.0 index-B/group\t18577885 B/op\t   25751 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-3/lookup-4           \t 1505265\t       160.7 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-8/register-4         \t       6\t  39564267 ns/op\t       160.0 index-B/group\t46863946 B/op\t   51729 allocs/op"
+      },
+      {
+        "variant": "adaptive",
+        "line": "BenchmarkAdaptivePageCosts/members-8/lookup-4           \t 1055970\t       240.0 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-2/register-4         \t      22\t  11362532 ns/op\t       160.0 index-B/group\t14034357 B/op\t   25555 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-2/lookup-4           \t 1933176\t       144.7 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-3/register-4         \t      13\t  17789569 ns/op\t       160.0 index-B/group\t19377865 B/op\t   25751 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-3/lookup-4           \t 1064024\t       248.2 ns/op\t       0 B/op\t       0 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-8/register-4         \t       5\t  49867920 ns/op\t       160.0 index-B/group\t46063950 B/op\t   26729 allocs/op"
+      },
+      {
+        "variant": "direct",
+        "line": "BenchmarkAdaptivePageCosts/members-8/lookup-4           \t  831564\t       369.0 ns/op\t       0 B/op\t       0 allocs/op"
+      }
+    ],
+    "writes": [],
+    "active": []
+  },
+  "end_to_end": {
+    "base": "fa717a3018dfeb38e5c6d803855f76591a51e8a0",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "micro": [],
+    "writes": [
+      {
+        "variant": "direct",
+        "shape": "page-pair",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 30334102900,
+        "FlushNS": 74598000,
+        "SyncNS": 6624200,
+        "ProcessCPUNS": 49265625000,
+        "AllocBytes": 6625084128,
+        "AllocObjects": 25437323,
+        "GCs": 30,
+        "Tables": [
+          {
+            "Commits": 88,
+            "PartsWritten": 88,
+            "Merges": 2,
+            "PartBytes": 53836301,
+            "MergeBytes": 1285896,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67092264,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 19639892900,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-pair",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 40188739800,
+        "FlushNS": 67005300,
+        "SyncNS": 6577600,
+        "ProcessCPUNS": 56359375000,
+        "AllocBytes": 6505635856,
+        "AllocObjects": 26334904,
+        "GCs": 29,
+        "Tables": [
+          {
+            "Commits": 83,
+            "PartsWritten": 83,
+            "Merges": 2,
+            "PartBytes": 53830308,
+            "MergeBytes": 1237432,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67104160,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 25272433800,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-full",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 15982683000,
+        "FlushNS": 125544500,
+        "SyncNS": 5506100,
+        "ProcessCPUNS": 19375000000,
+        "AllocBytes": 2524584200,
+        "AllocObjects": 9525611,
+        "GCs": 32,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34116071,
+            "MergeBytes": 787513,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67107712,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 11674009400,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "direct",
+        "shape": "page-full",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 17798195100,
+        "FlushNS": 106372000,
+        "SyncNS": 6227000,
+        "ProcessCPUNS": 22203125000,
+        "AllocBytes": 2523144568,
+        "AllocObjects": 8996388,
+        "GCs": 31,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34225085,
+            "MergeBytes": 784474,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67107016,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 11931839100,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "direct",
+        "shape": "page-mixed",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 31025078400,
+        "FlushNS": 122074000,
+        "SyncNS": 5506500,
+        "ProcessCPUNS": 47000000000,
+        "AllocBytes": 5922649680,
+        "AllocObjects": 22885501,
+        "GCs": 39,
+        "Tables": [
+          {
+            "Commits": 78,
+            "PartsWritten": 78,
+            "Merges": 2,
+            "PartBytes": 54959148,
+            "MergeBytes": 1620635,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67093288,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 21565169900,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-mixed",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 24181388500,
+        "FlushNS": 130998600,
+        "SyncNS": 6122600,
+        "ProcessCPUNS": 32546875000,
+        "AllocBytes": 2699904912,
+        "AllocObjects": 11640315,
+        "GCs": 18,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 35075863,
+            "MergeBytes": 945591,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67107360,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 14822483900,
+            "SortNS": 0
+          }
+        ]
+      }
+    ],
+    "active": [
+      {
+        "variant": "direct",
+        "shape": "page-pair",
+        "run": "active-1",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 42519800,
+          "P99NS": 4500
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 32470900,
+          "P99NS": 3000
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-pair",
+        "run": "active-2",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 40556800,
+          "P99NS": 4000
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 30350800,
+          "P99NS": 2900
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-pair",
+        "run": "active-3",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 30885500,
+          "P99NS": 5100
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 25683000,
+          "P99NS": 2400
+        }
+      },
+      {
+        "variant": "direct",
+        "shape": "page-pair",
+        "run": "active-4",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 32487800,
+          "P99NS": 3200
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 26193600,
+          "P99NS": 2500
+        }
+      },
+      {
+        "variant": "direct",
+        "shape": "page-full",
+        "run": "active-1",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 33192700,
+          "P99NS": 3300
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 25646600,
+          "P99NS": 2400
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-full",
+        "run": "active-2",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 31410300,
+          "P99NS": 3100
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 26478500,
+          "P99NS": 2800
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-full",
+        "run": "active-3",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 39213900,
+          "P99NS": 4300
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 26118800,
+          "P99NS": 2600
+        }
+      },
+      {
+        "variant": "direct",
+        "shape": "page-full",
+        "run": "active-4",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 32844100,
+          "P99NS": 3900
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 28545200,
+          "P99NS": 2800
+        }
+      },
+      {
+        "variant": "direct",
+        "shape": "page-mixed",
+        "run": "active-1",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 29064700,
+          "P99NS": 2300
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 25821100,
+          "P99NS": 2000
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-mixed",
+        "run": "active-2",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 51788600,
+          "P99NS": 7700
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 34131800,
+          "P99NS": 2600
+        }
+      },
+      {
+        "variant": "adaptive",
+        "shape": "page-mixed",
+        "run": "active-3",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 44310600,
+          "P99NS": 4300
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 34823500,
+          "P99NS": 2600
+        }
+      },
+      {
+        "variant": "direct",
+        "shape": "page-mixed",
+        "run": "active-4",
+        "Four": {
+          "Count": 25000,
+          "TotalNS": 55790200,
+          "P99NS": 5100
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 42898600,
+          "P99NS": 3200
+        }
+      }
+    ]
+  },
+  "reversed_sparse_pair": {
+    "base": "fa717a3018dfeb38e5c6d803855f76591a51e8a0",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "micro": [],
+    "writes": [
+      {
+        "variant": "adaptive",
+        "shape": "page-pair",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 40332506600,
+        "FlushNS": 106536100,
+        "SyncNS": 5553500,
+        "ProcessCPUNS": 57421875000,
+        "AllocBytes": 6520724808,
+        "AllocObjects": 26319236,
+        "GCs": 29,
+        "Tables": [
+          {
+            "Commits": 83,
+            "PartsWritten": 83,
+            "Merges": 2,
+            "PartBytes": 53830589,
+            "MergeBytes": 1243275,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67106320,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 27418733000,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "variant": "direct",
+        "shape": "page-pair",
+        "run": "write",
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 38592748300,
+        "FlushNS": 102630100,
+        "SyncNS": 6065900,
+        "ProcessCPUNS": 56687500000,
+        "AllocBytes": 6606498032,
+        "AllocObjects": 25416544,
+        "GCs": 29,
+        "Tables": [
+          {
+            "Commits": 88,
+            "PartsWritten": 88,
+            "Merges": 2,
+            "PartBytes": 53834931,
+            "MergeBytes": 1292489,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67092264,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 26605681900,
+            "SortNS": 0
+          }
+        ]
+      }
+    ],
+    "active": []
+  }
+}

@@ -1,0 +1,105 @@
+package memtable
+
+import (
+	"math/bits"
+	"unsafe"
+)
+
+// The map value is two machine words, as in the direct-page control.
+type seriesPage interface{ adaptivePage() }
+
+func (*Buffer) adaptivePage() {}
+
+type directSlots [indexPageSlots]*Buffer
+
+func (*directSlots) adaptivePage() {}
+
+// Three pointers and the occupancy mask fit in a 32-byte allocation on amd64.
+// Doubling capacity would reach the same allocation class as a direct page.
+type compactSlots struct {
+	slots [3]*Buffer
+	mask  uint8
+}
+
+func (*compactSlots) adaptivePage() {}
+
+const compactPageBytes = int64(unsafe.Sizeof(compactSlots{}))
+
+func lookupAdaptivePage(p seriesPage, id uint32) *Buffer {
+	offset := id % indexPageSlots
+	switch p := p.(type) {
+	case *Buffer:
+		if p.id == id {
+			return p
+		}
+	case *compactSlots:
+		bit := uint8(1) << offset
+		if p.mask&bit != 0 {
+			return p.slots[bits.OnesCount8(p.mask&(bit-1))]
+		}
+	case *directSlots:
+		return p[offset]
+	}
+	return nil
+}
+
+func (p *compactSlots) insert(b *Buffer, n int) {
+	bit := uint8(1) << (b.id % indexPageSlots)
+	at := bits.OnesCount8(p.mask & (bit - 1))
+	copy(p.slots[at+1:n+1], p.slots[at:n])
+	p.slots[at] = b
+	p.mask |= bit
+}
+
+func (x *memSeries) addAdaptivePage(b *Buffer) {
+	x.pageRows++
+	if x.pages == nil {
+		x.pages = make(map[uint32]seriesPage)
+	}
+	key := b.id / indexPageSlots
+	switch p := x.pages[key].(type) {
+	case nil:
+		x.pages[key] = b
+		x.pageBytes += bufferSparseBytes
+	case *Buffer:
+		packed := new(compactSlots)
+		packed.insert(p, 0)
+		packed.insert(b, 1)
+		x.pages[key] = packed
+		x.pageBytes += compactPageBytes
+	case *compactSlots:
+		n := bits.OnesCount8(p.mask)
+		if n < len(p.slots) {
+			p.insert(b, n)
+			return
+		}
+		direct := new(directSlots)
+		for _, prior := range p.slots {
+			direct[prior.id%indexPageSlots] = prior
+		}
+		direct[b.id%indexPageSlots] = b
+		x.pages[key] = direct
+		// Lookup returns the Buffer, so a replaced index array has no reader.
+		// The incoming reservation covers the transient new allocation.
+		x.pageBytes += indexPageBytes - compactPageBytes
+	case *directSlots:
+		p[b.id%indexPageSlots] = b
+	}
+}
+
+func visitAdaptivePage(p seriesPage, yield func(*Buffer)) {
+	switch p := p.(type) {
+	case *Buffer:
+		yield(p)
+	case *compactSlots:
+		for _, b := range p.slots[:bits.OnesCount8(p.mask)] {
+			yield(b)
+		}
+	case *directSlots:
+		for _, b := range p {
+			if b != nil {
+				yield(b)
+			}
+		}
+	}
+}

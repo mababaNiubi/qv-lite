@@ -122,25 +122,41 @@ func (f *frameBuilder) finishShared(dst []byte, scale int) []byte {
 	return dst
 }
 
+func appendSharedName(buf []byte, s *series) []byte {
+	buf = binary.LittleEndian.AppendUint32(buf, s.id)
+	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(s.name)))
+	return append(buf, s.name...)
+}
+
 func (db *DB) appendShared(touched []*seriesBuf) error {
 	state := db.shared
 	buf := db.walBuf
 	start := len(buf)
+	var byID map[uint32]*series
 	for _, b := range touched {
 		s := b.s
 		if s.id < state.nextDeclared {
 			continue
 		}
-		// The ingest mutex assigns IDs in first-point order. The worker
-		// processes the same order and lists each touched series once.
-		if s.id != state.nextDeclared {
-			err := fmt.Errorf("table %d: expected new series %d, found %d", state.id, state.nextDeclared, s.id)
-			db.fail(err)
-			return err
+		// PrepareTags can allocate ids ahead of the first point. Recovery
+		// rebuilds the catalog in id order, so every intervening prepared
+		// name must be declared even when that batch does not reference it.
+		if s.id > state.nextDeclared {
+			if byID == nil {
+				byID = db.cat.byID()
+			}
+			for state.nextDeclared < s.id {
+				missing := byID[state.nextDeclared]
+				if missing == nil {
+					err := fmt.Errorf("table %d: missing series %d before %d", state.id, state.nextDeclared, s.id)
+					db.fail(err)
+					return err
+				}
+				buf = appendSharedName(buf, missing)
+				state.nextDeclared++
+			}
 		}
-		buf = binary.LittleEndian.AppendUint32(buf, s.id)
-		buf = binary.LittleEndian.AppendUint32(buf, uint32(len(s.name)))
-		buf = append(buf, s.name...)
+		buf = appendSharedName(buf, s)
 		state.nextDeclared++
 	}
 	if uint64(len(buf))+4 > math.MaxUint32 {

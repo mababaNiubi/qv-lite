@@ -55,6 +55,22 @@ return status.Sync()
 
 一个数据目录对应一张表。每行是 tag、Unix 纪元起的非负纳秒时间戳和一个 `float64` 值。同一 tag 同一时间戳以最后一次写入为准。Go 应用通过 `tsdbv2.Open` 打开后端。现有 HTTP 服务的 `/api/v1` 入口使用 `tsdb.DB`。[打开表](engine.go) · [HTTP 服务初始化](../server/server.go) · [可运行的入库示例](#动手看一批数据入库)
 
+### 重复 tag 的批量写
+
+采集端反复轮询同一组 tag 时，可以先解析一次，之后每批写入不再计算 tag 哈希、也不再查序列表。句柄在同一张打开的表内跨封存和 `Flush` 保持有效，关闭或重开目录后必须重新准备。它只适用于浮点表；其他类型仍使用 `WriteBatch` 或 `ValueTable`。一次性 tag 集合或 tag 很少时直接使用 `WriteBatch` 即可，准备和构造 `RefPoint` 的成本可能抵消节省；高基数短序列的收益最明显。
+
+```go
+refs, err := table.PrepareTags(tags)
+if err != nil { return err }
+batch := make([]tsdbv2.RefPoint, len(tags))
+for i, sample := range samples {
+    batch[i] = tsdbv2.RefPoint{Ref: refs[i], Timestamp: sample.Tms, Value: sample.V}
+}
+if err := table.WriteBatchRefs(batch); err != nil { return err }
+```
+
+`WriteBatchRefs` 与 `WriteBatch` 使用相同的精度、保留期、时间戳、交接队列和 WAL 帧路径；独立浮点表在相同输入下得到相同的分区文件字节和回读结果。托管表共用同一数据帧路径，回读一致，但预先准备而尚未写入的 tag 可能增加目录或 WAL 中的名称声明。`PrepareTags` 会创建尚未写入的 tag，和普通写入首次碰到新 tag 一样。托管表共用库级 WAL，首个引用某个高 ID 的批次会按 ID 顺序补声明中间已准备的 tag；一次准备大量暂时不写的 tag 会增加首个 WAL 块的名称字节。[准备与写入](prepared.go) · [写入入口](write.go) · [生命周期和逐字节对照](prepared_test.go)
+
 ## 入库从哪里看
 
 1. `Write` 和 `WriteBatch` 校验输入，解析 tag，将整批点复制到接入队列。成功返回表示队列已经接收这批数据。同一接入块内，相邻小批合成最多 256 点的 WAL 帧，大批独占一帧。worker 先写新序列记录，再按接入块写 WAL，成功后一次性发布内存行。查询等到自己的接入批号完成，恢复按持久化帧号推进水位。[写入入口与发布](write.go) · [队列与批所有权](ingest.go) · [断尾与重放回归](wal_coalesce_test.go)

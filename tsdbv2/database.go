@@ -9,11 +9,14 @@ import (
 	"sync"
 )
 
-// FloatTable is a table handle owned by its Store. WriteBatch, Sync and the
-// query publication barrier have the same contract as the standalone engine.
+// FloatTable is a table handle owned by its Store. Write, WriteBatch,
+// PrepareTags/WriteBatchRefs, Sync and the query publication barrier have the
+// same contract as the standalone engine.
 type FloatTable interface {
 	Write(tag string, ts int64, val float64) error
 	WriteBatch([]Point) error
+	PrepareTags([]string) ([]SeriesRef, error)
+	WriteBatchRefs([]RefPoint) error
 	Sync() error
 	Flush() error
 	Query(tag string, start, end int64) ([]Sample, error)

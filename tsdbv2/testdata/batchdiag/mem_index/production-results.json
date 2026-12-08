@@ -1,0 +1,1036 @@
+{
+  "acceptance": {
+    "base_commit": "5f71dcd57ebc8c2a0c0d46ea7c3322329c430b4d",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "ordered": true,
+    "results": [
+      {
+        "case": "high-budget",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 22843705100,
+        "FlushNS": 58403600,
+        "SyncNS": 5513500,
+        "ProcessCPUNS": 31984375000,
+        "AllocBytes": 5799109712,
+        "AllocObjects": 16995930,
+        "GCs": 85,
+        "Tables": [
+          {
+            "Commits": 79,
+            "PartsWritten": 79,
+            "Merges": 2,
+            "PartBytes": 52784725,
+            "MergeBytes": 1339641,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108456,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 16633213200,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high-budget",
+        "version": "production",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 12808340300,
+        "FlushNS": 90348200,
+        "SyncNS": 5437700,
+        "ProcessCPUNS": 18203125000,
+        "AllocBytes": 2571638360,
+        "AllocObjects": 9212474,
+        "GCs": 38,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34154328,
+            "MergeBytes": 784197,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108160,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 8649779800,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high-budget",
+        "version": "production",
+        "pair": 2,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 12496314900,
+        "FlushNS": 139444400,
+        "SyncNS": 5476600,
+        "ProcessCPUNS": 18062500000,
+        "AllocBytes": 2559446168,
+        "AllocObjects": 9222272,
+        "GCs": 38,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34099176,
+            "MergeBytes": 785988,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108672,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 8362432500,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 722102300,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 3897200,
+            "P99NS": 126500
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 17681800,
+            "P99NS": 106100
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 1562600,
+            "P99NS": 98100
+          },
+          "disk": {
+            "logical": 6725733,
+            "allocated": 6729752,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000003.qvp": 475716,
+              "MANIFEST": 17,
+              "SERIES": 6250000
+            }
+          }
+        }
+      },
+      {
+        "case": "high-budget",
+        "version": "base",
+        "pair": 2,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 22706122100,
+        "FlushNS": 44792200,
+        "SyncNS": 5963600,
+        "ProcessCPUNS": 32953125000,
+        "AllocBytes": 5791216856,
+        "AllocObjects": 16953169,
+        "GCs": 85,
+        "Tables": [
+          {
+            "Commits": 79,
+            "PartsWritten": 79,
+            "Merges": 2,
+            "PartBytes": 52539340,
+            "MergeBytes": 1339973,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108072,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 16569688200,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 1675845300,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 2776200,
+            "P99NS": 99500
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 12580600,
+            "P99NS": 88700
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 1030400,
+            "P99NS": 96400
+          },
+          "disk": {
+            "logical": 6725733,
+            "allocated": 6729752,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000004.qvp": 475716,
+              "MANIFEST": 17,
+              "SERIES": 6250000
+            }
+          }
+        }
+      },
+      {
+        "case": "high",
+        "version": "production",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 6467921000,
+        "FlushNS": 4211441200,
+        "SyncNS": 6471000,
+        "ProcessCPUNS": 20234375000,
+        "AllocBytes": 2606528536,
+        "AllocObjects": 9229699,
+        "GCs": 18,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34205402,
+            "MergeBytes": 782871,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 96598300,
+            "BlockedSeals": 3,
+            "CommitNS": 9817551600,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 7099079000,
+        "FlushNS": 4810387300,
+        "SyncNS": 6221000,
+        "ProcessCPUNS": 21968750000,
+        "AllocBytes": 2770307968,
+        "AllocObjects": 8717085,
+        "GCs": 17,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34076443,
+            "MergeBytes": 787530,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 1049795600,
+            "BlockedSeals": 18,
+            "CommitNS": 11579441800,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "dense",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 16,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 48,
+        "FeedNS": 1347253900,
+        "FlushNS": 36853600,
+        "SyncNS": 6261400,
+        "ProcessCPUNS": 2531250000,
+        "AllocBytes": 1752738232,
+        "AllocObjects": 57248,
+        "GCs": 53,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 10,
+            "Merges": 0,
+            "PartBytes": 285547,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 464765800,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 384841700,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 7911000,
+            "P99NS": 275700
+          },
+          "Latest": {
+            "Count": 16,
+            "TotalNS": 1806600,
+            "P99NS": 404700
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 227955600,
+            "P99NS": 2985500
+          },
+          "disk": {
+            "logical": 87595,
+            "allocated": 90536,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000002.qvp": 87178,
+              "MANIFEST": 17,
+              "SERIES": 400
+            }
+          }
+        }
+      },
+      {
+        "case": "dense",
+        "version": "production",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 16,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 48,
+        "FeedNS": 1309777200,
+        "FlushNS": 36870300,
+        "SyncNS": 5971800,
+        "ProcessCPUNS": 2406250000,
+        "AllocBytes": 1748950920,
+        "AllocObjects": 57124,
+        "GCs": 50,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 10,
+            "Merges": 0,
+            "PartBytes": 290769,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 525759600,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 358780400,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 8682200,
+            "P99NS": 351100
+          },
+          "Latest": {
+            "Count": 16,
+            "TotalNS": 1805700,
+            "P99NS": 340900
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 200798600,
+            "P99NS": 2774900
+          },
+          "disk": {
+            "logical": 87595,
+            "allocated": 90536,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000002.qvp": 87178,
+              "MANIFEST": 17,
+              "SERIES": 400
+            }
+          }
+        },
+        "same_archive_reads": {
+          "archive_sha256": "d6506bf9f7d84625869cfd48632aee691bf278fc0549daa92e18e7c5b1671739",
+          "results": [
+            {
+              "version": "base",
+              "pair": 1,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 185005400,
+                "P99NS": 199400
+              },
+              "Latest": {
+                "Count": 16,
+                "TotalNS": 1770100,
+                "P99NS": 334900
+              },
+              "Long": {
+                "Count": 64,
+                "TotalNS": 100863100,
+                "P99NS": 2980800
+              }
+            },
+            {
+              "version": "production",
+              "pair": 1,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 197378300,
+                "P99NS": 217400
+              },
+              "Latest": {
+                "Count": 16,
+                "TotalNS": 1780900,
+                "P99NS": 250600
+              },
+              "Long": {
+                "Count": 64,
+                "TotalNS": 101788000,
+                "P99NS": 2358400
+              }
+            },
+            {
+              "version": "production",
+              "pair": 2,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 184529400,
+                "P99NS": 203400
+              },
+              "Latest": {
+                "Count": 16,
+                "TotalNS": 1713700,
+                "P99NS": 497100
+              },
+              "Long": {
+                "Count": 64,
+                "TotalNS": 103117500,
+                "P99NS": 3129500
+              }
+            },
+            {
+              "version": "base",
+              "pair": 2,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 222853700,
+                "P99NS": 260600
+              },
+              "Latest": {
+                "Count": 16,
+                "TotalNS": 2363000,
+                "P99NS": 949900
+              },
+              "Long": {
+                "Count": 64,
+                "TotalNS": 132024000,
+                "P99NS": 4239500
+              }
+            }
+          ]
+        },
+        "active_reads": [
+          {
+            "version": "base",
+            "pair": 1,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 2946000,
+              "P99NS": 1800
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 242900,
+              "P99NS": 300
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 5839300,
+              "P99NS": 167200
+            }
+          },
+          {
+            "version": "production",
+            "pair": 1,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 3542000,
+              "P99NS": 3600
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 311700,
+              "P99NS": 400
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 6684300,
+              "P99NS": 166500
+            }
+          },
+          {
+            "version": "production",
+            "pair": 2,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 3849400,
+              "P99NS": 3300
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 360900,
+              "P99NS": 500
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 7390800,
+              "P99NS": 168600
+            }
+          },
+          {
+            "version": "base",
+            "pair": 2,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 2885500,
+              "P99NS": 1400
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 279100,
+              "P99NS": 300
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 7381300,
+              "P99NS": 253900
+            }
+          }
+        ]
+      },
+      {
+        "case": "sparse",
+        "version": "production",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 25000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 5814446800,
+        "FlushNS": 46968900,
+        "SyncNS": 6090700,
+        "ProcessCPUNS": 9812500000,
+        "AllocBytes": 1248379952,
+        "AllocObjects": 2263993,
+        "GCs": 22,
+        "Tables": [
+          {
+            "Commits": 22,
+            "PartsWritten": 22,
+            "Merges": 0,
+            "PartBytes": 2203231,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67105088,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 1065145400,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 999040700,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 3097800,
+            "P99NS": 103700
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 6009000,
+            "P99NS": 80400
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 2728800,
+            "P99NS": 118600
+          },
+          "disk": {
+            "logical": 5172646,
+            "allocated": 5177368,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000002.qvp": 172629,
+              "MANIFEST": 17,
+              "SERIES": 5000000
+            }
+          }
+        },
+        "same_archive_reads": {
+          "archive_sha256": "dbad4fcd790e1049d0ff08d7145f3374ced7467a8889c857fe89a7b35f8a2dd4",
+          "results": [
+            {
+              "version": "base",
+              "pair": 1,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 46669700,
+                "P99NS": 67200
+              },
+              "Latest": {
+                "Count": 1000,
+                "TotalNS": 7964300,
+                "P99NS": 101200
+              },
+              "Long": {
+                "Count": 256,
+                "TotalNS": 12310600,
+                "P99NS": 247200
+              }
+            },
+            {
+              "version": "production",
+              "pair": 1,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 45848000,
+                "P99NS": 57800
+              },
+              "Latest": {
+                "Count": 1000,
+                "TotalNS": 6386600,
+                "P99NS": 89900
+              },
+              "Long": {
+                "Count": 256,
+                "TotalNS": 9880200,
+                "P99NS": 176900
+              }
+            },
+            {
+              "version": "production",
+              "pair": 2,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 46168000,
+                "P99NS": 34300
+              },
+              "Latest": {
+                "Count": 1000,
+                "TotalNS": 6900800,
+                "P99NS": 88200
+              },
+              "Long": {
+                "Count": 256,
+                "TotalNS": 10659300,
+                "P99NS": 219000
+              }
+            },
+            {
+              "version": "base",
+              "pair": 2,
+              "Four": {
+                "Count": 4096,
+                "TotalNS": 43755200,
+                "P99NS": 83300
+              },
+              "Latest": {
+                "Count": 1000,
+                "TotalNS": 6188100,
+                "P99NS": 84900
+              },
+              "Long": {
+                "Count": 256,
+                "TotalNS": 10991200,
+                "P99NS": 190500
+              }
+            }
+          ]
+        },
+        "active_reads": [
+          {
+            "version": "base",
+            "pair": 1,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 4644300,
+              "P99NS": 2200
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 847400,
+              "P99NS": 1800
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 265800,
+              "P99NS": 2100
+            }
+          },
+          {
+            "version": "production",
+            "pair": 1,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 4675200,
+              "P99NS": 2200
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 1054100,
+              "P99NS": 2100
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 250500,
+              "P99NS": 1800
+            }
+          },
+          {
+            "version": "production",
+            "pair": 2,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 4423500,
+              "P99NS": 2000
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 828500,
+              "P99NS": 1800
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 230300,
+              "P99NS": 1900
+            }
+          },
+          {
+            "version": "base",
+            "pair": 2,
+            "Four": {
+              "Count": 4096,
+              "TotalNS": 4306200,
+              "P99NS": 2000
+            },
+            "Latest": {
+              "Count": 1000,
+              "TotalNS": 678200,
+              "P99NS": 1400
+            },
+            "Long": {
+              "Count": 256,
+              "TotalNS": 197800,
+              "P99NS": 1500
+            }
+          }
+        ]
+      },
+      {
+        "case": "sparse",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 25000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 5719782200,
+        "FlushNS": 34668200,
+        "SyncNS": 5217600,
+        "ProcessCPUNS": 9562500000,
+        "AllocBytes": 1226102704,
+        "AllocObjects": 2281399,
+        "GCs": 22,
+        "Tables": [
+          {
+            "Commits": 22,
+            "PartsWritten": 22,
+            "Merges": 0,
+            "PartBytes": 2233249,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67105088,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 1039120900,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 740179000,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 3009300,
+            "P99NS": 91300
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 5620900,
+            "P99NS": 75800
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 2525200,
+            "P99NS": 108800
+          },
+          "disk": {
+            "logical": 5172646,
+            "allocated": 5177368,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000002.qvp": 172629,
+              "MANIFEST": 17,
+              "SERIES": 5000000
+            }
+          }
+        }
+      }
+    ]
+  },
+  "warmed_active_reads": {
+    "dense": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 56327500,
+          "P99NS": 900
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 21779800,
+          "P99NS": 400
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4201300,
+          "P99NS": 140400
+        }
+      },
+      {
+        "version": "production",
+        "pair": 1,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 53852100,
+          "P99NS": 900
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 21378700,
+          "P99NS": 400
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4307500,
+          "P99NS": 174800
+        }
+      },
+      {
+        "version": "production",
+        "pair": 2,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 78480600,
+          "P99NS": 1400
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 29661100,
+          "P99NS": 500
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4917100,
+          "P99NS": 148900
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 77685000,
+          "P99NS": 1400
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 31694900,
+          "P99NS": 500
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 5893800,
+          "P99NS": 206200
+        }
+      }
+    ],
+    "sparse": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 109568500,
+          "P99NS": 2100
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 73398200,
+          "P99NS": 1600
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 339200,
+          "P99NS": 2800
+        }
+      },
+      {
+        "version": "production",
+        "pair": 1,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 105717200,
+          "P99NS": 2100
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 88533600,
+          "P99NS": 1900
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 242700,
+          "P99NS": 6200
+        }
+      },
+      {
+        "version": "production",
+        "pair": 2,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 111770900,
+          "P99NS": 2200
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 73110700,
+          "P99NS": 1600
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 305100,
+          "P99NS": 6200
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 100000,
+          "TotalNS": 104034000,
+          "P99NS": 2700
+        },
+        "Latest": {
+          "Count": 100000,
+          "TotalNS": 83165300,
+          "P99NS": 1900
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 300800,
+          "P99NS": 3000
+        }
+      }
+    ]
+  }
+}

@@ -3,7 +3,6 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,15 +14,50 @@ func TestIndexStudyReadControl(t *testing.T) {
 	if dir == "" {
 		t.Skip("use compare.py --read-control")
 	}
-	const seriesCount, rounds = 25000, 80
+	seriesCount, rounds, tagStep := 25000, 80, 1
+	shape := os.Getenv("QV_INDEX_STUDY_READ_CASE")
+	switch shape {
+	case "dense":
+		seriesCount, rounds = 16, writeProfileRows/16
+	case "sparse":
+		rounds, tagStep = writeProfileRows/seriesCount, 8
+	}
 	db, err := Open(dir, Options{Sync: Synced, FlushInterval: -1, WriteBufferBytes: 64 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+	active := os.Getenv("QV_INDEX_STUDY_READ_ACTIVE") != ""
+	warmed := active && os.Getenv("QV_INDEX_STUDY_READ_WARM") != ""
+	if active {
+		rounds = 4
+		if shape == "dense" {
+			rounds = 2048
+		}
+	}
 	tags := make([]string, seriesCount)
 	for i := range tags {
-		tags[i] = fmt.Sprintf("sensor/%06d", i)
+		tags[i] = fmt.Sprintf("sensor/%06d", i*tagStep)
+	}
+	if active {
+		if tagStep > 1 {
+			catalog := make([]string, len(tags)*tagStep)
+			for i := range catalog {
+				catalog[i] = fmt.Sprintf("sensor/%06d", i)
+			}
+			if _, err := db.PrepareTags(catalog); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := feedWriteProfileFloat(db, tags, writeProfileCase{batch: 512}, 0, len(tags), rounds); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+		if db.PartCount() != 0 || db.write.active.Rows != rounds*len(tags) {
+			t.Fatal("read fixture must fit in the active memtable")
+		}
 	}
 	if os.Getenv("QV_INDEX_STUDY_READ_SEED") != "" {
 		cfg := writeProfileCase{tags: seriesCount, writers: 1, batch: 512}
@@ -44,23 +78,51 @@ func TestIndexStudyReadControl(t *testing.T) {
 		packStudyManifest(t, dir, seq)
 		return
 	}
-	four := timeStudyReads(t, db, 4096, 4, func(i int) (int, error) {
-		rows, err := db.Query(tags[i*311%len(tags)], writeProfileTime(36), writeProfileTime(39))
+	fourQuery := func(i int) (int, error) {
+		first := 36
+		if shape != "" {
+			first = (i * 313) % (rounds - 3)
+		}
+		rows, err := db.Query(tags[i*311%len(tags)], writeProfileTime(first), writeProfileTime(first+3))
 		return len(rows), err
-	})
+	}
 	latestCount, err := strconv.Atoi(os.Getenv("QV_INDEX_STUDY_READ_LATEST"))
-	if err != nil || latestCount < 1 || latestCount > len(tags) {
+	if err != nil || latestCount < 1 || latestCount > len(tags) && shape == "" {
 		t.Fatal("invalid number of first latest reads", latestCount)
 	}
-	latest := timeStudyReads(t, db, latestCount, 1, func(i int) (int, error) {
-		_, ok, err := db.QueryLatest(tags[i*457%len(tags)])
-		if ok {
+	count := min(latestCount, len(tags))
+	if active {
+		count = latestCount
+	}
+	latestQuery := func(i int) (int, error) {
+		at := i * 457 % len(tags)
+		row, ok, err := db.QueryLatest(tags[at])
+		if ok && row == (Sample{Tms: writeProfileTime(rounds - 1), V: writeProfileValue(at, rounds-1)}) {
 			return 1, err
 		}
 		return 0, err
-	})
-	long := timeStudyReads(t, db, 256, rounds, func(i int) (int, error) {
-		rows, err := db.Query(tags[i*131%len(tags)], 0, math.MaxInt64)
+	}
+	fourCount := 4096
+	if warmed {
+		for i := range 8192 {
+			if rows, err := fourQuery(i); rows != 4 || err != nil {
+				t.Fatalf("warm range query returned %d rows: %v", rows, err)
+			}
+			if rows, err := latestQuery(i); rows != 1 || err != nil {
+				t.Fatalf("warm latest query returned %d rows: %v", rows, err)
+			}
+		}
+		fourCount, count = 100_000, 100_000
+	}
+	four := timeStudyReads(t, db, fourCount, 4, fourQuery)
+	latest := timeStudyReads(t, db, count, 1, latestQuery)
+	span, longCount := min(rounds, 65536), 256
+	if span < rounds {
+		longCount = 64
+	}
+	long := timeStudyReads(t, db, longCount, span, func(i int) (int, error) {
+		first := (i * 1009) % (rounds - span + 1)
+		rows, err := db.Query(tags[i*131%len(tags)], writeProfileTime(first), writeProfileTime(first+span-1))
 		return len(rows), err
 	})
 	result, err := json.MarshalIndent(struct{ Four, Latest, Long studyReads }{four, latest, long}, "", "  ")

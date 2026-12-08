@@ -14,6 +14,7 @@ from run import allocated
 
 MEM = ENGINE.parent / "memtable"
 CASES = ("high-budget", "sparse", "dense", "high", "field")
+STOCK_COMMIT = "5f71dcd57ebc8c2a0c0d46ea7c3322329c430b4d"
 
 
 def replace_once(text, old, new):
@@ -22,8 +23,22 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def stock_source(name):
+    return subprocess.check_output(["git", "show", f"{STOCK_COMMIT}:tsdbv2/internal/memtable/{name}"],
+                                   cwd=REPO, text=True, encoding="utf-8")
+
+
+def stock_overlay(root):
+    files = {}
+    for name in ("index.go", "budget.go"):
+        path = root / ("stock-" + name)
+        path.write_text(stock_source(name), encoding="utf-8")
+        files[str(MEM / name)] = str(path)
+    return files
+
+
 def budget_overlay(root):
-    budget = (MEM / "budget.go").read_text(encoding="utf-8")
+    budget = stock_source("budget.go")
     budget = replace_once(budget, 'SlotBytes = int64(unsafe.Sizeof(seriesSlot{}))',
                           'SlotBytes = int64(unsafe.Sizeof(seriesSlot{}))\n'
                           'indexPageBytes = int64(unsafe.Sizeof([indexPageSlots]*Buffer{}))')
@@ -59,7 +74,7 @@ def index_source(root, ordered):
     return path
 
 
-def build(root, env, ordered):
+def build(root, env, ordered, production=False):
     original = (HERE.parent / "write_pprof/probe_test.go").read_text(encoding="utf-8")
     original = replace_once(original, 'var writeProfileCases = map[string]writeProfileCase{',
                             'var writeProfileCases = map[string]writeProfileCase{\n'
@@ -93,8 +108,6 @@ def build(root, env, ordered):
                             "if final != \"\" { verifyStudyFinal(t, reopened[0], input, job, finalizeNS) }")
     probe = root / "probe_test.go"
     probe.write_text(original, encoding="utf-8")
-    budget_go = budget_overlay(root)
-    index = index_source(root, ordered)
     common = {
         str(ENGINE / "large_write_http_profile_test.go"): str(probe),
         str(ENGINE / "memtable_index_final_test.go"): str(HERE / "final_test.go.in"),
@@ -102,12 +115,15 @@ def build(root, env, ordered):
         str(ENGINE / "memtable_index_read_control_test.go"): str(HERE / "read_control_test.go.in"),
     }
     variants = {}
-    for version in ("base", "pages"):
+    candidate = "production" if production else "pages"
+    for version in ("base", candidate):
         files = dict(common)
-        if version == "pages":
+        if version == "base":
+            files.update(stock_overlay(root))
+        elif not production:
             files.update({
-                str(MEM / "index.go"): str(index),
-                str(MEM / "budget.go"): str(budget_go),
+                str(MEM / "index.go"): str(index_source(root, ordered)),
+                str(MEM / "budget.go"): str(budget_overlay(root)),
                 str(MEM / "index_study_test.go"): str(HERE / "index_test.go.in"),
             })
         overlay = root / (version + ".json")
@@ -141,7 +157,7 @@ def measure_disk(path):
     return totals
 
 
-def run_case(root, env, case, version, exe, round_no, field, final):
+def run_case(root, env, case, version, exe, round_no, field, final, readers=None):
     job = root / f"{case}-{round_no}-{version}"
     job.mkdir()
     with tempfile.TemporaryDirectory(prefix="qv-index-final-") as tmp:
@@ -158,6 +174,9 @@ def run_case(root, env, case, version, exe, round_no, field, final):
             r["final"] = json.loads((job / "final.json").read_bytes())
             assert r["final"]["Checked"] == r["Points"]
             r["final"]["disk"] = measure_disk(db)
+        if readers:
+            r["same_archive_reads"] = compare_archive_reads(readers, env, job, db, case)
+            r["active_reads"] = compare_active_reads(readers, env, job, case)
         return dict(case=case, version=version, pair=round_no, **r)
 
 
@@ -175,6 +194,8 @@ def micro(root, env, ordered):
         files = {str(MEM / "index_study_bench_test.go"): str(HERE / "lookup_bench_test.go.in")}
         if source:
             files.update({str(MEM / "index.go"): str(source), str(MEM / "budget.go"): str(budget)})
+        else:
+            files.update(stock_overlay(root))
         overlay = root / (kind + ".json")
         overlay.write_text(json.dumps({"Replace": files}), encoding="utf-8")
         exe = root / (kind + ".test.exe")
@@ -193,6 +214,37 @@ def micro(root, env, ordered):
                 cols = line.split()
                 rows.setdefault(cols[0], []).append(dict(ns=float(cols[2]), bytes=int(cols[4]), allocs=int(cols[6])))
     (root / "micro.json").write_text(json.dumps(reports, indent=2) + "\n", encoding="utf-8")
+
+
+def compare_archive_reads(variants, env, job, db, case):
+    archive, = db.rglob("*.qvp")
+    digest = sha(archive)
+    reports = compare_reads(variants, env, job, case, db)
+    if sha(archive) != digest:
+        raise ValueError("read controls changed the reference archive")
+    return dict(archive_sha256=digest, results=reports)
+
+
+def compare_active_reads(variants, env, job, case):
+    with tempfile.TemporaryDirectory(prefix="qv-index-active-reads-") as temp:
+        return compare_reads(variants, env, job, case, Path(temp), active=True)
+
+
+def compare_reads(variants, env, job, case, db, active=False):
+    reports = []
+    order = tuple(variants)
+    for i, version in enumerate(order + order[::-1], 1):
+        prefix = "active" if active else "read"
+        dest = job / f"{prefix}-{i}-{version}"
+        dest.mkdir()
+        settings = dict(env, QV_INDEX_STUDY_READ_DB=str(db / str(i) if active else db), QV_WRITE_PROFILE_JOB=str(dest),
+                        QV_INDEX_STUDY_READ_SEED="", QV_INDEX_STUDY_READ_CASE=case,
+                        QV_INDEX_STUDY_READ_LATEST="1000", QV_INDEX_STUDY_READ_ACTIVE="1" if active else "")
+        subprocess.run([str(variants[version][0]), "-test.run=^TestIndexStudyReadControl$", "-test.timeout=3m"],
+                       cwd=ENGINE, env=settings, check=True)
+        result = json.loads((dest / "read-control.json").read_bytes())
+        reports.append(dict(version=version, pair=(i + 1) // 2, **result))
+    return reports
 
 
 def read_control(root, env, ordered, latest_count):
@@ -225,10 +277,12 @@ def main():
     ap.add_argument("--cases", choices=CASES, nargs="+", default=CASES)
     ap.add_argument("--panel", type=Path)
     ap.add_argument("--ordered", action="store_true")
+    ap.add_argument("--production", action="store_true", help="compare the pinned stock index to the installed V2 index")
     ap.add_argument("--candidate-only", action="store_true")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--micro", action="store_true")
     mode.add_argument("--read-control", action="store_true")
+    mode.add_argument("--active-control", action="store_true", help="repeat warmed low-cardinality and sparse in-memory reads")
     ap.add_argument("--latest-count", type=int, default=1000)
     args = ap.parse_args()
     out = args.out.resolve()
@@ -241,6 +295,16 @@ def main():
     if args.read_control:
         read_control(out, env, args.ordered, args.latest_count)
         return
+    if args.active_control:
+        variants = build(out, env, ordered=False, production=True)
+        env["QV_INDEX_STUDY_READ_WARM"] = "1"
+        results = {}
+        for case in ("dense", "sparse"):
+            job = out / case
+            job.mkdir()
+            results[case] = compare_active_reads(variants, env, job, case)
+        (out / "active-control.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+        return
     field = None
     if "field" in args.cases:
         if args.panel is None:
@@ -248,28 +312,33 @@ def main():
         field = args.panel.resolve()
         if sha(field) != "5aa9a8c11c7a30bb8cb74df92fd4bf10a3d3942497d1d50af5c5e501fe9a3103":
             raise ValueError("field panel does not match the profiled input")
-    variants = build(out, env, args.ordered)
-    exe, overlay = variants["pages"]
+    candidate = "production" if args.production else "pages"
+    variants = build(out, env, args.ordered, args.production)
+    exe, overlay = variants[candidate]
     subprocess.run(["go", "test", "-buildvcs=false", "-p=2", "-vet=off", "-count=1", "-overlay", str(overlay),
                     "./tsdbv2/internal/memtable"], cwd=REPO, env=env, check=True)
     subprocess.run([str(exe), "-test.run=^Test(IndexStudyMinimumWriteBudget|WriteBufferBudget.*|CrashAtEveryCommitStep|Expire.*)$",
                     "-test.timeout=5m"],
                    cwd=ENGINE, env=env, check=True)
-    report = {"base_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
+    report = {"base_commit": STOCK_COMMIT,
               "go": subprocess.check_output(["go", "version"], cwd=REPO, text=True).strip(),
-              "gomaxprocs": 4, "ordered": args.ordered, "results": []}
+              "gomaxprocs": 4, "ordered": args.ordered or args.production, "results": []}
     for case in args.cases:
         if args.candidate_only:
-            passes = ((1, "pages", False),)
+            passes = ((1, candidate, False),)
         elif case == "high-budget":
             # Keep the final-compaction and verification outside the timing-only pair.
-            passes = ((1, "base", False), (1, "pages", False), (2, "pages", True), (2, "base", True))
+            passes = ((1, "base", False), (1, candidate, False), (2, candidate, True), (2, "base", True))
+        elif args.production and case in ("dense", "sparse"):
+            order = ("base", candidate) if case == "dense" else (candidate, "base")
+            passes = tuple((1, v, True) for v in order)
         elif case in ("sparse", "high"):
-            passes = ((1, "pages", False), (1, "base", False))
+            passes = ((1, candidate, False), (1, "base", False))
         else:
-            passes = ((1, "base", False), (1, "pages", False))
+            passes = ((1, "base", False), (1, candidate, False))
         for no, version, final in passes:
-            result = run_case(out, env, case, version, variants[version][0], no, field, final)
+            readers = variants if args.production and final and version == candidate and case in ("dense", "sparse") else None
+            result = run_case(out, env, case, version, variants[version][0], no, field, final, readers)
             report["results"].append(result)
             (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 

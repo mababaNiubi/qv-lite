@@ -77,15 +77,17 @@ func verifyStudyFinal(t *testing.T, db *DB, input *writeProfileInput, job string
 		rows, err := db.Query(input.tags[i*311%len(input.tags)], writeProfileTime(36), writeProfileTime(39))
 		return len(rows), err
 	})
-	latest := timeStudyReads(t, db, 1000, 1, func(i int) (int, error) {
+	latest := timeStudyReads(t, db, min(1000, len(input.tags)), 1, func(i int) (int, error) {
 		_, ok, err := db.QueryLatest(input.tags[i*457%len(input.tags)])
 		if ok {
 			return 1, err
 		}
 		return 0, err
 	})
-	long := timeStudyReads(t, db, 128, rounds, func(i int) (int, error) {
-		rows, err := db.Query(input.tags[i*131%len(input.tags)], 0, math.MaxInt64)
+	span := min(rounds, 65536)
+	long := timeStudyReads(t, db, 128, span, func(i int) (int, error) {
+		first := (i * 1009) % (rounds - span + 1)
+		rows, err := db.Query(input.tags[i*131%len(input.tags)], writeProfileTime(first), writeProfileTime(first+span-1))
 		return len(rows), err
 	})
 	checked := 0

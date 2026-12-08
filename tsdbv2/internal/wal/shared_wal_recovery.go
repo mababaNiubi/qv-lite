@@ -1,4 +1,4 @@
-package engine
+package wal
 
 import (
 	"bufio"
@@ -18,8 +18,8 @@ import (
 // slot leaves the previous durable recovery root readable after a torn write.
 const sharedHeadSlot = 16
 
-func (j *sharedWAL) syncHeadSegment(first uint64) error {
-	f, err := os.OpenFile(filepath.Join(j.log.dir, walName(first)), os.O_RDWR, 0)
+func (j *Shared) syncHeadSegment(first uint64) error {
+	f, err := os.OpenFile(filepath.Join(j.log.dir, SegmentName(first)), os.O_RDWR, 0)
 	if err != nil {
 		return err
 	}
@@ -48,14 +48,14 @@ func readSharedHead(dir string) (uint64, int, error) {
 		return 0, -1, err
 	}
 	if n == len(buf) {
-		return 0, -1, errCorrupt
+		return 0, -1, disk.ErrCorrupt
 	}
 	b := buf[:n]
 	var first uint64
 	slot := -1
 	for i := 0; i+sharedHeadSlot <= len(b); i += sharedHeadSlot {
 		s := b[i : i+sharedHeadSlot]
-		if string(s[:4]) == "QJH1" && binary.LittleEndian.Uint32(s[12:]) == crc32c(s[:12]) {
+		if string(s[:4]) == "QJH1" && binary.LittleEndian.Uint32(s[12:]) == disk.CRC32C(s[:12]) {
 			n := binary.LittleEndian.Uint64(s[4:])
 			if n > first {
 				first, slot = n, i/sharedHeadSlot
@@ -70,15 +70,15 @@ func readSharedHead(dir string) (uint64, int, error) {
 	if len(b) < sharedHeadSlot {
 		return 1, -1, nil
 	}
-	return 0, -1, fmt.Errorf("invalid shared WAL HEAD: %w", errCorrupt)
+	return 0, -1, fmt.Errorf("invalid shared WAL HEAD: %w", disk.ErrCorrupt)
 }
 
-func (j *sharedWAL) persistHead(first uint64) error {
+func (j *Shared) persistHead(first uint64) error {
 	slot := (j.headSlot + 1) % 2
 	var b [sharedHeadSlot]byte
 	copy(b[:4], "QJH1")
 	binary.LittleEndian.PutUint64(b[4:], first)
-	binary.LittleEndian.PutUint32(b[12:], crc32c(b[:12]))
+	binary.LittleEndian.PutUint32(b[12:], disk.CRC32C(b[:12]))
 	f, err := os.OpenFile(filepath.Join(j.log.dir, "HEAD"), os.O_CREATE|os.O_RDWR, 0644)
 	if err != nil {
 		return err
@@ -100,9 +100,9 @@ func (j *sharedWAL) persistHead(first uint64) error {
 
 // checkpoints includes all registered tables, including tables without any
 // checkpoint. A new empty directory has no open append file until first use.
-func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, replay func(sharedRecord) error) (*sharedWAL, error) {
+func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay func(Record) error) (*Shared, error) {
 	if maxSize <= 0 {
-		maxSize = defaultWALSize
+		maxSize = DefaultSegmentBytes
 	}
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, err
@@ -114,7 +114,7 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 	if err != nil {
 		return nil, err
 	}
-	j := &sharedWAL{log: &wal{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
+	j := &Shared{log: &Log{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
 	for t, seq := range checkpoints {
 		j.checkpoints[t], j.latest[t] = seq, seq
 	}
@@ -124,13 +124,13 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 	}
 	var names, obsolete []string
 	for _, entry := range entries {
-		if !walSegmentName(entry.Name()) {
+		if !IsSegmentName(entry.Name()) {
 			continue
 		}
 		if !entry.Type().IsRegular() {
 			return nil, fmt.Errorf("invalid WAL entry %s", entry.Name())
 		}
-		if entry.Name() < walName(first) {
+		if entry.Name() < SegmentName(first) {
 			obsolete = append(obsolete, entry.Name())
 		} else {
 			names = append(names, entry.Name())
@@ -143,8 +143,8 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 	var truncatePath string
 	var truncateTo int64
 	for i, name := range names {
-		if name != walName(j.log.nextSeq) {
-			return nil, fmt.Errorf("expected %s, found %s: %w", walName(j.log.nextSeq), name, ErrWALSequence)
+		if name != SegmentName(j.log.nextSeq) {
+			return nil, fmt.Errorf("expected %s, found %s: %w", SegmentName(j.log.nextSeq), name, ErrWALSequence)
 		}
 		path := filepath.Join(dir, name)
 		f, err := os.Open(path)
@@ -165,7 +165,7 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 		}
 		if good < info.Size() || good == 0 {
 			if i != len(names)-1 {
-				return nil, fmt.Errorf("interior torn WAL segment %s: %w", name, errCorrupt)
+				return nil, fmt.Errorf("interior torn WAL segment %s: %w", name, disk.ErrCorrupt)
 			}
 			truncatePath, truncateTo = path, good
 		}
@@ -179,15 +179,15 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 		if truncateTo == 0 {
 			// Recreate the header in place. Keeping the directory entry also
 			// preserves a durable HEAD that points specifically to this segment.
-			hdr := make([]byte, walHeaderSize)
+			hdr := make([]byte, HeaderSize)
 			copy(hdr, walMagic)
 			hdr[4] = walVersion
 			binary.LittleEndian.PutUint64(hdr[8:], j.log.nextSeq)
-			binary.LittleEndian.PutUint32(hdr[16:], crc32c(hdr[:16]))
+			binary.LittleEndian.PutUint32(hdr[16:], disk.CRC32C(hdr[:16]))
 			if err := os.WriteFile(truncatePath, hdr, 0644); err != nil {
 				return nil, err
 			}
-			j.newSegment(j.log.nextSeq, walHeaderSize)
+			j.newSegment(j.log.nextSeq, HeaderSize)
 			j.log.segments = append(j.log.segments, walSegment{name: filepath.Base(truncatePath)})
 		} else if err := os.Truncate(truncatePath, truncateTo); err != nil {
 			return nil, err
@@ -196,7 +196,7 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 	if len(j.segments) > 0 {
 		active := j.segments[len(j.segments)-1]
 		j.log.size = active.size
-		j.log.f, err = os.OpenFile(filepath.Join(dir, walName(active.first)), os.O_WRONLY|os.O_APPEND, 0)
+		j.log.f, err = os.OpenFile(filepath.Join(dir, SegmentName(active.first)), os.O_WRONLY|os.O_APPEND, 0)
 		if err != nil {
 			return nil, err
 		}
@@ -210,18 +210,18 @@ func openSharedWAL(dir string, maxSize int64, checkpoints map[uint32]uint64, rep
 	return j, nil
 }
 
-func (j *sharedWAL) scanSegment(f *os.File, size int64, scratch *[]byte, replay func(sharedRecord) error) (int64, error) {
-	if size < walHeaderSize {
+func (j *Shared) scanSegment(f *os.File, size int64, scratch *[]byte, replay func(Record) error) (int64, error) {
+	if size < HeaderSize {
 		return 0, nil
 	}
 	r := bufio.NewReader(f)
-	var hdr [walHeaderSize]byte
+	var hdr [HeaderSize]byte
 	if _, err := io.ReadFull(r, hdr[:]); err != nil {
 		return 0, err
 	}
 	le := binary.LittleEndian
-	if le.Uint32(hdr[16:]) != crc32c(hdr[:16]) {
-		return 0, errCorrupt
+	if le.Uint32(hdr[16:]) != disk.CRC32C(hdr[:16]) {
+		return 0, disk.ErrCorrupt
 	}
 	if string(hdr[:4]) != walMagic || hdr[4] != walVersion {
 		return 0, ErrUnsupportedWALFormat
@@ -230,7 +230,7 @@ func (j *sharedWAL) scanSegment(f *os.File, size int64, scratch *[]byte, replay 
 		return 0, ErrWALSequence
 	}
 	first := j.log.nextSeq
-	j.newSegment(first, walHeaderSize)
+	j.newSegment(first, HeaderSize)
 	s := &j.segments[len(j.segments)-1]
 	var head [sharedFrameHeader]byte
 	var last uint64
@@ -243,24 +243,24 @@ func (j *sharedWAL) scanSegment(f *os.File, size int64, scratch *[]byte, replay 
 			return 0, ErrUnsupportedWALFormat
 		}
 		if n != ^le.Uint32(head[25:]) || n < sharedFrameHeader-8 {
-			return 0, errCorrupt
+			return 0, disk.ErrCorrupt
 		}
 		if int64(n)+8 > size-s.size {
 			break
 		}
 		length := int64(n) - (sharedFrameHeader - 8)
 		if length > math.MaxInt {
-			return 0, errCorrupt
+			return 0, disk.ErrCorrupt
 		}
 		payload := slices.Grow((*scratch)[:0], int(length))[:int(length)]
 		*scratch = payload
 		if _, err := io.ReadFull(r, payload); err != nil {
 			return 0, err
 		}
-		if disk.ExtendCRC32C(crc32c(head[8:]), payload) != le.Uint32(head[4:]) {
-			return 0, errCorrupt
+		if disk.ExtendCRC32C(disk.CRC32C(head[8:]), payload) != le.Uint32(head[4:]) {
+			return 0, disk.ErrCorrupt
 		}
-		rec := sharedRecord{LSN: le.Uint64(head[9:]), TableID: le.Uint32(head[17:]), Schema: le.Uint32(head[21:]), Payload: payload}
+		rec := Record{LSN: le.Uint64(head[9:]), TableID: le.Uint32(head[17:]), Schema: le.Uint32(head[21:]), Payload: payload}
 		if rec.LSN != j.log.nextSeq || rec.LSN == math.MaxUint64 {
 			return 0, ErrWALSequence
 		}
@@ -283,6 +283,6 @@ func (j *sharedWAL) scanSegment(f *os.File, size int64, scratch *[]byte, replay 
 		s.size += int64(n) + 8
 		j.retained.Add(int64(n) + 8)
 	}
-	j.log.segments = append(j.log.segments, walSegment{name: walName(first), maxSeq: last})
+	j.log.segments = append(j.log.segments, walSegment{name: SegmentName(first), maxSeq: last})
 	return s.size, nil
 }

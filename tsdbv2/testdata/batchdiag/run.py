@@ -49,12 +49,19 @@ def build(build_dir, env, root=ROOT):
     moved = v2_engine.is_dir()
     if not moved:
         v2_engine = v2_api
+    wal_dir = v2_api / "internal/wal"
+    split_wal = wal_dir.is_dir()
     v2_probe = HERE / "v2_probe.go.in"
     if moved:
         source = v2_probe.read_text(encoding="utf-8")
+        source = source.replace("package tsdbv2", "package engine", 1).replace("db.frameSeq", "db.write.seq")
+        if split_wal:
+            source = source.replace('import "sync/atomic"\n\nvar diagWalB, diagWalCalls atomic.Uint64',
+                                    'import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"')
+            source = source.replace("return diagWalB.Load(), diagWalCalls.Load(), db.write.seq",
+                                    "bytes, calls := wal.BenchmarkWriteCounts(); return bytes, calls, db.write.seq")
         v2_probe = build_dir / v2_probe.name
-        v2_probe.write_text(source.replace("package tsdbv2", "package engine", 1)
-                            .replace("db.frameSeq", "db.write.seq"), encoding="utf-8")
+        v2_probe.write_text(source, encoding="utf-8")
     overlays = {
         str(root / "tsdb/bench_matrix_probe.go"): str(HERE / "v1_probe.go.in"),
         str(v2_engine / "bench_matrix_probe.go"): str(v2_probe),
@@ -69,6 +76,8 @@ def build(build_dir, env, root=ROOT):
                          'func BenchmarkClockNanos() int64 { return engine.BenchmarkClockNanos() }\n',
                          encoding="utf-8")
         overlays[str(v2_api / "bench_clock_probe.go")] = str(clock)
+    if split_wal:
+        overlays[str(wal_dir / "bench_write_counts.go")] = str(HERE / "wal_counts.go.in")
     if root != ROOT:
         for driver in HERE.glob("*.go"):
             overlays[str(v2_api / "testdata/batchdiag" / driver.name)] = str(driver)
@@ -76,7 +85,7 @@ def build(build_dir, env, root=ROOT):
     add_counter(overlays, build_dir, root / "tsdb/wal_write.go", write_v1,
                 "diagV1WalBytes.Add(uint64(len(batchBuf))); diagV1Calls.Add(1)\n" + write_v1, 2)
     write_v2 = "n, err := w.f.Write(frames)"
-    add_counter(overlays, build_dir, v2_engine / "wal.go", write_v2,
+    add_counter(overlays, build_dir, (wal_dir if split_wal else v2_engine) / "wal.go", write_v2,
                 write_v2 + "\n diagWalB.Add(uint64(n)); diagWalCalls.Add(1)", 1)
     overlay = build_dir / "overlay.json"
     overlay.write_text(json.dumps({"Replace": overlays}), encoding="utf-8")

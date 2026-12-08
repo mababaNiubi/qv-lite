@@ -21,13 +21,13 @@ func (db *DB) hook(step CommitStep) error {
 
 // commit 刷出一张已封存的内存表。先生成数据区，再提交清单和查询视图，
 // 最后回收清单水位已经覆盖的 WAL。
-func (db *DB) commit(m *memtable) error {
+func (db *DB) commit(m *tableBuffer) error {
 	return db.commitMemtable(m, true)
 }
 
 // commitMemtable 也供有界回放提交已验证的前缀。回放期间传入
 // retireWAL=false，等最后一个回放读者关闭后统一回收日志。
-func (db *DB) commitMemtable(m *memtable, retireWAL bool) error {
+func (db *DB) commitMemtable(m *tableBuffer, retireWAL bool) error {
 	if err := db.hook(StepSealed); err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func (db *DB) commitMemtable(m *memtable, retireWAL bool) error {
 		closeParts(parts)
 		return err
 	}
-	m.detach()
+	m.Detach()
 	if err := db.hook(StepSnapshotSwapped); err != nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func (db *DB) commitMemtable(m *memtable, retireWAL bool) error {
 		if db.shared != nil {
 			err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
 		} else {
-			err = db.wal.truncateBefore(m.maxSeq)
+			err = db.wal.Retire(m.maxSeq)
 		}
 		if err != nil {
 			return err
@@ -90,7 +90,7 @@ func (db *DB) commitMemtable(m *memtable, retireWAL bool) error {
 
 // publishFlush 在 mergeMu 下重新读取过期边界。编码期间 Expire 可能已推进边界。
 // 完全过期的数据区直接丢弃。横跨边界的数据区由查询过滤，后续合并再清除旧行。
-func (db *DB) publishFlush(m *memtable, parts []*part) ([]*part, error) {
+func (db *DB) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 	db.mergeMu.Lock()
 	defer db.mergeMu.Unlock()
 	cutoff := db.view.current.Load().expireBefore

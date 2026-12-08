@@ -28,7 +28,7 @@ func TestFrameParts(t *testing.T) {
 	const n, passes, runs = 256 * 384, 8, 9
 	type row struct {
 		sid uint32
-		ts  int64
+		TS  int64
 		v   float64
 	}
 	rows := make([]row, n)
@@ -51,7 +51,7 @@ func TestFrameParts(t *testing.T) {
 	rungs := []rung{
 		{"read a row", func() {
 			for i := range rows {
-				sink += uint64(rows[i].ts)
+				sink += uint64(rows[i].TS)
 			}
 		}},
 		{"rounding to the table precision", func() {
@@ -68,7 +68,7 @@ func TestFrameParts(t *testing.T) {
 			var a, b, c []byte
 			for i := range rows {
 				a = binary.AppendVarint(a[:0], int64(rows[i].sid))
-				b = binary.AppendVarint(b[:0], rows[i].ts-base)
+				b = binary.AppendVarint(b[:0], rows[i].TS-base)
 				c = binary.AppendVarint(c[:0], scaled[i])
 			}
 			sink += uint64(len(a) + len(b) + len(c))
@@ -77,7 +77,7 @@ func TestFrameParts(t *testing.T) {
 			for start := 0; start < n; start += 256 {
 				f.reset(base, 256)
 				for i := start; i < start+256; i++ {
-					f.add(rows[i].sid, rows[i].ts, true, scaled[i], rounded[i])
+					f.add(rows[i].sid, rows[i].TS, true, scaled[i], rounded[i])
 				}
 				sink += uint64(f.rows)
 			}
@@ -89,7 +89,7 @@ func TestFrameParts(t *testing.T) {
 			for start := 0; start < n; start += 256 {
 				f.reset(base, 256)
 				for i := start; i < start+256; i++ {
-					f.add(rows[i].sid, rows[i].ts, true, scaled[i], rounded[i])
+					f.add(rows[i].sid, rows[i].TS, true, scaled[i], rounded[i])
 				}
 				buf = f.finish(buf[:0], 1, 2)
 				sink += uint64(len(buf))
@@ -100,7 +100,7 @@ func TestFrameParts(t *testing.T) {
 				f.reset(base, 256)
 				for i := start; i < start+256; i++ {
 					v, k, ok := roundValue(rows[i].v, mul)
-					f.add(rows[i].sid, rows[i].ts, ok, k, v)
+					f.add(rows[i].sid, rows[i].TS, ok, k, v)
 				}
 				sink += uint64(f.rows)
 			}
@@ -110,7 +110,7 @@ func TestFrameParts(t *testing.T) {
 			for start := 0; start < n; start += 256 {
 				g.reset(base, 256)
 				for i := start; i < start+256; i++ {
-					g.add(rows[i].sid, rows[i].ts, true, scaled[i], rounded[i])
+					g.add(rows[i].sid, rows[i].TS, true, scaled[i], rounded[i])
 				}
 				sink += uint64(g.rows)
 			}
@@ -121,7 +121,7 @@ func TestFrameParts(t *testing.T) {
 				g.reset(base, 256)
 				for i := start; i < start+256; i++ {
 					v, k, ok := roundValue(rows[i].v, mul)
-					g.add(rows[i].sid, rows[i].ts, ok, k, v)
+					g.add(rows[i].sid, rows[i].TS, ok, k, v)
 				}
 				sink += uint64(g.rows)
 			}

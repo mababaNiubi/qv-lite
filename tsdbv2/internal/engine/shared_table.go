@@ -9,6 +9,9 @@ import (
 	"sync/atomic"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // Revision of the managed table definition. The catalog stores the value kind.
@@ -34,7 +37,7 @@ func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind,
 	if owner == nil || id == 0 {
 		return nil, fmt.Errorf("invalid shared table ID %d or missing database", id)
 	}
-	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && !variablePayload(kind) {
+	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && !qvp.VariablePayload(kind) {
 		return nil, fmt.Errorf("unsupported shared table storage kind %d", kind)
 	}
 	state := &sharedTable{id: id, owner: owner, kind: kind}
@@ -122,10 +125,10 @@ func (f *frameBuilder) finishShared(dst []byte, scale int) []byte {
 	return dst
 }
 
-func appendSharedName(buf []byte, s *series) []byte {
-	buf = binary.LittleEndian.AppendUint32(buf, s.id)
-	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(s.name)))
-	return append(buf, s.name...)
+func appendSharedName(buf []byte, s *memtable.Series) []byte {
+	buf = binary.LittleEndian.AppendUint32(buf, s.ID)
+	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(s.Tag)))
+	return append(buf, s.Tag...)
 }
 
 // appendSharedWAL 随块写出首次引用的序列定义和模式版本，保留库分配的 LSN。
@@ -136,23 +139,23 @@ func (db *DB) appendSharedWAL(touched []*seriesBuf) error {
 	start := len(buf)
 	var byID map[uint32]*series
 	for _, b := range touched {
-		s := b.s
-		if s.id < state.nextDeclared {
+		s := b.Identity()
+		if s.ID < state.nextDeclared {
 			continue
 		}
 		// 预解析可能预先分配 ID。回放按 ID 顺序重建目录，因此需要补齐中间的名称。
-		if s.id > state.nextDeclared {
+		if s.ID > state.nextDeclared {
 			if byID == nil {
 				byID = db.cat.byID()
 			}
-			for state.nextDeclared < s.id {
+			for state.nextDeclared < s.ID {
 				missing := byID[state.nextDeclared]
 				if missing == nil {
-					err := fmt.Errorf("table %d: missing series %d before %d", state.id, state.nextDeclared, s.id)
+					err := fmt.Errorf("table %d: missing series %d before %d", state.id, state.nextDeclared, s.ID)
 					db.fail(err)
 					return err
 				}
-				buf = appendSharedName(buf, missing)
+				buf = appendSharedName(buf, &missing.Series)
 				state.nextDeclared++
 			}
 		}
@@ -169,14 +172,14 @@ func (db *DB) appendSharedWAL(touched []*seriesBuf) error {
 	if def := state.schema.Load(); def != nil {
 		revision = def.Revision
 	}
-	records := [1]sharedRecord{{TableID: state.id, Schema: revision, Payload: buf}}
+	records := [1]wal.Record{{TableID: state.id, Schema: revision, Payload: buf}}
 	if err := state.owner.journal.append(records[:]); err != nil {
 		db.fail(err)
 		return err
 	}
 	db.write.active.maxSeq = records[0].LSN
 	db.write.walBuf = buf
-	if variablePayload(state.kind) && int64(cap(buf)) > db.opts.MemtableBytes {
+	if qvp.VariablePayload(state.kind) && int64(cap(buf)) > db.opts.MemtableBytes {
 		// 单个完整批可能超出封表目标。行由内存表持有，构帧工作区可在此释放。
 		db.write.walBuf = nil
 		db.write.frame = frameBuilder{}
@@ -227,7 +230,7 @@ func (db *DB) applySharedRecordWithSchema(lsn uint64, payload []byte, schema *ta
 		switch state.kind {
 		case columncodec.Float64:
 			err = decodeFrameColumns(frames[:size], func(id uint32, ts int64, v float64) { restore(id, ts, math.Float64bits(v)) }, &state.scratch)
-		case columncodec.String, compoundDynamic, compoundStructure:
+		case columncodec.String, qvp.Dynamic, qvp.Structure:
 			err = db.replayPayloadFrame(frames[:size], schema)
 		default:
 			err = decodeScalarFrame(frames[:size], state.kind, restore, &state.scratch)
@@ -259,7 +262,7 @@ func (db *DB) restoreSharedNames(defs []byte) error {
 		name := string(defs[:n])
 		defs = defs[n:]
 		if old := db.shared.byID[id]; old != nil {
-			if old.name != name {
+			if old.Tag != name {
 				return errCorrupt
 			}
 			continue

@@ -58,7 +58,7 @@ func TestResolveLadder(t *testing.T) {
 		rungs := []rung{
 			{"loop only", func(pts []abPoint) {
 				for i := range pts {
-					sink += uint64(pts[i].ts)
+					sink += uint64(pts[i].TS)
 				}
 			}},
 			{"+ hash of the tag", func(pts []abPoint) {
@@ -121,7 +121,7 @@ func twoPassLookup(tab *seriesCache, depth int, sink *uint64) func(pts []abPoint
 		g.h[i] = hashTag(tag)
 		g.s[i] = tab.slot[g.h[i]&tab.mask].Load()
 		if g.s[i] != nil {
-			g.name[i] = g.s[i].name
+			g.name[i] = g.s[i].Tag
 		}
 	}
 	return func(pts []abPoint) {

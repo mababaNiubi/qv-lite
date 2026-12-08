@@ -1,6 +1,6 @@
 //go:build windows
 
-package engine
+package wal
 
 import (
 	"errors"
@@ -13,7 +13,7 @@ import (
 
 func TestWALSyncHandleUsesWriterIdentity(t *testing.T) {
 	dir := t.TempDir()
-	original, other := filepath.Join(dir, "original.wal"), filepath.Join(dir, "other.wal")
+	original, other := filepath.Join(dir, "original.Log"), filepath.Join(dir, "other.Log")
 	if err := os.WriteFile(other, []byte("other"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestWALSyncHandleUsesWriterIdentity(t *testing.T) {
 	// Name is just a label. Reopening it by path would sync a different WAL.
 	writer := os.NewFile(uintptr(h), other)
 	t.Cleanup(func() { _ = writer.Close() })
-	if _, err := writer.WriteString("wal"); err != nil {
+	if _, err := writer.WriteString("Log"); err != nil {
 		t.Fatal(err)
 	}
 	f, err := openWALSyncHandle(writer)
@@ -57,7 +57,7 @@ func TestWALSyncHandleUsesWriterIdentity(t *testing.T) {
 }
 
 func TestWALSyncFallsBackForExclusiveWriter(t *testing.T) {
-	name := filepath.Join(t.TempDir(), "exclusive.wal")
+	name := filepath.Join(t.TempDir(), "exclusive.Log")
 	path, err := syscall.UTF16PtrFromString(name)
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestWALSyncFallsBackForExclusiveWriter(t *testing.T) {
 	}
 	writer := os.NewFile(uintptr(h), name)
 	defer writer.Close()
-	if _, err := writer.WriteString("wal"); err != nil {
+	if _, err := writer.WriteString("Log"); err != nil {
 		t.Fatal(err)
 	}
 	if extra, err := openWALSyncHandle(writer); err == nil {

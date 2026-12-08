@@ -7,9 +7,11 @@ import (
 	"unsafe"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-const stringHeaderBytes = int64(unsafe.Sizeof(""))
+const stringHeaderBytes = memtable.TextHeaderBytes
 
 func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 	values := make([]string, len(pts))
@@ -50,7 +52,7 @@ func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 		return err
 	}
 	for i, p := range pts {
-		blk.pts = append(blk.pts, ingestPoint{s: db.resolveSeries(p.Tag), ts: p.Timestamp})
+		blk.pts = append(blk.pts, ingestPoint{s: db.resolveSeries(p.Tag), TS: p.Timestamp})
 		// A substring of a caller's large input should retain only its value
 		// bytes while queued, in the memtable or kept by an old query.
 		v := values[i]
@@ -64,16 +66,13 @@ func (db *DB) enqueueText(pts []ValuePoint, cutoff int64) error {
 	return nil
 }
 
-func (db *DB) appendTextBatch(m *memtable, pts []ingestPoint, values []string, touched []*seriesBuf) []*seriesBuf {
-	base := len(m.wtexts)
-	previousCap := cap(m.wtexts)
-	m.wtexts = append(m.wtexts, values...)
-	m.bytes += int64(cap(m.wtexts)-previousCap) * stringHeaderBytes
+func (db *DB) appendTextBatch(m *tableBuffer, pts []ingestPoint, values []string) {
+	base := m.AppendTexts(values)
 	f := &db.write.frame
-	f.reset(pts[0].ts, len(pts))
+	f.reset(pts[0].TS, len(pts))
 	for i, p := range pts {
-		touched = m.appendUnpublished(p.s, row{p.ts, uint64(base + i)}, !db.noBufCache, touched)
-		f.addCoordinates(p.s.id, p.ts)
+		m.Append(&p.s.Series, row{p.TS, uint64(base + i)}, !db.noBufCache)
+		f.addCoordinates(p.s.ID, p.TS)
 		f.rows++
 	}
 	start := len(db.write.walBuf)
@@ -81,13 +80,12 @@ func (db *DB) appendTextBatch(m *memtable, pts []ingestPoint, values []string, t
 	for _, v := range values {
 		buf = binary.AppendUvarint(buf, uint64(len(v)))
 		buf = append(buf, v...)
-		m.bytes += int64(len(v))
+		m.Bytes += int64(len(v))
 	}
 	binary.LittleEndian.PutUint32(buf[start:], uint32(len(buf)-start-4))
 	db.write.walBuf = buf
-	m.rows += len(pts)
-	m.bytes += 16 * int64(len(pts))
-	return touched
+	m.Rows += len(pts)
+	m.Bytes += 16 * int64(len(pts))
 }
 
 func (db *DB) replayTextFrame(frame []byte) error {
@@ -100,10 +98,9 @@ func (db *DB) replayPayloadFrame(frame []byte, schema *tableSchema) error {
 	if err != nil {
 		return err
 	}
-	before := cap(m.wtexts)
 	for i, id := range state.scratch.sid {
 		size, n := binary.Uvarint(b)
-		if n <= 0 || size > uint64(payloadLimit(state.kind)) || size > uint64(len(b)-n) {
+		if n <= 0 || size > uint64(qvp.PayloadLimit(state.kind)) || size > uint64(len(b)-n) {
 			return errCorrupt
 		}
 		b = b[n:]
@@ -118,15 +115,13 @@ func (db *DB) replayPayloadFrame(frame []byte, schema *tableSchema) error {
 				return err
 			}
 		}
-		if ts := state.scratch.ts[i]; ts >= state.cutoff {
-			// The journal owns b only during replay. Retain exactly this
-			// string, including an empty string, in the recovered memtable.
-			idx := len(m.wtexts)
+		if ts := state.scratch.TS[i]; ts >= state.cutoff {
+			// WAL 解码缓冲会复用。先复制正文，再取得内存表中的文本索引。
 			if state.kind == columncodec.String {
 				packed = string(b[:size])
 			}
-			m.wtexts = append(m.wtexts, packed)
-			m.bytes += int64(size)
+			idx := m.AppendTexts([]string{packed})
+			m.Bytes += int64(size)
 			m.appendWord(s, ts, uint64(idx))
 		}
 		b = b[size:]
@@ -134,8 +129,7 @@ func (db *DB) replayPayloadFrame(frame []byte, schema *tableSchema) error {
 	if len(b) != 0 {
 		return errCorrupt
 	}
-	m.bytes += int64(cap(m.wtexts)-before) * stringHeaderBytes
 	// Recovery is single threaded, before any snapshots escape.
-	m.texts = m.wtexts[:len(m.wtexts):len(m.wtexts)]
+	m.FinishTextReplay()
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // Cursors are ordered by series, timestamp, and newest extent on ties.
@@ -18,7 +19,7 @@ func (h cursorHeap) Less(i, j int) bool {
 	if a.sid() != b.sid() {
 		return a.sid() < b.sid()
 	}
-	at, bt := a.ts[a.runs[a.cur].off+a.pos], b.ts[b.runs[b.cur].off+b.pos]
+	at, bt := a.TS[a.runs[a.cur].off+a.pos], b.TS[b.runs[b.cur].off+b.pos]
 	if at != bt {
 		return at < bt
 	}
@@ -58,7 +59,7 @@ func (h cursorHeap) prefix(ts []int64) int {
 func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 	heads := make(cursorHeap, 0, len(parts))
 	for _, p := range parts {
-		if scalarKind(p.kind) != scalarKind(w.store.kind) {
+		if qvp.ScalarKind(p.kind) != qvp.ScalarKind(w.store.kind) {
 			return errCorrupt
 		}
 		if p.maxTs < cutoff {
@@ -104,19 +105,19 @@ type mergeOutput struct {
 	last int64
 	have bool
 	room int
-	ts   []int64
+	TS   []int64
 	val  []uint64
 }
 
 func (o *mergeOutput) flush() error {
-	if len(o.ts) == 0 {
+	if len(o.TS) == 0 {
 		// A short variable-width run can still belong to the writer's byte
 		// staging buffer. Publish it to the group before mergeParts decides
 		// whether every input row expired.
 		return o.w.flushText()
 	}
-	err := o.w.g.addWords(o.sid, o.ts, o.val)
-	o.ts, o.val = o.ts[:0], o.val[:0]
+	err := o.w.g.AddWords(o.sid, o.TS, o.val)
+	o.TS, o.val = o.TS[:0], o.val[:0]
 	return err
 }
 
@@ -137,17 +138,17 @@ func (o *mergeOutput) add(sid uint32, ts []int64, values columncodec.Column) err
 		}
 	}
 	o.have, o.sid, o.last = true, sid, ts[len(ts)-1]
-	if variablePayload(values.Kind) {
+	if qvp.VariablePayload(values.Kind) {
 		return o.w.addText(sid, ts, values.Text)
 	}
 	val := values.Words
 	for len(ts) > 0 {
-		if len(o.ts) == 0 {
+		if len(o.TS) == 0 {
 			o.room = o.w.groupRoom()
 		}
-		n := min(len(ts), o.room-len(o.ts))
-		o.ts, o.val = append(o.ts, ts[:n]...), append(o.val, val[:n]...)
-		if len(o.ts) == o.room {
+		n := min(len(ts), o.room-len(o.TS))
+		o.TS, o.val = append(o.TS, ts[:n]...), append(o.val, val[:n]...)
+		if len(o.TS) == o.room {
 			if err := o.flush(); err != nil {
 				return err
 			}

@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"github.com/mababaNiubi/variant"
 )
 
@@ -52,7 +53,7 @@ func (enc *compoundEncoder) pack(schema *tableSchema, v variant.Variant, dst []b
 		if err != nil {
 			return nil, err
 		}
-		return appendCell(dst, c), nil
+		return qvp.AppendCell(dst, c), nil
 	}
 	if schema.Kind != StructureKind {
 		return nil, ErrTableKind
@@ -61,70 +62,70 @@ func (enc *compoundEncoder) pack(schema *tableSchema, v variant.Variant, dst []b
 	return enc.object(dst, v, schema.Fields, schema.layout, 0)
 }
 
-func dynamicCell(v variant.Variant) (cell, error) {
+func dynamicCell(v variant.Variant) (qvp.Cell, error) {
 	switch v.Type() {
 	case variant.TypeInt64:
 		i, err := v.AsInt64()
-		return cell{kind: cellInt, word: uint64(i)}, err
+		return qvp.Cell{Kind: qvp.CellInt, Word: uint64(i)}, err
 	case variant.TypeUInt64:
 		u, err := v.AsUInt64()
-		return cell{kind: cellUInt, word: u}, err
+		return qvp.Cell{Kind: qvp.CellUInt, Word: u}, err
 	case variant.TypeFloat64:
 		w, err := valueWord(columncodec.Float64, v)
-		return cell{kind: cellFloat, word: w}, err
+		return qvp.Cell{Kind: qvp.CellFloat, Word: w}, err
 	case variant.TypeBool:
 		w, err := valueWord(columncodec.Bool, v)
-		return cell{kind: cellBool, word: w}, err
+		return qvp.Cell{Kind: qvp.CellBool, Word: w}, err
 	case variant.TypeString:
 		s, err := valueText(v)
-		return cell{kind: cellString, text: s}, err
+		return qvp.Cell{Kind: qvp.CellString, Text: s}, err
 	default:
-		return cell{}, ErrValueType
+		return qvp.Cell{}, ErrValueType
 	}
 }
 
-func fieldCell(f Field, v variant.Variant) (cell, error) {
+func fieldCell(f Field, v variant.Variant) (qvp.Cell, error) {
 	if v.Type() == variant.TypeEmpty {
-		return cell{kind: cellNull}, nil
+		return qvp.Cell{Kind: qvp.CellNull}, nil
 	}
 	if f.Kind == UnknownKind {
 		return dynamicCell(v)
 	}
 	if v.IsContainer() {
-		return cell{}, ErrValueType
+		return qvp.Cell{}, ErrValueType
 	}
 	if f.Kind == StringKind {
 		s, err := valueText(v)
-		return cell{kind: cellString, text: s}, err
+		return qvp.Cell{Kind: qvp.CellString, Text: s}, err
 	}
 	k, err := f.Kind.codecKind()
 	if err != nil {
-		return cell{}, err
+		return qvp.Cell{}, err
 	}
 	w, err := valueWord(k, v)
 	if err != nil {
-		return cell{}, err
+		return qvp.Cell{}, err
 	}
 	switch f.Kind {
 	case IntKind:
-		return cell{kind: cellInt, word: w}, nil
+		return qvp.Cell{Kind: qvp.CellInt, Word: w}, nil
 	case BoolKind:
-		return cell{kind: cellBool, word: w}, nil
+		return qvp.Cell{Kind: qvp.CellBool, Word: w}, nil
 	case FloatKind:
 		if f.Precision != 0 {
 			r, _, _ := roundValue(math.Float64frombits(w), math.Pow10(f.Precision))
 			w = math.Float64bits(r)
 		}
-		return cell{kind: cellFloat, word: w}, nil
+		return qvp.Cell{Kind: qvp.CellFloat, Word: w}, nil
 	}
-	return cell{}, ErrTableKind
+	return qvp.Cell{}, ErrTableKind
 }
 
 func (enc *compoundEncoder) object(dst []byte, v variant.Variant, fields []Field, l *structureLayout, depth int) ([]byte, error) {
 	if v.Type() != variant.TypeMap {
 		return nil, ErrValueType
 	}
-	// Even a null needs one byte each for its ordinal, length and cell tag.
+	// Even a null needs one byte each for its ordinal, length and qvp.Cell tag.
 	// Reject an impossible wide value before growing or sorting its scratch.
 	if v.Len() > (enc.maxEnd-len(dst)-1)/3 {
 		return nil, ErrStructureTooLong
@@ -158,7 +159,7 @@ func (enc *compoundEncoder) object(dst []byte, v variant.Variant, fields []Field
 	if !ordered {
 		slices.SortFunc(present, func(a, b presentField) int { return cmp.Compare(a.id, b.id) })
 	}
-	dst = append(dst, cellStruct)
+	dst = append(dst, qvp.CellStruct)
 	for i, p := range present {
 		if i > 0 && present[i-1].id == p.id {
 			return nil, fmt.Errorf("%w: duplicate field %d", ErrValueType, p.id)
@@ -169,10 +170,10 @@ func (enc *compoundEncoder) object(dst []byte, v variant.Variant, fields []Field
 			if err != nil {
 				return nil, fmt.Errorf("field %q: %w", f.Name, err)
 			}
-			if packedCellSize(c) > enc.maxEnd-len(dst) {
+			if qvp.PackedCellSize(c) > enc.maxEnd-len(dst) {
 				return nil, ErrStructureTooLong
 			}
-			dst = appendFieldCell(dst, p.id, c)
+			dst = qvp.AppendFieldCell(dst, p.id, c)
 		} else {
 			// Reserve the common one-byte length. Only a nested object of
 			// 128 bytes or more needs to shift its body for a wider prefix.

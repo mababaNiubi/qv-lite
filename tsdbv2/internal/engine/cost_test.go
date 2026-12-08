@@ -329,7 +329,7 @@ func TestV2CommitPhases(t *testing.T) {
 	write := func(db *DB) {
 		b := make([]Point, 0, 256)
 		for _, p := range pts {
-			b = append(b, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+			b = append(b, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 			if len(b) == 256 {
 				if err := db.WriteBatch(b); err != nil {
 					t.Fatal(err)

@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 const budgetTestBytes = 512 << 10
@@ -93,23 +96,20 @@ func TestWriteBufferBudgetSettlesInlineRowsWithTheirSlots(t *testing.T) {
 	}
 	publish(0)
 	m := db.write.active
-	first := m.writeBytes
-	var slots int64
-	for _, chunk := range m.bufs.chunks {
-		slots += int64(cap(chunk)) * int64(unsafe.Sizeof(seriesSlot{}))
-	}
+	first := m.Reserved()
+	slots, _ := m.Allocation()
 	if first < slots || first > slots+tags*64 {
 		t.Fatalf("first rows: settled %d B for %d B of allocated slots", first, slots)
 	}
 	for round := 1; round < 4; round++ {
 		publish(round)
 	}
-	if db.write.active != m || m.writeBytes != first {
-		t.Fatalf("inline rows charged again: first=%d four=%d", first, m.writeBytes)
+	if db.write.active != m || m.Reserved() != first {
+		t.Fatalf("inline rows charged again: first=%d four=%d", first, m.Reserved())
 	}
 	publish(4)
 	minPromoted := int64(tags) * 8 * int64(unsafe.Sizeof(row{}))
-	if delta := m.writeBytes - first; delta < minPromoted {
+	if delta := m.Reserved() - first; delta < minPromoted {
 		t.Fatalf("row array promotion retained at least %d B, charged %d B", minPromoted, delta)
 	}
 	budgetTestUsage(t, db)
@@ -119,7 +119,7 @@ func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
 	db := budgetTestDB(t, budgetTestOptions())
 	var held [][]row
 	var backingBytes int64
-	for begin, end := 0, seriesSeedRows+1; end <= 129; end = 2*(end-1) + 1 {
+	for begin, end := 0, memtable.InlineRows+1; end <= 129; end = 2*(end-1) + 1 {
 		for i := begin; i < end; i++ {
 			if err := db.Write("tag", int64(i), float64(i)); err != nil {
 				t.Fatal(err)
@@ -128,11 +128,15 @@ func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
 		if err := db.waitIngest(); err != nil {
 			t.Fatal(err)
 		}
-		b := db.write.active.bufs.get(0)
-		held = append(held, b.rows)
-		backingBytes += int64(cap(b.wrows)) * int64(unsafe.Sizeof(row{}))
-		if db.write.active.writeAlloc-bufferSlotBytes < backingBytes {
-			t.Fatalf("after %d rows, charge %d omits earlier arrays totaling %d B", end, db.write.active.writeAlloc, backingBytes)
+		rows, _, _, _, ok := db.write.active.Lookup(0, true)
+		if !ok || len(rows) != end {
+			t.Fatalf("expected %d rows, got %d", end, len(rows))
+		}
+		held = append(held, rows)
+		backingBytes += int64(2*(end-1)) * int64(unsafe.Sizeof(row{}))
+		slots, allocation := db.write.active.Allocation()
+		if allocation-slots < backingBytes {
+			t.Fatalf("after %d rows, charge %d omits earlier arrays totaling %d B", end, allocation, backingBytes)
 		}
 		begin = end
 	}
@@ -299,7 +303,7 @@ func TestWriteBufferBudgetDrainsWALDuringRecovery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if db.PartCount() == 0 || db.write.active.rows == batchCount*budgetTestRows {
+		if db.PartCount() == 0 || db.write.active.Rows == batchCount*budgetTestRows {
 			_ = db.Close()
 			t.Fatal("recovery did not drain old WAL within the write-buffer budget")
 		}
@@ -398,7 +402,7 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 		db.abandon()
 		t.Fatal(err)
 	}
-	log := filepath.Join(dir, "wal", walName(1))
+	log := filepath.Join(dir, "wal", wal.SegmentName(1))
 	db.abandon()
 	before, err := os.ReadFile(log)
 	if err != nil {

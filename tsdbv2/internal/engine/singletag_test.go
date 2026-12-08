@@ -43,7 +43,7 @@ func TestSingleTagStall(t *testing.T) {
 		toPoints := func(p []abPoint, dst []Point) []Point {
 			dst = dst[:0]
 			for _, x := range p {
-				dst = append(dst, Point{Tag: abTags[x.tagIdx], Timestamp: x.ts, Value: x.val})
+				dst = append(dst, Point{Tag: abTags[x.tagIdx], Timestamp: x.TS, Value: x.val})
 			}
 			return dst
 		}
@@ -59,7 +59,7 @@ func TestSingleTagStall(t *testing.T) {
 		}
 		db = open()
 		qs := abBase + int64(points/2)*int64(time.Millisecond)
-		sid := db.cat.resolve(abTags[0]).id
+		sid := db.cat.resolve(abTags[0]).ID
 		var narrow []time.Duration
 		for i := 0; i < 21; i++ {
 			t0 := monotonicNanos()
@@ -152,10 +152,10 @@ func TestSingleTagStall(t *testing.T) {
 				q.runs = max(q.runs, int64(len(runs)))
 				q.late = q.late || unordered
 			}
-			r, runs, u, d, _ := snap.active.lookup(sid, true)
+			r, runs, u, d, _ := snap.active.Lookup(sid, true)
 			hold(r, runs, u, d)
 			for _, m := range snap.sealed {
-				r, runs, u, d, _ = m.lookup(sid, false)
+				r, runs, u, d, _ = m.Lookup(sid, false)
 				hold(r, runs, u, d)
 			}
 			rows, err := db.query(snap, sid, qs, qs+int64(time.Second))

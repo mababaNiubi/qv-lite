@@ -1,9 +1,10 @@
 package engine
 
 import (
-	"fmt"
 	"math"
-	"path/filepath"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // replayBudgetedWAL 先验证完整待回放历史，再逐帧恢复。
@@ -19,11 +20,11 @@ func (db *DB) replayBudgetedWAL(dir string, cutoff int64) error {
 	b.add(replayBytes)
 	defer db.returnWriteBuffer(replayBytes)
 	frameLimit := int64(limit)*64 + 64
-	w, err := openWALFrames(dir, defaultWALSize, watermark, frameLimit, budgetWALValidator(limit))
+	w, err := wal.Open(dir, wal.DefaultSegmentBytes, watermark, frameLimit, budgetWALValidator(limit))
 	if err != nil {
 		return err
 	}
-	db.wal, db.write.seq = w, w.nextSeq-1
+	db.wal, db.write.seq = w, w.Tail()
 	if db.write.seq == watermark {
 		return nil
 	}
@@ -38,31 +39,16 @@ func (db *DB) replayBudgetedWAL(dir string, cutoff int64) error {
 	defer func() { db.write.recovering, db.parts.durable = false, durable }()
 
 	replay := budgetWALReplay{db: db, cutoff: cutoff, byID: db.cat.byID(), limit: limit}
-	scanner := wal{nextSeq: watermark + 1}
-	var body []byte
-	for _, segment := range w.segments {
-		if segment.maxSeq <= watermark {
-			continue
-		}
-		path := filepath.Join(dir, segment.name)
-		info, err := scanner.scanSegment(path, watermark, frameLimit, &body, replay.frame)
-		if err != nil {
-			return fmt.Errorf("%s: %w", segment.name, err)
-		}
-		if info.good != info.size || info.last != segment.maxSeq {
-			return fmt.Errorf("%s changed while replaying: %w", segment.name, errCorrupt)
-		}
-	}
-	if scanner.nextSeq != w.nextSeq {
-		return ErrWALSequence
+	if err := w.Replay(watermark, frameLimit, replay.frame); err != nil {
+		return err
 	}
 	if through := db.man.currentWatermark(); through > watermark {
-		return w.truncateBefore(through)
+		return w.Retire(through)
 	}
 	return nil
 }
 
-func budgetWALValidator(limit int) walFrameVisitor {
+func budgetWALValidator(limit int) wal.VisitFrame {
 	var scratch scratchRows
 	return func(_ uint64, kind byte, data []byte) error {
 		return decodeWALFrame(kind, data, ignoreWALRow, &scratch, limit)
@@ -89,7 +75,7 @@ func (r *budgetWALReplay) frame(seq uint64, kind byte, data []byte) error {
 	// is indivisible at the checkpoint. The previous frame is complete.
 	var need int64
 	if len(r.points) > 0 {
-		need = int64(len(r.points))*bufferMemReservation + b.slotSlack
+		need = int64(len(r.points))*memtable.ReservationPerRow + b.slotSlack
 	}
 	if need > b.stats.Limit-b.stats.Used {
 		if err := db.flushReplayMemtable(); err != nil {
@@ -102,9 +88,9 @@ func (r *budgetWALReplay) frame(seq uint64, kind byte, data []byte) error {
 	b.add(need)
 	m := db.write.active
 	for _, p := range r.points {
-		m.appendWord(p.s, p.ts, p.word)
+		m.appendWord(p.s, p.TS, p.Word)
 	}
-	b.stats.Used -= need - m.settleWriteBuffer()
+	b.stats.Used -= need - m.Settle()
 	m.maxSeq = seq // fully expired frames still advance the checkpoint
 	return nil
 }
@@ -114,7 +100,7 @@ func (r *budgetWALReplay) collect(sid uint32, ts int64, val float64) {
 		return
 	}
 	if s := r.byID[sid]; s != nil {
-		r.points = append(r.points, ingestPoint{s: s, ts: ts, word: math.Float64bits(val)})
+		r.points = append(r.points, ingestPoint{s: s, TS: ts, Word: math.Float64bits(val)})
 	} else {
 		r.db.droppedRows++
 	}
@@ -122,7 +108,7 @@ func (r *budgetWALReplay) collect(sid uint32, ts int64, val float64) {
 
 func (db *DB) flushReplayMemtable() error {
 	m := db.write.active
-	m.writeRefs.Add(1)
+	m.Retain()
 	defer db.releaseWriteMemtable(m)
 	db.write.active = db.newActiveMemtable()
 	db.swap(func(s *snapshot) { s.active = db.write.active })

@@ -1,10 +1,12 @@
-package engine
+package qvp
 
 import (
 	"encoding/binary"
 	"math"
 	"math/bits"
 	"slices"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
 // Deeply nested legal rows use the packed fallback. This caps the transient
@@ -13,10 +15,10 @@ const maxColumnarDepth = 32
 
 type fieldCells struct {
 	present, valid []int // valid positions are relative to the present list
-	values         []cell
+	values         []Cell
 }
 
-func (b *compoundBuilder) fields(objects []cell, depth int) error {
+func (b *compoundBuilder) fields(objects []Cell, depth int) error {
 	if depth >= maxColumnarDepth {
 		b.full = true
 		return nil
@@ -28,9 +30,9 @@ func (b *compoundBuilder) fields(objects []cell, depth int) error {
 	var keys []uint32
 	for row, obj := range objects {
 		var previous uint32
-		err := walkFields(obj.text, func(id uint32, v cell) error {
+		err := WalkFields(obj.Text, func(id uint32, v Cell) error {
 			if id <= previous {
-				return errCorrupt
+				return disk.ErrCorrupt
 			}
 			previous = id
 			f := fields[id]
@@ -39,7 +41,7 @@ func (b *compoundBuilder) fields(objects []cell, depth int) error {
 				fields[id] = f
 				keys = append(keys, id)
 			}
-			if v.kind != cellNull {
+			if v.Kind != CellNull {
 				f.valid = append(f.valid, len(f.present))
 				f.values = append(f.values, v)
 			}
@@ -75,14 +77,14 @@ func (b *compoundBuilder) fields(objects []cell, depth int) error {
 // Field IDs are already ordered. A single wide row needs neither a field
 // map nor a sort. Its minimum wire size can prove that encoding thousands
 // of one-value QVC columns would exceed the remaining frame capacity.
-func (b *compoundBuilder) singleObject(object cell, depth int) error {
+func (b *compoundBuilder) singleObject(object Cell, depth int) error {
 	count, lower := 0, 1
-	err := walkFields(object.text, func(_ uint32, c cell) error {
+	err := WalkFields(object.Text, func(_ uint32, c Cell) error {
 		count++
 		lower += 3 // field delta, dense presence and validity counts
-		if c.kind == cellStruct {
+		if c.Kind == CellStruct {
 			lower += 2
-		} else if c.kind != cellNull {
+		} else if c.Kind != CellNull {
 			lower += 13
 		} // kind, u32 length, minimum QVC header
 		return nil
@@ -96,25 +98,25 @@ func (b *compoundBuilder) singleObject(object cell, depth int) error {
 	}
 	b.out = binary.AppendUvarint(b.out, uint64(count))
 	var prev uint32
-	return walkFields(object.text, func(id uint32, c cell) error {
+	return WalkFields(object.Text, func(id uint32, c Cell) error {
 		if b.full {
 			return nil
 		}
 		b.out = binary.AppendUvarint(b.out, uint64(id-prev))
 		prev = id
 		b.out = append(b.out, 1) // one present row
-		if c.kind == cellNull {
+		if c.Kind == CellNull {
 			b.out = append(b.out, 0)
 			return nil
 		}
 		b.out = append(b.out, 1)
-		return b.node([]cell{c}, depth+1)
+		return b.node([]Cell{c}, depth+1)
 	})
 }
 
-func (r *compoundReader) fields(n, depth int) ([]cell, error) {
+func (r *compoundReader) fields(n, depth int) ([]Cell, error) {
 	if depth >= maxColumnarDepth || r.charge(n) != nil {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	} // one packed structure tag per row
 	num, err := r.count(min(len(r.data)/3, r.budget/3))
 	if err != nil {
@@ -125,19 +127,19 @@ func (r *compoundReader) fields(n, depth int) ([]cell, error) {
 	for range num {
 		delta, nbytes := binary.Uvarint(r.data)
 		if nbytes <= 0 || delta == 0 || delta > uint64(math.MaxUint32-id) {
-			return nil, errCorrupt
+			return nil, disk.ErrCorrupt
 		}
 		id += uint32(delta)
 		r.data = r.data[nbytes:]
 		present, err := r.positions(n)
 		if err != nil || len(present) == 0 {
-			return nil, errCorrupt
+			return nil, disk.ErrCorrupt
 		}
 		valid, err := r.positions(len(present))
 		if err != nil {
 			return nil, err
 		}
-		var values []cell
+		var values []Cell
 		if len(valid) > 0 {
 			values, err = r.node(len(valid), depth+1)
 			if err != nil {
@@ -146,23 +148,23 @@ func (r *compoundReader) fields(n, depth int) ([]cell, error) {
 		}
 		j := 0
 		for i, row := range present {
-			v := cell{kind: cellNull}
+			v := Cell{Kind: CellNull}
 			if j < len(valid) && valid[j] == i {
 				v = values[j]
 				j++
-			} else if err := r.charge(packedCellSize(v)); err != nil {
+			} else if err := r.charge(PackedCellSize(v)); err != nil {
 				return nil, err
 			}
-			header := uvarintBytes(uint64(id)) + uvarintBytes(uint64(packedCellSize(v)))
+			header := uvarintBytes(uint64(id)) + uvarintBytes(uint64(PackedCellSize(v)))
 			if err := r.charge(header); err != nil {
 				return nil, err
 			}
-			bodies[row] = appendFieldCell(bodies[row], id, v)
+			bodies[row] = AppendFieldCell(bodies[row], id, v)
 		}
 	}
-	out := make([]cell, n)
+	out := make([]Cell, n)
 	for i := range out {
-		out[i] = cell{kind: cellStruct, text: string(bodies[i])}
+		out[i] = Cell{Kind: CellStruct, Text: string(bodies[i])}
 	}
 	return out, nil
 }
@@ -223,7 +225,7 @@ func (r *compoundReader) positions(total int) ([]int, error) {
 			return nil, err
 		}
 		if total%8 != 0 && mask[len(mask)-1]>>uint(total%8) != 0 {
-			return nil, errCorrupt
+			return nil, disk.ErrCorrupt
 		}
 		for i := range total {
 			if mask[i/8]&(1<<uint(i&7)) != 0 {
@@ -231,13 +233,13 @@ func (r *compoundReader) positions(total int) ([]int, error) {
 			}
 		}
 		if len(rows) != n {
-			return nil, errCorrupt
+			return nil, disk.ErrCorrupt
 		}
 	case 1:
 		next := 0
 		for range n {
 			if next >= total {
-				return nil, errCorrupt
+				return nil, disk.ErrCorrupt
 			}
 			gap, err := r.count(total - next - 1)
 			if err != nil {
@@ -248,7 +250,7 @@ func (r *compoundReader) positions(total int) ([]int, error) {
 			next++
 		}
 	default:
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	return rows, nil
 }

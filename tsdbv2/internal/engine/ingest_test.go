@@ -3,10 +3,14 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // ingestProgress reads the hand-off counters under the lock.
@@ -210,11 +214,11 @@ func TestIngestWALErrorSurfaces(t *testing.T) {
 	if err := db.waitIngest(); err != nil {
 		t.Fatal(err)
 	}
-	// A closed handle: the next write fails, and the segment is not
-	// rotated in between because it is far from full.
-	db.wal.mu.Lock()
-	db.wal.f.Close()
-	db.wal.mu.Unlock()
+	// A preexisting next segment makes the next append's rotation fail.
+	db.wal.SetSegmentBytes(1)
+	if err := os.WriteFile(filepath.Join(db.dir, "wal", wal.SegmentName(db.wal.Tail()+1)), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Write("plant/sensor/00000000", testBase+1, 2); err != nil {
 		t.Fatalf("the batch that hits the broken WAL is accepted first: %v", err)
 	}

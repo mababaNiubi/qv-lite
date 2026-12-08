@@ -8,6 +8,8 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
 )
 
 // The catalog record length includes the four-byte series ID.
@@ -23,15 +25,12 @@ func hashTag(s string) uint64 { return maphash.String(hashSeed, s) }
 // QueryLatest reads published memory rows directly. Only readers fill the
 // cache of committed rows and timestamp bounds for their snapshot.
 type series struct {
-	id   uint32
-	name string
-
+	memtable.Series
 	last committedCache
+}
 
-	// cur is the series' buffer in the memtable being written. It saves
-	// the worker a random map lookup per point, and is cleared when that
-	// memtable is committed so it never keeps an old memtable alive.
-	cur atomic.Pointer[seriesBuf]
+func newSeries(id uint32, tag string) *series {
+	return &series{Series: memtable.Series{ID: id, Tag: tag}}
 }
 
 type catalogShard struct {
@@ -101,13 +100,13 @@ func openCatalog(path string, managedID uint32, required uint64) (*catalog, erro
 			break
 		}
 		id := binary.LittleEndian.Uint32(body[:4])
-		s := &series{id: id, name: string(body[4:])}
-		sh := &c.shards[hashTag(s.name)&(catalogShards-1)]
-		if managedID != 0 && (id != c.nextID.Load() || sh.m[s.name] != nil ||
+		s := newSeries(id, string(body[4:]))
+		sh := &c.shards[hashTag(s.Tag)&(catalogShards-1)]
+		if managedID != 0 && (id != c.nextID.Load() || sh.m[s.Tag] != nil ||
 			(uint64(off) < required && required < uint64(off+8+n))) {
 			return nil, errCorrupt
 		}
-		sh.m[s.name] = s
+		sh.m[s.Tag] = s
 		if id >= c.nextID.Load() {
 			c.nextID.Store(id + 1)
 		}
@@ -141,7 +140,7 @@ func openCatalog(path string, managedID uint32, required uint64) (*catalog, erro
 func (c *catalog) resolve(tag string) *series {
 	h := hashTag(tag)
 	t := c.cache.Load()
-	if s := t.slot[h&t.mask].Load(); s != nil && s.name == tag {
+	if s := t.slot[h&t.mask].Load(); s != nil && s.Tag == tag {
 		return s
 	}
 	sh := &c.shards[h&(catalogShards-1)]
@@ -163,7 +162,7 @@ func (c *catalog) create(tag string) *series {
 		sh.Unlock()
 		return s
 	}
-	s := &series{id: c.nextID.Add(1) - 1, name: tag}
+	s := newSeries(c.nextID.Add(1)-1, tag)
 	sh.m[tag] = s
 	sh.Unlock()
 
@@ -171,7 +170,7 @@ func (c *catalog) create(tag string) *series {
 	off := len(c.pending)
 	c.pending = binary.LittleEndian.AppendUint32(c.pending, 0)
 	c.pending = binary.LittleEndian.AppendUint32(c.pending, 0)
-	c.pending = binary.LittleEndian.AppendUint32(c.pending, s.id)
+	c.pending = binary.LittleEndian.AppendUint32(c.pending, s.ID)
 	c.pending = append(c.pending, tag...)
 	binary.LittleEndian.PutUint32(c.pending[off:], uint32(4+len(tag)))
 	binary.LittleEndian.PutUint32(c.pending[off+4:], crc32c(c.pending[off+8:]))
@@ -199,7 +198,7 @@ func (c *catalog) rebuildCache() {
 		sh := &c.shards[i]
 		sh.RLock()
 		for _, s := range sh.m {
-			next.slot[hashTag(s.name)&next.mask].Store(s)
+			next.slot[hashTag(s.Tag)&next.mask].Store(s)
 		}
 		sh.RUnlock()
 	}
@@ -242,7 +241,7 @@ func (c *catalog) byID() map[uint32]*series {
 		sh := &c.shards[i]
 		sh.RLock()
 		for _, s := range sh.m {
-			m[s.id] = s
+			m[s.ID] = s
 		}
 		sh.RUnlock()
 	}

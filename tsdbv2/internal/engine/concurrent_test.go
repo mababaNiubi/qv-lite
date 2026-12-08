@@ -90,7 +90,7 @@ func TestConcurrentCloseWithReaders(t *testing.T) {
 }
 
 func TestPeriodicSyncFailureIsReported(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{Sync: Synced, SyncInterval: 5 * time.Millisecond, FlushInterval: -1})
+	db, err := Open(t.TempDir(), Options{Sync: SyncOff, SyncInterval: 5 * time.Millisecond, FlushInterval: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,24 +101,30 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 	if err := db.waitIngest(); err != nil {
 		t.Fatal(err)
 	}
-	db.wal.mu.Lock()
-	err = db.wal.f.Close()
-	db.wal.dirty.Store(true)
-	db.wal.mu.Unlock()
-	if err != nil {
+	old := activeWALPath(db.wal)
+	db.wal.SetSegmentBytes(1)
+	if err := db.Write("sensor", 2, 3); err != nil {
 		t.Fatal(err)
 	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(old); err != nil {
+		t.Fatal(err)
+	}
+	db.done.Add(1)
+	go db.syncLoop()
 	deadline := time.Now().Add(5 * time.Second)
 	for db.err() == nil && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
-	if got := db.err(); !errors.Is(got, os.ErrClosed) {
+	if got := db.err(); !errors.Is(got, os.ErrNotExist) {
 		t.Fatalf("background sync error: %v", got)
 	}
-	if got := db.Sync(); !errors.Is(got, os.ErrClosed) {
+	if got := db.Sync(); !errors.Is(got, os.ErrNotExist) {
 		t.Errorf("explicit sync after failure: %v", got)
 	}
-	if got := db.Write("sensor", 2, 3); !errors.Is(got, os.ErrClosed) {
+	if got := db.Write("sensor", 2, 3); !errors.Is(got, os.ErrNotExist) {
 		t.Errorf("write admitted after sync failure: %v", got)
 	}
 }

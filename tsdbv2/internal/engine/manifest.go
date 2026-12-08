@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 // manifestRewriteAt is the record count at which Open compacts the log into

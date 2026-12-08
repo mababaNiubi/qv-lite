@@ -7,6 +7,8 @@ import (
 	"math/rand"
 	"slices"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
 )
 
 // windowRows is what a query for [start, end] returns for a buffer, worked
@@ -20,19 +22,19 @@ func windowRows(rows []row, start, end int64, unordered, dup bool) []Sample {
 	if unordered || dup {
 		latest := make(map[int64]int)
 		for i, r := range rows {
-			if r.ts >= start && r.ts <= end {
-				latest[r.ts] = i
+			if r.TS >= start && r.TS <= end {
+				latest[r.TS] = i
 			}
 		}
 		for ts, i := range latest {
-			out = append(out, Sample{Tms: ts, V: rows[i].floatValue()})
+			out = append(out, Sample{Tms: ts, V: rows[i].Float64()})
 		}
 		slices.SortFunc(out, func(a, b Sample) int { return cmp.Compare(a.Tms, b.Tms) })
 		return out
 	}
 	for _, r := range rows {
-		if r.ts >= start && r.ts <= end {
-			out = append(out, Sample{Tms: r.ts, V: r.floatValue()})
+		if r.TS >= start && r.TS <= end {
+			out = append(out, Sample{Tms: r.TS, V: r.Float64()})
 		}
 	}
 	if !slices.IsSortedFunc(out, func(a, b Sample) int { return cmp.Compare(a.Tms, b.Tms) }) {
@@ -46,14 +48,14 @@ func windowRows(rows []row, start, end int64, unordered, dup bool) []Sample {
 func newestRow(rows []row) (Sample, bool) {
 	best := -1
 	for i := range rows {
-		if best < 0 || rows[i].ts >= rows[best].ts {
+		if best < 0 || rows[i].TS >= rows[best].TS {
 			best = i
 		}
 	}
 	if best < 0 {
 		return Sample{}, false
 	}
-	return Sample{Tms: rows[best].ts, V: rows[best].floatValue()}, true
+	return Sample{Tms: rows[best].TS, V: rows[best].Float64()}, true
 }
 
 // checkBuffer compares what the reader gets from a published buffer with
@@ -64,13 +66,13 @@ func checkBuffer(t *testing.T, rows []row, runs []int32, unordered, dup bool, rn
 	var breaks []int32
 	same := false
 	for i := 1; i < len(rows); i++ {
-		if rows[i].ts < rows[i-1].ts {
+		if rows[i].TS < rows[i-1].TS {
 			breaks = append(breaks, int32(i))
 		}
-		same = same || rows[i].ts == rows[i-1].ts
+		same = same || rows[i].TS == rows[i-1].TS
 	}
 	late := len(breaks) > 0
-	if len(breaks) > maxRuns {
+	if len(breaks) > memtable.MaxRuns {
 		breaks = nil
 	}
 	if !slices.Equal(runs, breaks) || unordered != late || dup != same {
@@ -81,7 +83,7 @@ func checkBuffer(t *testing.T, rows []row, runs []int32, unordered, dup bool, rn
 		var start, end int64
 		if w%4 == 0 && len(rows) > 0 {
 			// A window of one timestamp that a row carries.
-			start = rows[rng.Intn(len(rows))].ts
+			start = rows[rng.Intn(len(rows))].TS
 			end = start
 		} else {
 			start = rng.Int63n(430) - 5
@@ -101,7 +103,7 @@ func checkBuffer(t *testing.T, rows []row, runs []int32, unordered, dup bool, rn
 
 type arrival struct {
 	series int
-	ts     int64
+	TS     int64
 }
 
 // arrivals is a random arrival order for two series: timestamps that rise,
@@ -190,7 +192,7 @@ func TestRunsByArrival(t *testing.T) {
 			}
 			pts := make([]ingestPoint, len(a))
 			for i, p := range a {
-				pts[i] = ingestPoint{s: ss[p.series], ts: p.ts, word: math.Float64bits(float64(i))}
+				pts[i] = ingestPoint{s: ss[p.series], TS: p.TS, Word: math.Float64bits(float64(i))}
 			}
 			if iter%4 == 3 {
 				// Through the queue and the worker goroutine.
@@ -198,7 +200,7 @@ func TestRunsByArrival(t *testing.T) {
 				for i := 0; i < len(pts); {
 					batch = batch[:0]
 					for len(batch) < 1+rng.Intn(40) && i < len(pts) {
-						batch = append(batch, Point{Tag: pts[i].s.name, Timestamp: pts[i].ts, Value: math.Float64frombits(pts[i].word)})
+						batch = append(batch, Point{Tag: pts[i].s.Tag, Timestamp: pts[i].TS, Value: math.Float64frombits(pts[i].Word)})
 						i++
 					}
 					if err := db.WriteBatch(batch); err != nil {
@@ -211,17 +213,17 @@ func TestRunsByArrival(t *testing.T) {
 			} else {
 				m := db.write.active
 				for i := 0; i < len(pts); {
-					m.block++
+					m.BeginBlock()
 					n := min(i+1+rng.Intn(40), len(pts))
-					m.pubTouched = db.appendBatch(m, pts[i:n:n], m.pubTouched[:0])
-					if err := db.appendWALAndPublish(m.pubTouched); err != nil {
+					db.appendBatch(m, pts[i:n:n])
+					if err := db.appendWALAndPublish(m); err != nil {
 						t.Fatal(err)
 					}
 					i = n
 					// Mid-way: the rows published so far, and only the series
 					// with any.
 					for _, s := range ss {
-						if rows, runs, unordered, dup, ok := m.lookup(s.id, false); ok {
+						if rows, runs, unordered, dup, ok := m.Lookup(s.ID, false); ok {
 							checkBuffer(t, rows, runs, unordered, dup, rng, 1)
 						}
 					}
@@ -232,7 +234,7 @@ func TestRunsByArrival(t *testing.T) {
 				t.Fatalf("iteration %d: something was flushed: %d sealed memtables, %d parts", iter, len(snap.sealed), len(snap.parts))
 			}
 			for k, s := range ss {
-				rows, runs, unordered, dup, ok := snap.active.lookup(s.id, true)
+				rows, runs, unordered, dup, ok := snap.active.Lookup(s.ID, true)
 				if !ok {
 					continue
 				}
@@ -241,7 +243,7 @@ func TestRunsByArrival(t *testing.T) {
 				for w := 0; w < 8; w++ {
 					start := rng.Int63n(430) - 5
 					end := start + rng.Int63n(40)
-					got, err := db.query(snap, s.id, start, end)
+					got, err := db.query(snap, s.ID, start, end)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -250,7 +252,7 @@ func TestRunsByArrival(t *testing.T) {
 					}
 				}
 				want, has := newestRow(rows)
-				if got, ok := latestInMemtables(snap, s.id); ok != has || got.floatSample() != want {
+				if got, ok := latestInMemtables(snap, s.ID); ok != has || got.floatSample() != want {
 					t.Fatalf("iteration %d, series %d: newest %+v, %v; want %+v, %v", iter, k, got, ok, want, has)
 				}
 			}
@@ -262,15 +264,15 @@ func TestRunsByArrival(t *testing.T) {
 		m := newMemtable()
 		var ss [2]*series
 		for k := range ss {
-			ss[k] = &series{id: uint32(k + 1)}
+			ss[k] = newSeries(uint32(k+1), "")
 		}
 		var n [2]int
 		for i, p := range a {
-			m.append(ss[p.series], p.ts, float64(i))
+			m.append(ss[p.series], p.TS, float64(i))
 			n[p.series]++
 			if rng.Intn(3) == 0 {
 				for _, s := range ss {
-					if rows, runs, unordered, dup, ok := m.lookup(s.id, false); ok {
+					if rows, runs, unordered, dup, ok := m.Lookup(s.ID, false); ok {
 						checkBuffer(t, rows, runs, unordered, dup, rng, 1)
 					}
 				}
@@ -280,7 +282,7 @@ func TestRunsByArrival(t *testing.T) {
 			if n[k] == 0 {
 				continue
 			}
-			rows, runs, unordered, dup, ok := m.lookup(s.id, false)
+			rows, runs, unordered, dup, ok := m.Lookup(s.ID, false)
 			if !ok {
 				t.Fatalf("iteration %d: series %d had %d rows replayed and no buffer", iter, k, n[k])
 			}

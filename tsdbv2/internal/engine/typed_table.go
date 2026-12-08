@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"github.com/mababaNiubi/variant"
 )
 
@@ -38,9 +39,9 @@ func (k TableKind) codecKind() (columncodec.Kind, error) {
 	case StringKind:
 		return columncodec.String, nil
 	case UnknownKind:
-		return compoundDynamic, nil
+		return qvp.Dynamic, nil
 	case StructureKind:
-		return compoundStructure, nil
+		return qvp.Structure, nil
 	default:
 		return 0, fmt.Errorf("%w: %q", ErrTableKind, k)
 	}
@@ -96,7 +97,7 @@ func (v valueTableView) sample(s wordSample) ValueSample {
 }
 
 func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, error) {
-	if variablePayload(v.kind) {
+	if qvp.VariablePayload(v.kind) {
 		texts, err := v.engine.queryText(tag, start, end)
 		if err != nil || len(texts) == 0 {
 			return nil, err
@@ -123,7 +124,7 @@ func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, erro
 }
 
 func (v valueTableView) QueryLatest(tag string) (ValueSample, bool, error) {
-	if variablePayload(v.kind) {
+	if qvp.VariablePayload(v.kind) {
 		s, ok, err := v.engine.queryLatestText(tag)
 		if err != nil || !ok {
 			return ValueSample{}, ok, err

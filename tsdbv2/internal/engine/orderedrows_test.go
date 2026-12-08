@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"slices"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
 )
 
 // TestOrderedRows checks the merge of a buffer's runs against the stable
@@ -15,7 +17,7 @@ func TestOrderedRows(t *testing.T) {
 	rng := rand.New(rand.NewSource(13))
 	inOrder := func(rows []row) bool {
 		for i := 1; i < len(rows); i++ {
-			if rows[i-1].ts >= rows[i].ts {
+			if rows[i-1].TS >= rows[i].TS {
 				return false
 			}
 		}
@@ -26,11 +28,11 @@ func TestOrderedRows(t *testing.T) {
 	for iter := 0; iter < 20000; iter++ {
 		a := arrivals(rng, rng.Intn(300), iter%5 == 0)
 		m := newMemtable()
-		s := &series{id: 1}
+		s := newSeries(1, "")
 		for _, p := range a {
-			m.append(s, p.ts, float64(m.rows))
+			m.append(s, p.TS, float64(m.Rows))
 		}
-		rows, runs, unordered, dup, _ := m.lookup(1, false)
+		rows, runs, unordered, dup, _ := m.Lookup(1, false)
 		if len(rows) == 0 {
 			continue
 		}
@@ -69,7 +71,7 @@ func TestOrderedRows(t *testing.T) {
 		want := sortedRows(nil, rows)
 		got := scratch.orderedRows(rows, []int32{int32(at)}, true)
 		at2 := at / 2
-		if !slices.Equal(got, want) || len(got) != n2 || got[at2].floatValue() != -1 || got[at2].ts != int64(at2) {
+		if !slices.Equal(got, want) || len(got) != n2 || got[at2].Float64() != -1 || got[at2].TS != int64(at2) {
 			t.Fatalf("late row at %d: %d rows (want %d), equal to the sort: %v, row %d is %+v", at, len(got), n2, slices.Equal(got, want), at2, got[at2])
 		}
 	}
@@ -78,7 +80,7 @@ func TestOrderedRows(t *testing.T) {
 
 func TestFlushSortBufferLimit(t *testing.T) {
 	var scratch flushScratch
-	small := []row{{ts: 2}, {ts: 1}}
+	small := []row{{TS: 2}, {TS: 1}}
 	cached := scratch.orderedRows(small, []int32{1}, true)
 	large := make([]row, maxFlushSortRows+1)
 	got := scratch.orderedRows(large, nil, false)
@@ -86,7 +88,7 @@ func TestFlushSortBufferLimit(t *testing.T) {
 		t.Fatal("oversized flush changed the cached sort buffer")
 	}
 	got = scratch.orderedRows(small, nil, true) // stable-sort fallback
-	if &got[0] != &cached[0] || got[0].ts != 1 || small[0].ts != 2 {
+	if &got[0] != &cached[0] || got[0].TS != 1 || small[0].TS != 2 {
 		t.Fatal("fallback did not use the cached copy")
 	}
 }
@@ -126,7 +128,7 @@ func TestOrderedRowsCost(t *testing.T) {
 				}
 				v := float64(r*per + i)
 				if dup && i%3 == 2 {
-					rows = append(rows, floatRow(rows[len(rows)-1].ts, v))
+					rows = append(rows, floatRow(rows[len(rows)-1].TS, v))
 					continue
 				}
 				rows = append(rows, floatRow(ts, v))
@@ -151,7 +153,7 @@ func TestOrderedRowsCost(t *testing.T) {
 				rows, runs := build(k, shape, dup)
 				stable := func() []row { return sortedRows(nil, rows) }
 				merge := func() []row {
-					var cur, end [maxRuns + 1]int
+					var cur, end [memtable.MaxRuns + 1]int
 					return mergeRuns(make([]row, 0, len(rows)), rows, runs, cur[:k], end[:k])
 				}
 				if got, want := merge(), stable(); !slices.Equal(got, want) {

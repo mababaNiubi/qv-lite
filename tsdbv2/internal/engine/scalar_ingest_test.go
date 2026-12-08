@@ -21,13 +21,13 @@ func TestScalarWALFrameWords(t *testing.T) {
 	} {
 		db := &DB{shared: &sharedTable{kind: tc.kind}}
 		m := newMemtable()
-		m.block++
-		series := [2]series{{id: 1}, {id: 0}}
+		m.BeginBlock()
+		series := [2]*series{newSeries(1, ""), newSeries(0, "")}
 		in := make([]ingestPoint, len(tc.words))
 		for i, w := range tc.words {
-			in[i] = ingestPoint{&series[i%2], math.MaxInt64 - int64(i%3), w}
+			in[i] = ingestPoint{series[i%2], math.MaxInt64 - int64(i%3), w}
 		}
-		db.appendBatch(m, in, nil)
+		db.appendBatch(m, in)
 		if size := int(binary.LittleEndian.Uint32(db.write.walBuf)); size != len(db.write.walBuf)-4 {
 			t.Fatalf("incorrect frame length %d", size)
 		}
@@ -35,7 +35,7 @@ func TestScalarWALFrameWords(t *testing.T) {
 		var got []uint64
 		check := func(id uint32, ts int64, w uint64) {
 			i := len(got)
-			if id != in[i].s.id || ts != in[i].ts {
+			if id != in[i].s.ID || ts != in[i].TS {
 				t.Fatalf("incorrect location %d/%d at row %d", id, ts, i)
 			}
 			got = append(got, w)

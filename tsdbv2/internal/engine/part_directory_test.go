@@ -7,6 +7,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 func TestDirectoryTimeOrderForSingleSeries(t *testing.T) {
@@ -22,10 +24,10 @@ func TestDirectoryTimeOrderForSingleSeries(t *testing.T) {
 		{"next series starts earlier", 8, 3, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var d partDir
-			d.add(7, 7, 10, 20, 2, 0, 0, 12)
-			d.add(tc.secondSID, tc.secondSID, tc.start, tc.start+10, 2, 0, 12, 12)
-			if err := d.validateFrames(1); (err != nil) != tc.corrupt {
+			var d qvp.Directory
+			d.Add(7, 7, 10, 20, 2, 0, 0, 12)
+			d.Add(tc.secondSID, tc.secondSID, tc.start, tc.start+10, 2, 0, 12, 12)
+			if err := d.ValidateFrames(1); (err != nil) != tc.corrupt {
 				t.Fatalf("validateFrames returned %v, corrupt=%t", err, tc.corrupt)
 			}
 		})
@@ -52,8 +54,8 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := db.view.current.Load().parts[0]
-	if p.dir.n != groups {
-		t.Fatalf("got %d groups, want %d", p.dir.n, groups)
+	if p.dir.N != groups {
+		t.Fatalf("got %d groups, want %d", p.dir.N, groups)
 	}
 	tail := Point{"cpu", points[len(points)-1].Timestamp + 1, 42}
 	if err := db.Write(tail.Tag, tail.Timestamp, tail.Value); err != nil {
@@ -71,13 +73,13 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	}
 	body := archive[archiveHeaderSize : archiveHeaderSize+p.size]
 	second := archive[archiveHeaderSize+p.size:]
-	if len(second) < archiveHeaderSize+partHeaderSize || second[archiveHeaderSize+4] != partVersion ||
+	if len(second) < archiveHeaderSize+qvp.HeaderSize || second[archiveHeaderSize+4] != qvp.FloatVersion ||
 		binary.LittleEndian.Uint32(second[archiveHeaderSize+72:]) != 0 {
 		t.Fatal("expected a plain directory after the compressed extent in the same archive")
 	}
 	field := binary.LittleEndian
 	stored, raw := field.Uint32(body[64:]), field.Uint32(body[72:])
-	if body[4] != partVersion || stored == 0 || stored*2 >= raw {
+	if body[4] != qvp.FloatVersion || stored == 0 || stored*2 >= raw {
 		t.Fatalf("directory version %d, stored %d bytes, raw %d", body[4], stored, raw)
 	}
 	reopened, err := Open(dir, opts)

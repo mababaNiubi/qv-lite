@@ -1,37 +1,45 @@
-package engine
+// Package wal 管理独立表与命名库的日志段、校验、同步和回收。
+// 调用方负责解释记录载荷，并在持久检查点完成后报告回收水位。
+package wal
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
 const (
-	walMagic       = "QVW2"
-	walVersion     = 1
-	walHeaderSize  = 20 // magic, version, flags, reserved, first sequence, crc
-	walFrameHeader = 17 // length, crc32c, type, sequence
-	walFrameData   = 1  // runs of a series' rows, each with a time block and a value block
-	defaultWALSize = 64 << 20
+	walMagic            = "QVW2"
+	walVersion          = 1
+	HeaderSize          = 20 // magic, version, flags, reserved, first sequence, crc
+	FrameHeaderSize     = 17 // length, crc32c, type, sequence
+	LegacyFloatFrame    = 1  // runs of a series' rows, each with a time block and a value block
+	DefaultSegmentBytes = 64 << 20
 	// coveredRotateSize is the size from which a fully committed open
 	// segment is rotated and reclaimed by the same checkpoint.
-	coveredRotateSize = 256 << 10
+	CoveredRotateSize = 256 << 10
 )
 
-func walName(seq uint64) string { return fmt.Sprintf("%020d.wal", seq) }
+var ErrClosed = errors.New("tsdbv2: database is closed")
+var ErrFrameTooLarge = errors.New("tsdbv2: WAL frame exceeds recovery budget")
+
+func SegmentName(seq uint64) string { return fmt.Sprintf("%020d.wal", seq) }
 
 type walSegment struct {
 	name   string
 	maxSeq uint64 // highest frame sequence in the segment, 0 when empty
 }
 
-// wal 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
+// Log 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
 // 表提交后提供检查点，已被水位完整覆盖的旧文件才具备回收条件。
 // 同步、回收和关闭先获取 syncMu 再获取 mu，追加只使用 mu。
-type wal struct {
+type Log struct {
 	syncMu        sync.Mutex // acquired before mu by group sync, segment retirement and close
 	mu            sync.Mutex // the flush goroutine retires segments while writers append
 	dir           string
@@ -46,66 +54,35 @@ type wal struct {
 	dirty         atomic.Bool
 }
 
-type scratchRows struct {
-	sid []uint32
-	ts  []int64
-	val []float64
+// Tail 返回最后一次成功追加的记录序号。
+func (w *Log) Tail() uint64 {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.nextSeq - 1
 }
 
-// decodeFramePayload walks the runs of one frame: base timestamp, run count,
-// then per run a series delta, a row count, a time block and a value block.
-func decodeFramePayload(b []byte, replay func(sid uint32, ts int64, val float64), s *scratchRows, limit int) error {
-	base, n := binary.Varint(b)
-	if n <= 0 {
-		return errCorrupt
+func (w *Log) Dirty() bool { return w.dirty.Load() }
+
+// SetSegmentBytes 调整下一次追加时使用的轮转阈值。
+func (w *Log) SetSegmentBytes(bytes int64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.maxSize = bytes
+}
+
+// State 返回当前文件路径、日志段数和已同步水位。
+func (w *Log) State() (active string, segments int, synced uint64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.f != nil {
+		active = w.f.Name()
 	}
-	b = b[n:]
-	runs, n := binary.Uvarint(b)
-	if n <= 0 || runs > uint64(len(b)) {
-		return errCorrupt
-	}
-	b = b[n:]
-	var sid uint32
-	var err error
-	for i := uint64(0); i < runs; i++ {
-		d, n := binary.Varint(b)
-		if n <= 0 {
-			return errCorrupt
-		}
-		b = b[n:]
-		sid = uint32(int64(sid) + d)
-		rows, n := binary.Uvarint(b)
-		if n <= 0 {
-			return errCorrupt
-		}
-		b = b[n:]
-		if limit > 0 {
-			if rows > uint64(limit) {
-				return ErrWALFrameTooLarge
-			}
-			limit -= int(rows)
-			if limit == 0 && i+1 < runs {
-				return ErrWALFrameTooLarge
-			}
-		}
-		s.ts, b, err = decodeTimeBlock(b, base, int(rows), s.ts[:0])
-		if err != nil {
-			return errCorrupt
-		}
-		s.val, b, err = decodeFloatBlock(b, int(rows), s.val[:0])
-		if err != nil {
-			return err
-		}
-		for k := range s.ts {
-			replay(sid, s.ts[k], s.val[k])
-		}
-	}
-	return nil
+	return active, len(w.segments), w.syncedThrough
 }
 
 // The worker hands over contiguous frames in one write. nextSeq names the
 // segment if it rotates here; lastSeq is the watermark for retiring it.
-func (w *wal) append(frames []byte, lastSeq uint64) error {
+func (w *Log) Append(frames []byte, lastSeq uint64) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.f == nil || w.size >= w.maxSize {
@@ -124,7 +101,7 @@ func (w *wal) append(frames []byte, lastSeq uint64) error {
 	return nil
 }
 
-func (w *wal) rotateLocked() error {
+func (w *Log) rotateLocked() error {
 	previous := w.f
 	if err := w.create(w.nextSeq); err != nil {
 		return err
@@ -135,18 +112,18 @@ func (w *wal) rotateLocked() error {
 	return nil
 }
 
-func (w *wal) create(seq uint64) error {
-	name := walName(seq)
+func (w *Log) create(seq uint64) error {
+	name := SegmentName(seq)
 	path := filepath.Join(w.dir, name)
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return err
 	}
-	var hdr [walHeaderSize]byte
+	var hdr [HeaderSize]byte
 	copy(hdr[:4], walMagic)
 	hdr[4] = walVersion
 	binary.LittleEndian.PutUint64(hdr[8:], seq)
-	binary.LittleEndian.PutUint32(hdr[16:], crc32c(hdr[:16]))
+	binary.LittleEndian.PutUint32(hdr[16:], disk.CRC32C(hdr[:16]))
 	n, err := f.Write(hdr[:])
 	if err != nil {
 		f.Close()
@@ -167,12 +144,12 @@ func (w *wal) create(seq uint64) error {
 // in parts. A segment that cannot be removed now, for instance because
 // another process holds it, stays on the list and the next commit tries
 // again; that must not fail the commit.
-func (w *wal) truncateBefore(watermark uint64) error {
+func (w *Log) Retire(watermark uint64) error {
 	w.syncMu.Lock()
 	w.mu.Lock()
 	if n := len(w.segments); n > 0 {
 		last := w.segments[n-1]
-		if last.maxSeq != 0 && last.maxSeq <= watermark && w.size >= coveredRotateSize {
+		if last.maxSeq != 0 && last.maxSeq <= watermark && w.size >= CoveredRotateSize {
 			if err := w.rotateLocked(); err != nil {
 				w.mu.Unlock()
 				w.syncMu.Unlock()
@@ -202,7 +179,7 @@ func (w *wal) truncateBefore(watermark uint64) error {
 	return nil
 }
 
-func (w *wal) close() error {
+func (w *Log) Close() error {
 	w.syncMu.Lock()
 	defer w.syncMu.Unlock()
 	w.mu.Lock()

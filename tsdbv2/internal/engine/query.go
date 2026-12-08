@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 	"sort"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 type wordSample struct {
@@ -14,7 +16,7 @@ type wordSample struct {
 
 // MaxTextBytes bounds one stored text field in bytes. The writer can fit a
 // single maximum-size value and its QVC/index overhead in the read-frame limit.
-const MaxTextBytes = defaultFrameRaw
+const MaxTextBytes = qvp.MaxTextBytes
 
 type textSample struct {
 	Tms int64
@@ -31,24 +33,24 @@ func (s wordSample) timestamp() int64    { return s.Tms }
 // Build each result in its final representation while visiting its source.
 type rangeProjection[S timestamped] struct {
 	memory func(row, []string) S
-	text   func(*memtable) []string
+	text   func(*tableBuffer) []string
 	disk   func(*part, uint32, int64, int64, []S, *readBuf) ([]S, error)
 }
 
 var floatProjection = rangeProjection[Sample]{
-	memory: func(r row, _ []string) Sample { return Sample{r.ts, math.Float64frombits(r.word)} },
+	memory: func(r row, _ []string) Sample { return Sample{r.TS, math.Float64frombits(r.Word)} },
 	disk:   (*part).read,
 }
 
 var wordProjection = rangeProjection[wordSample]{
-	memory: func(r row, _ []string) wordSample { return wordSample{r.ts, r.word} },
+	memory: func(r row, _ []string) wordSample { return wordSample{r.TS, r.Word} },
 	disk:   (*part).readWords,
 }
 
 var textProjection = rangeProjection[textSample]{
-	memory: func(r row, values []string) textSample { return textSample{r.ts, values[r.word]} },
+	memory: func(r row, values []string) textSample { return textSample{r.TS, values[r.Word]} },
 	disk:   (*part).readText,
-	text:   (*memtable).textSnapshot,
+	text:   (*tableBuffer).Texts,
 }
 
 func (db *DB) queryText(tag string, start, end int64) ([]textSample, error) {
@@ -83,7 +85,7 @@ func (p rangeProjection[S]) query(db *DB, tag string, start, end int64) ([]S, er
 	}
 	snap := db.acquire()
 	defer db.release(snap)
-	return p.readSnapshot(db, snap, s.id, start, end)
+	return p.readSnapshot(db, snap, s.ID, start, end)
 }
 
 // query merges the sources newest first: the active memtable, the sealed
@@ -102,8 +104,8 @@ func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, sta
 	defer b.recycle()
 	var local [8][]S
 	srcs := local[:0]
-	addMemtable := func(m *memtable, active bool) {
-		if rows, runs, unordered, dup, ok := m.lookup(sid, active); ok {
+	addMemtable := func(m *tableBuffer, active bool) {
+		if rows, runs, unordered, dup, ok := m.Lookup(sid, active); ok {
 			var values []string
 			if p.text != nil {
 				values = p.text(m)
@@ -166,7 +168,7 @@ func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start,
 	}
 	if unordered && len(runs) == 0 {
 		for i := range rows {
-			if rows[i].ts >= start && rows[i].ts <= end {
+			if rows[i].TS >= start && rows[i].TS <= end {
 				dst = append(dst, p.memory(rows[i], values))
 			}
 		}
@@ -211,11 +213,11 @@ func (p rangeProjection[S]) appendRows(dst []S, rows []row, runs []int32, start,
 // timestamps rise, that lie in [start, end].
 func runWindow(run []row, start, end int64) (lo, hi int) {
 	lo, hi = 0, len(run)
-	if run[0].ts < start {
-		lo = sort.Search(len(run), func(i int) bool { return run[i].ts >= start })
+	if run[0].TS < start {
+		lo = sort.Search(len(run), func(i int) bool { return run[i].TS >= start })
 	}
-	if run[len(run)-1].ts > end {
-		hi = sort.Search(len(run), func(i int) bool { return run[i].ts > end })
+	if run[len(run)-1].TS > end {
+		hi = sort.Search(len(run), func(i int) bool { return run[i].TS > end })
 	}
 	return lo, hi
 }

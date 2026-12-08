@@ -9,7 +9,8 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 const archiveHeaderSize = archive.HeaderSize
@@ -38,7 +39,7 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 		return nil, err
 	}
 	s := &partStore{root: dir, decoder: dec, durable: opts.Sync == Synced, workers: opts.CompressWorkers}
-	s.archives = archive.New(filepath.Join(dir, "data"), partHeaderSize+partFooterSize, 0)
+	s.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 0)
 	s.cache = newFrameCache(opts.FrameCacheBytes)
 	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
 	s.encoders.New = func() any { return newFrameEncoder(zstd.SpeedDefault) }
@@ -69,15 +70,12 @@ func partitionDir(root string, pid uint64) string {
 
 func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 	id := s.nextID.Add(1) - 1
-	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: s.archives.NewImage(), groupRows: flushGroupRows}
-	if s.kind == compoundDynamic || s.kind == compoundStructure {
+	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: s.archives.NewImage(), groupRows: qvp.FlushGroupRows}
+	if s.kind == qvp.Dynamic || s.kind == qvp.Structure {
 		pw.schemaRevision = s.schemaRevision.Load()
 	}
-	pw.g = newGroupBuilder()
-	pw.g.valueEncoder.kind = scalarKind(s.kind)
-	if pw.g.valueEncoder.kind == columncodec.Float64 {
-		pw.g.valueEncoder.options = s.valueOptions
-	}
-	pw.write(make([]byte, partHeaderSize)) // placeholder, written for real by finish
+	pw.g = qvp.NewGroup()
+	pw.g.SetEncoding(s.kind, s.valueOptions)
+	pw.write(make([]byte, qvp.HeaderSize)) // placeholder, written for real by finish
 	return pw
 }

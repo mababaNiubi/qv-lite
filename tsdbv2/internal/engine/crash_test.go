@@ -14,7 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 var errCrash = errors.New("injected crash")
@@ -87,7 +88,7 @@ func checkIntact(t *testing.T, db *DB, dir string, tags []string, model [][]Samp
 			t.Fatal(err)
 		}
 		want[rel] = true
-		var header [partHeaderSize]byte
+		var header [qvp.HeaderSize]byte
 		if _, err := p.f.ReadAt(header[:], 0); err != nil || binary.LittleEndian.Uint64(header[16:]) != p.id || binary.LittleEndian.Uint64(header[8:]) != p.pid {
 			t.Fatalf("%s: missing registered extent %d/%d: %v", stage, p.pid, p.id, err)
 		}
@@ -318,7 +319,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		at := archiveHeaderSize + partHeaderSize + partFrameHeader + 5 // inside the compressed payload of frame 0
+		at := archiveHeaderSize + qvp.HeaderSize + qvp.FrameHeaderSize + 5 // inside the compressed payload of frame 0
 		if where == "directory" {
 			at = archiveHeaderSize + int(binary.LittleEndian.Uint64(data[archiveHeaderSize+56:])) + 2
 		}
@@ -353,7 +354,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		}
 		dirOff := archiveHeaderSize + int(binary.LittleEndian.Uint64(orig[archiveHeaderSize+56:]))
 		reported, harmless, silent := 0, 0, []int{}
-		for at := archiveHeaderSize + partHeaderSize; at < dirOff; at++ {
+		for at := archiveHeaderSize + qvp.HeaderSize; at < dirOff; at++ {
 			data := bytes.Clone(orig)
 			data[at] ^= 0x01
 			if err := os.WriteFile(path, data, 0o644); err != nil {
@@ -390,9 +391,9 @@ func TestCorruptionIsDetected(t *testing.T) {
 		}
 		os.WriteFile(path, orig, 0o644)
 		t.Logf("%d byte positions flipped one bit at a time: %d reported by an error, %d harmless, %d changed the data silently",
-			dirOff-archiveHeaderSize-partHeaderSize, reported, harmless, len(silent))
+			dirOff-archiveHeaderSize-qvp.HeaderSize, reported, harmless, len(silent))
 		if len(silent) > 0 {
-			t.Errorf("a flipped bit changed what a query returned without any error, at byte offsets %v (frame data starts at %d)", silent[:min(8, len(silent))], partHeaderSize)
+			t.Errorf("a flipped bit changed what a query returned without any error, at byte offsets %v (frame data starts at %d)", silent[:min(8, len(silent))], qvp.HeaderSize)
 		}
 	})
 	t.Run("directory", func(t *testing.T) {

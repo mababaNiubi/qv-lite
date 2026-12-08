@@ -9,7 +9,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 func TestArchiveRollResumesNewestFile(t *testing.T) {
@@ -33,7 +34,7 @@ func TestArchiveRollResumesNewestFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db.parts.archives = archive.New(filepath.Join(dir, "data"), partHeaderSize+partFooterSize, 1) // force an oversized extent into each new file
+	db.parts.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 1) // force an oversized extent into each new file
 	appendPoint(1)
 	appendPoint(2)
 	paths := archiveFiles(t, dir)

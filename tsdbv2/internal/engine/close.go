@@ -1,8 +1,12 @@
 package engine
 
-import "errors"
+import (
+	"errors"
 
-var ErrClosed = errors.New("tsdbv2: database is closed")
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
+)
+
+var ErrClosed = wal.ErrClosed
 
 // Close 停止接收，排干写入和刷出任务，按配置同步，再关闭文件。
 func (db *DB) Close() error {
@@ -90,7 +94,7 @@ func (db *DB) syncAll() error {
 	if db.shared != nil {
 		return db.shared.owner.journal.sync()
 	}
-	return db.wal.sync()
+	return db.wal.Sync()
 }
 
 func (db *DB) closeFiles() error {
@@ -111,10 +115,10 @@ func (db *DB) closeFiles() error {
 				next.active, next.sealed, next.parts = nil, nil, nil
 			})
 			if s.active != nil {
-				s.active.detach()
+				s.active.Detach()
 			}
 			for _, m := range s.sealed {
-				m.detach()
+				m.Detach()
 			}
 			db.write.active = nil
 		}
@@ -123,7 +127,7 @@ func (db *DB) closeFiles() error {
 		db.closeWriteBuffer()
 	}
 	if db.wal != nil {
-		err = errors.Join(err, db.wal.close())
+		err = errors.Join(err, db.wal.Close())
 	}
 	if db.cat != nil {
 		err = errors.Join(err, db.cat.close())

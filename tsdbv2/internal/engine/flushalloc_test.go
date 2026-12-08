@@ -88,8 +88,8 @@ func TestFlushAlloc(t *testing.T) {
 		runtime.ReadMemStats(&start)
 		write(c.late)
 		runtime.ReadMemStats(&filled)
-		if db.write.active.rows != rows || db.Stats().Commits != before.Commits {
-			t.Fatalf("%s: expected all %d rows in one unsealed memtable, got %d", c.name, rows, db.write.active.rows)
+		if db.write.active.Rows != rows || db.Stats().Commits != before.Commits {
+			t.Fatalf("%s: expected all %d rows in one unsealed memtable, got %d", c.name, rows, db.write.active.Rows)
 		}
 
 		if c.alloc {

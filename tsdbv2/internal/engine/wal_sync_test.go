@@ -1,12 +1,12 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
@@ -26,17 +26,14 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 				t.Fatal(err)
 			}
 			w := db.wal
-			w.mu.Lock()
-			firstFile := w.f
 			if rotate {
-				w.maxSize = 1
+				w.SetSegmentBytes(1)
 			}
-			w.mu.Unlock()
 
 			entered, resume := make(chan struct{}), make(chan struct{})
 			synced := make(chan error, 1)
 			go func() {
-				synced <- w.syncAfter(func() error {
+				synced <- w.SyncAfter(func() error {
 					err := db.cat.sync()
 					close(entered)
 					<-resume
@@ -72,19 +69,17 @@ func TestWALSyncAllowsLaterBatchesToPublish(t *testing.T) {
 			if syncErr := <-synced; syncErr != nil || err != nil {
 				t.Fatalf("sync: %v, write and query: %v", syncErr, err)
 			}
-			if w.syncedThrough != 1 || !w.dirty.Load() {
-				t.Fatalf("first sync covered %d, dirty=%t; frame 2 needs another sync", w.syncedThrough, w.dirty.Load())
+			if _, _, seq := w.State(); seq != 1 || !w.Dirty() {
+				t.Fatalf("first sync covered %d, dirty=%t; frame 2 needs another sync", seq, w.Dirty())
 			}
 			if !db.cat.dirty {
 				t.Error("group 1 cleared the name first written for frame 2")
 			}
-			if rotate {
-				if err := firstFile.Sync(); !errors.Is(err, os.ErrClosed) {
-					t.Fatalf("retired writer after sync: %v", err)
-				}
+			if err := db.Sync(); err != nil {
+				t.Fatal(err)
 			}
-			if err := db.Sync(); err != nil || w.syncedThrough != 2 || w.dirty.Load() {
-				t.Fatalf("second sync: watermark %d, dirty=%t, error %v", w.syncedThrough, w.dirty.Load(), err)
+			if _, _, seq := w.State(); seq != 2 || w.Dirty() {
+				t.Fatalf("second sync: watermark %d, dirty=%t", seq, w.Dirty())
 			}
 			db.abandon()
 			reopened, err := Open(dir, opts)
@@ -111,9 +106,7 @@ func TestWALSyncRacesCheckpointRetirement(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	db.wal.mu.Lock()
-	db.wal.maxSize = walHeaderSize + 1
-	db.wal.mu.Unlock()
+	db.wal.SetSegmentBytes(wal.HeaderSize + 1)
 	for ts := int64(1); ts <= 2; ts++ {
 		if err := db.Write("gauge", ts, float64(ts)); err != nil {
 			t.Fatal(err)
@@ -122,13 +115,13 @@ func TestWALSyncRacesCheckpointRetirement(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(db.wal.segments) != 2 {
-		t.Fatalf("wanted a closed segment and an active segment, got %v", db.wal.segments)
+	if _, n, _ := db.wal.State(); n != 2 {
+		t.Fatalf("wanted a closed segment and an active segment, got %d", n)
 	}
 	entered, resume := make(chan struct{}), make(chan struct{})
 	synced := make(chan error, 1)
 	go func() {
-		synced <- db.wal.syncAfter(func() error {
+		synced <- db.wal.SyncAfter(func() error {
 			close(entered)
 			<-resume
 			return db.cat.sync()

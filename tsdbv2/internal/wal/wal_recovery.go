@@ -1,4 +1,4 @@
-package engine
+package wal
 
 import (
 	"bufio"
@@ -21,42 +21,55 @@ var ErrWALSequence = errors.New("tsdbv2: discontinuous WAL history")
 // the reader does not understand.
 var ErrUnsupportedWALFormat = errors.New("tsdbv2: unsupported WAL format")
 
-func walSegmentName(name string) bool {
+func IsSegmentName(name string) bool {
 	if len(name) != 24 || !strings.HasSuffix(name, ".wal") {
 		return false
 	}
 	seq, err := strconv.ParseUint(name[:20], 10, 64)
-	return err == nil && name == walName(seq)
+	return err == nil && name == SegmentName(seq)
 }
 
-// openWAL validates the complete uncommitted history before changing files.
-// Only the last segment can legitimately end in an interrupted append.
-func openWAL(dir string, maxSize int64, watermark uint64, replay func(uint32, int64, float64)) (*wal, error) {
-	var scratch scratchRows
-	if replay == nil {
-		replay = ignoreWALRow
+// VisitFrame 接收一条已校验的帧，回调返回后读取缓冲可以复用。
+type VisitFrame func(seq uint64, kind byte, data []byte) error
+
+// Replay 在打开阶段重新遍历经过 Open 校验的完整帧。
+// 调用方可以在回调中提交已恢复的前缀，日志回收要等回放结束。
+func (w *Log) Replay(after uint64, limit int64, visit VisitFrame) error {
+	scanner := Log{nextSeq: after + 1}
+	var body []byte
+	for _, segment := range w.segments {
+		if segment.maxSeq <= after {
+			continue
+		}
+		path := filepath.Join(w.dir, segment.name)
+		info, err := scanner.scanSegment(path, after, limit, &body, visit)
+		if err != nil {
+			return fmt.Errorf("%s: %w", segment.name, err)
+		}
+		if info.good != info.size || info.last != segment.maxSeq {
+			return fmt.Errorf("%s changed while replaying: %w", segment.name, disk.ErrCorrupt)
+		}
 	}
-	return openWALFrames(dir, maxSize, watermark, 0, func(_ uint64, kind byte, data []byte) error {
-		return decodeWALFrame(kind, data, replay, &scratch, 0)
-	})
+	if scanner.nextSeq != w.nextSeq {
+		return ErrWALSequence
+	}
+	return nil
 }
 
-type walFrameVisitor func(seq uint64, kind byte, data []byte) error
-
-func ignoreWALRow(uint32, int64, float64) {}
-
-func openWALFrames(dir string, maxSize int64, watermark uint64, frameLimit int64, visit walFrameVisitor) (*wal, error) {
+// Open 校验全部未覆盖历史，再修剪中断追加留下的尾部。
+// 来自中间日志段的损坏会让打开失败，避免跳过未提交记录。
+func Open(dir string, maxSize int64, watermark uint64, frameLimit int64, visit VisitFrame) (*Log, error) {
 	entries, err := os.ReadDir(dir) // sorted by name, hence by segment number
 	if err != nil {
 		return nil, err
 	}
 	var names []string
 	for _, e := range entries {
-		if e.Type().IsRegular() && walSegmentName(e.Name()) {
+		if e.Type().IsRegular() && IsSegmentName(e.Name()) {
 			names = append(names, e.Name())
 		}
 	}
-	w := &wal{dir: dir, maxSize: maxSize, nextSeq: watermark + 1}
+	w := &Log{dir: dir, maxSize: maxSize, nextSeq: watermark + 1}
 	type repair struct {
 		path string
 		keep int64 // zero removes an obsolete or incomplete empty segment
@@ -70,18 +83,18 @@ func openWALFrames(dir string, maxSize int64, watermark uint64, frameLimit int64
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if (scan.good == 0 || scan.good < scan.size) && i != len(names)-1 {
-			return nil, fmt.Errorf("%s at offset %d before %s: %w", name, scan.good, names[i+1], errCorrupt)
+			return nil, fmt.Errorf("%s at offset %d before %s: %w", name, scan.good, names[i+1], disk.ErrCorrupt)
 		}
 		if scan.good == 0 {
 			repairs = append(repairs, repair{path, 0})
 			continue
 		}
-		if scan.good == walHeaderSize {
+		if scan.good == HeaderSize {
 			first := scan.first
-			if first > w.nextSeq && name == walName(first) {
+			if first > w.nextSeq && name == SegmentName(first) {
 				return nil, fmt.Errorf("%s: %w: expected frame %d before segment %d", name, ErrWALSequence, w.nextSeq, first)
 			}
-			if first != w.nextSeq || name != walName(w.nextSeq) {
+			if first != w.nextSeq || name != SegmentName(w.nextSeq) {
 				// A covered rotation in older V2 could leave a stale empty segment.
 				repairs = append(repairs, repair{path, 0})
 				continue
@@ -128,7 +141,7 @@ type walScan struct {
 
 // scanSegment validates a segment one frame at a time. Covered records need
 // only CRC validation and never allocate their full payload.
-func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]byte, visit walFrameVisitor) (walScan, error) {
+func (w *Log) scanSegment(path string, watermark uint64, limit int64, body *[]byte, visit VisitFrame) (walScan, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return walScan{}, err
@@ -139,25 +152,25 @@ func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]by
 		return walScan{}, err
 	}
 	scan := walScan{size: info.Size()}
-	if scan.size < walHeaderSize {
+	if scan.size < HeaderSize {
 		return scan, nil
 	}
 	r := bufio.NewReader(f)
-	var header [walHeaderSize]byte
+	var header [HeaderSize]byte
 	if _, err := io.ReadFull(r, header[:]); err != nil {
 		return scan, err
 	}
-	if crc32c(header[:16]) != binary.LittleEndian.Uint32(header[16:]) {
+	if disk.CRC32C(header[:16]) != binary.LittleEndian.Uint32(header[16:]) {
 		return scan, nil
 	}
 	if string(header[:4]) != walMagic || header[4] != walVersion {
 		return scan, fmt.Errorf("%w: magic %q version %d", ErrUnsupportedWALFormat, header[:4], header[4])
 	}
 	scan.first = binary.LittleEndian.Uint64(header[8:])
-	scan.good = walHeaderSize
-	var h [walFrameHeader]byte
+	scan.good = HeaderSize
+	var h [FrameHeaderSize]byte
 	var checksumBuf [4096]byte
-	for scan.size-scan.good >= walFrameHeader {
+	for scan.size-scan.good >= FrameHeaderSize {
 		if _, err := io.ReadFull(r, h[:]); err != nil {
 			return scan, err
 		}
@@ -169,7 +182,7 @@ func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]by
 		tooLarge := n > int64(int(^uint(0)>>1)) || (limit > 0 && n > limit)
 		wantCRC := binary.LittleEndian.Uint32(h[4:])
 		if seq <= watermark || tooLarge {
-			sum := crc32c(h[8:])
+			sum := disk.CRC32C(h[8:])
 			for left := n - 9; left > 0; {
 				chunk := checksumBuf[:min(left, int64(len(checksumBuf)))]
 				if _, err := io.ReadFull(r, chunk); err != nil {
@@ -182,7 +195,7 @@ func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]by
 				break
 			}
 			if seq > watermark {
-				return scan, fmt.Errorf("frame %d: %w (%d encoded bytes)", seq, ErrWALFrameTooLarge, n)
+				return scan, fmt.Errorf("frame %d: %w (%d encoded bytes)", seq, ErrFrameTooLarge, n)
 			}
 		} else {
 			if int(n) > cap(*body) {
@@ -193,7 +206,7 @@ func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]by
 			if _, err := io.ReadFull(r, data[9:]); err != nil {
 				return scan, err
 			}
-			if crc32c(data) != wantCRC {
+			if disk.CRC32C(data) != wantCRC {
 				break
 			}
 			if seq != w.nextSeq {
@@ -208,28 +221,4 @@ func (w *wal) scanSegment(path string, watermark uint64, limit int64, body *[]by
 		scan.good += 8 + n
 	}
 	return scan, nil
-}
-
-func decodeWALFrame(kind byte, data []byte, replay func(uint32, int64, float64), scratch *scratchRows, limit int) error {
-	switch kind {
-	case walFrameColumns:
-		if limit > 0 {
-			_, n := binary.Varint(data)
-			if n <= 0 {
-				return errCorrupt
-			}
-			rows, n := binary.Uvarint(data[n:])
-			if n <= 0 {
-				return errCorrupt
-			}
-			if rows > uint64(limit) {
-				return fmt.Errorf("%w: %d rows, maximum %d", ErrWALFrameTooLarge, rows, limit)
-			}
-		}
-		return decodeFrameColumns(data, replay, scratch)
-	case walFrameData:
-		return decodeFramePayload(data, replay, scratch, limit)
-	default:
-		return fmt.Errorf("%w: frame type %d", ErrUnsupportedWALFormat, kind)
-	}
 }

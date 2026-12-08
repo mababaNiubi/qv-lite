@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
@@ -82,7 +83,7 @@ func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
 	buf := new(readBuf)
 	for i := range p.foff {
 		raw, err := p.frame(i, buf)
-		if err != nil || len(raw) > maxPartFrameRaw {
+		if err != nil || len(raw) > qvp.FrameLimit {
 			t.Fatalf("frame %d raw bytes %d, error %v", i, len(raw), err)
 		}
 	}

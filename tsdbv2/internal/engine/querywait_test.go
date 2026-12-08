@@ -41,7 +41,7 @@ func TestQueryWait(t *testing.T) {
 		batch := make([]Point, 0, 256)
 		qs := abBase + int64(500_000)*int64(time.Millisecond)
 		for _, p := range pts[:1_000_000] {
-			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 			if len(batch) == 256 {
 				if err := db.WriteBatch(batch); err != nil {
 					t.Fatal(err)
@@ -64,7 +64,7 @@ func TestQueryWait(t *testing.T) {
 				default:
 				}
 				for _, p := range pts[2_000_000 : 2_000_000+256] {
-					batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+					batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 				}
 				if err := db.WriteBatch(batch); err != nil {
 					written <- n

@@ -62,7 +62,7 @@ func TestArchiveAppendRetireAndReopen(t *testing.T) {
 	if _, err := os.Stat(files[0]); err != nil {
 		t.Fatal("old reader lost its file", err)
 	}
-	rows, err := old.parts[0].read(db.cat.resolve("gauge").id, 2, 2, nil, new(readBuf))
+	rows, err := old.parts[0].read(db.cat.resolve("gauge").ID, 2, 2, nil, new(readBuf))
 	if err != nil || !slices.Equal(rows, []Sample{{2, 20}}) {
 		t.Fatalf("pinned reader: %v, %v", rows, err)
 	}

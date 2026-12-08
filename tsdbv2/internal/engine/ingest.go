@@ -15,8 +15,8 @@ const coalescedFrameRows = 256
 // because a caller reuses its slice as soon as WriteBatch returns.
 type ingestPoint struct {
 	s    *series
-	ts   int64
-	word uint64
+	TS   int64
+	Word uint64
 }
 
 // ingestBlock 是写线程接收的一次工作。它可以包含多个完整用户批次。
@@ -89,7 +89,7 @@ func (db *DB) enqueue(pts []Point) error {
 	}
 	for i := range pts {
 		s := db.resolveSeries(pts[i].Tag)
-		blk.pts = append(blk.pts, ingestPoint{s: s, ts: pts[i].Timestamp, word: math.Float64bits(pts[i].Value)})
+		blk.pts = append(blk.pts, ingestPoint{s: s, TS: pts[i].Timestamp, Word: math.Float64bits(pts[i].Value)})
 	}
 	db.acceptBatch(blk, len(pts))
 	return nil

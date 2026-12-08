@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // Read the QVC bytes produced by Flush and by merge with the columncodec
@@ -23,7 +24,7 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 			}
 			t.Cleanup(func() { db.Close() })
 			special := []float64{0, math.Copysign(0, -1), math.Float64frombits(0x7ff8000000000042), math.Inf(-1)}
-			points := make([]Point, defaultGroupRows)
+			points := make([]Point, qvp.MergeGroupRows)
 			for i := range points {
 				v := float64(i-1000) / 1000
 				if i < len(special) {
@@ -54,22 +55,22 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 				p := parts[0]
 				var stored []uint64
 				var b readBuf
-				for i := 0; i < p.dir.n; i++ {
-					g := p.dir.group(i)
+				for i := 0; i < p.dir.N; i++ {
+					g := groupAt(&p.dir, i)
 					raw, err := p.frame(int(g.frame), &b)
 					if err != nil {
 						t.Fatal(err)
 					}
-					group, err := openRowGroup(raw[g.off : g.off+g.rawLen])
+					group, err := qvp.OpenGroup(raw[g.off : g.off+g.rawLen])
 					if err != nil {
 						t.Fatal(err)
 					}
-					for group.remaining > 0 {
-						run, err := group.next()
+					for group.More() {
+						run, err := group.Next()
 						if err != nil {
 							t.Fatal(err)
 						}
-						col, err := columncodec.DecodeRows(run.values, run.rows)
+						col, err := columncodec.DecodeRows(run.Values, run.Rows)
 						if err != nil || col.Kind != columncodec.Float64 || col.Valid != nil {
 							t.Fatalf("invalid QVC column: %v", err)
 						}
@@ -160,7 +161,7 @@ func TestQVCRejectsMismatchedValueColumns(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := decodeValueColumn(payload, 1, nil); !errors.Is(err, errCorrupt) {
+		if _, err := qvp.DecodeValueColumn(payload, 1, nil); !errors.Is(err, errCorrupt) {
 			t.Fatalf("accepted a mismatched column: %+v, error %v", input, err)
 		}
 	}

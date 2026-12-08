@@ -6,7 +6,7 @@
 
 ## 一次刷出怎样组织数据
 
-示意中的每个方框有不同的读写粒度。一个数据区属于一个时间分区，每张表的同一分区可以在一个物理文件里追加多个数据区。默认一小时一个分区，下一次追加预计会使文件超过 64 MiB 时换代。这个阈值是软目标，一个较大的数据区可以独占一个文件。[归档容器](../../tsdbv2/internal/engine/archive/store.go) · [归档恢复](../../tsdbv2/internal/engine/archive/recovery.go)
+示意中的每个方框有不同的读写粒度。一个数据区属于一个时间分区，每张表的同一分区可以在一个物理文件里追加多个数据区。默认一小时一个分区，下一次追加预计会使文件超过 64 MiB 时换代。这个阈值是软目标，一个较大的数据区可以独占一个文件。[归档容器](../../tsdbv2/internal/qvp/archive/store.go) · [归档恢复](../../tsdbv2/internal/qvp/archive/recovery.go)
 
 ```text
 表目录/data/p<分区>-<文件代号>.qvp
@@ -31,7 +31,7 @@
 | 数据区目录 | 每个行组记 sid 和时间上下界、行数、帧号、组在原始帧内的偏移及长度。对目录字段分列写差值和变长数，帧长度累计得到物理偏移。原始目录在 1 KiB 至 1 MiB 之间时尝试 Zstd，实际更小时才采用 | 从内存目录筛选可能命中的行组，只读相应帧。目录只到行组粒度。 |
 | 外层帧 | 原长、存储长度、原始内容的 CRC32C 各 4 B，再写 1 B 编码及载荷。编码 0 为原样，1 为 Zstd。每个数据区从默认压缩档开始，根据此前完成帧的节省率决定后续是否用快速档，每帧保留原样和压缩结果中较短的载荷 | 未命中缓存时读取整帧，解压或复制、校验后共享给同帧的查询。这样多条短序列能共同利用 Zstd，单次冷点查也要承担整帧还原成本。 |
 
-二进制字段顺序、边界校验及压缩档位分别见[正文头尾](../../tsdbv2/internal/engine/part_format.go)、[目录编码](../../tsdbv2/internal/engine/part_directory.go)、[帧读写](../../tsdbv2/internal/engine/part_frame.go)和[帧压缩](../../tsdbv2/internal/engine/part_compression.go)。
+二进制字段顺序、边界校验及压缩档位分别见[正文头尾](../../tsdbv2/internal/qvp/part_format.go)、[目录编码](../../tsdbv2/internal/qvp/part_directory.go)、[帧读写](../../tsdbv2/internal/engine/part_frame.go)和[帧压缩](../../tsdbv2/internal/engine/part_compression.go)。
 
 | QVP 正文版本 | 新写数据采用条件 | run 的值 |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 ## 行组、run 和时间轴
 
-刷出时在分区内按 sid、时间组织数据。同一序列在一个行组中的连续部分构成一个 run。组头记录基准时间、总行数和 run 数，以及各区域长度。每条 run 目录项写 sid 差、行数、时间向量偏移和长度、值区长度。一个长序列可跨多个行组，一批短序列可共用一组。普通刷出的行数上限为 512，合并时为 4,096。行组编码大小达到约 32 KiB 时也可提前切分。未合并且当前组少于 16 个 run 时封帧目标为 16 KiB，其余目标为 64 KiB。写入完整行组或较大的单点会跨过目标，查询应按实际边界估算工作量。[构组](../../tsdbv2/internal/engine/rowgroup.go) · [切帧](../../tsdbv2/internal/engine/part_writer.go) · [合并](../../tsdbv2/internal/engine/merge.go)
+刷出时在分区内按 sid、时间组织数据。同一序列在一个行组中的连续部分构成一个 run。组头记录基准时间、总行数和 run 数，以及各区域长度。每条 run 目录项写 sid 差、行数、时间向量偏移和长度、值区长度。一个长序列可跨多个行组，一批短序列可共用一组。普通刷出的行数上限为 512，合并时为 4,096。行组编码大小达到约 32 KiB 时也可提前切分。未合并且当前组少于 16 个 run 时封帧目标为 16 KiB，其余目标为 64 KiB。写入完整行组或较大的单点会跨过目标，查询应按实际边界估算工作量。[构组](../../tsdbv2/internal/qvp/rowgroup.go) · [切帧](../../tsdbv2/internal/engine/part_writer.go) · [合并](../../tsdbv2/internal/engine/merge.go)
 
 | 序列时间特性 | 当前时间块怎样写 | 影响 |
 |---|---|---|
@@ -78,7 +78,7 @@ WAL 和内存保存带类型标志的紧凑行，支持逐行发布和重放。�
 | 固定结构 | 按稳定编号写本 run 出现过的字段。对每个字段记录编号差、在父行中的**出现位置**、在出现列表中的**非空位置**，随后只为非空值递归写子节点。全有或全无时位置计数足够，其余择用行间距或位图 | 缺字段、显式 null、空字符串、false、空结构可分别重建。嵌套字段的位置相对于其父节点，每个字段共用原点时间。 |
 | 深层或极宽结构 | 超过列式递归深度或列头超出可用空间时，采用 `0xff`，在该 run 内按行保存长度及紧凑的规范行字节 | 仍受点、run 和帧的长度限制，保持行内容。减少为少量复杂点产生大量子列头的开销。 |
 
-例如 `pump-01` 的三个结构点分别是 `{}`、`{"running":null}`、`{"running":false}`。`running` 在父行的位置是 `[1,2]`，其非空值在出现列表的位置是 `[1]`，Bool 子列只需保存一个 `false`。相同时间戳被后续写入覆盖时，替换单位是整个结构点。读取需要恢复对象；当前按整行取值的成本包括目标 run 里的字段重组。[QCX1 类型与载荷](../../tsdbv2/internal/engine/compound_column.go) · [字段列与行位置](../../tsdbv2/internal/engine/compound_column_fields.go)
+例如 `pump-01` 的三个结构点分别是 `{}`、`{"running":null}`、`{"running":false}`。`running` 在父行的位置是 `[1,2]`，其非空值在出现列表的位置是 `[1]`，Bool 子列只需保存一个 `false`。相同时间戳被后续写入覆盖时，替换单位是整个结构点。读取需要恢复对象；当前按整行取值的成本包括目标 run 里的字段重组。[QCX1 类型与载荷](../../tsdbv2/internal/qvp/compound_column.go) · [字段列与行位置](../../tsdbv2/internal/qvp/compound_column_fields.go)
 
 ## 从查询和整库大小判断成本
 

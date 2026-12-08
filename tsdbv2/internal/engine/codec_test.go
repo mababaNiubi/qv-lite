@@ -6,6 +6,9 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 func TestTimeBlockRoundTrip(t *testing.T) {
@@ -20,8 +23,8 @@ func TestTimeBlockRoundTrip(t *testing.T) {
 	}
 	for _, ts := range cases {
 		for _, b := range []int64{0, ts[0], ts[0] - 7} {
-			enc := appendTimeBlock(nil, ts, b)
-			got, rest, err := decodeTimeBlock(enc, b, len(ts), nil)
+			enc := disk.AppendTimeBlock(nil, ts, b)
+			got, rest, err := disk.DecodeTimeBlock(enc, b, len(ts), nil)
 			if err != nil || len(rest) != 0 || !slices.Equal(got, ts) {
 				t.Errorf("base %d: got %v rest %d err %v, want %v", b, got, len(rest), err, ts)
 			}
@@ -36,7 +39,7 @@ func TestTimeBlockRoundTrip(t *testing.T) {
 			ts[k] = ts[k-1] + rng.Int64N(1<<40)
 		}
 		b := ts[0] - int64(rng.IntN(1<<40))
-		got, rest, err := decodeTimeBlock(appendTimeBlock(nil, ts, b), b, len(ts), nil)
+		got, rest, err := disk.DecodeTimeBlock(disk.AppendTimeBlock(nil, ts, b), b, len(ts), nil)
 		if err != nil || len(rest) != 0 || !slices.Equal(got, ts) {
 			t.Fatalf("fuzz %d: err %v rest %d equal %v", i, err, len(rest), slices.Equal(got, ts))
 		}
@@ -45,7 +48,7 @@ func TestTimeBlockRoundTrip(t *testing.T) {
 
 func TestTimeBlockRejectsMismatchedRunLength(t *testing.T) {
 	for _, ts := range [][]int64{{1}, {1, 3, 5}, {1, 2, 5}} {
-		got, _, err := decodeTimeBlock(appendTimeBlock(nil, ts, 0), 0, len(ts)+1, nil)
+		got, _, err := disk.DecodeTimeBlock(disk.AppendTimeBlock(nil, ts, 0), 0, len(ts)+1, nil)
 		if err != errCorrupt || len(got) != 0 {
 			t.Fatalf("expanded %v with mismatched directory row count: %v, %v", ts, got, err)
 		}
@@ -98,7 +101,7 @@ func TestFloatBlockRoundTrip(t *testing.T) {
 
 type testRun struct {
 	sid uint32
-	ts  []int64
+	TS  []int64
 	val []float64
 }
 
@@ -109,7 +112,7 @@ func TestRowGroupRoundTrip(t *testing.T) {
 	var runs []testRun
 	// build packs 500 series into one row group and returns its bytes.
 	build := func(shiftAll bool) []byte {
-		g := newGroupBuilder()
+		g := qvp.NewGroup()
 		var buf []byte
 		rng := rand.New(rand.NewPCG(5, 6))
 		for i := 0; i < 500; i++ {
@@ -129,36 +132,36 @@ func TestRowGroupRoundTrip(t *testing.T) {
 				// or a value rounded to the table precision would be.
 				val[k] = float64(i*20+k) / 100
 			}
-			if err := g.addRun(uint32(i), ts, val); err != nil {
+			if err := g.AddFloats(uint32(i), ts, val); err != nil {
 				t.Fatal(err)
 			}
 			if !shiftAll {
 				runs = append(runs, testRun{uint32(i), ts, val})
 			}
 		}
-		g.appendTo(&buf)
+		g.AppendTo(&buf)
 		return buf
 	}
 	raw := build(false)
 	totalRows := 0
 	for _, r := range runs {
-		totalRows += len(r.ts)
+		totalRows += len(r.TS)
 	}
 	t.Logf("500 series, %d rows: %d bytes encoded, %.2f B/row before zstd", totalRows, len(raw), float64(len(raw))/float64(totalRows))
 
 	var got []testRun
-	var s scratchRows
+	var s qvp.Scratch
 	visit := func(sid uint32, ts []int64, val []float64) {
 		got = append(got, testRun{sid, slices.Clone(ts), slices.Clone(val)})
 	}
-	if err := decodeGroup(raw, false, 0, visit, &s); err != nil {
+	if err := qvp.DecodeFloats(raw, false, 0, visit, &s); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	if len(got) != len(runs) {
 		t.Fatalf("got %d runs, want %d", len(got), len(runs))
 	}
 	for i := range runs {
-		if got[i].sid != runs[i].sid || !slices.Equal(got[i].ts, runs[i].ts) || !slices.Equal(got[i].val, runs[i].val) {
+		if got[i].sid != runs[i].sid || !slices.Equal(got[i].TS, runs[i].TS) || !slices.Equal(got[i].val, runs[i].val) {
 			t.Fatalf("run %d differs", i)
 		}
 	}
@@ -169,10 +172,10 @@ func TestRowGroupRoundTrip(t *testing.T) {
 	// Filtered read returns exactly the requested series.
 	for _, sid := range []uint32{0, 7, 250, 499} {
 		got = nil
-		if err := decodeGroup(raw, true, sid, visit, &s); err != nil {
+		if err := qvp.DecodeFloats(raw, true, sid, visit, &s); err != nil {
 			t.Fatalf("filter %d: %v", sid, err)
 		}
-		if len(got) != 1 || got[0].sid != sid || !slices.Equal(got[0].ts, runs[sid].ts) {
+		if len(got) != 1 || got[0].sid != sid || !slices.Equal(got[0].TS, runs[sid].TS) {
 			t.Errorf("filter %d returned %d runs", sid, len(got))
 		}
 	}
@@ -180,7 +183,7 @@ func TestRowGroupRoundTrip(t *testing.T) {
 	// Every truncation must be reported, never panic or return wrong rows.
 	for l := 0; l < len(raw); l++ {
 		n := 0
-		err := decodeGroup(raw[:l], false, 0, func(uint32, []int64, []float64) { n++ }, &s)
+		err := qvp.DecodeFloats(raw[:l], false, 0, func(uint32, []int64, []float64) { n++ }, &s)
 		if err == nil {
 			t.Fatalf("prefix of %d bytes decoded without error (%d runs)", l, n)
 		}
@@ -213,69 +216,5 @@ func TestFloatCodecNeedsExactDecimals(t *testing.T) {
 		if err != nil || got[0] != v {
 			t.Fatalf("row %d: got %v want %v (err %v)", i, got, v, err)
 		}
-	}
-}
-
-// TestRowGroupSharesTimeVectors measures what sharing is worth when every
-// series of a group is polled at the same instants, and shows its limit: a
-// vector is shared only when it is identical, so one missing sample makes a
-// series' vector distinct again.
-func TestRowGroupSharesTimeVectors(t *testing.T) {
-	const series, rows = 400, 10
-	base := int64(1_700_000_000_000_000_000)
-	type groupSize struct{ bytes, vectors, valueBytes int }
-	size := func(mode string) groupSize {
-		g := newGroupBuilder()
-		var buf []byte
-		for i := 0; i < series; i++ {
-			ts := make([]int64, rows)
-			for k := range ts {
-				ts[k] = base + int64(k)*int64(time.Second)
-			}
-			switch mode {
-			case "distinct":
-				for k := range ts {
-					ts[k] += int64(i) * int64(time.Millisecond)
-				}
-			case "one-gap":
-				// Every tenth series missed one sample.
-				if i%10 == 0 {
-					for k := 5; k < rows; k++ {
-						ts[k] += int64(time.Second)
-					}
-				}
-			}
-			val := make([]float64, rows)
-			for k := range val {
-				val[k] = float64(i*rows+k) / 100
-			}
-			if err := g.addRun(uint32(i), ts, val); err != nil {
-				t.Fatal(err)
-			}
-		}
-		stored := groupSize{valueBytes: len(g.vals)}
-		for _, bucket := range g.vecIndex {
-			stored.vectors += len(bucket)
-		}
-		g.appendTo(&buf)
-		stored.bytes = len(buf)
-		return stored
-	}
-	same, distinct, gap := size("same"), size("distinct"), size("one-gap")
-	perRow := func(n int) float64 { return float64(n) / float64(series*rows) }
-	t.Logf("400 series x 10 rows: identical instants %.2f B/row, all distinct %.2f B/row, every 10th series missing one sample %.2f B/row",
-		perRow(same.bytes), perRow(distinct.bytes), perRow(gap.bytes))
-	if same.vectors != 1 || gap.vectors != 2 || distinct.vectors != series {
-		t.Errorf("stored timestamp vectors: identical %d, one gap %d, distinct %d", same.vectors, gap.vectors, distinct.vectors)
-	}
-	if same.valueBytes != distinct.valueBytes || same.valueBytes != gap.valueBytes {
-		t.Fatal("timestamp sharing changed the value payload sizes")
-	}
-	// Compare the metadata and timestamps independently of the value codec.
-	if (same.bytes-same.valueBytes)*10 > (distinct.bytes-distinct.valueBytes)*6 {
-		t.Error("sharing saved less than 40% of the group outside the value column")
-	}
-	if gap.bytes <= same.bytes || gap.bytes >= distinct.bytes {
-		t.Errorf("one-gap %d bytes should sit between identical %d and distinct %d", gap.bytes, same.bytes, distinct.bytes)
 	}
 }

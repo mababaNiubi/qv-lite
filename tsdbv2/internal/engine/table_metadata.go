@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // A new table creates SERIES, then MANIFEST, then its first WAL. An
@@ -44,7 +45,7 @@ func checkNewTable(missing string) error {
 		for _, e := range entries {
 			name := e.Name()
 			if sub == "wal" {
-				if walSegmentName(name) {
+				if wal.IsSegmentName(name) {
 					return required(filepath.Join(sub, name))
 				}
 				continue

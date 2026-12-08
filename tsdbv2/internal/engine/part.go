@@ -8,7 +8,8 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 // part 是一段带索引的 QVP2 正文。快照持有它直到查询完成，
@@ -22,7 +23,7 @@ type part struct {
 	loose        *os.File
 	store        *partStore
 	dec          *zstd.Decoder
-	dir          partDir
+	dir          qvp.Directory
 	dirOff       int64
 	foff         []int64
 	rows         uint64
@@ -71,62 +72,62 @@ func (s *partStore) openSpan(ref partRef, span archive.Span) (*part, error) {
 }
 
 func (p *part) loadIndex() error {
-	layout, err := readPartLayout(p.f, p.size, p.path, partRef{ID: p.id, Partition: p.pid})
+	layout, err := qvp.ReadLayout(p.f, p.size, p.path, partRef{ID: p.id, Partition: p.pid})
 	if err != nil {
 		return err
 	}
-	data := make([]byte, layout.dirLen)
-	if _, err := p.f.ReadAt(data, layout.dirOff); err != nil {
+	data := make([]byte, layout.DirLen)
+	if _, err := p.f.ReadAt(data, layout.DirOff); err != nil {
 		return err
 	}
-	if crc32c(data) != layout.dirCRC {
+	if crc32c(data) != layout.DirCRC {
 		return errCorrupt
 	}
-	if layout.dirRawLen > 0 {
+	if layout.DirRawLen > 0 {
 		data, err = p.dec.DecodeAll(data, nil)
-		if err != nil || len(data) != int(layout.dirRawLen) {
+		if err != nil || len(data) != int(layout.DirRawLen) {
 			return errCorrupt
 		}
 	}
-	lengths, err := decodeDirectory(data, &p.dir)
+	lengths, err := qvp.DecodeDirectory(data, &p.dir)
 	if err != nil {
 		return err
 	}
 	return p.indexFrames(layout, lengths)
 }
 
-func (p *part) indexFrames(layout partLayout, lengths []int32) error {
-	p.kind = scalarKind(layout.kind)
-	if (p.kind == compoundDynamic || p.kind == compoundStructure) && (layout.schemaRevision == 0 || p.store == nil || layout.schemaRevision > p.store.schemaRevision.Load()) {
-		return fmt.Errorf("tsdbv2: unknown schema revision %d in extent %s", layout.schemaRevision, p.path)
+func (p *part) indexFrames(layout qvp.Layout, lengths []int32) error {
+	p.kind = qvp.ScalarKind(layout.Kind)
+	if (p.kind == qvp.Dynamic || p.kind == qvp.Structure) && (layout.SchemaRevision == 0 || p.store == nil || layout.SchemaRevision > p.store.schemaRevision.Load()) {
+		return fmt.Errorf("tsdbv2: unknown schema revision %d in extent %s", layout.SchemaRevision, p.path)
 	}
-	if p.store != nil && p.kind != scalarKind(p.store.kind) {
-		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, scalarKind(p.store.kind))
+	if p.store != nil && p.kind != qvp.ScalarKind(p.store.kind) {
+		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, qvp.ScalarKind(p.store.kind))
 	}
-	if len(lengths) != int(layout.frames) {
+	if len(lengths) != int(layout.Frames) {
 		return errCorrupt
 	}
-	if err := p.dir.validateFrames(len(lengths)); err != nil {
+	if err := p.dir.ValidateFrames(len(lengths)); err != nil {
 		return err
 	}
 	p.foff = make([]int64, len(lengths))
-	off := int64(partHeaderSize)
+	off := int64(qvp.HeaderSize)
 	for i, length := range lengths {
-		if length < 0 || off > layout.dirOff-partFrameHeader-int64(length) {
+		if length < 0 || off > layout.DirOff-qvp.FrameHeaderSize-int64(length) {
 			return errCorrupt
 		}
 		p.foff[i] = off
-		off += partFrameHeader + int64(length)
+		off += qvp.FrameHeaderSize + int64(length)
 	}
 	var rows uint64
-	for _, n := range p.dir.rows {
+	for _, n := range p.dir.Rows {
 		rows += uint64(n)
 	}
-	if rows != layout.rows || off != layout.dirOff {
+	if rows != layout.Rows || off != layout.DirOff {
 		return errCorrupt
 	}
-	p.dirOff, p.rows = layout.dirOff, layout.rows
-	p.minTs, p.maxTs = p.dir.timeRange()
+	p.dirOff, p.rows = layout.DirOff, layout.Rows
+	p.minTs, p.maxTs = p.dir.TimeRange()
 	return nil
 }
 

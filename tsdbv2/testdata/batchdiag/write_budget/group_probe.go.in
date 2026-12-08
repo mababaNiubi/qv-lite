@@ -1,0 +1,21 @@
+package qvp
+
+import (
+	"reflect"
+	"unsafe"
+)
+
+// ProbeBackingCapacity measures direct scratch arrays without counting shared views twice.
+func (g *Group) ProbeBackingCapacity() int64 {
+	n := int64(cap(g.runTab)+cap(g.vecs)+cap(g.vals)) + int64(cap(g.tsArena))*8
+	encoder := reflect.ValueOf(g.valueEncoder.encoder)
+	for i := range encoder.NumField() {
+		if f := encoder.Field(i); f.Kind() == reflect.Slice {
+			n += int64(f.Cap()) * int64(f.Type().Elem().Size())
+		}
+	}
+	for _, refs := range g.vecIndex {
+		n += int64(cap(refs)) * int64(unsafe.Sizeof(vecRef{}))
+	}
+	return n
+}

@@ -1,10 +1,10 @@
 package engine
 
 import (
-	"encoding/binary"
 	"fmt"
 
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine/archive"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
 // partWriter 暂存一个数据区，按有序序列攒行组和帧。
@@ -23,11 +23,11 @@ type partWriter struct {
 	fastFrame      bool // previous completed frame saved less than 1/16 at the outer layer
 	compLens       []int32
 	frames         int
-	g              groupBuilder
+	g              qvp.Group
 	text           textRunBuffer
 	rows           uint64
-	dir            partDir
-	layout         partLayout
+	dir            qvp.Directory
+	layout         qvp.Layout
 	err            error
 }
 
@@ -41,25 +41,25 @@ func (pw *partWriter) write(p []byte) {
 }
 
 func (pw *partWriter) groupRoom() int {
-	if pw.g.rows >= pw.groupRows || pw.g.rawLen() >= defaultGroupRaw {
+	if pw.g.Rows() >= pw.groupRows || pw.g.RawLen() >= qvp.GroupTarget {
 		pw.closeGroup()
 	}
-	return pw.groupRows - pw.g.rows
+	return pw.groupRows - pw.g.Rows()
 }
 
 // addMemRows transposes just the rows that will go into the next group.
 // addRun on the group consumes both columns before either is reused.
 func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
-	if variablePayload(pw.store.kind) {
+	if qvp.VariablePayload(pw.store.kind) {
 		return pw.addMemText(sid, rows, buf, source)
 	}
 	for len(rows) > 0 {
 		n := min(len(rows), pw.groupRoom())
-		ts, val := buf.ts[:n], buf.val[:n]
+		ts, val := buf.TS[:n], buf.val[:n]
 		for i, r := range rows[:n] {
-			ts[i], val[i] = r.ts, r.word
+			ts[i], val[i] = r.TS, r.Word
 		}
-		if err := pw.g.addWords(sid, ts, val); err != nil {
+		if err := pw.g.AddWords(sid, ts, val); err != nil {
 			return err
 		}
 		rows = rows[n:]
@@ -71,20 +71,20 @@ func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, sour
 // frame first when it would not fit.
 func (pw *partWriter) closeGroup() {
 	g := &pw.g
-	if g.runs == 0 {
+	if g.Runs() == 0 {
 		return
 	}
-	target := defaultFrameRaw
-	if !pw.merged && g.runs < 16 {
+	target := qvp.FrameTarget
+	if !pw.merged && g.Runs() < 16 {
 		target = 16 << 10
 	}
-	if len(pw.raw) > 0 && len(pw.raw)+g.rawLen() > target {
+	if len(pw.raw) > 0 && len(pw.raw)+g.RawLen() > target {
 		pw.emitFrame()
 	}
-	rows := g.rows
-	sidLo, sidHi, tsLo, tsHi := g.sidLo, g.sidHi, g.tsLo, g.tsHi
-	off, n := g.appendTo(&pw.raw)
-	pw.dir.add(sidLo, sidHi, tsLo, tsHi, rows, pw.frames, off, n)
+	sidLo, sidHi, tsLo, tsHi := g.Bounds()
+	rows := g.Rows()
+	off, n := g.AppendTo(&pw.raw)
+	pw.dir.Add(sidLo, sidHi, tsLo, tsHi, rows, pw.frames, off, n)
 	pw.rows += uint64(rows)
 }
 
@@ -92,8 +92,8 @@ func (pw *partWriter) emitFrame() {
 	if len(pw.raw) == 0 {
 		return
 	}
-	if len(pw.raw) > maxPartFrameRaw {
-		pw.err = fmt.Errorf("tsdbv2: frame of %d bytes exceeds reader limit %d", len(pw.raw), maxPartFrameRaw)
+	if len(pw.raw) > qvp.FrameLimit {
+		pw.err = fmt.Errorf("tsdbv2: frame of %d bytes exceeds reader limit %d", len(pw.raw), qvp.FrameLimit)
 		pw.raw = pw.raw[:0]
 		return
 	}
@@ -113,13 +113,9 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 	pw.fastFrame = len(raw) >= 4<<10 && len(raw)-len(comp) < len(raw)/16
 	codec := pw.store.frameCodec()
 	if len(comp) >= len(raw) {
-		comp, codec = raw, codecNone
+		comp, codec = raw, qvp.PlainFrame
 	}
-	var hdr [partFrameHeader]byte
-	binary.LittleEndian.PutUint32(hdr[0:], uint32(len(raw)))
-	binary.LittleEndian.PutUint32(hdr[4:], uint32(len(comp)))
-	binary.LittleEndian.PutUint32(hdr[8:], crc32c(raw))
-	hdr[12] = codec
+	hdr := qvp.FrameHeader(raw, comp, codec)
 	pw.compLens = append(pw.compLens, int32(len(comp)))
 	pw.write(hdr[:])
 	pw.write(comp)
@@ -139,12 +135,12 @@ func (pw *partWriter) finish() error {
 	}
 	if pw.err == nil {
 		dir, rawLen := pw.store.storeDirectory(&pw.dir, pw.compLens)
-		pw.layout = partLayout{kind: pw.store.kind, schemaRevision: pw.schemaRevision, rows: pw.rows, frames: uint32(pw.frames),
-			dirOff: pw.pos, dirLen: uint32(len(dir)), dirCRC: crc32c(dir), dirRawLen: rawLen}
+		pw.layout = qvp.Layout{Kind: pw.store.kind, SchemaRevision: pw.schemaRevision, Rows: pw.rows, Frames: uint32(pw.frames),
+			DirOff: pw.pos, DirLen: uint32(len(dir)), DirCRC: crc32c(dir), DirRawLen: rawLen}
 		pw.write(dir)
-		pw.write(pw.layout.footer())
+		pw.write(pw.layout.Footer())
 		if pw.err == nil {
-			header := pw.layout.header(partRef{ID: pw.id, Partition: pw.pid}, pw.store.frameCodec(), &pw.dir)
+			header := pw.layout.Header(partRef{ID: pw.id, Partition: pw.pid}, pw.store.frameCodec(), &pw.dir)
 			pw.err = pw.image.PatchHeader(header)
 		}
 	}

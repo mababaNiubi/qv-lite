@@ -5,11 +5,13 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // writeMemtableParts 生成待提交的数据区。临时写入器和压缩协程在此释放，
 // 返回的数据区由提交过程接管，直到进入视图或在失败时关闭。
-func (db *DB) writeMemtableParts(m *memtable) ([]*part, error) {
+func (db *DB) writeMemtableParts(m *tableBuffer) ([]*part, error) {
 	pool := db.parts.compressionPool()
 	if pool != nil {
 		defer pool.close()
@@ -49,28 +51,28 @@ func abortWriters(writers []*partWriter) {
 }
 
 // encodeMemtable 按分区分流，并按序列 ID 向各分区写入器送入有序行。
-func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, error) {
+func (db *DB) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWriter, error) {
 	interval := db.opts.PartitionInterval
 	cutoff := db.view.current.Load().expireBefore
 	var writers []*partWriter
 	byPid := make(map[uint64]*partWriter)
 	buf := &db.flush.scratch
 	var texts []string
-	if variablePayload(db.parts.kind) {
-		texts = m.textSnapshot()
+	if qvp.VariablePayload(db.parts.kind) {
+		texts = m.Texts()
 	}
-	if buf.ts == nil {
-		buf.ts = make([]int64, defaultGroupRows)
-		buf.val = make([]uint64, defaultGroupRows)
+	if buf.TS == nil {
+		buf.TS = make([]int64, qvp.MergeGroupRows)
+		buf.val = make([]uint64, qvp.MergeGroupRows)
 	}
-	for _, series := range m.bufs.sorted() {
+	for _, series := range m.Series() {
 		rows := m.rowsForFlush(series, cutoff, buf)
 		for i := 0; i < len(rows); {
-			pid := partitionOf(rows[i].ts, interval)
+			pid := partitionOf(rows[i].TS, interval)
 			j := len(rows)
-			if partitionOf(rows[len(rows)-1].ts, interval) != pid {
+			if partitionOf(rows[len(rows)-1].TS, interval) != pid {
 				j = i + 1
-				for j < len(rows) && partitionOf(rows[j].ts, interval) == pid {
+				for j < len(rows) && partitionOf(rows[j].TS, interval) == pid {
 					j++
 				}
 			}
@@ -80,7 +82,7 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 				byPid[pid] = w
 				writers = append(writers, w)
 			}
-			if err := w.addMemRows(series.id, rows[i:j], buf, texts); err != nil {
+			if err := w.addMemRows(series.Identity().ID, rows[i:j], buf, texts); err != nil {
 				return writers, err
 			}
 			i = j
@@ -89,15 +91,15 @@ func (db *DB) encodeMemtable(m *memtable, pool *compressPool) ([]*partWriter, er
 	return writers, nil
 }
 
-func (m *memtable) rowsForFlush(b *seriesBuf, cutoff int64, buf *flushScratch) []row {
-	rows := b.rows
-	if b.unordered || b.dup {
+func (m *tableBuffer) rowsForFlush(b *seriesBuf, cutoff int64, buf *flushScratch) []row {
+	rows, runs, unordered, dup := b.View()
+	if unordered || dup {
 		start := monotonicNanos()
-		rows = buf.orderedRows(rows, b.runs, b.unordered)
+		rows = buf.orderedRows(rows, runs, unordered)
 		m.sortNanos += monotonicNanos() - start
 	}
-	if len(rows) > 0 && rows[0].ts < cutoff {
-		first, _ := slices.BinarySearchFunc(rows, cutoff, func(r row, t int64) int { return cmp.Compare(r.ts, t) })
+	if len(rows) > 0 && rows[0].TS < cutoff {
+		first, _ := slices.BinarySearchFunc(rows, cutoff, func(r row, t int64) int { return cmp.Compare(r.TS, t) })
 		rows = rows[first:]
 	}
 	return rows
@@ -113,7 +115,7 @@ const maxFlushSortRows = (32<<20)/16 + 2048
 
 type flushScratch struct {
 	ordered []row
-	ts      []int64
+	TS      []int64
 	val     []uint64
 	text    []string
 }
@@ -169,10 +171,10 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 			if cur[r] >= end[r] {
 				continue
 			}
-			ts := rows[cur[r]].ts
-			if best < 0 || ts < rows[cur[best]].ts {
+			ts := rows[cur[r]].TS
+			if best < 0 || ts < rows[cur[best]].TS {
 				if best >= 0 {
-					limit = min(limit, rows[cur[best]].ts)
+					limit = min(limit, rows[cur[best]].TS)
 				}
 				best = r
 			} else {
@@ -187,8 +189,8 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 		// arrived later, and is dropped if it arrived earlier.
 		start := cur[best]
 		var i int
-		for i = start; i < end[best] && (i == start || rows[i].ts < limit); i++ {
-			if n := len(out); n > 0 && rows[i].ts == out[n-1].ts {
+		for i = start; i < end[best] && (i == start || rows[i].TS < limit); i++ {
+			if n := len(out); n > 0 && rows[i].TS == out[n-1].TS {
 				if i > last {
 					out[n-1], last = rows[i], i
 				}
@@ -206,10 +208,10 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 // be looking at it.
 func sortedRows(dst, rows []row) []row {
 	out := append(dst[:0], rows...)
-	slices.SortStableFunc(out, func(a, b row) int { return cmp.Compare(a.ts, b.ts) })
+	slices.SortStableFunc(out, func(a, b row) int { return cmp.Compare(a.TS, b.TS) })
 	n := 0
 	for i := range out {
-		if n > 0 && out[n-1].ts == out[i].ts {
+		if n > 0 && out[n-1].TS == out[i].TS {
 			out[n-1] = out[i]
 		} else {
 			out[n] = out[i]

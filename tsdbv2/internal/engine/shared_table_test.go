@@ -117,11 +117,11 @@ func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 	if err := table.applySharedRecord(4, withName("temperature")); err != nil {
 		t.Fatal(err)
 	}
-	if table.cat.resolve("temperature") == nil || table.write.active.rows != 2 || table.write.active.maxSeq != 4 {
+	if table.cat.resolve("temperature") == nil || table.write.active.Rows != 2 || table.write.active.maxSeq != 4 {
 		t.Fatal("failed to recover new tag, live rows or shared checkpoint")
 	}
-	rows := table.write.active.bufs.get(0).rows
-	if rows[0].ts != 11 || !math.Signbit(rows[0].floatValue()) || rows[1] != floatRow(10, 2) {
+	rows, _, _, _, _ := table.write.active.Lookup(0, true)
+	if rows[0].TS != 11 || !math.Signbit(rows[0].Float64()) || rows[1] != floatRow(10, 2) {
 		t.Fatalf("unexpected recovered values %v", rows)
 	}
 	if err := table.applySharedRecord(6, withName("humidity")); !errors.Is(err, errCorrupt) {

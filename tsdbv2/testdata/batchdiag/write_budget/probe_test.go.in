@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
 	"math"
 	"os"
 	"runtime"
@@ -11,19 +12,8 @@ import (
 
 // Capacity counts independently owned slice backing stores. The published
 // row prefix aliases the writer's rows and the four seed rows are in the slot.
-func probeMemtableBytes(m *memtable) int64 {
-	n := int64(unsafe.Sizeof(*m)) + probeCapacity(m.bufs.chunks) +
-		probeCapacity(m.bufs.dense) + probeCapacity(m.pubTouched)
-	for _, chunk := range m.bufs.chunks {
-		n += probeCapacity(chunk)
-	}
-	for b := range m.bufs.buffers {
-		if cap(b.wrows) > 4 {
-			n += probeCapacity(b.wrows)
-		}
-		n += probeCapacity(b.wruns)
-	}
-	return n
+func probeMemtableBytes(m *tableBuffer) int64 {
+	return int64(unsafe.Sizeof(*m)) + m.ProbeBackingCapacity()
 }
 
 func probeCapacity[T any](s []T) int64 {
@@ -80,7 +70,7 @@ func TestWriteBudgetProbe(t *testing.T) {
 	if os.Getenv("QV_WRITE_BUDGET_PROBE") == "" {
 		t.Skip("run the write_budget diagnostic")
 	}
-	t.Logf("layout slot=%d row=%d ingress_point=%d", unsafe.Sizeof(seriesSlot{}), unsafe.Sizeof(row{}), unsafe.Sizeof(ingestPoint{}))
+	t.Logf("layout slot=%d row=%d ingress_point=%d", memtable.SlotBytes, unsafe.Sizeof(row{}), unsafe.Sizeof(ingestPoint{}))
 	for _, shape := range []struct {
 		name         string
 		tags, rounds int
@@ -96,10 +86,10 @@ func TestWriteBudgetProbe(t *testing.T) {
 				return Point{Tag: tag, Timestamp: int64(i) + 1, Value: float64(sid + i)}
 			})
 			m := db.write.active
-			if m.rows != shape.tags*shape.rounds || len(db.view.current.Load().parts) != 0 {
+			if m.Rows != shape.tags*shape.rounds || len(db.view.current.Load().parts) != 0 {
 				t.Fatal("expected one complete active memtable")
 			}
-			t.Logf("rows=%d active_estimate=%d active_capacity=%d", m.rows, m.bytes, probeMemtableBytes(m))
+			t.Logf("rows=%d active_estimate=%d active_capacity=%d", m.Rows, m.Bytes, probeMemtableBytes(m))
 		})
 	}
 	t.Run("held-read-snapshots", func(t *testing.T) {
@@ -122,13 +112,13 @@ func TestWriteBudgetProbe(t *testing.T) {
 		}
 		committed := db.acquire()
 		defer db.release(committed)
-		if len(committed.sealed) != 0 || committed.active.rows != 0 || len(committed.parts) != 3 {
+		if len(committed.sealed) != 0 || committed.active.Rows != 0 || len(committed.parts) != 3 {
 			t.Fatal("expected three committed regions and no pending memtable")
 		}
 		var pinned int64
 		for i, snap := range held {
-			rows, _, _, _, ok := snap.active.lookup(0, true)
-			if !ok || len(rows) != 4 || rows[0].ts != int64(i*4+1) || snap.active.rows != 8192*4 {
+			rows, _, _, _, ok := snap.active.Lookup(0, true)
+			if !ok || len(rows) != 4 || rows[0].TS != int64(i*4+1) || snap.active.Rows != 8192*4 {
 				t.Fatal("old snapshot lost the earlier memory rows")
 			}
 			pinned += probeMemtableBytes(snap.active)
@@ -157,9 +147,9 @@ func TestWriteBudgetProbe(t *testing.T) {
 		db.abandon()
 		db = probeOpen(t, dir, 4<<20)
 		defer db.abandon()
-		if db.write.active.rows != 100_000 {
+		if db.write.active.Rows != 100_000 {
 			t.Fatal("replay lost rows")
 		}
-		t.Logf("threshold=%d active_estimate=%d active_capacity=%d rows=%d", db.opts.MemtableBytes, db.write.active.bytes, probeMemtableBytes(db.write.active), db.write.active.rows)
+		t.Logf("threshold=%d active_estimate=%d active_capacity=%d rows=%d", db.opts.MemtableBytes, db.write.active.Bytes, probeMemtableBytes(db.write.active), db.write.active.Rows)
 	})
 }

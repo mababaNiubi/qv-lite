@@ -1,5 +1,7 @@
 package engine
 
+import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+
 // Parts are stacked sorted runs. A reader merges them on the fly, so a
 // merge is only needed to keep the number of runs a partition holds small:
 // when a partition holds more than MaxParts parts, they are rewritten into
@@ -74,11 +76,11 @@ func (db *DB) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64,
 	}
 	w := db.parts.newWriter(pid, pool)
 	defer w.abort()
-	w.merged, w.groupRows = true, defaultGroupRows
+	w.merged, w.groupRows = true, qvp.MergeGroupRows
 	if err := mergeRows(w, parts, cutoff); err != nil {
 		return nil, 0, err
 	}
-	if w.rows == 0 && w.g.rows == 0 {
+	if w.rows == 0 && w.g.Rows() == 0 {
 		// The cutoff advanced within this partition before the merge. All
 		// inputs can retire in one record without creating an empty part.
 		return nil, 0, nil

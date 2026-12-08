@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
 const ablateNone = ablateFrame | ablateWrite | ablatePublish
@@ -119,7 +121,7 @@ func ablateRun(t *testing.T, tags, skip, block int, pts []abPoint, passes int) (
 		for start := 0; start < len(pts); start += 256 {
 			batch = batch[:0]
 			for _, p := range pts[start:min(start+256, len(pts))] {
-				batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts + off, Value: p.val})
+				batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS + off, Value: p.val})
 			}
 			if err := db.WriteBatch(batch); err != nil {
 				t.Fatal(err)
@@ -162,7 +164,7 @@ func TestWritePathParts(t *testing.T) {
 	dst := make([]byte, 0, 64)
 	mul, v, round := pow10[2], 1234.56, 0.0
 	t.Logf("one row, best of 5 runs, ns per call:")
-	t.Logf("  time block                          %5.1f", per(func() { dst = appendTimeBlock(dst[:0], ts, abBase) }))
+	t.Logf("  time block                          %5.1f", per(func() { dst = disk.AppendTimeBlock(dst[:0], ts, abBase) }))
 	t.Logf("  value block, two decimals           %5.1f", per(func() { dst = appendFloatBlock(dst[:0], one) }))
 	t.Logf("  decimal scale search alone          %5.1f", per(func() { decimalScale(one) }))
 	t.Logf("  rounding to the table precision     %5.1f", per(func() { round = math.Round(v*mul) / mul }))
@@ -191,11 +193,10 @@ func TestWritePathParts(t *testing.T) {
 		i++
 		got = db.cat.resolve(abTags[i&(len(abTags)-1)])
 	}))
-	buf := &seriesBuf{}
-	t.Logf("  buffer lookup plus two appends      %5.1f", per(func() {
+	m.BeginBlock()
+	t.Logf("  buffer lookup and row staging      %5.1f", per(func() {
 		i++
-		buf = m.buffer(got, false)
-		buf.wrows = append(buf.wrows, floatRow(int64(i), v))
+		m.Append(&got.Series, floatRow(int64(i), v), false)
 	}))
 }
 

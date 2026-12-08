@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 	"unicode/utf8"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // Field is an optional declared field. Its position within its parent is its
@@ -57,7 +59,7 @@ func publicFields(fields []Field) []Field {
 
 var ErrFieldDefinition = errors.New("tsdbv2: invalid field definition")
 
-const maxStructureDepth = (10000 - 1) / 2 // registry JSON envelope plus an array and object per field
+const maxStructureDepth = qvp.MaxStructureDepth
 
 type tableSchema struct {
 	Kind     TableKind
@@ -168,7 +170,7 @@ func (d *Database) CreateStructureTable(name string, fields []Field) (ValueTable
 	if err != nil {
 		return nil, err
 	}
-	return valueTableView{t, compoundStructure}, nil
+	return valueTableView{t, qvp.Structure}, nil
 }
 
 // AddFields appends optional fields. To extend a nested structure, supply

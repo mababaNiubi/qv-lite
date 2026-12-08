@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // recover 先按清单恢复磁盘数据，再按 WAL 恢复清单之后的行。
@@ -129,12 +130,12 @@ func (db *DB) replayWAL(cutoff int64) error {
 			db.droppedRows++ // the series record was lost
 		}
 	}
-	w, err := openWAL(dir, defaultWALSize, db.man.watermark, replay)
+	w, err := openWAL(dir, wal.DefaultSegmentBytes, db.man.watermark, replay)
 	if err != nil {
 		return err
 	}
 	db.wal = w
-	db.write.seq = w.nextSeq - 1
+	db.write.seq = w.Tail()
 	if db.write.seq > db.man.watermark {
 		// A replay containing only expired rows must also advance the checkpoint.
 		db.write.active.maxSeq = db.write.seq

@@ -27,7 +27,7 @@ func TestPartReadAlloc(t *testing.T) {
 	for start := 0; start+256 <= len(pts); start += 256 {
 		batch = batch[:0]
 		for _, p := range pts[start : start+256] {
-			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 		}
 		if err := db.WriteBatch(batch); err != nil {
 			t.Fatal(err)
@@ -38,7 +38,7 @@ func TestPartReadAlloc(t *testing.T) {
 	}
 	snap := db.acquire()
 	p := snap.parts[0]
-	sid := db.cat.resolve(abTags[0]).id
+	sid := db.cat.resolve(abTags[0]).ID
 	qs := abBase + 500_000*int64(time.Millisecond)
 	const runs = 200
 	measure := func(name string, f func()) {

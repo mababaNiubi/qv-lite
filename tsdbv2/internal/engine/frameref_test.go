@@ -5,6 +5,8 @@ import (
 	"math"
 	"math/rand/v2"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // frameBuilderRef is the frame builder as it was before the varints were
@@ -112,7 +114,7 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 		seq := rng.Uint64()
 		type row struct {
 			sid uint32
-			ts  int64
+			TS  int64
 			v   float64
 		}
 		batch := make([]row, rows)
@@ -136,12 +138,12 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 			}
 			batch[i] = row{sid, ts, v}
 		}
-		f.reset(batch[0].ts, rows)
-		r.reset(batch[0].ts, rows)
+		f.reset(batch[0].TS, rows)
+		r.reset(batch[0].TS, rows)
 		for _, x := range batch {
 			rv, n, scaled := roundValue(x.v, mul)
-			f.add(x.sid, x.ts, scaled, n, rv)
-			r.add(x.sid, x.ts, scaled, n, rv)
+			f.add(x.sid, x.TS, scaled, n, rv)
+			r.add(x.sid, x.TS, scaled, n, rv)
 		}
 		got = f.finish(got[:0], seq, scale)
 		want = r.finish(want[:0], seq, scale)
@@ -149,7 +151,7 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 			t.Fatalf("trial %d: %d rows, scale %d: the frames differ\n got %x\nwant %x", trial, rows, scale, got, want)
 		}
 		var decoded []row
-		if err := decodeFrameColumns(got[walFrameHeader:], func(sid uint32, ts int64, val float64) {
+		if err := decodeFrameColumns(got[wal.FrameHeaderSize:], func(sid uint32, ts int64, val float64) {
 			decoded = append(decoded, row{sid, ts, val})
 		}, &scratch); err != nil {
 			t.Fatalf("trial %d: %v", trial, err)
@@ -159,9 +161,9 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 		}
 		for i := range batch {
 			rv, _, _ := roundValue(batch[i].v, mul)
-			if decoded[i].sid != batch[i].sid || decoded[i].ts != batch[i].ts ||
+			if decoded[i].sid != batch[i].sid || decoded[i].TS != batch[i].TS ||
 				math.Float64bits(decoded[i].v) != math.Float64bits(rv) {
-				t.Fatalf("trial %d, row %d: decoded %+v, want %+v", trial, i, decoded[i], row{batch[i].sid, batch[i].ts, rv})
+				t.Fatalf("trial %d, row %d: decoded %+v, want %+v", trial, i, decoded[i], row{batch[i].sid, batch[i].TS, rv})
 			}
 		}
 	}

@@ -13,7 +13,7 @@ const maxSealedMemtables = 2
 type tableFlush struct {
 	mu      sync.Mutex
 	cond    *sync.Cond
-	queue   []*memtable // 按封表顺序排列，最早的在前
+	queue   []*tableBuffer // 按封表顺序排列，最早的在前
 	running bool
 	err     error // 首次刷出错误会结束排干等待
 	closing bool  // 通知刷出协程退出
@@ -35,7 +35,7 @@ func (f *tableFlush) waitLocked() error {
 // 查询快照先登记封表，刷出协程随后才能取得它。
 func (db *DB) sealLocked() {
 	m := db.write.active
-	if m.rows == 0 && m.maxSeq == 0 {
+	if m.Rows == 0 && m.maxSeq == 0 {
 		return
 	}
 	wait0 := monotonicNanos()
@@ -59,7 +59,7 @@ func (db *DB) sealLocked() {
 	db.write.active = fresh
 	db.swap(func(s *snapshot) {
 		s.active = fresh
-		s.sealed = append([]*memtable{m}, s.sealed...)
+		s.sealed = append([]*tableBuffer{m}, s.sealed...)
 	})
 	db.flush.mu.Lock()
 	db.flush.queue = append(db.flush.queue, m)
@@ -114,7 +114,7 @@ func (db *DB) flushLoop() {
 		m.sortNanos = 0
 		// 提交会切换快照。刷出任务单独持有一份引用，直到任务结束才释放。
 		if db.write.budget != nil {
-			m.writeRefs.Add(1)
+			m.Retain()
 		}
 		err := db.commit(m)
 		if db.write.budget != nil {

@@ -1,0 +1,9 @@
+package wal
+
+import "sync/atomic"
+
+var diagWalB, diagWalCalls atomic.Uint64
+
+func BenchmarkWriteCounts() (uint64, uint64) {
+	return diagWalB.Load(), diagWalCalls.Load()
+}

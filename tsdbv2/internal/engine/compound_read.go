@@ -3,6 +3,7 @@ package engine
 import (
 	"math"
 
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"github.com/mababaNiubi/variant"
 )
 
@@ -16,28 +17,28 @@ func readTableCell(schema *tableSchema, packed string, materialize bool) (varian
 	if schema == nil {
 		return variant.Variant{}, errCorrupt
 	}
-	c, err := parseCell(packed)
-	if err != nil || c.kind == cellNull {
+	c, err := qvp.ParseCell(packed)
+	if err != nil || c.Kind == qvp.CellNull {
 		return variant.Variant{}, errCorrupt
 	}
 	return readFieldCell(c, schema.Kind, schema.Fields, materialize)
 }
 
-func readFieldCell(c cell, kind TableKind, fields []Field, materialize bool) (variant.Variant, error) {
+func readFieldCell(c qvp.Cell, kind TableKind, fields []Field, materialize bool) (variant.Variant, error) {
 	var zero variant.Variant
-	if c.kind == cellNull {
+	if c.Kind == qvp.CellNull {
 		return variant.NewEmpty(), nil
 	}
 	switch kind {
 	case StructureKind:
-		if c.kind != cellStruct {
+		if c.Kind != qvp.CellStruct {
 			return zero, errCorrupt
 		}
 		var obj map[string]variant.Variant
 		if materialize {
 			obj = make(map[string]variant.Variant)
 		}
-		err := walkFields(c.text, func(id uint32, child cell) error {
+		err := qvp.WalkFields(c.Text, func(id uint32, child qvp.Cell) error {
 			if uint64(id) > uint64(len(fields)) {
 				return errCorrupt
 			}
@@ -53,23 +54,23 @@ func readFieldCell(c cell, kind TableKind, fields []Field, materialize bool) (va
 		}
 		return variant.NewValueMap(obj), nil
 	case UnknownKind:
-		if c.kind == cellStruct {
+		if c.Kind == qvp.CellStruct {
 			return zero, errCorrupt
 		}
 	case FloatKind:
-		if c.kind != cellFloat {
+		if c.Kind != qvp.CellFloat {
 			return zero, errCorrupt
 		}
 	case IntKind:
-		if c.kind != cellInt {
+		if c.Kind != qvp.CellInt {
 			return zero, errCorrupt
 		}
 	case BoolKind:
-		if c.kind != cellBool {
+		if c.Kind != qvp.CellBool {
 			return zero, errCorrupt
 		}
 	case StringKind:
-		if c.kind != cellString {
+		if c.Kind != qvp.CellString {
 			return zero, errCorrupt
 		}
 	default:
@@ -78,17 +79,17 @@ func readFieldCell(c cell, kind TableKind, fields []Field, materialize bool) (va
 	if !materialize {
 		return zero, nil
 	}
-	switch c.kind {
-	case cellInt:
-		return variant.NewInt64(int64(c.word)), nil
-	case cellUInt:
-		return variant.NewUInt64(c.word), nil
-	case cellFloat:
-		return variant.NewFloat64(math.Float64frombits(c.word)), nil
-	case cellBool:
-		return variant.NewBool(c.word != 0), nil
-	case cellString:
-		return variant.NewString(c.text), nil
+	switch c.Kind {
+	case qvp.CellInt:
+		return variant.NewInt64(int64(c.Word)), nil
+	case qvp.CellUInt:
+		return variant.NewUInt64(c.Word), nil
+	case qvp.CellFloat:
+		return variant.NewFloat64(math.Float64frombits(c.Word)), nil
+	case qvp.CellBool:
+		return variant.NewBool(c.Word != 0), nil
+	case qvp.CellString:
+		return variant.NewString(c.Text), nil
 	}
 	return zero, errCorrupt
 }

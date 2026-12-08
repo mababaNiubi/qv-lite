@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // The cold table owns the first record of the oldest segment. A hot table can
@@ -12,7 +14,7 @@ import (
 func TestDatabaseWALPressureDrainsAcceptedWrites(t *testing.T) {
 	opts := Options{WALBudgetBytes: 2048}
 	segment, _, _ := databaseWALLimits(opts)
-	w, err := openSharedWAL(t.TempDir(), segment, nil, nil)
+	w, err := wal.OpenShared(t.TempDir(), segment, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +39,7 @@ func TestDatabaseWALPressureDrainsAcceptedWrites(t *testing.T) {
 	}()
 	put := func(table uint32, size int) {
 		t.Helper()
-		if err := j.append([]sharedRecord{{TableID: table, Schema: 1, Payload: make([]byte, size)}}); err != nil {
+		if err := j.append([]wal.Record{{TableID: table, Schema: 1, Payload: make([]byte, size)}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -90,7 +92,7 @@ func TestDatabaseWALWaitingWriterReleasedOnFailureOrClose(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			opts := Options{WALBudgetBytes: 256}
 			segment, _, _ := databaseWALLimits(opts)
-			w, err := openSharedWAL(t.TempDir(), segment, nil, nil)
+			w, err := wal.OpenShared(t.TempDir(), segment, nil, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -113,7 +115,7 @@ func TestDatabaseWALWaitingWriterReleasedOnFailureOrClose(t *testing.T) {
 					t.Errorf("close returned %v", err)
 				}
 			}()
-			if err := j.append([]sharedRecord{{TableID: 1, Schema: 1, Payload: make([]byte, 300)}}); err != nil {
+			if err := j.append([]wal.Record{{TableID: 1, Schema: 1, Payload: make([]byte, 300)}}); err != nil {
 				t.Fatal(err)
 			}
 			select {

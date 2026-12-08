@@ -5,13 +5,14 @@ import (
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // tableWrite 持有活动内存表及其 WAL 编码工作区。
 // 打开时由恢复流程独占。启动后，写线程持有 mu 追加及发布，封表也使用同一把锁。
 type tableWrite struct {
 	mu     sync.Mutex
-	active *memtable
+	active *tableBuffer
 
 	walBuf  []byte
 	frame   frameBuilder
@@ -93,8 +94,7 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	db.write.mu.Lock()
 	defer db.write.mu.Unlock()
 	m := db.write.active
-	m.block++
-	blockTouched := m.pubTouched[:0]
+	m.BeginBlock()
 	profile := db.ingest.profile
 	var cycleStart uint64
 	if profile != nil {
@@ -103,9 +103,9 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	start := 0
 	for _, end := range blk.frameEnds {
 		if len(blk.texts) > 0 {
-			blockTouched = db.appendTextBatch(m, blk.pts[start:end], blk.texts[start:end], blockTouched)
+			db.appendTextBatch(m, blk.pts[start:end], blk.texts[start:end])
 		} else {
-			blockTouched = db.appendBatch(m, blk.pts[start:end], blockTouched)
+			db.appendBatch(m, blk.pts[start:end])
 		}
 		start = end
 	}
@@ -114,11 +114,11 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 		profile.loopCycles.Add(now - cycleStart)
 		cycleStart = now
 	}
-	m.pubTouched = blockTouched
-	err := db.appendWALAndPublish(blockTouched)
+
+	err := db.appendWALAndPublish(m)
 	if db.write.budget != nil {
 		// 行和槽位由内存表接管。块只归还尚未移交的预留。
-		blk.reserved -= m.settleWriteBuffer()
+		blk.reserved -= m.Settle()
 		db.trimWriteWorkspace()
 	}
 	if profile != nil {
@@ -127,7 +127,7 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	if err != nil {
 		return err
 	}
-	if m.bytes >= db.opts.MemtableBytes {
+	if m.Bytes >= db.opts.MemtableBytes {
 		db.sealLocked()
 	}
 	return db.err()
@@ -137,23 +137,24 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 // one pass over the points, each adding a row to the memtable and its
 // series delta, time and value to the frame. It returns the block's list
 // of touched series, grown by the series of this batch.
-func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*seriesBuf) []*seriesBuf {
+func (db *DB) appendBatch(m *tableBuffer, pts []ingestPoint) {
 	if db.shared != nil && db.shared.kind != columncodec.Float64 {
-		return db.appendScalarBatch(m, pts, blockTouched)
+		db.appendScalarBatch(m, pts)
+		return
 	}
 	mul := db.write.precMul
 	// The existing float WAL has scale codes 0–7. Higher precision uses
 	// the normalized float bits in its raw section, including on replay.
 	walScaleFits := db.opts.FloatPrecision <= maxScale
 	f := &db.write.frame
-	f.reset(pts[0].ts, len(pts))
+	f.reset(pts[0].TS, len(pts))
 	encode := db.ablate&ablateFrame == 0
 	for i := range pts {
 		p := &pts[i]
-		v, n, scaled := roundValue(math.Float64frombits(p.word), mul)
-		blockTouched = m.appendUnpublished(p.s, floatRow(p.ts, v), !db.noBufCache, blockTouched)
+		v, n, scaled := roundValue(math.Float64frombits(p.Word), mul)
+		m.Append(&p.s.Series, floatRow(p.TS, v), !db.noBufCache)
 		if encode {
-			f.add(p.s.id, p.ts, scaled && walScaleFits, n, v)
+			f.add(p.s.ID, p.TS, scaled && walScaleFits, n, v)
 		}
 	}
 	if db.shared != nil {
@@ -164,30 +165,30 @@ func (db *DB) appendBatch(m *memtable, pts []ingestPoint, blockTouched []*series
 			db.write.walBuf = f.finish(db.write.walBuf, db.write.seq, db.opts.FloatPrecision)
 		} else {
 			// Benchmark only: keep the size while omitting the encoding.
-			db.write.walBuf = append(db.write.walBuf, make([]byte, walFrameHeader+len(pts)*10)...)
+			db.write.walBuf = append(db.write.walBuf, make([]byte, wal.FrameHeaderSize+len(pts)*10)...)
 		}
 		m.maxSeq = db.write.seq
 	}
-	m.rows += len(pts)
-	m.bytes += int64(len(pts)) * 16
-	return blockTouched
+	m.Rows += len(pts)
+	m.Bytes += int64(len(pts)) * 16
+
 }
 
 // appendWALAndPublish 将一个块的帧一起追加到 WAL，成功后发布这个块修改的序列。
 // 写线程在追加与发布之间独占工作区。每个序列只发布一次前缀，保留批次原子性。
-func (db *DB) appendWALAndPublish(touched []*seriesBuf) error {
+func (db *DB) appendWALAndPublish(m *tableBuffer) error {
 	if len(db.write.walBuf) == 0 {
 		return nil
 	}
 	if db.shared != nil {
-		if err := db.appendSharedWAL(touched); err != nil {
+		if err := db.appendSharedWAL(m.Touched()); err != nil {
 			return err
 		}
 	} else if err := db.appendStandaloneWAL(); err != nil {
 		return err
 	}
-	if len(touched) > 0 && (db.shared != nil || db.ablate&ablatePublish == 0) {
-		db.write.active.publishAll(touched)
+	if len(m.Touched()) > 0 && (db.shared != nil || db.ablate&ablatePublish == 0) {
+		m.Publish()
 	}
 	db.write.walBuf = db.write.walBuf[:0]
 	return nil
@@ -204,7 +205,7 @@ func (db *DB) appendStandaloneWAL() error {
 		if db.ingest.timing {
 			t0 = monotonicNanos()
 		}
-		err := db.wal.append(db.write.walBuf, db.write.seq)
+		err := db.wal.Append(db.write.walBuf, db.write.seq)
 		if t0 != 0 {
 			db.ingest.mu.Lock()
 			db.ingest.writeNs = append(db.ingest.writeNs, monotonicNanos()-t0)

@@ -1,13 +1,13 @@
 //go:build windows
 
-package engine
+package wal
 
 import (
 	"os"
 	"syscall"
 )
 
-var reopenWAL = kernel32.NewProc("ReOpenFile")
+var reopenWAL = syscall.NewLazyDLL("kernel32.dll").NewProc("ReOpenFile")
 
 // ReOpenFile creates a distinct Windows file object for the same file.
 // A duplicated handle would still serialize I/O on the writer's object.

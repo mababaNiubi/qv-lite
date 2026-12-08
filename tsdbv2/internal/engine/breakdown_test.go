@@ -67,7 +67,7 @@ func breakdownRunOnce(t *testing.T, pts []abPoint, passes int) (res breakdownRun
 		for start := 0; start < len(pts); start += 256 {
 			batch = batch[:0]
 			for _, p := range pts[start:min(start+256, len(pts))] {
-				batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts + off, Value: p.val})
+				batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS + off, Value: p.val})
 			}
 			if err := db.WriteBatch(batch); err != nil {
 				t.Fatal(err)

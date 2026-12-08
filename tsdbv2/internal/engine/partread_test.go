@@ -4,6 +4,9 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // TestPartReadParts splits part.read for a dense series into what it does,
@@ -25,7 +28,7 @@ func TestPartReadParts(t *testing.T) {
 	for start := 0; start+256 <= len(pts); start += 256 {
 		batch = batch[:0]
 		for _, p := range pts[start : start+256] {
-			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+			batch = append(batch, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 		}
 		if err := db.WriteBatch(batch); err != nil {
 			t.Fatal(err)
@@ -36,7 +39,7 @@ func TestPartReadParts(t *testing.T) {
 	}
 	snap := db.acquire()
 	p := snap.parts[0]
-	sid := db.cat.resolve(abTags[0]).id
+	sid := db.cat.resolve(abTags[0]).ID
 	qs := abBase + 500_000*int64(time.Millisecond)
 	start, end := qs, qs+int64(time.Second)
 	hits := p.hits(sid, start, end, nil)
@@ -44,7 +47,7 @@ func TestPartReadParts(t *testing.T) {
 	raw, _ := p.frame(int(hits[0].frame), &rb)
 	group := raw[hits[0].off : hits[0].off+hits[0].rawLen]
 	t.Logf("%d groups in the directory, %d frames; the query hits %d group(s), in frame %d (%d bytes raw); the hit group is %d bytes",
-		p.dir.n, len(p.foff), len(hits), hits[0].frame, len(raw), len(group))
+		p.dir.N, len(p.foff), len(hits), hits[0].frame, len(raw), len(group))
 	const runs = 500
 	per := func(f func()) float64 {
 		best := 1e18
@@ -57,16 +60,16 @@ func TestPartReadParts(t *testing.T) {
 		}
 		return best / 1e3
 	}
-	var scratch scratchRows
+	var scratch qvp.Scratch
 	decoded := 0
 	t.Logf("us, best of 5 x %d:", runs)
-	t.Logf("  decodeGroup, filtered to the series, counting rows      %7.1f", per(func() {
-		_ = decodeGroup(group, true, sid, func(_ uint32, ts []int64, _ []float64) { decoded = len(ts) }, &scratch)
+	t.Logf("  qvp.DecodeFloats, filtered to the series, counting rows      %7.1f", per(func() {
+		_ = qvp.DecodeFloats(group, true, sid, func(_ uint32, ts []int64, _ []float64) { decoded = len(ts) }, &scratch)
 	}))
 	samples := make([]Sample, 0, 4096+16)
 	t.Logf("  the same, appending the window to a slice              %7.1f", per(func() {
 		samples = samples[:0]
-		_ = decodeGroup(group, true, sid, func(_ uint32, ts []int64, val []float64) {
+		_ = qvp.DecodeFloats(group, true, sid, func(_ uint32, ts []int64, val []float64) {
 			for r := range ts {
 				if ts[r] >= start && ts[r] <= end {
 					samples = append(samples, Sample{Tms: ts[r], V: val[r]})
@@ -74,19 +77,20 @@ func TestPartReadParts(t *testing.T) {
 			}
 		}, &scratch)
 	}))
-	reader, err := openRowGroup(group)
+	reader, err := qvp.OpenGroup(group)
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := reader.next()
+	run, err := reader.Next()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("  decodeTimeBlock of that run (%d rows)                   %7.1f", run.rows, per(func() {
-		scratch.ts, _, _ = decodeTimeBlock(run.times, reader.base, run.rows, scratch.ts[:0])
+	t.Logf("  decodeTimeBlock of that run (%d rows)                   %7.1f", run.Rows, per(func() {
+		scratch.TS, _, _ = disk.DecodeTimeBlock(run.Times, reader.Base(), run.Rows, scratch.TS[:0])
 	}))
-	t.Logf("  decodeValueColumn of that run                           %7.1f", per(func() {
-		scratch.val, _ = decodeValueColumn(run.values, run.rows, scratch.val[:0])
+	var floatScratch []float64
+	t.Logf("  qvp.DecodeValueColumn of that run                           %7.1f", per(func() {
+		floatScratch, _ = qvp.DecodeValueColumn(run.Values, run.Rows, floatScratch[:0])
 	}))
 	t.Logf("  the whole part.read                                    %7.1f  (%d rows returned, %d decoded in the group)", per(func() {
 		samples, _ = p.read(sid, start, end, samples[:0], &rb)

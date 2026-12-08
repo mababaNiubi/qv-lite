@@ -1,4 +1,4 @@
-package engine
+package wal
 
 import (
 	"encoding/binary"
@@ -13,12 +13,12 @@ import (
 
 const (
 	sharedFrameType   = 3
-	sharedFrameHeader = walFrameHeader + 12 // table, schema and complemented length
+	sharedFrameHeader = FrameHeaderSize + 12 // table, schema and complemented length
 )
 
 // Payload belongs to the caller through append. During recovery it is borrowed
 // for the duration of the callback. One frame is one table's atomic batch.
-type sharedRecord struct {
+type Record struct {
 	TableID, Schema uint32
 	LSN             uint64
 	Payload         []byte
@@ -54,11 +54,13 @@ func (s *sharedSegment) blocker(checkpoints map[uint32]uint64) uint32 {
 	return table
 }
 
-type sharedWAL struct {
+// Shared 为同库各表分配连续 LSN 并跟踪各表检查点。
+// 只有所有相关表都覆盖了一个日志段，才推进持久 HEAD 并删除该段。
+type Shared struct {
 	mu                       sync.Mutex // sequence allocation and segment summaries
 	retire                   sync.Mutex // orders durable head changes and close
 	barrier                  sync.Mutex // coalesces overlapping sync requests
-	log                      *wal
+	log                      *Log
 	segments                 []sharedSegment
 	checkpoints, latest      map[uint32]uint64
 	retained                 atomic.Int64
@@ -70,20 +72,20 @@ type sharedWAL struct {
 	durableLSN               uint64 // captured tail covered by both file and directory sync, under barrier
 }
 
-func (j *sharedWAL) newSegment(first uint64, size int64) {
+func (j *Shared) newSegment(first uint64, size int64) {
 	j.segments = append(j.segments, sharedSegment{first, size, make(map[uint32]sharedSpan)})
 	j.retained.Add(size)
 	j.dirEpoch++
 }
 
-func (j *sharedWAL) status() error {
+func (j *Shared) status() error {
 	if j.closed {
 		return ErrClosed
 	}
 	return j.err
 }
 
-func (j *sharedWAL) append(records []sharedRecord) error {
+func (j *Shared) Append(records []Record) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if err := j.status(); err != nil {
@@ -115,16 +117,16 @@ func (j *sharedWAL) append(records []sharedRecord) error {
 		binary.LittleEndian.PutUint32(frame[21:], r.Schema)
 		binary.LittleEndian.PutUint32(frame[25:], ^n)
 		copy(frame[sharedFrameHeader:], r.Payload)
-		binary.LittleEndian.PutUint32(frame[4:], crc32c(frame[8:]))
+		binary.LittleEndian.PutUint32(frame[4:], disk.CRC32C(frame[8:]))
 		offset += len(frame)
 	}
 	newSegment := j.log.f == nil || j.log.size >= j.log.maxSize
-	if err := j.log.append(buf, first+uint64(len(records))-1); err != nil {
+	if err := j.log.Append(buf, first+uint64(len(records))-1); err != nil {
 		j.err = err
 		return err
 	}
 	if newSegment {
-		j.newSegment(first, walHeaderSize)
+		j.newSegment(first, HeaderSize)
 	}
 	s := &j.segments[len(j.segments)-1]
 	for i := range records {
@@ -142,26 +144,33 @@ func (j *sharedWAL) append(records []sharedRecord) error {
 	return nil
 }
 
-func (j *sharedWAL) retainedSize() int64 { return j.retained.Load() }
+func (j *Shared) RetainedSize() int64 { return j.retained.Load() }
 
-func (j *sharedWAL) pressure() (int64, uint32) {
+func (j *Shared) Pressure() (int64, uint32) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	for i := range j.segments {
 		if table := j.segments[i].blocker(j.checkpoints); table != 0 {
-			return j.retainedSize(), table
+			return j.RetainedSize(), table
 		}
 	}
-	return j.retainedSize(), 0
+	return j.RetainedSize(), 0
 }
 
-func (j *sharedWAL) sync() error {
-	return j.syncThrough(0)
+func (j *Shared) Sync() error {
+	return j.SyncThrough(0)
+}
+
+// DurableThrough 返回已同时同步数据和目录项的共享日志水位。
+func (j *Shared) DurableThrough() uint64 {
+	j.barrier.Lock()
+	defer j.barrier.Unlock()
+	return j.durableLSN
 }
 
 // Zero requests a barrier for the current tail. A checkpoint needs only its
 // sealed memtable's last LSN, which another table may have already synced.
-func (j *sharedWAL) syncThrough(required uint64) error {
+func (j *Shared) SyncThrough(required uint64) error {
 	j.barrier.Lock()
 	defer j.barrier.Unlock()
 	j.mu.Lock()
@@ -177,7 +186,7 @@ func (j *sharedWAL) syncThrough(required uint64) error {
 		return nil
 	}
 	if j.log.dirty.Load() || epoch != j.syncedDirEpoch {
-		err = j.log.sync()
+		err = j.log.Sync()
 		if err == nil && epoch != j.syncedDirEpoch {
 			err = disk.SyncDir(j.log.dir)
 			if err == nil {
@@ -199,7 +208,7 @@ func (j *sharedWAL) syncThrough(required uint64) error {
 
 // checkpoint is called only after this table's SERIES, data and MANIFEST
 // cover through. Database head persistence precedes physical prefix removal.
-func (j *sharedWAL) checkpoint(table uint32, through uint64) error {
+func (j *Shared) Checkpoint(table uint32, through uint64) error {
 	j.retire.Lock()
 	defer j.retire.Unlock()
 	j.mu.Lock()
@@ -218,7 +227,7 @@ func (j *sharedWAL) checkpoint(table uint32, through uint64) error {
 	}
 	if cut == len(j.segments) && cut > 0 {
 		active := &j.segments[cut-1]
-		if len(active.tables) > 0 && active.size >= min(int64(coveredRotateSize), j.log.maxSize) {
+		if len(active.tables) > 0 && active.size >= min(int64(CoveredRotateSize), j.log.maxSize) {
 			j.log.mu.Lock()
 			err := j.log.rotateLocked()
 			j.log.mu.Unlock()
@@ -227,7 +236,7 @@ func (j *sharedWAL) checkpoint(table uint32, through uint64) error {
 				j.mu.Unlock()
 				return err
 			}
-			j.newSegment(j.log.nextSeq, walHeaderSize)
+			j.newSegment(j.log.nextSeq, HeaderSize)
 		} else {
 			cut--
 		}
@@ -246,7 +255,7 @@ func (j *sharedWAL) checkpoint(table uint32, through uint64) error {
 		err = j.persistHead(first)
 	}
 	if err == nil {
-		err = j.log.truncateBefore(first - 1)
+		err = j.log.Retire(first - 1)
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -262,7 +271,7 @@ func (j *sharedWAL) checkpoint(table uint32, through uint64) error {
 	return nil
 }
 
-func (j *sharedWAL) close() error {
+func (j *Shared) Close() error {
 	j.retire.Lock()
 	defer j.retire.Unlock()
 	j.barrier.Lock()
@@ -273,5 +282,5 @@ func (j *sharedWAL) close() error {
 		return nil
 	}
 	j.closed = true
-	return j.log.close()
+	return j.log.Close()
 }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"os"
 	"reflect"
 	"slices"
@@ -14,11 +15,7 @@ import (
 func probeWriterCapacity(w *partWriter) int64 {
 	n := int64(unsafe.Sizeof(*w)) + int64(unsafe.Sizeof(*w.image)) + w.image.ProbeCapacity() +
 		probeCapacity(w.raw) + probeCapacity(w.comp) + probeCapacity(w.compLens) +
-		probeCapacity(w.g.runTab) + probeCapacity(w.g.vecs) + probeCapacity(w.g.vals) + probeCapacity(w.g.tsArena) +
-		probeSliceFields(w.dir) + probeSliceFields(w.g.valueEncoder.encoder)
-	for _, refs := range w.g.vecIndex {
-		n += probeCapacity(refs)
-	}
+		probeSliceFields(w.dir) + w.g.ProbeBackingCapacity()
 	return n
 }
 
@@ -94,22 +91,23 @@ func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
 	cutoff := db.view.current.Load().expireBefore
 	interval := db.opts.PartitionInterval
 	buf := &db.flush.scratch
-	buf.ts = make([]int64, defaultGroupRows)
-	buf.val = make([]uint64, defaultGroupRows)
+	buf.TS = make([]int64, qvp.MergeGroupRows)
+	buf.val = make([]uint64, qvp.MergeGroupRows)
 	var partitions []probePartition
 	byID := make(map[uint64]int)
-	for _, s := range db.write.active.bufs.sorted() {
+	for _, s := range db.write.active.Series() {
 		rows := db.write.active.rowsForFlush(s, cutoff, buf)
-		if s.unordered || s.dup {
+		_, _, unordered, dup := s.View()
+		if unordered || dup {
 			rows = slices.Clone(rows)
 			r.plan += probeCapacity(rows)
 		}
 		for len(rows) > 0 {
-			pid := partitionOf(rows[0].ts, interval)
+			pid := partitionOf(rows[0].TS, interval)
 			end := len(rows)
-			if partitionOf(rows[end-1].ts, interval) != pid {
+			if partitionOf(rows[end-1].TS, interval) != pid {
 				end = 1
-				for end < len(rows) && partitionOf(rows[end].ts, interval) == pid {
+				for end < len(rows) && partitionOf(rows[end].TS, interval) == pid {
 					end++
 				}
 			}
@@ -119,7 +117,7 @@ func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
 				byID[pid] = i
 				partitions = append(partitions, probePartition{pid: pid})
 			}
-			partitions[i].spans = append(partitions[i].spans, probePartitionSpan{s.id, rows[:end]})
+			partitions[i].spans = append(partitions[i].spans, probePartitionSpan{s.Identity().ID, rows[:end]})
 			r.spans++
 			rows = rows[end:]
 		}
@@ -145,7 +143,7 @@ func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
 		}
 		r.elapsed += time.Since(start)
 		r.scratch = max(r.scratch, probeWriterCapacity(w))
-	r.disk += w.image.ProbeSize()
+		r.disk += w.image.ProbeSize()
 		r.hashes[p.pid] = probeExtentHash(t, w)
 		w.abort()
 		partitions[i].spans = nil
@@ -163,9 +161,9 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 	cutoff := db.view.current.Load().expireBefore
 	interval := db.opts.PartitionInterval
 	buf := &db.flush.scratch
-	buf.ts = make([]int64, defaultGroupRows)
-	buf.val = make([]uint64, defaultGroupRows)
-	series := db.write.active.bufs.sorted()
+	buf.TS = make([]int64, qvp.MergeGroupRows)
+	buf.val = make([]uint64, qvp.MergeGroupRows)
+	series := db.write.active.Series()
 	r.elapsed = time.Since(start)
 	for lo := 0; lo < total; lo += width {
 		start = time.Now()
@@ -177,13 +175,13 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 		for _, s := range series {
 			rows := db.write.active.rowsForFlush(s, cutoff, buf)
 			for off := 0; off < len(rows); {
-				pid := partitionOf(rows[off].ts, interval)
+				pid := partitionOf(rows[off].TS, interval)
 				end := off + 1
-				for end < len(rows) && partitionOf(rows[end].ts, interval) == pid {
+				for end < len(rows) && partitionOf(rows[end].TS, interval) == pid {
 					end++
 				}
 				if uint64(lo) <= pid && pid < uint64(hi) {
-					if err := writers[pid-uint64(lo)].addMemRows(s.id, rows[off:end], buf, nil); err != nil {
+					if err := writers[pid-uint64(lo)].addMemRows(s.Identity().ID, rows[off:end], buf, nil); err != nil {
 						abortWriters(writers)
 						t.Fatal(err)
 					}
@@ -201,7 +199,7 @@ func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitio
 		scratch := probeCapacity(writers) + probeSliceFields(*buf)
 		for _, w := range writers {
 			scratch += probeWriterCapacity(w)
-		r.disk += w.image.ProbeSize()
+			r.disk += w.image.ProbeSize()
 			r.hashes[w.pid] = probeExtentHash(t, w)
 		}
 		r.scratch = max(r.scratch, scratch)

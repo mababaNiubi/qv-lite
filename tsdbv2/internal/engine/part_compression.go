@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 type compressJob struct {
@@ -93,9 +94,9 @@ func newFrameEncoder(level zstd.EncoderLevel) *zstd.Encoder {
 
 func (s *partStore) frameCodec() byte {
 	if s.noCompress {
-		return codecNone
+		return qvp.PlainFrame
 	}
-	return codecZstd
+	return qvp.ZstdFrame
 }
 
 func (s *partStore) compress(src, dst []byte, fast bool) []byte {

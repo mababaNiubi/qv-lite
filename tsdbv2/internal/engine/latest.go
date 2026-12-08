@@ -10,16 +10,16 @@ func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
 }
 
 func (db *DB) queryLatestWord(tag string) (wordSample, bool, error) {
-	return latestFor(db, tag, func(r wordSample, _ *memtable) wordSample { return r }, db.committedAfter)
+	return latestFor(db, tag, func(r wordSample, _ *tableBuffer) wordSample { return r }, db.committedAfter)
 }
 
 func (db *DB) queryLatestText(tag string) (textSample, bool, error) {
-	return latestFor(db, tag, func(r wordSample, m *memtable) textSample {
-		return textSample{r.Tms, m.textSnapshot()[r.V]}
+	return latestFor(db, tag, func(r wordSample, m *tableBuffer) textSample {
+		return textSample{r.Tms, m.Texts()[r.V]}
 	}, db.committedTextAfter)
 }
 
-func latestFor[S any](db *DB, tag string, memory func(wordSample, *memtable) S, archive func(*snapshot, *series, int64) (S, bool, error)) (S, bool, error) {
+func latestFor[S any](db *DB, tag string, memory func(wordSample, *tableBuffer) S, archive func(*snapshot, *series, int64) (S, bool, error)) (S, bool, error) {
 	var zero S
 	db.filesMu.RLock()
 	defer db.filesMu.RUnlock()
@@ -35,7 +35,7 @@ func latestFor[S any](db *DB, tag string, memory func(wordSample, *memtable) S, 
 	}
 	snap := db.acquire()
 	defer db.release(snap)
-	best, source := latestMemorySource(snap, s.id)
+	best, source := latestMemorySource(snap, s.ID)
 	after := snap.expireBefore - 1
 	if source != nil {
 		after = max(after, best.Tms)
@@ -63,7 +63,7 @@ func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (wordSample
 	}
 	buf := borrowReadBuf(db.parts.cache)
 	defer buf.recycle()
-	row, found, err := latestCommitted(snap, s.id, after, buf, (*part).latestWord)
+	row, found, err := latestCommitted(snap, s.ID, after, buf, (*part).latestWord)
 	if err == nil {
 		entry := committedEntry{row: row}
 		if !found {
@@ -82,7 +82,7 @@ func (db *DB) committedTextAfter(snap *snapshot, s *series, after int64) (textSa
 	}
 	buf := borrowReadBuf(db.parts.cache)
 	defer buf.recycle()
-	r, found, err := latestCommitted(snap, s.id, after, buf, (*part).latestText)
+	r, found, err := latestCommitted(snap, s.ID, after, buf, (*part).latestText)
 	if err == nil {
 		if found {
 			after = r.Tms
@@ -128,16 +128,16 @@ func latestInMemtables(snap *snapshot, sid uint32) (wordSample, bool) {
 	return r, owner != nil
 }
 
-func latestMemorySource(snap *snapshot, sid uint32) (wordSample, *memtable) {
+func latestMemorySource(snap *snapshot, sid uint32) (wordSample, *tableBuffer) {
 	var best wordSample
-	var owner *memtable
-	if rows, runs, unordered, _, found := snap.active.lookup(sid, true); found {
+	var owner *tableBuffer
+	if rows, runs, unordered, _, found := snap.active.Lookup(sid, true); found {
 		if r, ok := lastRow(rows, runs, unordered); ok {
 			best, owner = r, snap.active
 		}
 	}
 	for _, m := range snap.sealed {
-		if rows, runs, unordered, _, found := m.lookup(sid, false); found {
+		if rows, runs, unordered, _, found := m.Lookup(sid, false); found {
 			if r, has := lastRow(rows, runs, unordered); has && (owner == nil || r.Tms > best.Tms) {
 				best, owner = r, m
 			}
@@ -157,7 +157,7 @@ func lastRow(rows []row, runs []int32, unordered bool) (wordSample, bool) {
 	}
 	best := -1
 	consider := func(i int) {
-		if best < 0 || rows[i].ts >= rows[best].ts {
+		if best < 0 || rows[i].TS >= rows[best].TS {
 			best = i
 		}
 	}
@@ -172,5 +172,5 @@ func lastRow(rows []row, runs []int32, unordered bool) (wordSample, bool) {
 		}
 		consider(len(rows) - 1)
 	}
-	return wordSample{Tms: rows[best].ts, V: rows[best].word}, true
+	return wordSample{Tms: rows[best].TS, V: rows[best].Word}, true
 }

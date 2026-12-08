@@ -25,7 +25,7 @@ import (
 
 type abPoint struct {
 	tagIdx int
-	ts     int64
+	TS     int64
 	val    float64
 }
 
@@ -43,7 +43,7 @@ type v1Handle struct {
 func (h *v1Handle) write(pts []abPoint) error {
 	h.pts = h.pts[:0]
 	for _, p := range pts {
-		h.pts = append(h.pts, v1.TagPoint{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: variant.NewFloat64(p.val)})
+		h.pts = append(h.pts, v1.TagPoint{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: variant.NewFloat64(p.val)})
 	}
 	n, err := h.db.WriteBatch("m", h.pts)
 	if err != nil {
@@ -70,7 +70,7 @@ type v2Handle struct {
 func (h *v2Handle) write(pts []abPoint) error {
 	h.pts = h.pts[:0]
 	for _, p := range pts {
-		h.pts = append(h.pts, Point{Tag: abTags[p.tagIdx], Timestamp: p.ts, Value: p.val})
+		h.pts = append(h.pts, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})
 	}
 	return h.db.WriteBatch(h.pts)
 }
@@ -164,7 +164,7 @@ func abWorkload(tags, points int, seq0 int, late bool) []abPoint {
 		if late && (tag+seq/tags)%50 == 49 {
 			ts = abBase + int64(seq-3*tags+1)*int64(time.Millisecond)
 		}
-		pts[i] = abPoint{tagIdx: tag, ts: ts, val: float64(seq%100003) * 0.01}
+		pts[i] = abPoint{tagIdx: tag, TS: ts, val: float64(seq%100003) * 0.01}
 	}
 	return pts
 }

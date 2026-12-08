@@ -1,5 +1,7 @@
 package engine
 
+import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+
 import "github.com/mababaNiubi/qv-lite/internal/columncodec"
 
 // mergeRun is one series' rows inside the row group a cursor has loaded.
@@ -14,7 +16,7 @@ type partCursor struct {
 	reader partReader
 	entry  int        // next directory entry to load
 	runs   []mergeRun // runs of the loaded row group
-	ts     []int64    // their rows, concatenated
+	TS     []int64    // their rows, concatenated
 	val    columncodec.Column
 	pos    int // consumed rows in the current run
 	cur    int // run handed out next
@@ -25,15 +27,15 @@ type partCursor struct {
 func (c *partCursor) load() error {
 	dir := &c.reader.part.dir
 	for c.cur >= len(c.runs) {
-		if c.entry >= dir.n {
+		if c.entry >= dir.N {
 			return nil
 		}
 		clear(c.val.Text) // allow strings from the previous group to be collected
 		c.val.Words, c.val.Text = c.val.Words[:0], c.val.Text[:0]
-		c.runs, c.ts = c.runs[:0], c.ts[:0]
-		err := c.reader.visitColumns(dir.group(c.entry), false, 0, func(sid uint32, ts []int64, val columncodec.Column) {
-			c.runs = append(c.runs, mergeRun{sid, len(c.ts), len(ts)})
-			c.ts = append(c.ts, ts...)
+		c.runs, c.TS = c.runs[:0], c.TS[:0]
+		err := c.reader.visitColumns(groupAt(dir, c.entry), false, 0, func(sid uint32, ts []int64, val columncodec.Column) {
+			c.runs = append(c.runs, mergeRun{sid, len(c.TS), len(ts)})
+			c.TS = append(c.TS, ts...)
 			c.val.Kind = val.Kind
 			c.val.Words = append(c.val.Words, val.Words...)
 			c.val.Text = append(c.val.Text, val.Text...)
@@ -53,11 +55,11 @@ func (c *partCursor) sid() uint32 { return c.runs[c.cur].sid }
 
 func (c *partCursor) rows() ([]int64, columncodec.Column) {
 	r := c.runs[c.cur]
-	return c.ts[r.off+c.pos : r.off+r.n], sliceRunColumn(c.val, r.off+c.pos, r.off+r.n)
+	return c.TS[r.off+c.pos : r.off+r.n], sliceRunColumn(c.val, r.off+c.pos, r.off+r.n)
 }
 
 func sliceRunColumn(col columncodec.Column, start, end int) columncodec.Column {
-	if variablePayload(col.Kind) {
+	if qvp.VariablePayload(col.Kind) {
 		col.Text = col.Text[start:end]
 	} else {
 		col.Words = col.Words[start:end]

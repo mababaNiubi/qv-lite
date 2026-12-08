@@ -5,6 +5,8 @@ import (
 	"math"
 	"os"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // cf62e93 wrote the table using FloatPrecision 2. The first extent has
@@ -67,7 +69,7 @@ func TestMergeOldQVCPartsIntoFrameTicks(t *testing.T) {
 	}
 	reopened := openDB()
 	var header [5]byte
-	if _, err := reopened.view.current.Load().parts[0].f.ReadAt(header[:], 0); err != nil || header[4] != partVersion {
+	if _, err := reopened.view.current.Load().parts[0].f.ReadAt(header[:], 0); err != nil || header[4] != qvp.FloatVersion {
 		t.Fatalf("merged QVP2 version %d: %v", header[4], err)
 	}
 	check(reopened, true)

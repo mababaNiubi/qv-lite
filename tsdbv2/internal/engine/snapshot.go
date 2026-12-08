@@ -17,17 +17,17 @@ type tableView struct {
 // snapshot 固定查询可用的内存表、数据区和过期边界。
 // 活动内存表允许继续发布，读者取得行前缀后可以无锁读取该范围。
 type snapshot struct {
-	active       *memtable
-	sealed       []*memtable // newest first, still being flushed
-	parts        []*part     // partition ascending, then newest first
-	maxPartTs    int64       // latest timestamp in any committed extent
-	expireBefore int64       // inclusive lower bound for this reader
-	commitGen    uint64      // generation of the committed rows used by QueryLatest
+	active       *tableBuffer
+	sealed       []*tableBuffer // newest first, still being flushed
+	parts        []*part        // partition ascending, then newest first
+	maxPartTs    int64          // latest timestamp in any committed extent
+	expireBefore int64          // inclusive lower bound for this reader
+	commitGen    uint64         // generation of the committed rows used by QueryLatest
 	refs         atomic.Int32
 }
 
-func removeMemtable(sealed []*memtable, m *memtable) []*memtable {
-	out := make([]*memtable, 0, len(sealed))
+func removeMemtable(sealed []*tableBuffer, m *tableBuffer) []*tableBuffer {
+	out := make([]*tableBuffer, 0, len(sealed))
 	for _, s := range sealed {
 		if s != m {
 			out = append(out, s)
@@ -70,10 +70,10 @@ func (db *DB) installSnapshot(next *snapshot) {
 	next.refs.Store(1)
 	if db.write.budget != nil {
 		if next.active != nil {
-			next.active.writeRefs.Add(1)
+			next.active.Retain()
 		}
 		for _, m := range next.sealed {
-			m.writeRefs.Add(1)
+			m.Retain()
 		}
 	}
 	for _, p := range next.parts {

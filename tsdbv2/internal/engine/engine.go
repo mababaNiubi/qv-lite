@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // Point is one value offered to WriteBatch.
@@ -54,7 +56,7 @@ type DB struct {
 	owner io.Closer
 
 	cat    *catalog
-	wal    *wal
+	wal    *wal.Log
 	shared *sharedTable
 	man    *manifest
 	parts  *partStore
@@ -179,7 +181,7 @@ func (db *DB) Sync() error {
 	if db.shared != nil {
 		err = db.shared.owner.journal.sync()
 	} else {
-		err = db.wal.syncAfter(db.cat.sync)
+		err = db.wal.SyncAfter(db.cat.sync)
 	}
 	db.fail(err)
 	return err
@@ -211,7 +213,7 @@ func (db *DB) syncLoop() {
 		case <-db.quit:
 			return
 		case <-t.C:
-			if db.wal.dirty.Load() {
+			if db.wal.Dirty() {
 				if err := db.Sync(); err != nil && !errors.Is(err, ErrClosed) {
 					db.fail(err)
 					return

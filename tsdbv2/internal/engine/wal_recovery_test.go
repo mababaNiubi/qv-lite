@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
@@ -26,7 +28,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 		{"unknown frame", 2, false, ErrUnsupportedWALFormat},
 		{"unknown frame", 3, false, ErrUnsupportedWALFormat},
 	} {
-		t.Run(tc.problem+"/"+walName(tc.segment), func(t *testing.T) {
+		t.Run(tc.problem+"/"+wal.SegmentName(tc.segment), func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FlushInterval: -1}
 			db, err := Open(dir, opts)
@@ -46,13 +48,11 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				db.wal.mu.Lock()
-				db.wal.maxSize = 1 // put the next handoff into its own segment
-				db.wal.mu.Unlock()
+				db.wal.SetSegmentBytes(1)
 			}
 			db.abandon()
 			directory := filepath.Join(dir, "wal")
-			target := filepath.Join(directory, walName(tc.segment))
+			target := filepath.Join(directory, wal.SegmentName(tc.segment))
 			original, err := os.ReadFile(target)
 			if err != nil {
 				t.Fatal(err)
@@ -68,7 +68,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 				binary.LittleEndian.PutUint32(replacement[16:], crc32c(replacement[:16]))
 				err = os.WriteFile(target, replacement, 0o600)
 			case "unknown frame", "duplicate frame":
-				frame := replacement[walHeaderSize:]
+				frame := replacement[wal.HeaderSize:]
 				if tc.problem == "unknown frame" {
 					frame[8] = 99
 				} else {

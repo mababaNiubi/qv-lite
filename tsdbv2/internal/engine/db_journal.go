@@ -5,18 +5,20 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 func databaseWALLimits(opts Options) (segment, soft, hard int64) {
 	hard = opts.WALBudgetBytes
 	if hard <= 0 {
-		hard = 4 * defaultWALSize
+		hard = 4 * wal.DefaultSegmentBytes
 	}
-	return max(1, min(defaultWALSize, hard/4)), hard - hard/4, hard
+	return max(1, min(wal.DefaultSegmentBytes, hard/4)), hard - hard/4, hard
 }
 
 type journalWrite struct {
-	records []sharedRecord
+	records []wal.Record
 	done    chan error
 }
 
@@ -24,7 +26,7 @@ type journalWrite struct {
 // always submit a whole batch, even if a preceding group exceeded its target.
 // Table workers own the records until the append result comes back.
 type dbJournal struct {
-	wal        *sharedWAL
+	wal        *wal.Shared
 	flush      func(uint32) error
 	soft, hard int64
 	writes     chan journalWrite
@@ -39,7 +41,7 @@ type dbJournal struct {
 	admission  *sync.Cond
 }
 
-func newDBJournal(w *sharedWAL, opts Options, flush func(uint32) error) *dbJournal {
+func newDBJournal(w *wal.Shared, opts Options, flush func(uint32) error) *dbJournal {
 	_, soft, hard := databaseWALLimits(opts)
 	j := &dbJournal{
 		wal: w, soft: soft, hard: hard, flush: flush,
@@ -78,7 +80,7 @@ func (j *dbJournal) admissionError() error {
 // A waiting caller has no ticket or table lock. Previously accepted writes
 // and the targeted flush can therefore complete without waiting on it.
 func (j *dbJournal) admit() error {
-	if j.wal.retainedSize() < j.hard {
+	if j.wal.RetainedSize() < j.hard {
 		return j.admissionError()
 	}
 	j.admission.L.Lock()
@@ -87,7 +89,7 @@ func (j *dbJournal) admit() error {
 		if err := j.admissionError(); err != nil {
 			return err
 		}
-		size, blocker := j.wal.pressure()
+		size, blocker := j.wal.Pressure()
 		if size < j.hard || blocker == 0 {
 			return nil
 		}
@@ -102,7 +104,7 @@ func (j *dbJournal) wakeWriters() {
 	j.admission.L.Unlock()
 }
 
-func (j *dbJournal) append(records []sharedRecord) error {
+func (j *dbJournal) append(records []wal.Record) error {
 	if f := j.failure.Load(); f != nil {
 		return f.err
 	}
@@ -126,7 +128,7 @@ func writeSize(req journalWrite) int {
 func (j *dbJournal) writeLoop() {
 	defer close(j.writeDone)
 	var group []journalWrite
-	var records []sharedRecord
+	var records []wal.Record
 	for {
 		var first journalWrite
 		select {
@@ -157,7 +159,7 @@ func (j *dbJournal) writeLoop() {
 		if f := j.failure.Load(); f != nil {
 			err = f.err
 		} else {
-			err = j.fail(j.wal.append(batch))
+			err = j.fail(j.wal.Append(batch))
 		}
 		if err == nil {
 			j.checkPressure()
@@ -176,7 +178,7 @@ func (j *dbJournal) writeLoop() {
 }
 
 func (j *dbJournal) checkPressure() {
-	size := j.wal.retainedSize()
+	size := j.wal.RetainedSize()
 	if size >= j.soft {
 		select {
 		case j.pressure <- struct{}{}:
@@ -186,7 +188,7 @@ func (j *dbJournal) checkPressure() {
 }
 
 func (j *dbJournal) checkpoint(tableID uint32, through uint64) error {
-	if err := j.wal.checkpoint(tableID, through); err != nil {
+	if err := j.wal.Checkpoint(tableID, through); err != nil {
 		return j.fail(err)
 	}
 	j.checkPressure()
@@ -202,7 +204,7 @@ func (j *dbJournal) syncThrough(lsn uint64) error {
 	if f := j.failure.Load(); f != nil {
 		return f.err
 	}
-	return j.fail(j.wal.syncThrough(lsn))
+	return j.fail(j.wal.SyncThrough(lsn))
 }
 
 func (j *dbJournal) syncPeriodically(interval time.Duration) {
@@ -228,7 +230,7 @@ func (j *dbJournal) flushUnderPressure() {
 		case <-j.stopWatch:
 			return
 		case <-j.pressure:
-			size, table := j.wal.pressure()
+			size, table := j.wal.Pressure()
 			if table != 0 && size >= j.soft {
 				if j.fail(j.flush(table)) != nil {
 					return
@@ -251,7 +253,7 @@ func (j *dbJournal) close() error {
 	j.stopPressure()
 	close(j.stopWrite)
 	<-j.writeDone
-	err := j.wal.close()
+	err := j.wal.Close()
 	if f := j.failure.Load(); f != nil {
 		return errors.Join(f.err, err)
 	}

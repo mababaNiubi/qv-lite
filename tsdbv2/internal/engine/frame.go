@@ -227,7 +227,7 @@ func decodeFrameColumns(b []byte, replay func(sid uint32, ts int64, val float64)
 		prev = uint32(int64(prev) + d)
 		sids = append(sids, prev)
 	}
-	times := s.ts[:0]
+	times := s.TS[:0]
 	if flags&colTimeSame != 0 {
 		for i := uint64(0); i < rows; i++ {
 			times = append(times, base)
@@ -287,7 +287,7 @@ func decodeFrameColumns(b []byte, replay func(sid uint32, ts int64, val float64)
 	if len(b) != 0 {
 		return errCorrupt
 	}
-	s.sid, s.ts, s.val = sids, times, vals
+	s.sid, s.TS, s.val = sids, times, vals
 	for i := range vals {
 		replay(sids[i], times[i], vals[i])
 	}

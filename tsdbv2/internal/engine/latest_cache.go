@@ -17,7 +17,7 @@ type committedEntry struct {
 type committedCache struct {
 	seq       atomic.Uint32 // zero if empty, odd while updating
 	boundOnly atomic.Bool
-	ts        atomic.Int64
+	TS        atomic.Int64
 	val       atomic.Uint64
 	gen       atomic.Uint64
 }
@@ -30,7 +30,7 @@ func (c *committedCache) store(gen uint64, entry committedEntry) {
 			continue
 		}
 		if c.seq.CompareAndSwap(seq, seq|1) {
-			c.ts.Store(entry.row.Tms)
+			c.TS.Store(entry.row.Tms)
 			c.val.Store(entry.row.V)
 			c.boundOnly.Store(entry.boundOnly)
 			c.gen.Store(gen)
@@ -51,7 +51,7 @@ func (c *committedCache) load(gen uint64) (committedEntry, bool) {
 			continue
 		}
 		entry := committedEntry{
-			row:       wordSample{Tms: c.ts.Load(), V: c.val.Load()},
+			row:       wordSample{Tms: c.TS.Load(), V: c.val.Load()},
 			boundOnly: c.boundOnly.Load(),
 		}
 		cached := c.gen.Load()

@@ -6,6 +6,8 @@ import (
 	"math/rand/v2"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // TestColumnFrameRoundTrip encodes batches of every shape the columnar
@@ -14,7 +16,7 @@ import (
 func TestColumnFrameRoundTrip(t *testing.T) {
 	type row struct {
 		sid uint32
-		ts  int64
+		TS  int64
 		v   float64
 	}
 	base := testBase + 1234567*int64(time.Millisecond)
@@ -34,7 +36,7 @@ func TestColumnFrameRoundTrip(t *testing.T) {
 	late := polling(40, 300, int64(time.Millisecond))
 	rng.Shuffle(len(late), func(i, j int) { late[i], late[j] = late[j], late[i] })
 	for i := range late[:60] {
-		late[i].ts = late[rng.IntN(len(late))].ts // duplicates of earlier rows
+		late[i].TS = late[rng.IntN(len(late))].TS // duplicates of earlier rows
 	}
 	cases := []struct {
 		name  string
@@ -58,17 +60,17 @@ func TestColumnFrameRoundTrip(t *testing.T) {
 	var scratch scratchRows
 	for _, c := range cases {
 		want := make([]row, len(c.rows))
-		f.reset(c.rows[0].ts, len(c.rows))
+		f.reset(c.rows[0].TS, len(c.rows))
 		for i, r := range c.rows {
 			v, n, scaled := roundValue(r.v, c.mul)
-			want[i] = row{r.sid, r.ts, v}
-			f.add(r.sid, r.ts, scaled, n, v)
+			want[i] = row{r.sid, r.TS, v}
+			f.add(r.sid, r.TS, scaled, n, v)
 		}
 		frame := f.finish(nil, 42, 2)
 		if got := frame[8]; got != walFrameColumns {
 			t.Errorf("%s: frame type %d", c.name, got)
 		}
-		payload := frame[walFrameHeader:]
+		payload := frame[wal.FrameHeaderSize:]
 		if got := payload[headerPrefix(payload)-1]; got != c.flags {
 			t.Errorf("%s: flags %d, want %d", c.name, got, c.flags)
 		}
@@ -83,7 +85,7 @@ func TestColumnFrameRoundTrip(t *testing.T) {
 			t.Fatalf("%s: %d rows, want %d", c.name, len(got), len(want))
 		}
 		for i := range want {
-			if got[i].sid != want[i].sid || got[i].ts != want[i].ts ||
+			if got[i].sid != want[i].sid || got[i].TS != want[i].TS ||
 				math.Float64bits(got[i].v) != math.Float64bits(want[i].v) {
 				t.Fatalf("%s: row %d is %+v, want %+v", c.name, i, got[i], want[i])
 			}

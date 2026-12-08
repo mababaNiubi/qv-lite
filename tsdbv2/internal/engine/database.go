@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // FloatTable is a table handle owned by its Store. Write, WriteBatch,
@@ -88,7 +89,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 	// Compile historical layouts only for revisions still needed by the WAL.
 	type catalogRevision struct{ table, revision uint32 }
 	history := make(map[catalogRevision]*tableSchema)
-	wal, err := openSharedWAL(walDir, size, marks, func(r sharedRecord) error {
+	wal, err := wal.OpenShared(walDir, size, marks, func(r wal.Record) error {
 		def, exists := defs[r.TableID]
 		if !exists || r.Schema == 0 || r.Schema > def.Schema {
 			return fmt.Errorf("tsdbv2: unknown table or schema at database WAL sequence %d", r.LSN)

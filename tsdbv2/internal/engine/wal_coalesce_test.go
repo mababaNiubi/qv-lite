@@ -42,9 +42,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 			watermark := db.man.currentWatermark()
-			db.wal.mu.Lock()
-			db.wal.maxSize = 1 // rotate immediately before each of the two following frames
-			db.wal.mu.Unlock()
+			db.wal.SetSegmentBytes(1)
 			held, release := make(chan struct{}), make(chan struct{})
 			unblock := sync.OnceFunc(func() { close(release) })
 			t.Cleanup(unblock)
@@ -66,7 +64,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 			if seq, done, pending := ingestProgress(db); seq != 5 || done != seq || pending != 0 {
 				t.Fatalf("admission %d, visible %d, pending %d", seq, done, pending)
 			}
-			last := db.wal.f.Name()
+			last := activeWALPath(db.wal)
 			db.abandon()
 			if tail == "torn" {
 				st, err := os.Stat(last)

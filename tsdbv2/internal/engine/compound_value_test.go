@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 	"github.com/mababaNiubi/variant"
 )
 
@@ -78,7 +79,7 @@ func TestStructurePackedStatesAndSchema(t *testing.T) {
 }
 
 func TestStructureSizeBeforeAdmission(t *testing.T) {
-	db, err := openSharedTable(t.TempDir(), Options{}, 1, compoundStructure, &Database{})
+	db, err := openSharedTable(t.TempDir(), Options{}, 1, qvp.Structure, &Database{})
 	if err != nil {
 		t.Fatal(err)
 	}

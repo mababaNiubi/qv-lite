@@ -10,7 +10,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-ENGINE = REPO / "tsdbv2/internal/engine"
+INTERNAL = REPO / "tsdbv2/internal"
+ENGINE = INTERNAL / "engine"
 pattern = sys.argv[1] if len(sys.argv) > 1 else "^TestWriteBudget(Partition)?Probe$"
 
 
@@ -20,7 +21,8 @@ with tempfile.TemporaryDirectory(prefix="qv-write-budget-") as temp:
         str(ENGINE / ("write_budget_" + source.name.removesuffix(".in"))): str(source)
         for source in sorted(HERE.glob("*_test.go.in"))
     }
-    replacements[str(ENGINE / "archive/write_budget_image_probe.go")] = str(HERE / "image_probe.go.in")
+    for package, probe in (("qvp/archive", "image"), ("qvp", "group"), ("memtable", "table")):
+        replacements[str(INTERNAL / package / f"write_budget_{probe}_probe.go")] = str(HERE / f"{probe}_probe.go.in")
     overlay.write_text(json.dumps({"Replace": replacements}), encoding="utf-8")
     env = dict(os.environ, QV_WRITE_BUDGET_PROBE="1", GOMAXPROCS="4")
     subprocess.run(

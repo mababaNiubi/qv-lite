@@ -1,0 +1,23 @@
+package memtable
+
+import "unsafe"
+
+// ProbeBackingCapacity records independently owned buffers for the experiment.
+func (m *Table) ProbeBackingCapacity() int64 {
+	n := probeCapacity(m.bufs.chunks) + probeCapacity(m.bufs.dense) + probeCapacity(m.pubTouched)
+	for _, chunk := range m.bufs.chunks {
+		n += probeCapacity(chunk)
+	}
+	for b := range m.bufs.buffers {
+		if cap(b.wrows) > InlineRows {
+			n += probeCapacity(b.wrows)
+		}
+		n += probeCapacity(b.wruns)
+	}
+	return n
+}
+
+func probeCapacity[T any](s []T) int64 {
+	var item T
+	return int64(cap(s)) * int64(unsafe.Sizeof(item))
+}

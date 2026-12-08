@@ -75,4 +75,4 @@
 | 出现 `.bad` 或查询读帧报错 | 某些在打开时已证实损坏的数据区会先保留坏副本，再从清单退役；按需解帧时的 CRC 错误可在实际查询才出现。 | 把受影响历史范围与原始采集、备份对照。隔离后的成功打开并不构成所有行完整的证明。 |
 | 写入长时间等待或返回 I/O 错误 | 分清是接收前背压、库级日志同步、分区提交还是查询等发布；核对剩余空间和保留日志。持久化错误可能随后续写入、Flush、Sync 或 Close 返回。 | 预算阻塞时保留已有工作让它排干；遇持久化错误应保留首个错误及路径，恢复健康存储并从一致状态重开，对照业务数据边界。 |
 
-对应实现和故障用例见[库级背压](../../tsdbv2/internal/engine/db_journal_test.go)、[日志断尾与损坏](../../tsdbv2/internal/engine/shared_wal_test.go)、[损坏区处理](../../tsdbv2/internal/engine/recovery.go)及[已验证的平台边界](../../tsdbv2/SYSTEM_TESTS.md)。子进程退出回归验证进程故障；实际设备掉电保障还受文件系统和磁盘写缓存影响。
+对应实现和故障用例见[库级背压](../../tsdbv2/internal/engine/db_journal_test.go)、[日志断尾与损坏](../../tsdbv2/internal/wal/shared_wal_test.go)、[损坏区处理](../../tsdbv2/internal/engine/recovery.go)及[已验证的平台边界](../../tsdbv2/SYSTEM_TESTS.md)。子进程退出回归验证进程故障；实际设备掉电保障还受文件系统和磁盘写缓存影响。

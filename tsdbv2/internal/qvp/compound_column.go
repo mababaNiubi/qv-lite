@@ -1,4 +1,4 @@
-package engine
+package qvp
 
 import (
 	"encoding/binary"
@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
 const (
@@ -18,13 +19,13 @@ const (
 // accepts every 64-bit word, including the high half of the unsigned range.
 func physicalCellKind(k byte) columncodec.Kind {
 	switch k {
-	case cellInt, cellUInt:
+	case CellInt, CellUInt:
 		return columncodec.Int64
-	case cellFloat:
+	case CellFloat:
 		return columncodec.Float64
-	case cellBool:
+	case CellBool:
 		return columncodec.Bool
-	case cellString:
+	case CellString:
 		return columncodec.String
 	default:
 		return 0
@@ -32,31 +33,31 @@ func physicalCellKind(k byte) columncodec.Kind {
 }
 
 func validRootCell(kind columncodec.Kind, tag byte) bool {
-	if kind == compoundStructure {
-		return tag == cellStruct
+	if kind == Structure {
+		return tag == CellStruct
 	}
-	return kind == compoundDynamic && physicalCellKind(tag) != 0
+	return kind == Dynamic && physicalCellKind(tag) != 0
 }
 
 // The input strings are canonical WAL cells. Columnize all regular runs.
 // An unusually wide structure can have more column headers than a frame fits.
 // The bounded tuple form is reversible and keeps the extent readable.
-func (e *valueColumnEncoder) appendCompound(dst []byte, rows []string, room int) ([]byte, error) {
-	cells := make([]cell, len(rows))
+func (e *columnEncoder) appendCompound(dst []byte, rows []string, room int) ([]byte, error) {
+	cells := make([]Cell, len(rows))
 	total := 0
 	for i, row := range rows {
-		if len(row) > payloadLimit(e.kind) {
-			return dst, errCorrupt
+		if len(row) > PayloadLimit(e.kind) {
+			return dst, disk.ErrCorrupt
 		}
-		v, err := parseCell(row)
-		if err != nil || !validRootCell(e.kind, v.kind) {
-			return dst, errCorrupt
+		v, err := ParseCell(row)
+		if err != nil || !validRootCell(e.kind, v.Kind) {
+			return dst, disk.ErrCorrupt
 		}
 		cells[i] = v
 		total += len(row)
 	}
-	if len(cells) == 0 || total > max(defaultGroupRaw, payloadLimit(e.kind)) {
-		return dst, errCorrupt
+	if len(cells) == 0 || total > max(GroupTarget, PayloadLimit(e.kind)) {
+		return dst, disk.ErrCorrupt
 	}
 	start := len(dst)
 	dst = append(dst, compoundRunMagic...)
@@ -72,7 +73,7 @@ func (e *valueColumnEncoder) appendCompound(dst []byte, rows []string, room int)
 	}
 	dst = append(b.out[:header], packedCells)
 	for i, row := range rows {
-		if err := validatePackedTree(cells[i]); err != nil {
+		if err := ValidatePackedTree(cells[i]); err != nil {
 			return dst[:start], err
 		}
 		dst = binary.AppendUvarint(dst, uint64(len(row)))
@@ -91,18 +92,18 @@ type compoundBuilder struct {
 	codec *columncodec.Encoder
 }
 
-func (b *compoundBuilder) node(values []cell, depth int) error {
+func (b *compoundBuilder) node(values []Cell, depth int) error {
 	if len(values) == 0 {
-		return errCorrupt
+		return disk.ErrCorrupt
 	}
 	if len(b.out) >= b.limit {
 		b.full = true
 		return nil
 	}
-	first := values[0].kind
+	first := values[0].Kind
 	mixed := false
 	for _, c := range values {
-		if c.kind != first {
+		if c.Kind != first {
 			mixed = true
 			break
 		}
@@ -114,13 +115,13 @@ func (b *compoundBuilder) node(values []cell, depth int) error {
 	b.out = append(b.out, mixedCells)
 	pos := len(b.out)
 	b.out = append(b.out, make([]byte, (len(values)+1)/2)...)
-	var lanes [16][]cell
+	var lanes [16][]Cell
 	for i, c := range values {
-		if c.kind >= 16 {
-			return errCorrupt
+		if c.Kind >= 16 {
+			return disk.ErrCorrupt
 		}
-		b.out[pos+i/2] |= c.kind << uint((i&1)*4)
-		lanes[c.kind] = append(lanes[c.kind], c)
+		b.out[pos+i/2] |= c.Kind << uint((i&1)*4)
+		lanes[c.Kind] = append(lanes[c.Kind], c)
 	}
 	for k, rows := range lanes {
 		if len(rows) > 0 {
@@ -135,24 +136,24 @@ func (b *compoundBuilder) node(values []cell, depth int) error {
 	return nil
 }
 
-func (b *compoundBuilder) lane(kind byte, values []cell, depth int) error {
-	if kind == cellStruct {
+func (b *compoundBuilder) lane(kind byte, values []Cell, depth int) error {
+	if kind == CellStruct {
 		return b.fields(values, depth)
 	}
 	// Null is stored by the field validity stream, not a scalar column.
 	q := columncodec.Column{Kind: physicalCellKind(kind)}
 	if q.Kind == 0 {
-		return errCorrupt
+		return disk.ErrCorrupt
 	}
-	if kind == cellString {
+	if kind == CellString {
 		q.Text = make([]string, len(values))
 		for i, v := range values {
-			q.Text[i] = v.text
+			q.Text[i] = v.Text
 		}
 	} else {
 		q.Words = make([]uint64, len(values))
 		for i, v := range values {
-			q.Words[i] = v.word
+			q.Words[i] = v.Word
 		}
 	}
 	at := len(b.out)
@@ -177,14 +178,14 @@ type compoundReader struct {
 func (r *compoundReader) count(limit int) (int, error) {
 	n, k := binary.Uvarint(r.data)
 	if k <= 0 || n > uint64(limit) {
-		return 0, errCorrupt
+		return 0, disk.ErrCorrupt
 	}
 	r.data = r.data[k:]
 	return int(n), nil
 }
 func (r *compoundReader) take(n int) ([]byte, error) {
 	if n < 0 || n > len(r.data) {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	b := r.data[:n]
 	r.data = r.data[n:]
@@ -192,38 +193,38 @@ func (r *compoundReader) take(n int) ([]byte, error) {
 }
 func (r *compoundReader) charge(n int) error {
 	if n < 0 || n > r.budget {
-		return errCorrupt
+		return disk.ErrCorrupt
 	}
 	r.budget -= n
 	return nil
 }
 
-func decodeCompound(data []byte, count int, kind columncodec.Kind) (columncodec.Column, error) {
-	if count <= 0 || count > defaultGroupRows || len(data) < len(compoundRunMagic) || string(data[:4]) != compoundRunMagic {
-		return columncodec.Column{}, errCorrupt
+func DecodeCompound(data []byte, count int, kind columncodec.Kind) (columncodec.Column, error) {
+	if count <= 0 || count > MergeGroupRows || len(data) < len(compoundRunMagic) || string(data[:4]) != compoundRunMagic {
+		return columncodec.Column{}, disk.ErrCorrupt
 	}
 	r := compoundReader{data: data[4:]}
-	total, err := r.count(max(defaultGroupRaw, payloadLimit(kind)))
+	total, err := r.count(max(GroupTarget, PayloadLimit(kind)))
 	if err != nil || len(r.data) == 0 {
-		return columncodec.Column{}, errCorrupt
+		return columncodec.Column{}, disk.ErrCorrupt
 	}
 	r.budget = total
 	out := columncodec.Column{Kind: kind, Text: make([]string, count)}
 	if r.data[0] == packedCells {
 		r.data = r.data[1:]
 		for i := range out.Text {
-			size, err := r.count(payloadLimit(kind))
+			size, err := r.count(PayloadLimit(kind))
 			if err != nil || r.charge(size) != nil {
-				return columncodec.Column{}, errCorrupt
+				return columncodec.Column{}, disk.ErrCorrupt
 			}
 			raw, err := r.take(size)
 			if err != nil {
 				return columncodec.Column{}, err
 			}
 			row := string(raw)
-			v, err := parseCell(row)
-			if err != nil || !validRootCell(kind, v.kind) || validatePackedTree(v) != nil {
-				return columncodec.Column{}, errCorrupt
+			v, err := ParseCell(row)
+			if err != nil || !validRootCell(kind, v.Kind) || ValidatePackedTree(v) != nil {
+				return columncodec.Column{}, disk.ErrCorrupt
 			}
 			out.Text[i] = row
 		}
@@ -234,22 +235,22 @@ func decodeCompound(data []byte, count int, kind columncodec.Kind) (columncodec.
 		}
 		var scratch []byte
 		for i, v := range cells {
-			if !validRootCell(kind, v.kind) || packedCellSize(v) > payloadLimit(kind) {
-				return columncodec.Column{}, errCorrupt
+			if !validRootCell(kind, v.Kind) || PackedCellSize(v) > PayloadLimit(kind) {
+				return columncodec.Column{}, disk.ErrCorrupt
 			}
-			scratch = appendCell(scratch[:0], v)
+			scratch = AppendCell(scratch[:0], v)
 			out.Text[i] = string(scratch)
 		}
 	}
 	if r.budget != 0 || len(r.data) != 0 {
-		return columncodec.Column{}, errCorrupt
+		return columncodec.Column{}, disk.ErrCorrupt
 	}
 	return out, nil
 }
 
-func (r *compoundReader) node(n, depth int) ([]cell, error) {
+func (r *compoundReader) node(n, depth int) ([]Cell, error) {
 	if n <= 0 || n > r.budget || depth > maxColumnarDepth {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	marker, err := r.take(1)
 	if err != nil {
@@ -260,13 +261,13 @@ func (r *compoundReader) node(n, depth int) ([]cell, error) {
 	}
 	tags, err := r.take((n + 1) / 2)
 	if err != nil || n%2 == 1 && tags[len(tags)-1]>>4 != 0 {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	var counts [16]int
 	for i := range n {
 		counts[(tags[i/2]>>uint((i&1)*4))&15]++
 	}
-	var lanes [16][]cell
+	var lanes [16][]Cell
 	for k, num := range counts {
 		if num > 0 {
 			lane, err := r.lane(byte(k), num, depth)
@@ -276,7 +277,7 @@ func (r *compoundReader) node(n, depth int) ([]cell, error) {
 			lanes[k] = lane
 		}
 	}
-	out := make([]cell, n)
+	out := make([]Cell, n)
 	for i := range out {
 		k := (tags[i/2] >> uint((i&1)*4)) & 15
 		out[i], lanes[k] = lanes[k][0], lanes[k][1:]
@@ -284,13 +285,13 @@ func (r *compoundReader) node(n, depth int) ([]cell, error) {
 	return out, nil
 }
 
-func (r *compoundReader) lane(kind byte, n, depth int) ([]cell, error) {
-	if kind == cellStruct {
+func (r *compoundReader) lane(kind byte, n, depth int) ([]Cell, error) {
+	if kind == CellStruct {
 		return r.fields(n, depth)
 	}
 	pk := physicalCellKind(kind)
 	if pk == 0 {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	length, err := r.take(4)
 	if err != nil {
@@ -298,31 +299,31 @@ func (r *compoundReader) lane(kind byte, n, depth int) ([]cell, error) {
 	}
 	size := binary.LittleEndian.Uint32(length)
 	if uint64(size) > math.MaxInt {
-		return nil, errCorrupt
+		return nil, disk.ErrCorrupt
 	}
 	data, err := r.take(int(size))
 	if err != nil {
 		return nil, err
 	}
-	q, err := decodeDenseColumn(data, n, pk)
+	q, err := DecodeDenseColumn(data, n, pk)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]cell, n)
+	out := make([]Cell, n)
 	for i := range out {
-		v := cell{kind: kind}
+		v := Cell{Kind: kind}
 		if pk == columncodec.String {
-			v.text = q.Text[i]
+			v.Text = q.Text[i]
 		} else {
-			v.word = q.Words[i]
-			if kind == cellFloat {
-				f := math.Float64frombits(v.word)
+			v.Word = q.Words[i]
+			if kind == CellFloat {
+				f := math.Float64frombits(v.Word)
 				if math.IsNaN(f) || math.IsInf(f, 0) {
-					return nil, errCorrupt
+					return nil, disk.ErrCorrupt
 				}
 			}
 		}
-		if err := r.charge(packedCellSize(v)); err != nil {
+		if err := r.charge(PackedCellSize(v)); err != nil {
 			return nil, err
 		}
 		out[i] = v
@@ -332,24 +333,24 @@ func (r *compoundReader) lane(kind byte, n, depth int) ([]cell, error) {
 
 // Validate tuple fallback rows before exposing their fields. The stack holds
 // views into the input, so a deeply nested object does not copy its envelope.
-func validatePackedTree(root cell) error {
-	if root.kind != cellStruct {
+func ValidatePackedTree(root Cell) error {
+	if root.Kind != CellStruct {
 		return nil
 	}
 	type item struct {
 		body  string
 		depth int
 	}
-	stack := []item{{root.text, 0}}
+	stack := []item{{root.Text, 0}}
 	for len(stack) > 0 {
 		curr := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		if curr.depth > maxStructureDepth {
-			return errCorrupt
+		if curr.depth > MaxStructureDepth {
+			return disk.ErrCorrupt
 		}
-		if err := walkFields(curr.body, func(_ uint32, c cell) error {
-			if c.kind == cellStruct {
-				stack = append(stack, item{c.text, curr.depth + 1})
+		if err := WalkFields(curr.body, func(_ uint32, c Cell) error {
+			if c.Kind == CellStruct {
+				stack = append(stack, item{c.Text, curr.depth + 1})
 			}
 			return nil
 		}); err != nil {

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 func TestParallelPartCompression(t *testing.T) {
@@ -89,7 +91,7 @@ func writeTestPart(t *testing.T) (dir, path string, data []byte) {
 
 func TestPartFrameErrorReachesLatest(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[archiveHeaderSize+partHeaderSize+8] ^= 1 // frame checksum, directory remains readable
+	data[archiveHeaderSize+qvp.HeaderSize+8] ^= 1 // frame checksum, directory remains readable
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +110,7 @@ func TestPartFrameErrorReachesLatest(t *testing.T) {
 
 func TestUnknownPartVersionPreservesFiles(t *testing.T) {
 	dir, path, data := writeTestPart(t)
-	data[archiveHeaderSize+4] = partVersion + 1
+	data[archiveHeaderSize+4] = qvp.FloatVersion + 1
 	binary.LittleEndian.PutUint32(data[archiveHeaderSize+76:], crc32c(data[archiveHeaderSize:archiveHeaderSize+76]))
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)

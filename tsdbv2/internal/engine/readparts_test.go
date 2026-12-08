@@ -32,7 +32,7 @@ func TestReadParts(t *testing.T) {
 		write := func(p []abPoint) {
 			batch = batch[:0]
 			for _, x := range p {
-				batch = append(batch, Point{Tag: abTags[x.tagIdx], Timestamp: x.ts, Value: x.val})
+				batch = append(batch, Point{Tag: abTags[x.tagIdx], Timestamp: x.TS, Value: x.val})
 			}
 			if err := db.WriteBatch(batch); err != nil {
 				t.Fatal(err)
@@ -81,12 +81,12 @@ func TestReadParts(t *testing.T) {
 			marks[1] = monotonicNanos()
 			snap := db.acquire()
 			marks[2] = monotonicNanos()
-			rows, runs, unordered, dup, _ := snap.active.lookup(s.id, true)
+			rows, runs, unordered, dup, _ := snap.active.Lookup(s.ID, true)
 			_ = rows
 			marks[3] = monotonicNanos()
 			nSealed := 0
 			for _, m := range snap.sealed {
-				r, _, _, _, ok := m.lookup(s.id, false)
+				r, _, _, _, ok := m.Lookup(s.ID, false)
 				if ok {
 					nSealed++
 				}
@@ -95,7 +95,7 @@ func TestReadParts(t *testing.T) {
 			marks[4] = monotonicNanos()
 			var samples []Sample
 			for _, p := range snap.parts {
-				samples, _ = p.read(s.id, qs, qs+int64(time.Second), samples, rb)
+				samples, _ = p.read(s.ID, qs, qs+int64(time.Second), samples, rb)
 			}
 			marks[5] = monotonicNanos()
 			samples = appendRows(samples, rows, runs, qs, qs+int64(time.Second), unordered, dup)

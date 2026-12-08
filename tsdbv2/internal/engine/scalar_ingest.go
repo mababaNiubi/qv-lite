@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 // writeValueBatch 在分配队列空间和序列 ID 前完成整批转换。
@@ -21,11 +22,11 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 		return err
 	}
 	limit := db.writeCutoff()
-	if db.shared.kind == compoundStructure {
+	if db.shared.kind == qvp.Structure {
 		db.shared.schemaGate.RLock()
 		defer db.shared.schemaGate.RUnlock()
 	}
-	if variablePayload(db.shared.kind) {
+	if qvp.VariablePayload(db.shared.kind) {
 		return db.enqueueText(pts, limit)
 	}
 	words := make([]uint64, len(pts))
@@ -50,7 +51,7 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 		return err
 	}
 	for i, p := range pts {
-		b.pts = append(b.pts, ingestPoint{s: db.resolveSeries(p.Tag), ts: p.Timestamp, word: words[i]})
+		b.pts = append(b.pts, ingestPoint{s: db.resolveSeries(p.Tag), TS: p.Timestamp, Word: words[i]})
 	}
 	db.acceptBatch(b, len(pts))
 	return nil
@@ -59,24 +60,24 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 // Integer and boolean tables share the series/time columns of float frames.
 // The value section is either signed varints or one bit per value. The
 // database WAL checksums the complete block including these frame lengths.
-func (db *DB) appendScalarBatch(m *memtable, pts []ingestPoint, touched []*seriesBuf) []*seriesBuf {
+func (db *DB) appendScalarBatch(m *tableBuffer, pts []ingestPoint) {
 	kind := db.shared.kind
 	f := &db.write.frame
-	f.reset(pts[0].ts, len(pts))
+	f.reset(pts[0].TS, len(pts))
 	for _, p := range pts {
-		touched = m.appendUnpublished(p.s, row{p.ts, p.word}, !db.noBufCache, touched)
-		f.addCoordinates(p.s.id, p.ts)
+		m.Append(&p.s.Series, row{p.TS, p.Word}, !db.noBufCache)
+		f.addCoordinates(p.s.ID, p.TS)
 		if kind == columncodec.Int64 {
-			f.vals.varint(int64(p.word))
-		} else if p.word != 0 {
+			f.vals.varint(int64(p.Word))
+		} else if p.Word != 0 {
 			f.mask[f.rows>>6] |= 1 << (f.rows & 63)
 		}
 		f.rows++
 	}
-	m.rows += len(pts)
-	m.bytes += int64(len(pts)) * 16
+	m.Rows += len(pts)
+	m.Bytes += int64(len(pts)) * 16
 	db.write.walBuf = f.finishScalar(db.write.walBuf, kind)
-	return touched
+
 }
 
 func (f *frameBuilder) appendScalarHeader(dst []byte, kind columncodec.Kind) []byte {
@@ -123,7 +124,7 @@ func (s *scratchRows) readScalarHeader(b []byte, kind columncodec.Kind) ([]byte,
 		return nil, errCorrupt
 	}
 	b = b[n:]
-	s.sid, s.ts = s.sid[:0], s.ts[:0]
+	s.sid, s.TS = s.sid[:0], s.TS[:0]
 	var prev int64
 	for i := uint64(0); i < rows; i++ {
 		d, n := binary.Varint(b)
@@ -144,7 +145,7 @@ func (s *scratchRows) readScalarHeader(b []byte, kind columncodec.Kind) ([]byte,
 			ts += d
 			b = b[n:]
 		}
-		s.ts = append(s.ts, ts)
+		s.TS = append(s.TS, ts)
 	}
 	return b, nil
 }
@@ -160,7 +161,7 @@ func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int
 			return errCorrupt
 		}
 		for i, id := range s.sid {
-			restore(id, s.ts[i], uint64(b[i/8]>>(i%8)&1))
+			restore(id, s.TS[i], uint64(b[i/8]>>(i%8)&1))
 		}
 		return nil
 	}
@@ -169,7 +170,7 @@ func decodeScalarFrame(b []byte, kind columncodec.Kind, restore func(uint32, int
 		if n <= 0 {
 			return errCorrupt
 		}
-		restore(id, s.ts[i], uint64(word))
+		restore(id, s.TS[i], uint64(word))
 		b = b[n:]
 	}
 	if len(b) != 0 {

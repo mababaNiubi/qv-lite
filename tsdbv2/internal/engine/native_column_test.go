@@ -10,30 +10,6 @@ import (
 	"github.com/mababaNiubi/qv-lite/internal/columncodec"
 )
 
-func TestDenseNativeValueColumn(t *testing.T) {
-	for kind, values := range map[columncodec.Kind][]uint64{
-		columncodec.Int64: {1 << 63, 1<<63 - 1, 1<<53 + 1, ^uint64(0), 0},
-		columncodec.Bool:  {0, 1, 1, 0},
-	} {
-		e := valueColumnEncoder{kind: kind}
-		b, err := e.appendWords(nil, values)
-		if err != nil {
-			t.Fatal(err)
-		}
-		out, err := decodeValueWords(b, len(values), kind)
-		if err != nil || !slices.Equal(out, values) {
-			t.Fatalf("kind %d: %v %x", kind, err, out)
-		}
-		if _, err := decodeValueColumn(b, len(values), nil); !errors.Is(err, errCorrupt) {
-			t.Fatalf("kind %d accepted by float reader: %v", kind, err)
-		}
-	}
-	e := valueColumnEncoder{kind: columncodec.Bool}
-	if _, err := e.appendWords(nil, []uint64{2}); err == nil {
-		t.Fatal("accepted noncanonical boolean")
-	}
-}
-
 func TestNativeArchiveMergeAndTypeIdentity(t *testing.T) {
 	for _, tc := range []struct {
 		kind                       columncodec.Kind
@@ -64,12 +40,12 @@ func TestNativeArchiveMergeAndTypeIdentity(t *testing.T) {
 			return p
 		}
 		older := s.newWriter(0, nil)
-		if err := older.g.addWords(1, []int64{1, 3}, []uint64{tc.initial, tc.last}); err != nil {
+		if err := older.g.AddWords(1, []int64{1, 3}, []uint64{tc.initial, tc.last}); err != nil {
 			t.Fatal(err)
 		}
 		a := seal(older)
 		newer := s.newWriter(0, nil)
-		if err := newer.g.addWords(1, []int64{1}, []uint64{tc.replacement}); err != nil {
+		if err := newer.g.AddWords(1, []int64{1}, []uint64{tc.replacement}); err != nil {
 			t.Fatal(err)
 		}
 		b := seal(newer)

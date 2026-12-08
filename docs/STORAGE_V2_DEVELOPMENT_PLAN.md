@@ -64,7 +64,7 @@
 
 实现结构归档时发现，只含少量变长值的在线合并可能在清空输入前把输出判成空，从而丢掉数据。原始回归在重放后读到三行结构、合并后读到零行。修正为先把末尾变长 run 交给行组，再判断是否所有输入已经过期。另以两条短文本经过同一条合并路径覆盖此边界。[合并输出](../tsdbv2/internal/engine/merge_rows.go) · [短文本合并回归](../tsdbv2/internal/engine/part_text_test.go)
 
-QVP 的目标帧为 64 KiB，目录校验与读帧代码把解压后帧长上限设为 256 KiB。短文本的 64 KiB 单字段上限和 128 KiB 结构点总上限，为时间及目录留出空间。表内使用同一分区容器。[目录约束](../tsdbv2/internal/engine/part_directory.go) · [读帧约束](../tsdbv2/internal/engine/part_frame.go)
+QVP 的目标帧为 64 KiB，目录校验与读帧代码把解压后帧长上限设为 256 KiB。短文本的 64 KiB 单字段上限和 128 KiB 结构点总上限，为时间及目录留出空间。表内使用同一分区容器。[目录约束](../tsdbv2/internal/qvp/part_directory.go) · [读帧约束](../tsdbv2/internal/engine/part_frame.go)
 
 共享 WAL 有一条额外的提交约束。已持久化的表清单包含库级序号，库恢复时会检查该序号是否落在可恢复的日志范围内。首次写一个点后立即刷表，原实现可出现 MANIFEST 水位为 1、日志同步水位仍为 0。现在刷表发布清单前会要求共享 WAL 的持久化水位至少覆盖该表当前封存内存表的最后一条记录，同时处理新段目录项。若另一张表或周期同步已经覆盖该序号，可以直接复用。额外的同步等待取决于刷表和周期同步的相对时刻。回归能观测到清单发布时的同步顺序；物理掉电还取决于文件系统和设备。[刷表顺序](../tsdbv2/internal/engine/commit.go) · [水位复用与恢复约束回归](../tsdbv2/internal/engine/shared_checkpoint_test.go)
 

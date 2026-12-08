@@ -121,7 +121,7 @@ func (db *DB) WriteBatchRefs(pts []RefPoint) error {
 		return err
 	}
 	for i := range pts {
-		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, ts: pts[i].Timestamp, word: math.Float64bits(pts[i].Value)})
+		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, TS: pts[i].Timestamp, Word: math.Float64bits(pts[i].Value)})
 	}
 	db.acceptBatch(blk, len(pts))
 	return nil

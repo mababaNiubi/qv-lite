@@ -23,7 +23,7 @@ func TestAppendRowsWindow(t *testing.T) {
 	in := func(rows []row, s span) []row {
 		var want []row
 		for _, r := range rows {
-			if r.ts >= s.start && r.ts <= s.end {
+			if r.TS >= s.start && r.TS <= s.end {
 				want = append(want, r)
 			}
 		}
@@ -46,8 +46,8 @@ func TestAppendRowsWindow(t *testing.T) {
 			t.Fatalf("%s: %d rows, want %d", name, len(got), len(want))
 		}
 		for i := range want {
-			if got[i].Tms != want[i].ts || got[i].V != want[i].floatValue() {
-				t.Fatalf("%s: row %d is (%d, %v), want (%d, %v)", name, i, got[i].Tms, got[i].V, want[i].ts, want[i].floatValue())
+			if got[i].Tms != want[i].TS || got[i].V != want[i].Float64() {
+				t.Fatalf("%s: row %d is (%d, %v), want (%d, %v)", name, i, got[i].Tms, got[i].V, want[i].TS, want[i].Float64())
 			}
 		}
 	}
@@ -57,7 +57,7 @@ func TestAppendRowsWindow(t *testing.T) {
 
 	for _, n := range []int{1, 2, 3, 7, 64, 65, 1000} {
 		rows := ordered(n)
-		first, last := rows[0].ts, rows[n-1].ts
+		first, last := rows[0].TS, rows[n-1].TS
 		spans := []struct {
 			name string
 			s    span
@@ -66,15 +66,15 @@ func TestAppendRowsWindow(t *testing.T) {
 			{"ending before the first row", span{first - 100, first - 1}},
 			{"the first row only", span{first - 1, first}},
 			{"ending on the first row", span{first - 100, first}},
-			{"inside", span{rows[n/2].ts - 1, rows[n/2].ts + 3}},
-			{"one row in the middle", span{rows[n/2].ts, rows[n/2].ts}},
-			{"between two rows", span{rows[0].ts + 1, rows[0].ts + 1}},
+			{"inside", span{rows[n/2].TS - 1, rows[n/2].TS + 3}},
+			{"one row in the middle", span{rows[n/2].TS, rows[n/2].TS}},
+			{"between two rows", span{rows[0].TS + 1, rows[0].TS + 1}},
 			{"the last row only", span{last, last + 1}},
 			{"starting at the last row", span{last, last + 100}},
 			{"after every row", span{last + 2, last + 100}},
 			{"everything", span{first, last}},
 			{"more than everything", span{first - 1, last + 1}},
-			{"a single timestamp at a row", span{rows[n/2].ts, rows[n/2].ts}},
+			{"a single timestamp at a row", span{rows[n/2].TS, rows[n/2].TS}},
 		}
 		for _, c := range spans {
 			check(c.name, rows, c.s, false, false)
@@ -106,14 +106,14 @@ func TestAppendRowsWindow(t *testing.T) {
 				got = appendRows(nil, late, runs, s.start, s.end, true, dup)
 				want := in(late, s)
 				slices.SortStableFunc(want, func(a, b row) int {
-					if a.ts != b.ts {
-						return int(a.ts - b.ts)
+					if a.TS != b.TS {
+						return int(a.TS - b.TS)
 					}
 					return 0
 				})
 				unique := want[:0]
 				for _, r := range want {
-					if len(unique) > 0 && unique[len(unique)-1].ts == r.ts {
+					if len(unique) > 0 && unique[len(unique)-1].TS == r.TS {
 						unique[len(unique)-1] = r
 					} else {
 						unique = append(unique, r)
@@ -123,7 +123,7 @@ func TestAppendRowsWindow(t *testing.T) {
 					t.Fatalf("runs %v, dup %v, window %+v: %d rows, want %d: %+v", runs, dup, s, len(got), len(unique), got)
 				}
 				for i := range unique {
-					if got[i].Tms != unique[i].ts || got[i].V != unique[i].floatValue() {
+					if got[i].Tms != unique[i].TS || got[i].V != unique[i].Float64() {
 						t.Fatalf("runs %v, dup %v, window %+v: row %d is %+v, want %+v", runs, dup, s, i, got[i], unique[i])
 					}
 				}

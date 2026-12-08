@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
 func TestFrameCompressionFollowsChangingData(t *testing.T) {
@@ -58,18 +60,18 @@ func TestFrameCompressionFollowsChangingData(t *testing.T) {
 				t.Fatal(err)
 			}
 			p := &part{f: bytes.NewReader(body), dec: store.decoder, dirOff: w.pos}
-			pos := int64(partHeaderSize)
+			pos := int64(qvp.HeaderSize)
 			for i, n := range w.compLens {
 				p.foff = append(p.foff, pos)
 				codec := body[pos+12]
 				if bytes.Equal(want[i], random) {
-					if codec != codecNone || int(n) != len(random) {
+					if codec != qvp.PlainFrame || int(n) != len(random) {
 						t.Fatalf("frame %d expanded incompressible input: codec %d, bytes %d", i, codec, n)
 					}
-				} else if codec != codecZstd || int(n) >= len(repeated) {
+				} else if codec != qvp.ZstdFrame || int(n) >= len(repeated) {
 					t.Fatalf("frame %d missed recurring values: codec %d, bytes %d", i, codec, n)
 				}
-				pos += partFrameHeader + int64(n)
+				pos += qvp.FrameHeaderSize + int64(n)
 			}
 			var buf readBuf
 			for i, data := range want {

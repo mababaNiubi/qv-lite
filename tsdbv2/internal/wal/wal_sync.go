@@ -1,17 +1,17 @@
-package engine
+package wal
 
 import (
 	"os"
 	"path/filepath"
 )
 
-func (w *wal) sync() error {
-	return w.syncAfter(nil)
+func (w *Log) Sync() error {
+	return w.SyncAfter(nil)
 }
 
-// Capture the last frame before syncing its series names. A later append
-// can publish while the disk is busy, but needs its own durability barrier.
-func (w *wal) syncAfter(syncMetadata func() error) error {
+// SyncAfter 先记住本次同步覆盖到哪一帧，再同步这些帧需要的序列目录。
+// 后续追加可以继续发布，稍后的同步再确认那些新帧。
+func (w *Log) SyncAfter(syncMetadata func() error) error {
 	w.syncMu.Lock()
 	defer w.syncMu.Unlock()
 
@@ -56,7 +56,7 @@ func (w *wal) syncAfter(syncMetadata func() error) error {
 	return err
 }
 
-func (w *wal) syncSegments(closed []walSegment, current *os.File) error {
+func (w *Log) syncSegments(closed []walSegment, current *os.File) error {
 	for _, seg := range closed {
 		if seg.maxSeq <= w.syncedThrough {
 			continue

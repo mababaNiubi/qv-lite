@@ -4,37 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"unsafe"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 var (
 	ErrWriteBufferOptions = errors.New("tsdbv2: write-buffer budget requires a standalone table and at least 64 KiB")
 	ErrWriteBatchTooLarge = errors.New("tsdbv2: batch exceeds write-buffer capacity")
-	ErrWALFrameTooLarge   = errors.New("tsdbv2: WAL frame exceeds recovery budget")
+	ErrWALFrameTooLarge   = wal.ErrFrameTooLarge
 )
 
 const (
-	bufferSlotBytes = int64(unsafe.Sizeof(seriesSlot{}))
-	// Explicitly doubled slices can retain fewer than four elements of
-	// storage per entry across growth, including an old backing array.
-	bufferDenseBytes   = 4 * int64(unsafe.Sizeof((*seriesBuf)(nil)))
-	bufferChunkBytes   = 4 * int64(unsafe.Sizeof([]seriesSlot(nil)))
-	bufferRunBytes     = 4 * int64(unsafe.Sizeof(int32(0)))
-	bufferTouchedBytes = 2 * int64(unsafe.Sizeof((*seriesBuf)(nil)))
-	bufferSparseBytes  = int64(96) // reserve for the sparse Go map index
-	// At an overflow-row growth boundary, the cumulative capacities
-	// 8+16+...+C occupy 16*(2*C-8) bytes. The first row outside the
-	// seed reserves 128 B, and 64 B for each additional row covers
-	// that geometric sum, including arrays still reachable by readers.
-	bufferOverflowBytes  = 4 * int64(unsafe.Sizeof(row{}))
-	bufferMemReservation = bufferSlotBytes + bufferSparseBytes +
-		bufferChunkBytes + bufferRunBytes + bufferTouchedBytes + 2*bufferOverflowBytes
 	// Ingest and frame construction retain a copy separate from the table.
 	// WAL scratch may grow across columns transiently, then is trimmed
 	// back to the fixed workspace before giving the block credit back.
 	bufferTransientBytes = int64(256)
 	bufferIngestBytes    = int64(32) // point and batch boundary capacity
-	bufferRowReservation = bufferMemReservation + bufferTransientBytes
+	bufferRowReservation = memtable.ReservationPerRow + bufferTransientBytes
 	walReaderWorkspace   = 8 << 10
 )
 
@@ -63,8 +50,8 @@ func newWriteBufferBudget(limit int64) (*writeBufferBudget, error) {
 	workspace := min(limit/16, 512<<10)
 	// Charge one partly used ending chunk to a block. A small budget
 	// uses smaller chunks so this headroom doesn't dominate admission.
-	slotLimit := int(min(limit/4096, seriesChunkSlots))
-	slotSlack := int64(slotLimit-1) * bufferSlotBytes
+	slotLimit := int(min(limit/4096, memtable.ChunkSlots))
+	slotSlack := int64(slotLimit-1) * memtable.SlotBytes
 	maxRows := min((limit-workspace-walReaderWorkspace-slotSlack)/(bufferRowReservation+bufferIngestBytes), int64(math.MaxInt32/128))
 	return &writeBufferBudget{
 		stats:     WriteBufferStats{Limit: limit, Used: workspace, Peak: workspace},
@@ -224,31 +211,10 @@ func (db *DB) sealForWritePressure() {
 	}
 }
 
-func (m *memtable) settleWriteBuffer() int64 {
-	charge := m.writeAlloc +
-		int64(len(m.bufs.dense))*bufferDenseBytes +
-		int64(len(m.bufs.sparse))*bufferSparseBytes +
-		int64(len(m.bufs.chunks))*bufferChunkBytes +
-		int64(cap(m.pubTouched))*int64(unsafe.Sizeof((*seriesBuf)(nil)))
-	delta := charge - m.writeBytes
-	m.writeBytes = charge
-	return delta
-}
-
-// Grow with a fixed policy wherever the write budget depends on capacity.
-func appendBudgeted[T any](items []T, v T) []T {
-	if len(items) == cap(items) {
-		next := make([]T, len(items), max(1, 2*cap(items)))
-		copy(next, items)
-		items = next
-	}
-	return append(items, v)
-}
-
 // releaseWriteMemtable 由查询快照或刷出任务释放各自的引用。
 // 最后一份引用退出时归还该表已结算的全部额度，并唤醒等待者。
-func (db *DB) releaseWriteMemtable(m *memtable) {
-	if m != nil && m.writeRefs.Add(-1) == 0 {
-		db.returnWriteBuffer(m.writeBytes)
+func (db *DB) releaseWriteMemtable(m *tableBuffer) {
+	if m != nil {
+		db.returnWriteBuffer(m.Release())
 	}
 }

@@ -58,7 +58,7 @@ func testExpireMixedBatch(t *testing.T, replay bool) {
 		db.release(old)
 		t.Fatalf("Expire: %d parts, %v; want 1", n, err)
 	}
-	got, err := db.query(old, db.cat.resolve("gone").id, 0, cut)
+	got, err := db.query(old, db.cat.resolve("gone").ID, 0, cut)
 	db.release(old)
 	if err != nil || !slices.Equal(got, []Sample{{base + 1, 1}, {base + 2, 4}}) {
 		t.Fatalf("reader holding the original snapshot: %v, %v", got, err)
@@ -186,9 +186,9 @@ func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = reopened.Close() })
-	if reopened.man.records != 1 || reopened.view.current.Load().expireBefore != 11 || reopened.write.active.rows != 0 {
+	if reopened.man.records != 1 || reopened.view.current.Load().expireBefore != 11 || reopened.write.active.Rows != 0 {
 		t.Fatalf("after compacted manifest and WAL replay: records %d, cutoff %d, rows %d",
-			reopened.man.records, reopened.view.current.Load().expireBefore, reopened.write.active.rows)
+			reopened.man.records, reopened.view.current.Load().expireBefore, reopened.write.active.Rows)
 	}
 	if err := reopened.Flush(); err != nil {
 		t.Fatal(err)

@@ -1,0 +1,802 @@
+{
+  "build": {
+    "baseline": "139d5818b019c937cf6ec53e0ff3a73751f386cc",
+    "go": "go version go1.26.5 windows/amd64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "gomaxprocs": 4,
+    "gogc": 100,
+    "gomemlimit": "off"
+  },
+  "cases": {
+    "dense": {
+      "Points": 20000000,
+      "Series": 16,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 48,
+      "FeedNS": 1661427200,
+      "FlushNS": 42410200,
+      "SyncNS": 15422600,
+      "ProcessCPUNS": 2937500000,
+      "AllocBytes": 1756974472,
+      "AllocObjects": 57464,
+      "GCs": 55,
+      "Tables": [
+        {
+          "Commits": 10,
+          "PartsWritten": 10,
+          "Merges": 0,
+          "PartBytes": 286512,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 524451200,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 2800.0,
+        "stage_ms": {
+          "other": 190.0,
+          "ingest_memtable_and_frame": 820.0,
+          "admission": 380.0,
+          "ingest_wal_and_publish": 650.0,
+          "driver": 170.0,
+          "flush": 500.0,
+          "background_gc": 90.0
+        },
+        "cumulative_ms": {
+          "tag_resolve": 320.0,
+          "memtable_append": 460.0,
+          "wal_append": 650.0,
+          "windows_file_write": 640.0,
+          "frame_add": 170.0,
+          "windows_file_sync": 170.0,
+          "column_encode": 170.0,
+          "zstd_encode": 40.0,
+          "gc_scan": 30.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 687.8,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 41.76
+      }
+    },
+    "dense-late": {
+      "Points": 20000000,
+      "Series": 16,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 48,
+      "FeedNS": 1398008600,
+      "FlushNS": 46099100,
+      "SyncNS": 5614400,
+      "ProcessCPUNS": 2671875000,
+      "AllocBytes": 1764501848,
+      "AllocObjects": 58404,
+      "GCs": 43,
+      "Tables": [
+        {
+          "Commits": 10,
+          "PartsWritten": 10,
+          "Merges": 0,
+          "PartBytes": 284174,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 768455100,
+          "SortNS": 260410700
+        }
+      ],
+      "cpu": {
+        "total_ms": 2550.0,
+        "stage_ms": {
+          "other": 240.0,
+          "ingest_wal_and_publish": 480.0,
+          "ingest_memtable_and_frame": 700.0,
+          "admission": 350.0,
+          "driver": 50.0,
+          "flush": 690.0,
+          "background_gc": 40.0
+        },
+        "cumulative_ms": {
+          "wal_append": 480.0,
+          "windows_file_write": 460.0,
+          "memtable_append": 400.0,
+          "tag_resolve": 260.0,
+          "windows_file_sync": 180.0,
+          "ordered_rows": 270.0,
+          "timestamp_sort": 270.0,
+          "column_encode": 120.0,
+          "gc_scan": 30.0,
+          "frame_add": 120.0,
+          "zstd_encode": 10.0,
+          "gc_assist": 10.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 657.21,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 46.09
+      }
+    },
+    "dense-small": {
+      "Points": 20000000,
+      "Series": 16,
+      "Writers": 1,
+      "Batch": 32,
+      "Checks": 48,
+      "FeedNS": 1437363700,
+      "FlushNS": 30205400,
+      "SyncNS": 2260600,
+      "ProcessCPUNS": 2546875000,
+      "AllocBytes": 1753168176,
+      "AllocObjects": 57930,
+      "GCs": 48,
+      "Tables": [
+        {
+          "Commits": 10,
+          "PartsWritten": 10,
+          "Merges": 0,
+          "PartBytes": 295138,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 539952000,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 2350.0,
+        "stage_ms": {
+          "other": 240.0,
+          "ingest_wal_and_publish": 530.0,
+          "ingest_memtable_and_frame": 680.0,
+          "admission": 380.0,
+          "flush": 430.0,
+          "driver": 90.0
+        },
+        "cumulative_ms": {
+          "wal_append": 510.0,
+          "windows_file_write": 500.0,
+          "memtable_append": 410.0,
+          "tag_resolve": 290.0,
+          "windows_file_sync": 190.0,
+          "column_encode": 120.0,
+          "frame_add": 160.0,
+          "zstd_encode": 50.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 575.52,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 30.01
+      }
+    },
+    "field": {
+      "Points": 20000000,
+      "Series": 1574,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 128,
+      "FeedNS": 2460122900,
+      "FlushNS": 180241300,
+      "SyncNS": 5655400,
+      "ProcessCPUNS": 5437500000,
+      "AllocBytes": 1459846056,
+      "AllocObjects": 250765,
+      "GCs": 29,
+      "Tables": [
+        {
+          "Commits": 10,
+          "PartsWritten": 28,
+          "Merges": 0,
+          "PartBytes": 55877366,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 2145072300,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 5570.0,
+        "stage_ms": {
+          "other": 430.0,
+          "ingest_wal_and_publish": 610.0,
+          "background_gc": 120.0,
+          "ingest_memtable_and_frame": 1610.0,
+          "admission": 730.0,
+          "flush": 1870.0,
+          "driver": 200.0
+        },
+        "cumulative_ms": {
+          "wal_append": 480.0,
+          "windows_file_write": 480.0,
+          "memtable_append": 1250.0,
+          "tag_resolve": 600.0,
+          "frame_add": 180.0,
+          "windows_file_sync": 540.0,
+          "zstd_encode": 780.0,
+          "column_encode": 380.0,
+          "gc_scan": 50.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 1079.58,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 180.08
+      }
+    },
+    "high": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 6186343700,
+      "FlushNS": 4889598300,
+      "SyncNS": 4145200,
+      "ProcessCPUNS": 20250000000,
+      "AllocBytes": 2783977880,
+      "AllocObjects": 8717624,
+      "GCs": 17,
+      "Tables": [
+        {
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34221754,
+          "MergeBytes": 783274,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 755218600,
+          "BlockedSeals": 15,
+          "CommitNS": 10734839400,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 20370.0,
+        "stage_ms": {
+          "other": 830.0,
+          "background_gc": 2240.0,
+          "admission": 2850.0,
+          "ingest_memtable_and_frame": 2930.0,
+          "ingest_wal_and_publish": 920.0,
+          "flush": 6160.0,
+          "driver": 290.0,
+          "merge": 4150.0
+        },
+        "cumulative_ms": {
+          "gc_scan": 2080.0,
+          "gc_assist": 20.0,
+          "memtable_append": 2430.0,
+          "slot_alloc": 570.0,
+          "tag_resolve": 2560.0,
+          "series_index_add": 510.0,
+          "windows_file_write": 570.0,
+          "frame_add": 160.0,
+          "windows_file_sync": 700.0,
+          "ordered_rows": 80.0,
+          "zstd_encode": 1970.0,
+          "column_encode": 1010.0,
+          "series_index_order": 1790.0,
+          "wal_append": 570.0,
+          "merge_advance": 2330.0,
+          "merge_heap_down": 890.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 1980.36,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": 759.26,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 4857.54
+      }
+    },
+    "high-budget": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 34249923800,
+      "FlushNS": 57172000,
+      "SyncNS": 6130000,
+      "ProcessCPUNS": 41171875000,
+      "AllocBytes": 5818562616,
+      "AllocObjects": 16997186,
+      "GCs": 85,
+      "Tables": [
+        {
+          "Commits": 79,
+          "PartsWritten": 79,
+          "Merges": 2,
+          "PartBytes": 52705804,
+          "MergeBytes": 1337061,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108168,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 24957099300,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 47960.0,
+        "stage_ms": {
+          "ingest_memtable_and_frame": 5690.0,
+          "admission": 4230.0,
+          "background_gc": 10910.0,
+          "other": 2050.0,
+          "ingest_wal_and_publish": 1520.0,
+          "flush": 13490.0,
+          "driver": 390.0,
+          "merge": 9680.0
+        },
+        "cumulative_ms": {
+          "memtable_append": 5030.0,
+          "slot_alloc": 1370.0,
+          "gc_scan": 9730.0,
+          "series_index_add": 920.0,
+          "tag_resolve": 3660.0,
+          "wal_append": 1000.0,
+          "windows_file_write": 950.0,
+          "windows_file_sync": 1370.0,
+          "zstd_encode": 3980.0,
+          "column_encode": 2250.0,
+          "series_index_order": 3880.0,
+          "frame_add": 180.0,
+          "ordered_rows": 110.0,
+          "merge_advance": 4820.0,
+          "merge_heap_down": 2770.0,
+          "gc_assist": 10.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 26936.38,
+        "engine.(*DB).reserveWriteBlock": 26935.38,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": null
+      }
+    },
+    "high-large": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 8192,
+      "Checks": 195,
+      "FeedNS": 8258858600,
+      "FlushNS": 6938355700,
+      "SyncNS": 4951800,
+      "ProcessCPUNS": 24125000000,
+      "AllocBytes": 2791483800,
+      "AllocObjects": 8709901,
+      "GCs": 17,
+      "Tables": [
+        {
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34253837,
+          "MergeBytes": 782925,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 1630952700,
+          "BlockedSeals": 21,
+          "CommitNS": 14851979500,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 26880.0,
+        "stage_ms": {
+          "other": 1170.0,
+          "admission": 3730.0,
+          "ingest_memtable_and_frame": 3730.0,
+          "background_gc": 2910.0,
+          "ingest_wal_and_publish": 790.0,
+          "flush": 8260.0,
+          "driver": 370.0,
+          "merge": 5920.0
+        },
+        "cumulative_ms": {
+          "memtable_append": 3170.0,
+          "gc_scan": 2660.0,
+          "tag_resolve": 3390.0,
+          "series_index_add": 640.0,
+          "slot_alloc": 870.0,
+          "windows_file_write": 390.0,
+          "windows_file_sync": 840.0,
+          "zstd_encode": 2760.0,
+          "series_index_order": 2650.0,
+          "column_encode": 1240.0,
+          "wal_append": 360.0,
+          "frame_add": 200.0,
+          "ordered_rows": 50.0,
+          "merge_advance": 3230.0,
+          "merge_heap_down": 1350.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 2784.38,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": 1626.81,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 6857.57
+      }
+    },
+    "high-writers": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 4,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 9898732300,
+      "FlushNS": 4550432700,
+      "SyncNS": 5454700,
+      "ProcessCPUNS": 25671875000,
+      "AllocBytes": 2965388912,
+      "AllocObjects": 8758459,
+      "GCs": 19,
+      "Tables": [
+        {
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 35671816,
+          "MergeBytes": 769133,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 99046300,
+          "BlockedSeals": 1,
+          "CommitNS": 12755432200,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 27770.0,
+        "stage_ms": {
+          "admission": 4840.0,
+          "other": 1630.0,
+          "background_gc": 3520.0,
+          "ingest_memtable_and_frame": 4780.0,
+          "ingest_wal_and_publish": 1110.0,
+          "driver": 210.0,
+          "flush": 7850.0,
+          "merge": 3830.0
+        },
+        "cumulative_ms": {
+          "gc_scan": 3290.0,
+          "tag_resolve": 3600.0,
+          "wal_append": 750.0,
+          "windows_file_write": 790.0,
+          "memtable_append": 4310.0,
+          "slot_alloc": 790.0,
+          "windows_file_sync": 770.0,
+          "series_index_add": 1330.0,
+          "frame_add": 190.0,
+          "column_encode": 1260.0,
+          "ordered_rows": 100.0,
+          "zstd_encode": 2570.0,
+          "series_index_order": 2110.0,
+          "gc_assist": 10.0,
+          "merge_advance": 1990.0,
+          "merge_heap_down": 970.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 21391.02,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": null,
+        "engine.(*tableFlush).waitLocked": 4453.25
+      }
+    },
+    "shared": {
+      "Points": 20000000,
+      "Series": 25000,
+      "Writers": 4,
+      "Batch": 512,
+      "Checks": 780,
+      "FeedNS": 2542914500,
+      "FlushNS": 142066100,
+      "SyncNS": 5019100,
+      "ProcessCPUNS": 9421875000,
+      "AllocBytes": 2356473048,
+      "AllocObjects": 11137347,
+      "GCs": 27,
+      "Tables": [
+        {
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 390640,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 213836000,
+          "SortNS": 0
+        },
+        {
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 485998,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 234021500,
+          "SortNS": 0
+        },
+        {
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 367818,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 176534000,
+          "SortNS": 0
+        },
+        {
+          "Commits": 7,
+          "PartsWritten": 7,
+          "Merges": 0,
+          "PartBytes": 376332,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 823529400,
+          "SortNS": 0
+        }
+      ],
+      "cpu": {
+        "total_ms": 9620.0,
+        "stage_ms": {
+          "other": 470.0,
+          "admission": 2690.0,
+          "ingest_memtable_and_frame": 2770.0,
+          "background_gc": 640.0,
+          "ingest_wal_and_publish": 480.0,
+          "shared_wal": 520.0,
+          "driver": 750.0,
+          "flush": 1300.0
+        },
+        "cumulative_ms": {
+          "memtable_append": 2380.0,
+          "slot_alloc": 20.0,
+          "tag_resolve": 2040.0,
+          "text_admission": 760.0,
+          "gc_scan": 610.0,
+          "text_payload": 740.0,
+          "wal_append": 490.0,
+          "windows_file_write": 470.0,
+          "gc_assist": 50.0,
+          "frame_add": 100.0,
+          "windows_file_sync": 330.0,
+          "zstd_encode": 180.0,
+          "column_encode": 100.0,
+          "wal_request": 20.0,
+          "ordered_rows": 20.0
+        }
+      },
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 558.53,
+        "engine.(*DB).reserveWriteBlock": null,
+        "engine.(*DB).sealLocked": null,
+        "engine.(*DB).waitWALBudget": null,
+        "engine.(*dbJournal).append": 724.24,
+        "engine.(*tableFlush).waitLocked": 261.67
+      }
+    }
+  },
+  "field_input": {
+    "tags": 1574,
+    "rows": 20000000,
+    "panel_sha256": "5aa9a8c11c7a30bb8cb74df92fd4bf10a3d3942497d1d50af5c5e501fe9a3103",
+    "source_sha256": "039d909d8981e2d69eaeb366144e6ab7e84fa5e7e216aee42bddd95384a66418",
+    "first": "2016-01-01 00:00:00",
+    "last": "2017-07-09 17:00:00"
+  },
+  "timing_controls": {
+    "high": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 8915537600,
+      "FlushNS": 5099320800,
+      "SyncNS": 6120600,
+      "ProcessCPUNS": 25109375000,
+      "AllocBytes": 2784062184,
+      "AllocObjects": 8716760,
+      "GCs": 17,
+      "Tables": [
+        {
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34151706,
+          "MergeBytes": 786524,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 1348251000,
+          "BlockedSeals": 14,
+          "CommitNS": 13429565000,
+          "SortNS": 0
+        }
+      ]
+    },
+    "high-budget": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 26313176800,
+      "FlushNS": 46984600,
+      "SyncNS": 6462900,
+      "ProcessCPUNS": 36046875000,
+      "AllocBytes": 5791538592,
+      "AllocObjects": 17008437,
+      "GCs": 84,
+      "Tables": [
+        {
+          "Commits": 79,
+          "PartsWritten": 79,
+          "Merges": 2,
+          "PartBytes": 52745685,
+          "MergeBytes": 1339537,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108808,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 19845607900,
+          "SortNS": 0
+        }
+      ]
+    },
+    "high-no-merge": {
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 8713968200,
+      "FlushNS": 461701800,
+      "SyncNS": 5807800,
+      "ProcessCPUNS": 19234375000,
+      "AllocBytes": 2613086960,
+      "AllocObjects": 438014,
+      "GCs": 16,
+      "Tables": [
+        {
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 0,
+          "PartBytes": 34149599,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 1029399200,
+          "BlockedSeals": 14,
+          "CommitNS": 8841655500,
+          "SortNS": 0
+        }
+      ]
+    }
+  }
+}

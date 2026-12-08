@@ -66,7 +66,6 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	db.sealMu.Lock()
 	defer db.sealMu.Unlock()
 	m := db.active
-	beforeRows, beforeSeries := m.rows, len(m.bufs.dense)+len(m.bufs.sparse)
 	m.block++
 	blockTouched := m.pubTouched[:0]
 	profile := db.ingest.profile
@@ -95,9 +94,7 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 	// entries of a publish per batch.
 	err := db.drain(blockTouched)
 	if db.writeBudget != nil {
-		mem := m.writeBufferCharge(beforeRows, beforeSeries)
-		m.writeBytes += mem
-		blk.reserved -= mem
+		blk.reserved -= m.settleWriteBuffer()
 		db.trimWriteWorkspace()
 	}
 	if profile != nil {
@@ -165,7 +162,11 @@ func (m *memtable) appendUnpublished(s *series, r row, cache bool, touched []*se
 	b.appendRow(r)
 	if b.block != m.block {
 		b.block = m.block
-		touched = append(touched, b)
+		if m.writeChunkSlots > 0 {
+			touched = appendBudgeted(touched, b)
+		} else {
+			touched = append(touched, b)
+		}
 	}
 	return touched
 }

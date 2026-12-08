@@ -36,7 +36,7 @@ func (db *DB) sealLocked() {
 		return
 	}
 	m.sealedAt = monotonicNanos()
-	fresh := newMemtable()
+	fresh := db.newActiveMemtable()
 	db.active = fresh
 	// The snapshot lists m as sealed before the flush goroutine can pick
 	// it up, so the two never disagree about who owns it.

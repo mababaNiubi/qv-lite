@@ -47,15 +47,16 @@ type seriesBuf struct {
 	block      uint32 // the block of the last publish
 }
 
-// Double budgeted row arrays explicitly so cumulative backing stores still
-// reachable through an older reader have a predictable per-row bound.
 func (b *seriesBuf) appendRow(r row) {
-	if len(b.wrows) == cap(b.wrows) && b.m != nil && b.m.writeRefs.Load() > 0 {
-		next := make([]row, len(b.wrows), 2*cap(b.wrows))
-		copy(next, b.wrows)
-		b.wrows = next
+	if len(b.wrows) >= seriesSeedRows && b.m != nil && b.m.writeChunkSlots > 0 {
+		b.m.writeAlloc += bufferOverflowBytes
+		if len(b.wrows) == seriesSeedRows {
+			b.m.writeAlloc += bufferOverflowBytes
+		}
+		b.wrows = appendBudgeted(b.wrows, r)
+	} else {
+		b.wrows = append(b.wrows, r)
 	}
-	b.wrows = append(b.wrows, r)
 }
 
 // A series' rows arrive in runs: timestamps rise until one goes backwards,
@@ -79,7 +80,12 @@ func (b *seriesBuf) noteBreak(n int) {
 		b.wruns, b.wWild = nil, true
 		return
 	}
-	b.wruns = append(b.wruns, int32(n))
+	if b.m != nil && b.m.writeChunkSlots > 0 {
+		b.m.writeAlloc += bufferRunBytes
+		b.wruns = appendBudgeted(b.wruns, int32(n))
+	} else {
+		b.wruns = append(b.wruns, int32(n))
+	}
 }
 
 // publishedRuns is the list of runs to publish with len(wrows) rows: every
@@ -120,12 +126,22 @@ type memtable struct {
 	sealedAt  int64
 	sortNanos int64
 
-	writeRefs  atomic.Int32 // snapshots plus a flusher during commit, if budgeted
-	writeBytes int64        // accumulated by its writer, read on final release
+	writeChunkSlots int          // zero uses the ordinary slot allocator
+	writeRefs       atomic.Int32 // snapshots plus a flusher during commit, if budgeted
+	writeAlloc      int64        // slot chunks and retained row or ordering capacity
+	writeBytes      int64        // settled reservation, read on final release
 }
 
 func newMemtable() *memtable {
 	return &memtable{created: time.Now()}
+}
+
+func (db *DB) newActiveMemtable() *memtable {
+	m := newMemtable()
+	if db.writeBudget != nil {
+		m.writeChunkSlots = db.writeBudget.slotLimit
+	}
+	return m
 }
 
 // lookup returns the published view of a series' buffer. With locked set the

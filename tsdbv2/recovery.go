@@ -34,7 +34,7 @@ func (db *DB) recover() error {
 	if err := db.parts.archives.discover(db.man.live); err != nil {
 		return err
 	}
-	db.active = newMemtable()
+	db.active = db.newActiveMemtable()
 	if err := db.restoreParts(); err != nil {
 		return err
 	}

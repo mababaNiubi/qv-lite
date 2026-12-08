@@ -85,7 +85,10 @@ func (r *budgetWALReplay) frame(seq uint64, kind byte, data []byte) error {
 	}
 	// Charge for the worst case before touching the active table. A frame
 	// is indivisible at the checkpoint. The previous frame is complete.
-	need := int64(len(r.points)) * (bufferRowBytes + bufferSeriesBytes)
+	var need int64
+	if len(r.points) > 0 {
+		need = int64(len(r.points))*bufferMemReservation + b.slotSlack
+	}
 	if need > b.stats.Limit-b.stats.Used {
 		if err := db.flushReplayMemtable(); err != nil {
 			return err
@@ -96,13 +99,10 @@ func (r *budgetWALReplay) frame(seq uint64, kind byte, data []byte) error {
 	}
 	b.add(need)
 	m := db.active
-	rows, series := m.rows, len(m.bufs.dense)+len(m.bufs.sparse)
 	for _, p := range r.points {
 		m.appendWord(p.s, p.ts, p.word)
 	}
-	retained := m.writeBufferCharge(rows, series)
-	m.writeBytes += retained
-	b.stats.Used -= need - retained
+	b.stats.Used -= need - m.settleWriteBuffer()
 	m.maxSeq = seq // fully expired frames still advance the checkpoint
 	return nil
 }
@@ -122,7 +122,7 @@ func (db *DB) flushReplayMemtable() error {
 	m := db.active
 	m.writeRefs.Add(1)
 	defer db.releaseWriteMemtable(m)
-	db.active = newMemtable()
+	db.active = db.newActiveMemtable()
 	db.swap(func(s *snapshot) { s.active = db.active })
 	return db.commitMemtable(m, false)
 }

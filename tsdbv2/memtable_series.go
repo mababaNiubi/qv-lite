@@ -28,7 +28,11 @@ func (x *memSeries) add(b *seriesBuf) {
 		x.base = b.id
 	}
 	if uint64(b.id) == uint64(x.base)+uint64(len(x.dense)) {
-		x.dense = append(x.dense, b)
+		if b.m != nil && b.m.writeChunkSlots > 0 {
+			x.dense = appendBudgeted(x.dense, b)
+		} else {
+			x.dense = append(x.dense, b)
+		}
 		return
 	}
 	if x.sparse == nil {
@@ -71,13 +75,25 @@ func (x *memSeries) buffers(yield func(*seriesBuf) bool) {
 // stable for both readers and the worker, including when a series grows.
 type seriesSlot struct {
 	buf  seriesBuf
-	seed [4]row
+	seed [seriesSeedRows]row
 }
+
+const seriesSeedRows = 4
+const seriesChunkSlots = 128
 
 func (x *memSeries) alloc(m *memtable, s *series) *seriesBuf {
 	if len(x.spare) == 0 {
-		x.spare = make([]seriesSlot, min(len(x.dense)+len(x.sparse)+1, 128))
-		x.chunks = append(x.chunks, x.spare)
+		n := min(len(x.dense)+len(x.sparse)+1, seriesChunkSlots)
+		if m.writeChunkSlots > 0 {
+			n = min(n, m.writeChunkSlots)
+		}
+		x.spare = make([]seriesSlot, n)
+		if m.writeChunkSlots > 0 {
+			m.writeAlloc += int64(n) * bufferSlotBytes
+			x.chunks = appendBudgeted(x.chunks, x.spare)
+		} else {
+			x.chunks = append(x.chunks, x.spare)
+		}
 	}
 	slot := &x.spare[0]
 	x.spare = x.spare[1:]

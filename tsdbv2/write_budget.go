@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"unsafe"
 )
 
 var (
@@ -13,18 +14,27 @@ var (
 )
 
 const (
-	// One credit per live row covers its backing array, older arrays kept
-	// by readers during growth, ordering offsets and publication pointers.
-	bufferRowBytes = int64(128)
-	// A slot uses 200 B on 64-bit Go. Chunk growth leaves fewer than one
-	// spare slot per live series in aggregate. Allow for the slot index too.
-	bufferSeriesBytes = int64(512)
+	bufferSlotBytes = int64(unsafe.Sizeof(seriesSlot{}))
+	// Explicitly doubled slices can retain fewer than four elements of
+	// storage per entry across growth, including an old backing array.
+	bufferDenseBytes   = 4 * int64(unsafe.Sizeof((*seriesBuf)(nil)))
+	bufferChunkBytes   = 4 * int64(unsafe.Sizeof([]seriesSlot(nil)))
+	bufferRunBytes     = 4 * int64(unsafe.Sizeof(int32(0)))
+	bufferTouchedBytes = 2 * int64(unsafe.Sizeof((*seriesBuf)(nil)))
+	bufferSparseBytes  = int64(96) // reserve for the sparse Go map index
+	// At an overflow-row growth boundary, the cumulative capacities
+	// 8+16+...+C occupy 16*(2*C-8) bytes. The first row outside the
+	// seed reserves 128 B, and 64 B for each additional row covers
+	// that geometric sum, including arrays still reachable by readers.
+	bufferOverflowBytes  = 4 * int64(unsafe.Sizeof(row{}))
+	bufferMemReservation = bufferSlotBytes + bufferSparseBytes +
+		bufferChunkBytes + bufferRunBytes + bufferTouchedBytes + 2*bufferOverflowBytes
 	// Ingest and frame construction retain a copy separate from the table.
 	// WAL scratch may grow across columns transiently, then is trimmed
 	// back to the fixed workspace before giving the block credit back.
 	bufferTransientBytes = int64(256)
 	bufferIngestBytes    = int64(32) // point and batch boundary capacity
-	bufferRowReservation = bufferRowBytes + bufferSeriesBytes + bufferTransientBytes
+	bufferRowReservation = bufferMemReservation + bufferTransientBytes
 	walReaderWorkspace   = 8 << 10
 )
 
@@ -39,6 +49,8 @@ type writeBufferBudget struct {
 	stats        WriteBufferStats
 	workspace    int64
 	maxBatchRows int
+	slotLimit    int
+	slotSlack    int64
 	pressure     bool
 }
 
@@ -50,10 +62,15 @@ func newWriteBufferBudget(limit int64) (*writeBufferBudget, error) {
 		return nil, ErrWriteBufferOptions
 	}
 	workspace := min(limit/16, 512<<10)
-	maxRows := min((limit-workspace-walReaderWorkspace)/(bufferRowReservation+bufferIngestBytes), int64(math.MaxInt32/128))
+	// Charge one partly used ending chunk to a block. A small budget
+	// uses smaller chunks so this headroom doesn't dominate admission.
+	slotLimit := int(min(limit/4096, seriesChunkSlots))
+	slotSlack := int64(slotLimit-1) * bufferSlotBytes
+	maxRows := min((limit-workspace-walReaderWorkspace-slotSlack)/(bufferRowReservation+bufferIngestBytes), int64(math.MaxInt32/128))
 	return &writeBufferBudget{
 		stats:     WriteBufferStats{Limit: limit, Used: workspace, Peak: workspace},
 		workspace: workspace, maxBatchRows: int(maxRows),
+		slotLimit: slotLimit, slotSlack: slotSlack,
 	}, nil
 }
 
@@ -92,6 +109,7 @@ func (db *DB) reserveWriteBlock(n int) (*ingestBlock, error) {
 		fresh := blk == nil || n > cap(blk.pts)-len(blk.pts)
 		var spare *ingestBlock
 		if fresh {
+			need += b.slotSlack
 			if len(in.free) > 0 {
 				spare = in.free[0]
 				if cap(spare.pts) < n {
@@ -207,9 +225,25 @@ func (db *DB) sealForWritePressure() {
 	}
 }
 
-func (m *memtable) writeBufferCharge(rows, series int) int64 {
-	return int64(m.rows-rows)*bufferRowBytes +
-		int64(len(m.bufs.dense)+len(m.bufs.sparse)-series)*bufferSeriesBytes
+func (m *memtable) settleWriteBuffer() int64 {
+	charge := m.writeAlloc +
+		int64(len(m.bufs.dense))*bufferDenseBytes +
+		int64(len(m.bufs.sparse))*bufferSparseBytes +
+		int64(len(m.bufs.chunks))*bufferChunkBytes +
+		int64(cap(m.pubTouched))*int64(unsafe.Sizeof((*seriesBuf)(nil)))
+	delta := charge - m.writeBytes
+	m.writeBytes = charge
+	return delta
+}
+
+// Grow with a fixed policy wherever the write budget depends on capacity.
+func appendBudgeted[T any](items []T, v T) []T {
+	if len(items) == cap(items) {
+		next := make([]T, len(items), max(1, 2*cap(items)))
+		copy(next, items)
+		items = next
+	}
+	return append(items, v)
 }
 
 func (db *DB) releaseWriteMemtable(m *memtable) {

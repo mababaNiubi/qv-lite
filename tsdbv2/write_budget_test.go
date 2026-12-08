@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 const budgetTestBytes = 512 << 10
@@ -68,6 +69,81 @@ func budgetTestUsage(t *testing.T, db *DB) WriteBufferStats {
 		t.Fatalf("write-buffer limit exceeded: %+v", s)
 	}
 	return s
+}
+
+func TestWriteBufferBudgetSettlesInlineRowsWithTheirSlots(t *testing.T) {
+	opts := budgetTestOptions()
+	opts.WriteBufferBytes = 8 << 20
+	db := budgetTestDB(t, opts)
+	const tags = 2048
+	publish := func(round int) {
+		t.Helper()
+		for begin := 0; begin < tags; begin += budgetTestRows {
+			rows := budgetTestBatch(begin, budgetTestRows)
+			for i := range rows {
+				rows[i].Timestamp = int64(round + 1)
+			}
+			if err := db.WriteBatch(rows); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish(0)
+	m := db.active
+	first := m.writeBytes
+	var slots int64
+	for _, chunk := range m.bufs.chunks {
+		slots += int64(cap(chunk)) * int64(unsafe.Sizeof(seriesSlot{}))
+	}
+	if first < slots || first > slots+tags*64 {
+		t.Fatalf("first rows: settled %d B for %d B of allocated slots", first, slots)
+	}
+	for round := 1; round < 4; round++ {
+		publish(round)
+	}
+	if db.active != m || m.writeBytes != first {
+		t.Fatalf("inline rows charged again: first=%d four=%d", first, m.writeBytes)
+	}
+	publish(4)
+	minPromoted := int64(tags) * 8 * int64(unsafe.Sizeof(row{}))
+	if delta := m.writeBytes - first; delta < minPromoted {
+		t.Fatalf("row array promotion retained at least %d B, charged %d B", minPromoted, delta)
+	}
+	budgetTestUsage(t, db)
+}
+
+func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
+	db := budgetTestDB(t, budgetTestOptions())
+	var held [][]row
+	var backingBytes int64
+	for begin, end := 0, seriesSeedRows+1; end <= 129; end = 2*(end-1) + 1 {
+		for i := begin; i < end; i++ {
+			if err := db.Write("tag", int64(i), float64(i)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.waitIngest(); err != nil {
+			t.Fatal(err)
+		}
+		b := db.active.bufs.get(0)
+		held = append(held, b.rows)
+		backingBytes += int64(cap(b.wrows)) * int64(unsafe.Sizeof(row{}))
+		if db.active.writeAlloc-bufferSlotBytes < backingBytes {
+			t.Fatalf("after %d rows, charge %d omits earlier arrays totaling %d B", end, db.active.writeAlloc, backingBytes)
+		}
+		begin = end
+	}
+	for _, rows := range held {
+		for i, point := range rows {
+			if point != floatRow(int64(i), float64(i)) {
+				t.Fatalf("earlier published rows changed at %d", i)
+			}
+		}
+	}
+	budgetTestUsage(t, db)
 }
 
 func TestWriteBufferBudgetDrainsOnSlowCommit(t *testing.T) {
@@ -152,7 +228,7 @@ func TestWriteBufferBudgetWaitsForLastSnapshot(t *testing.T) {
 
 func TestWriteBufferBudgetLetsInFlightCommitReleaseCredit(t *testing.T) {
 	opts := budgetTestOptions()
-	opts.WriteBufferBytes *= 2
+	opts.WriteBufferBytes = 640 << 10
 	db := budgetTestDB(t, opts)
 	entered, proceed := make(chan struct{}), make(chan struct{})
 	var once, allow sync.Once

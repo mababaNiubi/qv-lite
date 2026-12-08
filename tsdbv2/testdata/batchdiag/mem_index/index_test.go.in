@@ -1,0 +1,49 @@
+package memtable
+
+import (
+	"math"
+	"math/rand"
+	"slices"
+	"testing"
+)
+
+func TestIndexStudyPageOrderAndAccounting(t *testing.T) {
+	ids := []uint32{19, 20, 21, 16, 17, 18, 22, 23, 64, 65, 128, 200, math.MaxUint32, math.MaxUint32 - 2, 0, 1}
+	for _, order := range []string{"edges", "scrambled", "single-per-page"} {
+		t.Run(order, func(t *testing.T) {
+			list := slices.Clone(ids)
+			if order != "edges" {
+				for _, value := range rand.New(rand.NewSource(42)).Perm(4096) {
+					id := 1024 + uint32(value)
+					if order == "single-per-page" {
+						id = 1024 + id*indexPageSlots
+					}
+					list = append(list, id)
+				}
+			}
+			table := New(ChunkSlots)
+			original := make(map[uint32]*Buffer, len(list))
+			for _, id := range list {
+				prior := table.bufs.pageBytes
+				table.RestoreFloat(&Series{ID: id}, 1, float64(id))
+				original[id] = table.bufs.get(id)
+				if d := table.bufs.pageBytes - prior; d > bufferSparseBytes {
+					t.Fatalf("ID %d cost %d bytes, exceeds reservation", id, d)
+				}
+			}
+			slices.Sort(list)
+			ordered := table.Series()
+			if len(ordered) != len(list) {
+				t.Fatalf("found %d series, want %d", len(ordered), len(list))
+			}
+			for i, b := range ordered {
+				if b.id != list[i] || b != original[b.id] || table.bufs.get(b.id) != b {
+					t.Fatalf("index at %d returned %d, want %d and its original buffer", i, b.id, list[i])
+				}
+			}
+			if table.bufs.get(18+indexPageSlots) != nil || table.bufs.get(math.MaxUint32-1) != nil {
+				t.Fatal("missing ID resolved to another series")
+			}
+		})
+	}
+}

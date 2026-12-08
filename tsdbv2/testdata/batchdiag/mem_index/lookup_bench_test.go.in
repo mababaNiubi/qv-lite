@@ -1,0 +1,47 @@
+package memtable
+
+import (
+	"fmt"
+	"testing"
+)
+
+var indexStudyBuffer *Buffer
+var indexStudySeries []*Buffer
+
+func BenchmarkIndexStudy(b *testing.B) {
+	shapes := []struct {
+		name  string
+		count int
+		id    func(int) uint32
+	}{
+		{"contiguous-16", 16, func(i int) uint32 { return uint32(i) }},
+		{"wrapped-250k", 250000, func(i int) uint32 { return uint32((i + 200000) % 250000) }},
+		{"single-per-group", 25000, func(i int) uint32 { return uint32(i * 8) }},
+		{"pairs-in-half-page", 50000, func(i int) uint32 { return uint32(i/2*8 + i%2) }},
+	}
+	for _, shape := range shapes {
+		m := New(0)
+		ids := make([]uint32, shape.count)
+		for i := range ids {
+			ids[i] = shape.id(i)
+			m.RestoreFloat(&Series{ID: ids[i]}, 0, float64(i))
+		}
+		b.Run(fmt.Sprintf("%s/lookup", shape.name), func(b *testing.B) {
+			i := 0
+			b.ReportAllocs()
+			for b.Loop() {
+				indexStudyBuffer = m.bufs.get(ids[i])
+				i++
+				if i == len(ids) {
+					i = 0
+				}
+			}
+		})
+		b.Run(fmt.Sprintf("%s/order", shape.name), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				indexStudySeries = m.Series()
+			}
+		})
+	}
+}

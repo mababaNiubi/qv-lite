@@ -1,0 +1,147 @@
+package memtable
+
+import "slices"
+
+const indexPageSlots = 8
+
+type seriesPage struct {
+	single *Buffer
+	slots  *[indexPageSlots]*Buffer
+}
+
+// memSeries 负责按 ID 查找稳定槽位。首段连续 ID 走切片。其余按 ID 分页，
+// 空页不登记，只有一个成员的页直接引用槽位，第二个成员到达时才分配指针页。
+type memSeries struct {
+	base      uint32
+	dense     []*Buffer
+	pages     map[uint32]seriesPage
+	pageRows  int
+	pageBytes int64
+	chunks    [][]seriesSlot // 按首次写入顺序分配
+	spare     []seriesSlot
+}
+
+func (x *memSeries) get(id uint32) *Buffer {
+	if offset := uint64(id) - uint64(x.base); offset < uint64(len(x.dense)) {
+		return x.dense[offset]
+	}
+	p := x.pages[id/indexPageSlots]
+	if p.slots != nil {
+		return p.slots[id%indexPageSlots]
+	}
+	if p.single != nil && p.single.id == id {
+		return p.single
+	}
+	return nil
+}
+
+func (x *memSeries) add(b *Buffer) {
+	if len(x.dense) == 0 {
+		x.base = b.id
+	}
+	if uint64(b.id) == uint64(x.base)+uint64(len(x.dense)) {
+		if b.m.writeChunkSlots > 0 {
+			x.dense = appendBudgeted(x.dense, b)
+		} else {
+			x.dense = append(x.dense, b)
+		}
+		return
+	}
+	x.pageRows++
+	key := b.id / indexPageSlots
+	p := x.pages[key]
+	if p.slots != nil {
+		p.slots[b.id%indexPageSlots] = b
+		return
+	}
+	if p.single == nil {
+		if x.pages == nil {
+			x.pages = make(map[uint32]seriesPage)
+		}
+		x.pages[key] = seriesPage{single: b}
+		x.pageBytes += bufferSparseBytes
+		return
+	}
+	slots := new([indexPageSlots]*Buffer)
+	slots[p.single.id%indexPageSlots] = p.single
+	slots[b.id%indexPageSlots] = b
+	x.pages[key] = seriesPage{slots: slots}
+	x.pageBytes += indexPageBytes
+}
+
+// sorted 只对页号排序。连续首段内部没有分页成员，可整体插入输出。
+func (x *memSeries) sorted() []*Buffer {
+	if x.pageRows == 0 {
+		return x.dense
+	}
+	keys := make([]uint32, 0, len(x.pages))
+	for key := range x.pages {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	out := make([]*Buffer, 0, len(x.dense)+x.pageRows)
+	dense := x.dense
+	appendBuffer := func(b *Buffer) {
+		if len(dense) != 0 && b.id > x.base {
+			out = append(out, dense...)
+			dense = nil
+		}
+		out = append(out, b)
+	}
+	for _, key := range keys {
+		p := x.pages[key]
+		if p.slots == nil {
+			appendBuffer(p.single)
+			continue
+		}
+		for _, b := range p.slots {
+			if b != nil {
+				appendBuffer(b)
+			}
+		}
+	}
+	return append(out, dense...)
+}
+
+// buffers 按分配顺序枚举已初始化的槽位，供缓存指针解除引用。
+func (x *memSeries) buffers(yield func(*Buffer) bool) {
+	for i, slots := range x.chunks {
+		if i == len(x.chunks)-1 {
+			slots = slots[:len(slots)-len(x.spare)]
+		}
+		for j := range slots {
+			if !yield(&slots[j].buf) {
+				return
+			}
+		}
+	}
+}
+
+// seriesSlot 一起存放序列状态和头四行，槽位的地址在内存表生存期间保持稳定。
+type seriesSlot struct {
+	buf  Buffer
+	seed [InlineRows]Row
+}
+
+const InlineRows = 4
+const ChunkSlots = 128
+
+func (x *memSeries) alloc(m *Table, s *Series) *Buffer {
+	if len(x.spare) == 0 {
+		n := min(len(x.dense)+x.pageRows+1, ChunkSlots)
+		if m.writeChunkSlots > 0 {
+			n = min(n, m.writeChunkSlots)
+		}
+		x.spare = make([]seriesSlot, n)
+		if m.writeChunkSlots > 0 {
+			m.writeAlloc += int64(n) * SlotBytes
+			x.chunks = appendBudgeted(x.chunks, x.spare)
+		} else {
+			x.chunks = append(x.chunks, x.spare)
+		}
+	}
+	slot := &x.spare[0]
+	x.spare = x.spare[1:]
+	slot.buf = Buffer{id: s.ID, s: s, m: m, wrows: slot.seed[:0]}
+	return &slot.buf
+}

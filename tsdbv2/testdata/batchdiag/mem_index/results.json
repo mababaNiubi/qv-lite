@@ -1,0 +1,1217 @@
+{
+  "write_pairs": {
+    "base_commit": "ad9141316b0230d625eb4a0a12cc1880f5c61444",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "results": [
+      {
+        "case": "high-budget",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 41218353100,
+        "FlushNS": 70999400,
+        "SyncNS": 6137700,
+        "ProcessCPUNS": 43906250000,
+        "AllocBytes": 5820783504,
+        "AllocObjects": 16944232,
+        "GCs": 84,
+        "Tables": [
+          {
+            "Commits": 79,
+            "PartsWritten": 79,
+            "Merges": 2,
+            "PartBytes": 52623142,
+            "MergeBytes": 1336988,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108736,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 28285947300,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high-budget",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 16608558400,
+        "FlushNS": 110859900,
+        "SyncNS": 5522900,
+        "ProcessCPUNS": 22421875000,
+        "AllocBytes": 2569119872,
+        "AllocObjects": 9207194,
+        "GCs": 38,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34213326,
+            "MergeBytes": 786524,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108160,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 11299044400,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high-budget",
+        "version": "pages",
+        "pair": 2,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 19862117400,
+        "FlushNS": 144888300,
+        "SyncNS": 6266800,
+        "ProcessCPUNS": 24984375000,
+        "AllocBytes": 2592615192,
+        "AllocObjects": 9230350,
+        "GCs": 38,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34260393,
+            "MergeBytes": 783746,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67106752,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 12034193100,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 760234400,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 5355900,
+            "P99NS": 165400
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 21435900,
+            "P99NS": 150900
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 1137000,
+            "P99NS": 92900
+          },
+          "disk": {
+            "logical": 6725733,
+            "allocated": 6729752,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000003.qvp": 475716,
+              "MANIFEST": 17,
+              "SERIES": 6250000
+            }
+          }
+        }
+      },
+      {
+        "case": "high-budget",
+        "version": "base",
+        "pair": 2,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 41651800700,
+        "FlushNS": 91675600,
+        "SyncNS": 2076200,
+        "ProcessCPUNS": 46250000000,
+        "AllocBytes": 5823849440,
+        "AllocObjects": 16973782,
+        "GCs": 84,
+        "Tables": [
+          {
+            "Commits": 79,
+            "PartsWritten": 79,
+            "Merges": 2,
+            "PartBytes": 52685309,
+            "MergeBytes": 1336966,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108040,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 30637035400,
+            "SortNS": 0
+          }
+        ],
+        "final": {
+          "FinalizeNS": 2751771100,
+          "Checked": 20000000,
+          "Four": {
+            "Count": 256,
+            "TotalNS": 3249500,
+            "P99NS": 116500
+          },
+          "Latest": {
+            "Count": 1000,
+            "TotalNS": 16976500,
+            "P99NS": 142700
+          },
+          "Long": {
+            "Count": 128,
+            "TotalNS": 962300,
+            "P99NS": 87700
+          },
+          "disk": {
+            "logical": 6725733,
+            "allocated": 6729752,
+            "wal": 20,
+            "wal_allocated": 24,
+            "files": {
+              "data\\p473352-000000000004.qvp": 475716,
+              "MANIFEST": 17,
+              "SERIES": 6250000
+            }
+          }
+        }
+      },
+      {
+        "case": "sparse",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 25000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 8434739500,
+        "FlushNS": 43630000,
+        "SyncNS": 5640400,
+        "ProcessCPUNS": 12453125000,
+        "AllocBytes": 1260810136,
+        "AllocObjects": 2265052,
+        "GCs": 22,
+        "Tables": [
+          {
+            "Commits": 22,
+            "PartsWritten": 22,
+            "Merges": 0,
+            "PartBytes": 2183888,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67105088,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 1459980200,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "sparse",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 25000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 9121580500,
+        "FlushNS": 42522000,
+        "SyncNS": 6646300,
+        "ProcessCPUNS": 11812500000,
+        "AllocBytes": 1247802176,
+        "AllocObjects": 2279635,
+        "GCs": 22,
+        "Tables": [
+          {
+            "Commits": 22,
+            "PartsWritten": 22,
+            "Merges": 0,
+            "PartBytes": 2228924,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67105088,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 1597858500,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "dense",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 16,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 48,
+        "FeedNS": 1823045700,
+        "FlushNS": 35436900,
+        "SyncNS": 6200700,
+        "ProcessCPUNS": 3093750000,
+        "AllocBytes": 1759766200,
+        "AllocObjects": 57323,
+        "GCs": 57,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 10,
+            "Merges": 0,
+            "PartBytes": 286024,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 644882800,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "dense",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 16,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 48,
+        "FeedNS": 1762060000,
+        "FlushNS": 39644100,
+        "SyncNS": 6919300,
+        "ProcessCPUNS": 2796875000,
+        "AllocBytes": 1756998200,
+        "AllocObjects": 57276,
+        "GCs": 53,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 10,
+            "Merges": 0,
+            "PartBytes": 286364,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 557559500,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 13620610200,
+        "FlushNS": 13501906800,
+        "SyncNS": 3754000,
+        "ProcessCPUNS": 30625000000,
+        "AllocBytes": 2620955320,
+        "AllocObjects": 9205476,
+        "GCs": 20,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34199186,
+            "MergeBytes": 785408,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 26639002900,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "high",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 31881241700,
+        "FlushNS": 9465919900,
+        "SyncNS": 6273100,
+        "ProcessCPUNS": 36062500000,
+        "AllocBytes": 2786563504,
+        "AllocObjects": 8717806,
+        "GCs": 20,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34207960,
+            "MergeBytes": 784662,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 158151400,
+            "BlockedSeals": 1,
+            "CommitNS": 37902434300,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "field",
+        "version": "base",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 1574,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 128,
+        "FeedNS": 7604217600,
+        "FlushNS": 383839500,
+        "SyncNS": 6364700,
+        "ProcessCPUNS": 10234375000,
+        "AllocBytes": 1452328544,
+        "AllocObjects": 250825,
+        "GCs": 32,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 28,
+            "Merges": 0,
+            "PartBytes": 55858723,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 4764315400,
+            "SortNS": 0
+          }
+        ]
+      },
+      {
+        "case": "field",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 1574,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 128,
+        "FeedNS": 8666079900,
+        "FlushNS": 283069500,
+        "SyncNS": 6937400,
+        "ProcessCPUNS": 10093750000,
+        "AllocBytes": 1454668248,
+        "AllocObjects": 252479,
+        "GCs": 31,
+        "Tables": [
+          {
+            "Commits": 10,
+            "PartsWritten": 28,
+            "Merges": 0,
+            "PartBytes": 55929396,
+            "MergeBytes": 0,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 0,
+              "Used": 0,
+              "Peak": 0,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 5896380600,
+            "SortNS": 0
+          }
+        ]
+      }
+    ]
+  },
+  "page_width": {
+    "base": {
+      "BenchmarkIndexStudy/contiguous-16/lookup-4": [
+        {
+          "ns": 8.5,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 5.175,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/contiguous-16/order-4": [
+        {
+          "ns": 5.534,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 5.004,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/lookup-4": [
+        {
+          "ns": 40.02,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 42.56,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/order-4": [
+        {
+          "ns": 46888980.0,
+          "bytes": 2007040,
+          "allocs": 1
+        },
+        {
+          "ns": 42379317.0,
+          "bytes": 2007040,
+          "allocs": 1
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/lookup-4": [
+        {
+          "ns": 20.47,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 19.44,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/order-4": [
+        {
+          "ns": 326515.0,
+          "bytes": 204804,
+          "allocs": 1
+        },
+        {
+          "ns": 260730.0,
+          "bytes": 204800,
+          "allocs": 1
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/lookup-4": [
+        {
+          "ns": 27.78,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 26.03,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/order-4": [
+        {
+          "ns": 634583.0,
+          "bytes": 401408,
+          "allocs": 1
+        },
+        {
+          "ns": 1151339.0,
+          "bytes": 401408,
+          "allocs": 1
+        }
+      ]
+    },
+    "pages4": {
+      "BenchmarkIndexStudy/contiguous-16/lookup-4": [
+        {
+          "ns": 4.937,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 5.264,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/contiguous-16/order-4": [
+        {
+          "ns": 7.427,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 4.942,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/lookup-4": [
+        {
+          "ns": 27.75,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 36.93,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/order-4": [
+        {
+          "ns": 16577312.0,
+          "bytes": 2211840,
+          "allocs": 2
+        },
+        {
+          "ns": 14599344.0,
+          "bytes": 2211840,
+          "allocs": 2
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/lookup-4": [
+        {
+          "ns": 39.45,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 36.32,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/order-4": [
+        {
+          "ns": 3926868.0,
+          "bytes": 311296,
+          "allocs": 2
+        },
+        {
+          "ns": 3606595.0,
+          "bytes": 311296,
+          "allocs": 2
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/lookup-4": [
+        {
+          "ns": 30.79,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 24.44,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/order-4": [
+        {
+          "ns": 4289618.0,
+          "bytes": 507904,
+          "allocs": 2
+        },
+        {
+          "ns": 4209823.0,
+          "bytes": 507904,
+          "allocs": 2
+        }
+      ]
+    },
+    "pages8": {
+      "BenchmarkIndexStudy/contiguous-16/lookup-4": [
+        {
+          "ns": 8.069,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 4.058,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/contiguous-16/order-4": [
+        {
+          "ns": 9.228,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 4.213,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/lookup-4": [
+        {
+          "ns": 31.19,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 20.37,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/order-4": [
+        {
+          "ns": 14503450.0,
+          "bytes": 2113536,
+          "allocs": 2
+        },
+        {
+          "ns": 11103108.0,
+          "bytes": 2113536,
+          "allocs": 2
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/lookup-4": [
+        {
+          "ns": 98.28,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 65.11,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/order-4": [
+        {
+          "ns": 4330390.0,
+          "bytes": 311296,
+          "allocs": 2
+        },
+        {
+          "ns": 6688267.0,
+          "bytes": 311296,
+          "allocs": 2
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/lookup-4": [
+        {
+          "ns": 25.54,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 40.31,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/order-4": [
+        {
+          "ns": 4050968.0,
+          "bytes": 507904,
+          "allocs": 2
+        },
+        {
+          "ns": 7001452.0,
+          "bytes": 507904,
+          "allocs": 2
+        }
+      ]
+    }
+  },
+  "ordered_index": {
+    "base": {
+      "BenchmarkIndexStudy/contiguous-16/lookup-4": [
+        {
+          "ns": 4.08,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 5.019,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/contiguous-16/order-4": [
+        {
+          "ns": 3.791,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 4.681,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/lookup-4": [
+        {
+          "ns": 31.24,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 32.35,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/order-4": [
+        {
+          "ns": 40566867.0,
+          "bytes": 2007040,
+          "allocs": 1
+        },
+        {
+          "ns": 44640617.0,
+          "bytes": 2007040,
+          "allocs": 1
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/lookup-4": [
+        {
+          "ns": 41.57,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 25.98,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/order-4": [
+        {
+          "ns": 414697.0,
+          "bytes": 204800,
+          "allocs": 1
+        },
+        {
+          "ns": 891340.0,
+          "bytes": 204808,
+          "allocs": 1
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/lookup-4": [
+        {
+          "ns": 43.14,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 56.62,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/order-4": [
+        {
+          "ns": 938220.0,
+          "bytes": 401408,
+          "allocs": 1
+        },
+        {
+          "ns": 1311928.0,
+          "bytes": 401408,
+          "allocs": 1
+        }
+      ]
+    },
+    "pages8": {
+      "BenchmarkIndexStudy/contiguous-16/lookup-4": [
+        {
+          "ns": 6.895,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 4.299,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/contiguous-16/order-4": [
+        {
+          "ns": 4.875,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 3.568,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/lookup-4": [
+        {
+          "ns": 15.72,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 15.91,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/wrapped-250k/order-4": [
+        {
+          "ns": 6662698.0,
+          "bytes": 2113536,
+          "allocs": 2
+        },
+        {
+          "ns": 7502818.0,
+          "bytes": 2113536,
+          "allocs": 2
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/lookup-4": [
+        {
+          "ns": 32.17,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 42.98,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/single-per-group/order-4": [
+        {
+          "ns": 150384.0,
+          "bytes": 204800,
+          "allocs": 1
+        },
+        {
+          "ns": 159570.0,
+          "bytes": 204801,
+          "allocs": 1
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/lookup-4": [
+        {
+          "ns": 26.46,
+          "bytes": 0,
+          "allocs": 0
+        },
+        {
+          "ns": 24.24,
+          "bytes": 0,
+          "allocs": 0
+        }
+      ],
+      "BenchmarkIndexStudy/pairs-in-half-page/order-4": [
+        {
+          "ns": 260783.0,
+          "bytes": 401408,
+          "allocs": 1
+        },
+        {
+          "ns": 290958.0,
+          "bytes": 401408,
+          "allocs": 1
+        }
+      ]
+    }
+  },
+  "ordered_write_confirm": {
+    "base_commit": "ad9141316b0230d625eb4a0a12cc1880f5c61444",
+    "go": "go version go1.26.5 windows/amd64",
+    "gomaxprocs": 4,
+    "ordered": true,
+    "results": [
+      {
+        "case": "high-budget",
+        "version": "pages",
+        "pair": 1,
+        "Points": 20000000,
+        "Series": 250000,
+        "Writers": 1,
+        "Batch": 512,
+        "Checks": 195,
+        "FeedNS": 14627163800,
+        "FlushNS": 118043400,
+        "SyncNS": 4968500,
+        "ProcessCPUNS": 20515625000,
+        "AllocBytes": 2571549352,
+        "AllocObjects": 9212863,
+        "GCs": 39,
+        "Tables": [
+          {
+            "Commits": 34,
+            "PartsWritten": 34,
+            "Merges": 1,
+            "PartBytes": 34172426,
+            "MergeBytes": 785136,
+            "DamagedParts": 0,
+            "Reservation": {
+              "Limit": 67108864,
+              "Used": 589824,
+              "Peak": 67108416,
+              "Waiting": 0
+            },
+            "SealWaitNS": 0,
+            "BlockedSeals": 0,
+            "CommitNS": 10046637300,
+            "SortNS": 0
+          }
+        ]
+      }
+    ]
+  },
+  "same_file_1000_latest": {
+    "points": 2000000,
+    "archive_sha256": "025ddbe58516ac95a9dde671018a0065e545e2600fe9810a23b5bc9d207c9a6f",
+    "results": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 23955700,
+          "P99NS": 30100
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 4669000,
+          "P99NS": 16300
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 2907200,
+          "P99NS": 156500
+        }
+      },
+      {
+        "version": "pages",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 21272400,
+          "P99NS": 23000
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 5087200,
+          "P99NS": 80800
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4105000,
+          "P99NS": 233800
+        }
+      },
+      {
+        "version": "pages",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 26022600,
+          "P99NS": 43800
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 5103500,
+          "P99NS": 49400
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 3466700,
+          "P99NS": 172700
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 23383200,
+          "P99NS": 24000
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 4084000,
+          "P99NS": 42400
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 3212800,
+          "P99NS": 185100
+        }
+      }
+    ]
+  },
+  "same_file_25000_latest": {
+    "points": 2000000,
+    "latest_count": 25000,
+    "archive_sha256": "025ddbe58516ac95a9dde671018a0065e545e2600fe9810a23b5bc9d207c9a6f",
+    "results": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 17315200,
+          "P99NS": 17600
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 80161700,
+          "P99NS": 15300
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 1727200,
+          "P99NS": 89100
+        }
+      },
+      {
+        "version": "pages",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 15760300,
+          "P99NS": 14100
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 67422700,
+          "P99NS": 9100
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 1944200,
+          "P99NS": 150200
+        }
+      },
+      {
+        "version": "pages",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 17027700,
+          "P99NS": 18300
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 69281500,
+          "P99NS": 9600
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 2786000,
+          "P99NS": 133500
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 22405100,
+          "P99NS": 20800
+        },
+        "Latest": {
+          "Count": 25000,
+          "TotalNS": 82778000,
+          "P99NS": 11400
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4044000,
+          "P99NS": 184500
+        }
+      }
+    ]
+  }
+}

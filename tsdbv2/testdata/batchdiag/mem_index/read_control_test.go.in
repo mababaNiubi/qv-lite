@@ -1,0 +1,73 @@
+package engine
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+)
+
+func TestIndexStudyReadControl(t *testing.T) {
+	dir := os.Getenv("QV_INDEX_STUDY_READ_DB")
+	if dir == "" {
+		t.Skip("use compare.py --read-control")
+	}
+	const seriesCount, rounds = 25000, 80
+	db, err := Open(dir, Options{Sync: Synced, FlushInterval: -1, WriteBufferBytes: 64 << 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	tags := make([]string, seriesCount)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("sensor/%06d", i)
+	}
+	if os.Getenv("QV_INDEX_STUDY_READ_SEED") != "" {
+		cfg := writeProfileCase{tags: seriesCount, writers: 1, batch: 512}
+		if err := feedWriteProfileFloat(db, tags, cfg, 0, len(tags), rounds); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Flush(); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Sync(); err != nil {
+			t.Fatal(err)
+		}
+		packStudyTable(t, db)
+		seq := db.write.seq
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		packStudyManifest(t, dir, seq)
+		return
+	}
+	four := timeStudyReads(t, db, 4096, 4, func(i int) (int, error) {
+		rows, err := db.Query(tags[i*311%len(tags)], writeProfileTime(36), writeProfileTime(39))
+		return len(rows), err
+	})
+	latestCount, err := strconv.Atoi(os.Getenv("QV_INDEX_STUDY_READ_LATEST"))
+	if err != nil || latestCount < 1 || latestCount > len(tags) {
+		t.Fatal("invalid number of first latest reads", latestCount)
+	}
+	latest := timeStudyReads(t, db, latestCount, 1, func(i int) (int, error) {
+		_, ok, err := db.QueryLatest(tags[i*457%len(tags)])
+		if ok {
+			return 1, err
+		}
+		return 0, err
+	})
+	long := timeStudyReads(t, db, 256, rounds, func(i int) (int, error) {
+		rows, err := db.Query(tags[i*131%len(tags)], 0, math.MaxInt64)
+		return len(rows), err
+	})
+	result, err := json.MarshalIndent(struct{ Four, Latest, Long studyReads }{four, latest, long}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Getenv("QV_WRITE_PROFILE_JOB"), "read-control.json"), result, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

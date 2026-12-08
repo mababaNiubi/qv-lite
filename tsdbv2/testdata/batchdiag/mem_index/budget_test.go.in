@@ -1,0 +1,57 @@
+package engine
+
+import (
+	"fmt"
+	"testing"
+)
+
+func TestIndexStudyMinimumWriteBudget(t *testing.T) {
+	opts := Options{WriteBufferBytes: 64 << 10, IngestBlock: 16, FlushInterval: -1, Sync: Synced}
+	dir := t.TempDir()
+	db, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	tags := make([]string, 128)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("sensor/%03d", i)
+	}
+	if _, err := db.PrepareTags(tags); err != nil {
+		t.Fatal(err)
+	}
+	for ts := int64(1); ts <= 5; ts++ {
+		for i := 0; i < len(tags); i += 8 {
+			batch := make([]Point, 0, 8)
+			for _, at := range [...]int{7, 3, 6, 2, 5, 0, 4, 1} {
+				batch = append(batch, Point{Tag: tags[i+at], Timestamp: ts, Value: float64(i + at)})
+			}
+			if err := db.WriteBatch(batch); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := db.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	if stats := db.WriteBufferStats(); stats.Peak > opts.WriteBufferBytes || stats.Waiting != 0 {
+		t.Fatalf("unexpected budget usage after drain: %+v", stats)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	for i, tag := range tags {
+		rows, err := reopened.Query(tag, 1, 5)
+		if err != nil || len(rows) != 5 || rows[4] != (Sample{Tms: 5, V: float64(i)}) {
+			t.Fatalf("tag %s after reopen: %+v, %v", tag, rows, err)
+		}
+	}
+}

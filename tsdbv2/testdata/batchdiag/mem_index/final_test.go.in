@@ -1,0 +1,116 @@
+package engine
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+// packStudyTable forces each live partition through the existing final writer.
+func packStudyTable(t *testing.T, db *DB) int64 {
+	t.Helper()
+	start := monotonicNanos()
+	db.mergeMu.Lock()
+	defer db.mergeMu.Unlock()
+	old := db.opts.MaxParts
+	defer func() { db.opts.MaxParts = old }()
+	db.opts.MaxParts = 0
+	view := db.acquire()
+	var ids []uint64
+	for _, p := range view.parts {
+		ids = append(ids, p.pid)
+	}
+	db.release(view)
+	slices.Sort(ids)
+	for _, id := range slices.Compact(ids) {
+		if err := db.mergeIfNeededLocked(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return monotonicNanos() - start
+}
+
+func packStudyManifest(t *testing.T, dir string, seq uint64) {
+	t.Helper()
+	m, err := readManifest(filepath.Join(dir, "MANIFEST"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.watermark != seq || m.tornAt >= 0 || len(m.live) != 1 {
+		t.Fatalf("unexpected final manifest: watermark %d, live extents %d, torn %d", m.watermark, len(m.live), m.tornAt)
+	}
+	if err := m.compact(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type studyReads struct {
+	Count          int
+	TotalNS, P99NS int64
+}
+
+func timeStudyReads(t *testing.T, db *DB, count, want int, query func(int) (int, error)) studyReads {
+	t.Helper()
+	db.parts.cache = newFrameCache(db.opts.FrameCacheBytes)
+	ns := make([]int64, count)
+	var total int64
+	for i := range ns {
+		start := monotonicNanos()
+		rows, err := query(i)
+		ns[i] = monotonicNanos() - start
+		total += ns[i]
+		if err != nil || rows != want {
+			t.Fatalf("sample %d: %d rows, want %d: %v", i, rows, want, err)
+		}
+	}
+	slices.Sort(ns)
+	return studyReads{count, total, ns[(99*count+99)/100-1]}
+}
+
+func verifyStudyFinal(t *testing.T, db *DB, input *writeProfileInput, job string, finalizeNS int64) {
+	t.Helper()
+	rounds := writeProfileRows / len(input.tags)
+	four := timeStudyReads(t, db, 256, 4, func(i int) (int, error) {
+		rows, err := db.Query(input.tags[i*311%len(input.tags)], writeProfileTime(36), writeProfileTime(39))
+		return len(rows), err
+	})
+	latest := timeStudyReads(t, db, 1000, 1, func(i int) (int, error) {
+		_, ok, err := db.QueryLatest(input.tags[i*457%len(input.tags)])
+		if ok {
+			return 1, err
+		}
+		return 0, err
+	})
+	long := timeStudyReads(t, db, 128, rounds, func(i int) (int, error) {
+		rows, err := db.Query(input.tags[i*131%len(input.tags)], 0, math.MaxInt64)
+		return len(rows), err
+	})
+	checked := 0
+	for id, tag := range input.tags {
+		rows, err := db.Query(tag, 0, math.MaxInt64)
+		if err != nil || len(rows) != rounds {
+			t.Fatalf("%s: %d rows, want %d: %v", tag, len(rows), rounds, err)
+		}
+		for round, row := range rows {
+			if row.Tms != writeProfileTime(round) || math.Float64bits(row.V) != math.Float64bits(writeProfileValue(id, round)) {
+				t.Fatalf("%s row %d mismatch: %+v", tag, round, row)
+			}
+		}
+		checked += len(rows)
+	}
+	result := struct {
+		FinalizeNS         int64
+		Checked            int
+		Four, Latest, Long studyReads
+	}{finalizeNS, checked, four, latest, long}
+	raw, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(job, "final.json"), raw, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

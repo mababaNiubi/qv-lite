@@ -1,0 +1,165 @@
+package tsdbv2
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"testing"
+	"unsafe"
+)
+
+// Capacity counts independently owned slice backing stores. The published
+// row prefix aliases the writer's rows and the four seed rows are in the slot.
+func probeMemtableBytes(m *memtable) int64 {
+	n := int64(unsafe.Sizeof(*m)) + probeCapacity(m.bufs.chunks) +
+		probeCapacity(m.bufs.dense) + probeCapacity(m.pubTouched)
+	for _, chunk := range m.bufs.chunks {
+		n += probeCapacity(chunk)
+	}
+	for b := range m.bufs.buffers {
+		if cap(b.wrows) > 4 {
+			n += probeCapacity(b.wrows)
+		}
+		n += probeCapacity(b.wruns)
+	}
+	return n
+}
+
+func probeCapacity[T any](s []T) int64 {
+	var value T
+	return int64(cap(s)) * int64(unsafe.Sizeof(value))
+}
+
+func probeOpen(t *testing.T, dir string, budget int64) *DB {
+	t.Helper()
+	db, err := Open(dir, Options{FlushInterval: -1, MemtableBytes: budget})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func probeWrite(t *testing.T, db *DB, series, rounds int, point func(int, int, string) Point) {
+	t.Helper()
+	tags := make([]string, series)
+	for sid := range tags {
+		tags[sid] = fmt.Sprintf("meter-%06d", sid)
+	}
+	buf := make([]Point, 0, 512)
+	for round := range rounds {
+		for sid, tag := range tags {
+			buf = append(buf, point(sid, round, tag))
+			if len(buf) == cap(buf) {
+				if err := db.WriteBatch(buf); err != nil {
+					t.Fatal(err)
+				}
+				buf = buf[:0]
+			}
+		}
+	}
+	if len(buf) > 0 {
+		if err := db.WriteBatch(buf); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.waitIngest(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func probeValue(sid, i int) float64 {
+	// Produce finite values that are difficult to express as decimal ticks.
+	bits := uint64(sid+1)*0x9e3779b97f4a7c15 + uint64(i+1)
+	bits = (bits ^ (bits >> 30)) * 0xbf58476d1ce4e5b9
+	bits = (bits ^ (bits >> 27)) * 0x94d049bb133111eb
+	return math.Float64frombits(0x3ff0000000000000 | ((bits ^ (bits >> 31)) & 0x000fffffffffffff))
+}
+
+func TestWriteBudgetProbe(t *testing.T) {
+	if os.Getenv("QV_WRITE_BUDGET_PROBE") == "" {
+		t.Skip("run the write_budget diagnostic")
+	}
+	t.Logf("layout slot=%d row=%d ingress_point=%d", unsafe.Sizeof(seriesSlot{}), unsafe.Sizeof(row{}), unsafe.Sizeof(ingestPoint{}))
+	for _, shape := range []struct {
+		name         string
+		tags, rounds int
+	}{
+		{"one-long", 1, 400_000},
+		{"short-one", 100_000, 1},
+		{"short-four", 100_000, 4},
+	} {
+		t.Run(shape.name, func(t *testing.T) {
+			db := probeOpen(t, t.TempDir(), 64<<20)
+			defer db.abandon()
+			probeWrite(t, db, shape.tags, shape.rounds, func(sid, i int, tag string) Point {
+				return Point{Tag: tag, Timestamp: int64(i) + 1, Value: float64(sid + i)}
+			})
+			m := db.active
+			if m.rows != shape.tags*shape.rounds || len(db.snap.Load().parts) != 0 {
+				t.Fatal("expected one complete active memtable")
+			}
+			t.Logf("rows=%d active_estimate=%d active_capacity=%d", m.rows, m.bytes, probeMemtableBytes(m))
+		})
+	}
+	t.Run("held-read-snapshots", func(t *testing.T) {
+		db := probeOpen(t, t.TempDir(), 64<<20)
+		defer db.abandon()
+		var held []*snapshot
+		defer func() {
+			for _, snap := range held {
+				db.release(snap)
+			}
+		}()
+		for i := range 3 {
+			probeWrite(t, db, 8192, 4, func(sid, round int, tag string) Point {
+				return Point{Tag: tag, Timestamp: int64(i*4 + round + 1), Value: float64(sid)}
+			})
+			held = append(held, db.acquire())
+			if err := db.Flush(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		committed := db.acquire()
+		defer db.release(committed)
+		if len(committed.sealed) != 0 || committed.active.rows != 0 || len(committed.parts) != 3 {
+			t.Fatal("expected three committed regions and no pending memtable")
+		}
+		var pinned int64
+		for i, snap := range held {
+			rows, _, _, _, ok := snap.active.lookup(0, true)
+			if !ok || len(rows) != 4 || rows[0].ts != int64(i*4+1) || snap.active.rows != 8192*4 {
+				t.Fatal("old snapshot lost the earlier memory rows")
+			}
+			pinned += probeMemtableBytes(snap.active)
+		}
+		t.Logf("committed_parts=%d pending_memtables=0 pinned_memtable_capacity=%d", len(committed.parts), pinned)
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		for _, snap := range held {
+			db.release(snap)
+		}
+		held = nil
+		runtime.GC()
+		runtime.ReadMemStats(&after)
+		t.Logf("heap_with_readers=%d heap_after_release=%d", before.HeapAlloc, after.HeapAlloc)
+	})
+	t.Run("replay-with-smaller-budget", func(t *testing.T) {
+		dir := t.TempDir()
+		db := probeOpen(t, dir, 64<<20)
+		probeWrite(t, db, 100_000, 1, func(sid, i int, tag string) Point {
+			return Point{Tag: tag, Timestamp: 1, Value: float64(sid)}
+		})
+		if err := db.Sync(); err != nil {
+			t.Fatal(err)
+		}
+		db.abandon()
+		db = probeOpen(t, dir, 4<<20)
+		defer db.abandon()
+		if db.active.rows != 100_000 {
+			t.Fatal("replay lost rows")
+		}
+		t.Logf("threshold=%d active_estimate=%d active_capacity=%d rows=%d", db.opts.MemtableBytes, db.active.bytes, probeMemtableBytes(db.active), db.active.rows)
+	})
+}

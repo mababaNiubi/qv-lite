@@ -1,0 +1,276 @@
+package tsdbv2
+
+import (
+	"crypto/sha256"
+	"io"
+	"os"
+	"reflect"
+	"slices"
+	"testing"
+	"time"
+	"unsafe"
+)
+
+// Count direct scratch capacity. vecIndex's timestamps and lastTs alias
+// tsArena. Map buckets, Zstd state and allocator overhead are outside this count.
+func probeWriterCapacity(w *partWriter) int64 {
+	n := int64(unsafe.Sizeof(*w)) + int64(unsafe.Sizeof(*w.image)) + probeCapacity(w.image.buf) +
+		probeCapacity(w.raw) + probeCapacity(w.comp) + probeCapacity(w.compLens) +
+		probeCapacity(w.g.runTab) + probeCapacity(w.g.vecs) + probeCapacity(w.g.vals) + probeCapacity(w.g.tsArena) +
+		probeSliceFields(w.dir) + probeSliceFields(w.g.valueEncoder.encoder)
+	for _, refs := range w.g.vecIndex {
+		n += probeCapacity(refs)
+	}
+	return n
+}
+
+func probeSliceFields(record any) int64 {
+	v := reflect.ValueOf(record)
+	var n int64
+	for i := range v.NumField() {
+		if f := v.Field(i); f.Kind() == reflect.Slice {
+			n += int64(f.Cap()) * int64(f.Type().Elem().Size())
+		}
+	}
+	return n
+}
+
+func probeExtentHash(t *testing.T, w *partWriter) [32]byte {
+	t.Helper()
+	if w.image.spill == nil {
+		return sha256.Sum256(w.image.buf)
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, io.NewSectionReader(w.image.spill, 0, w.image.size)); err != nil {
+		t.Fatal(err)
+	}
+	var sum [32]byte
+	copy(sum[:], h.Sum(nil))
+	return sum
+}
+
+type probePartitionResult struct {
+	hashes              map[uint64][32]byte
+	plan, scratch, disk int64
+	spans, partitions   int
+	elapsed             time.Duration
+}
+
+func probeConcurrentWriters(t *testing.T, db *DB) probePartitionResult {
+	t.Helper()
+	r := probePartitionResult{hashes: make(map[uint64][32]byte)}
+	start := time.Now()
+	writers, err := db.encodeMemtable(db.active, nil)
+	defer abortWriters(writers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range writers {
+		if err := w.finish(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.elapsed = time.Since(start)
+	for _, w := range writers {
+		r.scratch += probeWriterCapacity(w)
+		r.disk += w.image.size
+		r.hashes[w.pid] = probeExtentHash(t, w)
+	}
+	r.scratch += probeSliceFields(db.flushBuf) + probeCapacity(writers)
+	r.partitions = len(writers)
+	return r
+}
+
+type probePartitionSpan struct {
+	sid  uint32
+	rows []row
+}
+
+type probePartition struct {
+	pid   uint64
+	spans []probePartitionSpan
+}
+
+// Keeps the within-partition order of stock flush. Sorted rows borrow
+// their sealed memory; series that need sorting copy their normalized rows
+// because flushScratch is otherwise overwritten by the next series.
+func probeOneWriter(t *testing.T, db *DB) probePartitionResult {
+	t.Helper()
+	r := probePartitionResult{hashes: make(map[uint64][32]byte)}
+	start := time.Now()
+	cutoff := db.snap.Load().expireBefore
+	interval := db.opts.PartitionInterval
+	buf := &db.flushBuf
+	buf.ts = make([]int64, defaultGroupRows)
+	buf.val = make([]uint64, defaultGroupRows)
+	var partitions []probePartition
+	byID := make(map[uint64]int)
+	for _, s := range db.active.bufs.sorted() {
+		rows := db.active.rowsForFlush(s, cutoff, buf)
+		if s.unordered || s.dup {
+			rows = slices.Clone(rows)
+			r.plan += probeCapacity(rows)
+		}
+		for len(rows) > 0 {
+			pid := partitionOf(rows[0].ts, interval)
+			end := len(rows)
+			if partitionOf(rows[end-1].ts, interval) != pid {
+				end = 1
+				for end < len(rows) && partitionOf(rows[end].ts, interval) == pid {
+					end++
+				}
+			}
+			i, ok := byID[pid]
+			if !ok {
+				i = len(partitions)
+				byID[pid] = i
+				partitions = append(partitions, probePartition{pid: pid})
+			}
+			partitions[i].spans = append(partitions[i].spans, probePartitionSpan{s.id, rows[:end]})
+			r.spans++
+			rows = rows[end:]
+		}
+	}
+	r.partitions = len(partitions)
+	r.plan += probeCapacity(partitions)
+	for i := range partitions {
+		r.plan += probeCapacity(partitions[i].spans)
+	}
+	r.elapsed = time.Since(start)
+	for i, p := range partitions {
+		start = time.Now()
+		w := db.parts.newWriter(p.pid, nil)
+		for _, span := range p.spans {
+			if err := w.addMemRows(span.sid, span.rows, buf, nil); err != nil {
+				w.abort()
+				t.Fatal(err)
+			}
+		}
+		if err := w.finish(); err != nil {
+			w.abort()
+			t.Fatal(err)
+		}
+		r.elapsed += time.Since(start)
+		r.scratch = max(r.scratch, probeWriterCapacity(w))
+		r.disk += w.image.size
+		r.hashes[p.pid] = probeExtentHash(t, w)
+		w.abort()
+		partitions[i].spans = nil
+	}
+	r.scratch += probeSliceFields(*buf)
+	return r
+}
+
+// The late-data fixture hits every partition with its first series, so the
+// stock extent IDs are already in ascending partition order.
+func probePartitionWindows(t *testing.T, db *DB, total, width int) probePartitionResult {
+	t.Helper()
+	r := probePartitionResult{hashes: make(map[uint64][32]byte), partitions: total}
+	start := time.Now()
+	cutoff := db.snap.Load().expireBefore
+	interval := db.opts.PartitionInterval
+	buf := &db.flushBuf
+	buf.ts = make([]int64, defaultGroupRows)
+	buf.val = make([]uint64, defaultGroupRows)
+	series := db.active.bufs.sorted()
+	r.elapsed = time.Since(start)
+	for lo := 0; lo < total; lo += width {
+		start = time.Now()
+		hi := min(lo+width, total)
+		writers := make([]*partWriter, hi-lo)
+		for i := range writers {
+			writers[i] = db.parts.newWriter(uint64(lo+i), nil)
+		}
+		for _, s := range series {
+			rows := db.active.rowsForFlush(s, cutoff, buf)
+			for off := 0; off < len(rows); {
+				pid := partitionOf(rows[off].ts, interval)
+				end := off + 1
+				for end < len(rows) && partitionOf(rows[end].ts, interval) == pid {
+					end++
+				}
+				if uint64(lo) <= pid && pid < uint64(hi) {
+					if err := writers[pid-uint64(lo)].addMemRows(s.id, rows[off:end], buf, nil); err != nil {
+						abortWriters(writers)
+						t.Fatal(err)
+					}
+				}
+				off = end
+			}
+		}
+		for _, w := range writers {
+			if err := w.finish(); err != nil {
+				abortWriters(writers)
+				t.Fatal(err)
+			}
+		}
+		r.elapsed += time.Since(start)
+		scratch := probeCapacity(writers) + probeSliceFields(*buf)
+		for _, w := range writers {
+			scratch += probeWriterCapacity(w)
+			r.disk += w.image.size
+			r.hashes[w.pid] = probeExtentHash(t, w)
+		}
+		r.scratch = max(r.scratch, scratch)
+		abortWriters(writers)
+	}
+	return r
+}
+
+func probeEqualImages(t *testing.T, stock, candidate probePartitionResult) {
+	t.Helper()
+	if stock.partitions != len(candidate.hashes) || stock.disk != candidate.disk {
+		t.Fatalf("extent count or size changed: %d/%d or %d/%d", stock.partitions, len(candidate.hashes), stock.disk, candidate.disk)
+	}
+	for pid, sum := range stock.hashes {
+		if candidate.hashes[pid] != sum {
+			t.Fatalf("different complete extent in partition %d", pid)
+		}
+	}
+}
+
+func TestWriteBudgetPartitionProbe(t *testing.T) {
+	if os.Getenv("QV_WRITE_BUDGET_PROBE") == "" {
+		t.Skip("run the write_budget diagnostic")
+	}
+	for _, shape := range []struct {
+		name                     string
+		tags, rounds, partitions int
+	}{
+		{"hour-long", 1, 262_144, 1},
+		{"spread-long", 1, 262_144, 32},
+		{"late-many-spans", 8192, 32, 32},
+	} {
+		t.Run(shape.name, func(t *testing.T) {
+			db := probeOpen(t, t.TempDir(), 64<<20)
+			defer db.abandon()
+			perPartition := shape.rounds / shape.partitions
+			probeWrite(t, db, shape.tags, shape.rounds, func(sid, i int, tag string) Point {
+				pid := i / perPartition
+				if shape.tags > 1 {
+					pid = shape.partitions - pid - 1
+				}
+				ts := int64(pid)*int64(time.Hour) + int64(i%perPartition) + 1
+				return Point{Tag: tag, Timestamp: ts, Value: probeValue(sid, i)}
+			})
+			id := db.parts.nextID.Load()
+			stock := probeConcurrentWriters(t, db)
+			db.parts.nextID.Store(id)
+			db.flushBuf = flushScratch{}
+			one := probeOneWriter(t, db)
+			if stock.partitions != shape.partitions {
+				t.Fatalf("stock produced %d partitions, want %d", stock.partitions, shape.partitions)
+			}
+			probeEqualImages(t, stock, one)
+			t.Logf("parts=%d spans=%d image_bytes=%d stock_scratch=%d stock_encode=%v sequential_plan=%d sequential_scratch=%d sequential_encode=%v hashes=equal",
+				stock.partitions, one.spans, stock.disk, stock.scratch, stock.elapsed, one.plan, one.scratch, one.elapsed)
+			if shape.name == "late-many-spans" {
+				db.parts.nextID.Store(id)
+				db.flushBuf = flushScratch{}
+				windowed := probePartitionWindows(t, db, shape.partitions, 8)
+				probeEqualImages(t, stock, windowed)
+				t.Logf("partition_window=8 window_scratch=%d window_encode=%v hashes=equal", windowed.scratch, windowed.elapsed)
+			}
+		})
+	}
+}

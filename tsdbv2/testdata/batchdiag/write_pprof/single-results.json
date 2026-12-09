@@ -1,0 +1,453 @@
+{
+  "head": "e9b9080b568f557dc81c6083afefeef2e9142a9a",
+  "go": "go version go1.26.5 windows/amd64",
+  "gomaxprocs": 4,
+  "results": [
+    {
+      "case": "dense",
+      "version": "production",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 16,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 48,
+      "FeedNS": 2169420900,
+      "FlushNS": 32048000,
+      "SyncNS": 4330900,
+      "ProcessCPUNS": 3359375000,
+      "AllocBytes": 1753248232,
+      "AllocObjects": 57304,
+      "GCs": 53,
+      "Tables": [
+        {
+          "APICalls": 39063,
+          "IngestBlocks": 10147,
+          "WALFrames": 39063,
+          "Commits": 10,
+          "PartsWritten": 10,
+          "Merges": 0,
+          "PartBytes": 290890,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 722963700,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "dense",
+      "version": "production",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 16,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 48,
+      "FeedNS": 2651788600,
+      "FlushNS": 32167000,
+      "SyncNS": 6439800,
+      "ProcessCPUNS": 4593750000,
+      "AllocBytes": 1751885648,
+      "AllocObjects": 78627,
+      "GCs": 60,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 31460,
+          "WALFrames": 92622,
+          "Commits": 10,
+          "PartsWritten": 10,
+          "Merges": 0,
+          "PartBytes": 293842,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 599032900,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "high-budget",
+      "version": "production",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 19036701000,
+      "FlushNS": 125877800,
+      "SyncNS": 7145800,
+      "ProcessCPUNS": 25515625000,
+      "AllocBytes": 2600716144,
+      "AllocObjects": 9296268,
+      "GCs": 38,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 73935,
+          "WALFrames": 116013,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34526228,
+          "MergeBytes": 781817,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 11176553800,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "high-budget",
+      "version": "base",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 41121422000,
+      "FlushNS": 87349600,
+      "SyncNS": 5644000,
+      "ProcessCPUNS": 45375000000,
+      "AllocBytes": 5851535872,
+      "AllocObjects": 16989398,
+      "GCs": 84,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 35558,
+          "WALFrames": 94291,
+          "Commits": 79,
+          "PartsWritten": 79,
+          "Merges": 2,
+          "PartBytes": 52812137,
+          "MergeBytes": 1393477,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 28965221900,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "high-budget",
+      "version": "production",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 512,
+      "Checks": 195,
+      "FeedNS": 23605938400,
+      "FlushNS": 135210400,
+      "SyncNS": 5998100,
+      "ProcessCPUNS": 24500000000,
+      "AllocBytes": 2584052496,
+      "AllocObjects": 9212531,
+      "GCs": 37,
+      "Tables": [
+        {
+          "APICalls": 39063,
+          "IngestBlocks": 10732,
+          "WALFrames": 39063,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34183330,
+          "MergeBytes": 784499,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108800,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 17314780700,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "shared",
+      "version": "production",
+      "PublishNS": 1010100,
+      "Points": 20000000,
+      "Series": 25000,
+      "Writers": 4,
+      "Batch": 512,
+      "Checks": 780,
+      "FeedNS": 4547466200,
+      "FlushNS": 109372800,
+      "SyncNS": 2206600,
+      "ProcessCPUNS": 11015625000,
+      "AllocBytes": 2365870696,
+      "AllocObjects": 11140717,
+      "GCs": 26,
+      "Tables": [
+        {
+          "APICalls": 9766,
+          "IngestBlocks": 2462,
+          "WALFrames": 9766,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 389188,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 467089500,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 9766,
+          "IngestBlocks": 2535,
+          "WALFrames": 9766,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 480872,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 344391200,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 9766,
+          "IngestBlocks": 2528,
+          "WALFrames": 9766,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 391908,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 337630700,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 9766,
+          "IngestBlocks": 3282,
+          "WALFrames": 9766,
+          "Commits": 7,
+          "PartsWritten": 7,
+          "Merges": 0,
+          "PartBytes": 369127,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 1121493200,
+          "SortNS": 0
+        }
+      ]
+    },
+    {
+      "case": "shared",
+      "version": "production",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 25000,
+      "Writers": 4,
+      "Batch": 1,
+      "Checks": 780,
+      "FeedNS": 5026594200,
+      "FlushNS": 149032200,
+      "SyncNS": 2953400,
+      "ProcessCPUNS": 13000000000,
+      "AllocBytes": 2053668640,
+      "AllocObjects": 11096279,
+      "GCs": 24,
+      "Tables": [
+        {
+          "APICalls": 5000000,
+          "IngestBlocks": 2662,
+          "WALFrames": 19709,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 376875,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 435264100,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 5000000,
+          "IngestBlocks": 3014,
+          "WALFrames": 19947,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 482968,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 320760000,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 5000000,
+          "IngestBlocks": 2993,
+          "WALFrames": 19895,
+          "Commits": 3,
+          "PartsWritten": 3,
+          "Merges": 0,
+          "PartBytes": 363330,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 382681900,
+          "SortNS": 0
+        },
+        {
+          "APICalls": 5000000,
+          "IngestBlocks": 8729,
+          "WALFrames": 24111,
+          "Commits": 6,
+          "PartsWritten": 6,
+          "Merges": 0,
+          "PartBytes": 515223,
+          "MergeBytes": 0,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 0,
+            "Used": 0,
+            "Peak": 0,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 1765782200,
+          "SortNS": 0
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "case": "dense",
+    "version": "production",
+    "PublishNS": 0,
+    "Points": 20000000,
+    "Series": 16,
+    "Writers": 1,
+    "Batch": 1,
+    "Checks": 48,
+    "FeedNS": 2854255800,
+    "FlushNS": 36943200,
+    "SyncNS": 5987800,
+    "ProcessCPUNS": 4750000000,
+    "AllocBytes": 1747372736,
+    "AllocObjects": 72688,
+    "GCs": 56,
+    "Tables": [
+      {
+        "APICalls": 20000000,
+        "IngestBlocks": 25692,
+        "WALFrames": 89176,
+        "Commits": 10,
+        "PartsWritten": 10,
+        "Merges": 0,
+        "PartBytes": 294197,
+        "MergeBytes": 0,
+        "DamagedParts": 0,
+        "Reservation": {
+          "Limit": 0,
+          "Used": 0,
+          "Peak": 0,
+          "Waiting": 0
+        },
+        "SealWaitNS": 0,
+        "BlockedSeals": 0,
+        "CommitNS": 503586000,
+        "SortNS": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "profiled_commit": "ee3fb13038c89bf11573b419350b38eed99cb315",
+  "binary_source_commit": "e9b9080b568f557dc81c6083afefeef2e9142a9a",
+  "go": "go version go1.26.5 windows/amd64",
+  "gomaxprocs": 4,
+  "sync_mode": "Synced",
+  "points_per_write_call": 1,
+  "profiles": {
+    "dense": {
+      "points": 20000000,
+      "series": 16,
+      "writers": 1,
+      "write_buffer_limit_bytes": 0,
+      "timing_only_drain_ns": 2690395400,
+      "profiled_feed_ns": 2854255800,
+      "profiled_drain_ns": 2897186800,
+      "profiled_process_cpu_ns": 4750000000,
+      "flushes": 10,
+      "online_merges": 0,
+      "blocked_seals": 0,
+      "verified_points_after_reopen": 48,
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 489.74,
+        "engine.(*tableFlush).waitLocked": 35.69
+      },
+      "cpu": {
+        "total_ms": 4820,
+        "cumulative_ms": {
+          "ingest_loop": 2040,
+          "admission": 1510,
+          "append_batch": 1040,
+          "standalone_wal_append": 870,
+          "flush": 500,
+          "reserve_batch": 500,
+          "tag_resolve": 390,
+          "accept_batch": 370,
+          "write_wrapper_self": 20
+        }
+      }
+    },
+    "high-budget": {
+      "points": 20000000,
+      "series": 250000,
+      "writers": 1,
+      "write_buffer_limit_bytes": 67108864,
+      "timing_only_drain_ns": 19169724600,
+      "profiled_feed_ns": 33823841900,
+      "profiled_drain_ns": 33986776100,
+      "profiled_process_cpu_ns": 29968750000,
+      "flushes": 34,
+      "online_merges": 1,
+      "blocked_seals": 0,
+      "verified_points_after_reopen": 195,
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 17144.9,
+        "engine.(*DB).reserveWriteBlock": 17131.02
+      },
+      "cpu": {
+        "total_ms": 46380.0,
+        "stage_ms": {
+          "other": 5010.0,
+          "admission": 11160.0,
+          "ingest_memtable_and_frame": 5360.0,
+          "background_gc": 6680.0,
+          "ingest_wal_and_publish": 4040.0,
+          "driver": 280.0,
+          "flush": 7820.0,
+          "merge": 6030.0
+        },
+        "cumulative_ms": {
+          "memtable_append": 3490.0,
+          "slot_alloc": 1070.0,
+          "gc_scan": 5880.0,
+          "wal_append": 3610.0,
+          "gc_assist": 30.0,
+          "tag_resolve": 8190.0,
+          "windows_file_sync": 920.0,
+          "windows_file_write": 3570.0,
+          "zstd_encode": 3430.0,
+          "column_encode": 1530.0,
+          "series_index_add": 780.0,
+          "frame_add": 730.0,
+          "series_index_order": 620.0,
+          "ordered_rows": 100.0,
+          "merge_advance": 3290.0,
+          "merge_heap_down": 1330.0
+        }
+      },
+      "merge_decode_cpu_ms": {
+        "columncodec_decode": 1060.0,
+        "decode_allocator": 380.0
+      },
+      "write_budget_cond_wait_ms": {
+        "write_budget_go_137": 12871.79,
+        "write_budget_go_140": 4259.23
+      },
+      "alloc_objects_estimate": {
+        "profile_total": 6174445,
+        "codec_go_320": 4587603
+      },
+      "alloc_space_pprof_display": {
+        "profile_total": "2.36GB",
+        "codec_go_320": "83.50MB"
+      }
+    },
+    "shared": {
+      "points": 20000000,
+      "series": 25000,
+      "writers": 4,
+      "write_buffer_limit_bytes": 0,
+      "timing_only_drain_ns": 5178579800,
+      "profiled_feed_ns": 3796490700,
+      "profiled_drain_ns": 3929428800,
+      "profiled_process_cpu_ns": 13234375000,
+      "flushes": 15,
+      "online_merges": 0,
+      "blocked_seals": 0,
+      "verified_points_after_reopen": 780,
+      "block_cumulative_ms": {
+        "engine.(*DB).reserveBatch": 703.43,
+        "engine.(*dbJournal).append": 1110.11,
+        "engine.(*tableFlush).waitLocked": 246.91
+      },
+      "cpu": {
+        "total_ms": 14060.0,
+        "stage_ms": {
+          "admission": 5390.0,
+          "other": 460.0,
+          "background_gc": 740.0,
+          "driver": 1290.0,
+          "ingest_wal_and_publish": 670.0,
+          "ingest_memtable_and_frame": 3190.0,
+          "shared_wal": 850.0,
+          "flush": 1470.0
+        },
+        "cumulative_ms": {
+          "tag_resolve": 3000.0,
+          "text_admission": 1560.0,
+          "gc_scan": 730.0,
+          "memtable_append": 2730.0,
+          "text_payload": 700.0,
+          "frame_add": 190.0,
+          "wal_append": 810.0,
+          "windows_file_write": 760.0,
+          "gc_assist": 60.0,
+          "wal_request": 40.0,
+          "windows_file_sync": 390.0,
+          "zstd_encode": 90.0,
+          "column_encode": 150.0,
+          "slot_alloc": 10.0,
+          "ordered_rows": 10.0
+        }
+      },
+      "journal_append_wait_ms": {
+        "reply": 886.86,
+        "queue_push": 223.25
+      }
+    }
+  }
+}

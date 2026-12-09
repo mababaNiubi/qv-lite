@@ -14,6 +14,7 @@ type mergeRun struct {
 // time. Parts are written in that order, so the walk is sequential.
 type partCursor struct {
 	reader partReader
+	decode qvp.MergeScratch
 	entry  int        // next directory entry to load
 	runs   []mergeRun // runs of the loaded row group
 	TS     []int64    // their rows, concatenated
@@ -33,7 +34,12 @@ func (c *partCursor) load() error {
 		clear(c.val.Text) // allow strings from the previous group to be collected
 		c.val.Words, c.val.Text = c.val.Words[:0], c.val.Text[:0]
 		c.runs, c.TS = c.runs[:0], c.TS[:0]
-		err := c.reader.visitColumns(groupAt(dir, c.entry), false, 0, func(sid uint32, ts []int64, val columncodec.Column) {
+		group := groupAt(dir, c.entry)
+		raw, err := c.reader.groupData(group)
+		if err != nil {
+			return err
+		}
+		err = c.decode.DecodeColumns(raw, c.reader.part.kind, func(sid uint32, ts []int64, val columncodec.Column) {
 			c.runs = append(c.runs, mergeRun{sid, len(c.TS), len(ts)})
 			c.TS = append(c.TS, ts...)
 			c.val.Kind = val.Kind
@@ -41,7 +47,7 @@ func (c *partCursor) load() error {
 			c.val.Text = append(c.val.Text, val.Text...)
 		})
 		if err != nil {
-			return err
+			return c.reader.groupError(group, err)
 		}
 		c.entry++
 		c.cur = 0

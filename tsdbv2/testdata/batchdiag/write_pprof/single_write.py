@@ -22,7 +22,7 @@ MATRIX = (
 )
 
 
-def build(out, env):
+def observing_overlay(out):
     # Only the observing overlay touches the write worker.
     source = (ENGINE / "write.go").read_text(encoding="utf-8")
     source = replace_once(source, "type tableWrite struct {", "type tableWrite struct {\n\tprobeBlocks, probeFrames uint64")
@@ -70,9 +70,14 @@ def build(out, env):
 		result.Tables = append(result.Tables, s)""")
     measured = out / "observed_probe_test.go"
     measured.write_text(probe, encoding="utf-8")
+    return {str(ENGINE / "single_write_probe_test.go"): str(measured), str(ENGINE / "write.go"): str(write)}
+
+
+def build(out, env):
+    common = observing_overlay(out)
     variants = {}
     for version in ("base", "production"):
-        files = {str(ENGINE / "single_write_probe_test.go"): str(measured), str(ENGINE / "write.go"): str(write)}
+        files = dict(common)
         if version == "base":
             files.update(stock_overlay(out))
         overlay = out / (version + ".json")

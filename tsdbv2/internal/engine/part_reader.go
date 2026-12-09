@@ -67,20 +67,32 @@ func (r *partReader) visitWords(g groupRef, filter bool, sid uint32, visit qvp.W
 	return r.visitColumns(g, filter, sid, func(sid uint32, times []int64, c columncodec.Column) { visit(sid, times, c.Words) })
 }
 
-func (r *partReader) visitColumns(g groupRef, filter bool, sid uint32, visit qvp.ColumnVisitor) error {
+func (r *partReader) groupData(g groupRef) ([]byte, error) {
 	if r.frame != g.frame || r.raw == nil {
 		raw, err := r.part.frame(int(g.frame), r.buf)
 		if err != nil {
-			return fmt.Errorf("tsdbv2: part %s frame %d: %w", r.part.path, g.frame, err)
+			return nil, r.groupError(g, err)
 		}
 		r.raw, r.frame = raw, g.frame
 	}
 	off, size := int(g.off), int(g.rawLen)
 	if off < 0 || size <= 0 || off > len(r.raw) || size > len(r.raw)-off {
-		return fmt.Errorf("tsdbv2: part %s frame %d group offset %d length %d: %w", r.part.path, g.frame, off, size, errCorrupt)
+		return nil, fmt.Errorf("tsdbv2: part %s frame %d group offset %d length %d: %w", r.part.path, g.frame, off, size, errCorrupt)
 	}
-	if err := qvp.DecodeColumns(r.raw[off:off+size], filter, sid, r.part.kind, visit, &r.buf.rows); err != nil {
-		return fmt.Errorf("tsdbv2: part %s frame %d: %w", r.part.path, g.frame, err)
+	return r.raw[off : off+size], nil
+}
+
+func (r *partReader) groupError(g groupRef, err error) error {
+	return fmt.Errorf("tsdbv2: part %s frame %d: %w", r.part.path, g.frame, err)
+}
+
+func (r *partReader) visitColumns(g groupRef, filter bool, sid uint32, visit qvp.ColumnVisitor) error {
+	raw, err := r.groupData(g)
+	if err != nil {
+		return err
+	}
+	if err := qvp.DecodeColumns(raw, filter, sid, r.part.kind, visit, &r.buf.rows); err != nil {
+		return r.groupError(g, err)
 	}
 	return nil
 }

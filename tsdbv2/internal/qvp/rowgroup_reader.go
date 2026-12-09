@@ -108,6 +108,8 @@ func (g *GroupReader) Next() (Run, error) {
 // FloatVisitor receives scratch slices valid until the next decoded run.
 type FloatVisitor func(sid uint32, ts []int64, val []float64)
 type WordVisitor func(sid uint32, ts []int64, val []uint64)
+
+// ColumnVisitor 要保留时间戳或借用的数值时，须在回调内复制。
 type ColumnVisitor func(sid uint32, ts []int64, column columncodec.Column)
 
 func DecodeFloats(raw []byte, filter bool, sid uint32, visit FloatVisitor, s *Scratch) error {

@@ -1,0 +1,813 @@
+{
+  "base_commit": "93273e5",
+  "case": "high-budget",
+  "gomaxprocs": 4,
+  "go": "go version go1.26.5 windows/amd64",
+  "write_runs": [
+    {
+      "case": "high-budget",
+      "version": "base",
+      "PeakBeforeBytes": 50319360,
+      "PeakDrainBytes": 259268608,
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 13165652300,
+      "FlushNS": 86138600,
+      "SyncNS": 6493900,
+      "ProcessCPUNS": 21593750000,
+      "AllocBytes": 2590025520,
+      "AllocObjects": 9286589,
+      "GCs": 37,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 77072,
+          "WALFrames": 117110,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34545327,
+          "MergeBytes": 780119,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 7416811200,
+          "SortNS": 0
+        }
+      ],
+      "pair": 1
+    },
+    {
+      "case": "high-budget",
+      "version": "reuse",
+      "PeakBeforeBytes": 44699648,
+      "PeakDrainBytes": 253845504,
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 14335751700,
+      "FlushNS": 78483600,
+      "SyncNS": 6131100,
+      "ProcessCPUNS": 23328125000,
+      "AllocBytes": 2429945056,
+      "AllocObjects": 1034524,
+      "GCs": 37,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 74760,
+          "WALFrames": 116181,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34494427,
+          "MergeBytes": 779897,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 7554848200,
+          "SortNS": 0
+        }
+      ],
+      "pair": 1
+    },
+    {
+      "case": "high-budget",
+      "version": "reuse",
+      "PeakBeforeBytes": 45895680,
+      "PeakDrainBytes": 250404864,
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 13670895300,
+      "FlushNS": 77146100,
+      "SyncNS": 5496000,
+      "ProcessCPUNS": 20953125000,
+      "AllocBytes": 2425694480,
+      "AllocObjects": 1033048,
+      "GCs": 36,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 76680,
+          "WALFrames": 117216,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34526247,
+          "MergeBytes": 776340,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 7214944500,
+          "SortNS": 0
+        }
+      ],
+      "pair": 2,
+      "final": {
+        "FinalizeNS": 381920100,
+        "Checked": 20000000,
+        "Four": {
+          "Count": 256,
+          "TotalNS": 2392700,
+          "P99NS": 72600
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 12931600,
+          "P99NS": 88100
+        },
+        "Long": {
+          "Count": 128,
+          "TotalNS": 1892900,
+          "P99NS": 221500
+        },
+        "disk": {
+          "logical": 6725733,
+          "allocated": 6729752,
+          "wal": 20,
+          "wal_allocated": 24,
+          "files": {
+            "data\\p473352-000000000003.qvp": 475716,
+            "MANIFEST": 17,
+            "SERIES": 6250000
+          }
+        },
+        "qvp_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401"
+      }
+    },
+    {
+      "case": "high-budget",
+      "version": "base",
+      "PeakBeforeBytes": 46559232,
+      "PeakDrainBytes": 255516672,
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 14169552500,
+      "FlushNS": 90355800,
+      "SyncNS": 6120400,
+      "ProcessCPUNS": 22781250000,
+      "AllocBytes": 2579297728,
+      "AllocObjects": 9298476,
+      "GCs": 38,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 74684,
+          "WALFrames": 115642,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34559155,
+          "MergeBytes": 776557,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 8042410000,
+          "SortNS": 0
+        }
+      ],
+      "pair": 2,
+      "final": {
+        "FinalizeNS": 594536300,
+        "Checked": 20000000,
+        "Four": {
+          "Count": 256,
+          "TotalNS": 3570500,
+          "P99NS": 142300
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 14320700,
+          "P99NS": 102500
+        },
+        "Long": {
+          "Count": 128,
+          "TotalNS": 1294900,
+          "P99NS": 139000
+        },
+        "disk": {
+          "logical": 6725733,
+          "allocated": 6729752,
+          "wal": 20,
+          "wal_allocated": 24,
+          "files": {
+            "data\\p473352-000000000003.qvp": 475716,
+            "MANIFEST": 17,
+            "SERIES": 6250000
+          }
+        },
+        "qvp_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401"
+      }
+    }
+  ],
+  "same_archive_reads": {
+    "archive_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401",
+    "results": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 52159800,
+          "P99NS": 117800
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 25126400,
+          "P99NS": 187100
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4271000,
+          "P99NS": 160200
+        }
+      },
+      {
+        "version": "reuse",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 56015100,
+          "P99NS": 130900
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 19502200,
+          "P99NS": 146100
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 3164300,
+          "P99NS": 136500
+        }
+      },
+      {
+        "version": "reuse",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 58905700,
+          "P99NS": 148400
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 20186500,
+          "P99NS": 167800
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4110400,
+          "P99NS": 129900
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 77113700,
+          "P99NS": 183800
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 31971200,
+          "P99NS": 235800
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 2612200,
+          "P99NS": 181900
+        }
+      }
+    ]
+  },
+  "same_archive_repeated_range": {
+    "archive_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401",
+    "results": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 71028600,
+          "P99NS": 178300
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 35847000,
+          "P99NS": 251900
+        },
+        "Long": {
+          "Count": 100000,
+          "TotalNS": 600470700,
+          "P99NS": 28300
+        }
+      },
+      {
+        "version": "reuse",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 55880500,
+          "P99NS": 127800
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 21146900,
+          "P99NS": 198700
+        },
+        "Long": {
+          "Count": 100000,
+          "TotalNS": 499179900,
+          "P99NS": 21700
+        }
+      },
+      {
+        "version": "reuse",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 67384900,
+          "P99NS": 166500
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 20511600,
+          "P99NS": 155400
+        },
+        "Long": {
+          "Count": 100000,
+          "TotalNS": 557468100,
+          "P99NS": 24400
+        }
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 65307800,
+          "P99NS": 161700
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 23478900,
+          "P99NS": 180100
+        },
+        "Long": {
+          "Count": 100000,
+          "TotalNS": 602496100,
+          "P99NS": 26500
+        }
+      }
+    ]
+  },
+  "same_archive_reset_range": {
+    "archive_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401",
+    "results": [
+      {
+        "version": "base",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 95427400,
+          "P99NS": 214100
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 29569900,
+          "P99NS": 259100
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 8361900,
+          "P99NS": 278400
+        },
+        "ResetRanges": [
+          {
+            "Count": 256,
+            "TotalNS": 7096700,
+            "P99NS": 248000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 5235200,
+            "P99NS": 184900
+          },
+          {
+            "Count": 256,
+            "TotalNS": 7846600,
+            "P99NS": 562100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3598100,
+            "P99NS": 150200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3776400,
+            "P99NS": 260500
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3203900,
+            "P99NS": 140000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2748000,
+            "P99NS": 130400
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3001300,
+            "P99NS": 151500
+          },
+          {
+            "Count": 256,
+            "TotalNS": 4497600,
+            "P99NS": 302000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2365600,
+            "P99NS": 104600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2474600,
+            "P99NS": 121300
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2379200,
+            "P99NS": 104200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3184000,
+            "P99NS": 219200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2310000,
+            "P99NS": 106100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2589400,
+            "P99NS": 139200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2389900,
+            "P99NS": 112200
+          }
+        ]
+      },
+      {
+        "version": "reuse",
+        "pair": 1,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 61070200,
+          "P99NS": 149100
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 33463400,
+          "P99NS": 217600
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 1961100,
+          "P99NS": 88300
+        },
+        "ResetRanges": [
+          {
+            "Count": 256,
+            "TotalNS": 1786300,
+            "P99NS": 76000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1808200,
+            "P99NS": 77800
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1665000,
+            "P99NS": 76800
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1774300,
+            "P99NS": 84600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1827400,
+            "P99NS": 82700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1720800,
+            "P99NS": 79200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1671200,
+            "P99NS": 77000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1876400,
+            "P99NS": 82000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1716600,
+            "P99NS": 79900
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1641200,
+            "P99NS": 75300
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1589700,
+            "P99NS": 73500
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1558600,
+            "P99NS": 68200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1566000,
+            "P99NS": 68600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1933100,
+            "P99NS": 95700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1881600,
+            "P99NS": 90200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2395400,
+            "P99NS": 120500
+          }
+        ]
+      },
+      {
+        "version": "reuse",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 56521100,
+          "P99NS": 141500
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 29946000,
+          "P99NS": 212500
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 1802100,
+          "P99NS": 73500
+        },
+        "ResetRanges": [
+          {
+            "Count": 256,
+            "TotalNS": 1749600,
+            "P99NS": 68600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1705000,
+            "P99NS": 81800
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1628200,
+            "P99NS": 73700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1589400,
+            "P99NS": 68800
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1611600,
+            "P99NS": 74100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2014600,
+            "P99NS": 117200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1768100,
+            "P99NS": 79700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1935300,
+            "P99NS": 97500
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1757500,
+            "P99NS": 70600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1794500,
+            "P99NS": 82300
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1711600,
+            "P99NS": 73100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1871000,
+            "P99NS": 86400
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1675000,
+            "P99NS": 78000
+          },
+          {
+            "Count": 256,
+            "TotalNS": 1875400,
+            "P99NS": 79100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2181000,
+            "P99NS": 121800
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3627300,
+            "P99NS": 143600
+          }
+        ]
+      },
+      {
+        "version": "base",
+        "pair": 2,
+        "Four": {
+          "Count": 4096,
+          "TotalNS": 95428200,
+          "P99NS": 235900
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 27245900,
+          "P99NS": 230600
+        },
+        "Long": {
+          "Count": 256,
+          "TotalNS": 4202500,
+          "P99NS": 236700
+        },
+        "ResetRanges": [
+          {
+            "Count": 256,
+            "TotalNS": 5504200,
+            "P99NS": 168300
+          },
+          {
+            "Count": 256,
+            "TotalNS": 6787400,
+            "P99NS": 265900
+          },
+          {
+            "Count": 256,
+            "TotalNS": 7579300,
+            "P99NS": 251600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 7072200,
+            "P99NS": 242700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 8454200,
+            "P99NS": 276400
+          },
+          {
+            "Count": 256,
+            "TotalNS": 7260700,
+            "P99NS": 272700
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2613700,
+            "P99NS": 137200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2237800,
+            "P99NS": 99200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3776400,
+            "P99NS": 157200
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2723700,
+            "P99NS": 156100
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3125600,
+            "P99NS": 161900
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3782300,
+            "P99NS": 170600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3453300,
+            "P99NS": 181400
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3017600,
+            "P99NS": 156600
+          },
+          {
+            "Count": 256,
+            "TotalNS": 3391800,
+            "P99NS": 148400
+          },
+          {
+            "Count": 256,
+            "TotalNS": 2670100,
+            "P99NS": 143200
+          }
+        ]
+      }
+    ]
+  }
+}

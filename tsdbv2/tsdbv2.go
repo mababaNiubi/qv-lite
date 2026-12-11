@@ -2,6 +2,8 @@
 //
 // Open 打开一张独立浮点表。OpenStore 打开多库多表实例，每个库内的表共享 WAL。
 // 时间戳使用 Unix 纳秒。WriteBatch 成功表示整批已接收，查询等待已接收批次发布。
+// 对反复出现的 tag，可先 PrepareTags 再用 WriteBatchRefs 或 WriteRef 写入，省去每点
+// 的 tag 查找；句柄只在当前打开的表内有效，关闭或重开目录后必须重新准备。
 // 需要等待日志同步时调用 Sync，需要将已接收数据刷成分区文件时调用 Flush。
 package tsdbv2
 

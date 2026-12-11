@@ -1,0 +1,63 @@
+{
+  "what": "TestBlockTimes, 4M points, 256-point batches, FloatPrecision=2, MemtableBytes=1TiB, 100k tags",
+  "go": "go1.26.5 windows/amd64",
+  "gomaxprocs": 4,
+  "block_rows": [
+    {
+      "block": 2048,
+      "points_per_block": 2026,
+      "wal_bytes_per_write": 17222,
+      "wal_write_us": {
+        "p50": 51,
+        "p90": 268,
+        "p99": 840,
+        "max": 16699
+      },
+      "block_us": {
+        "p50": 332,
+        "p90": 730,
+        "p99": 1477,
+        "max": 17112
+      }
+    },
+    {
+      "block": 4096,
+      "points_per_block": 4020,
+      "wal_bytes_per_write": 34168,
+      "wal_write_us": {
+        "p50": 93,
+        "p90": 506,
+        "p99": 1380,
+        "max": 14980
+      },
+      "block_us": {
+        "p50": 669,
+        "p90": 1426,
+        "p99": 2693,
+        "max": 16223
+      }
+    },
+    {
+      "block": 8192,
+      "points_per_block": 7890,
+      "wal_bytes_per_write": 67055,
+      "wal_write_us": {
+        "p50": 172,
+        "p90": 928,
+        "p99": 1699,
+        "max": 2003
+      },
+      "block_us": {
+        "p50": 1454,
+        "p90": 2881,
+        "p99": 4404,
+        "max": 19496
+      }
+    }
+  ],
+  "fit_us": {
+    "fixed_per_call": 9,
+    "per_kb": 2.44
+  },
+  "reading": "write wall grows with bytes, not calls; 4x larger blocks save only the ~9us fixed part (~13% of write time) and raise block p99 from 1.5ms to 4.4ms"
+}

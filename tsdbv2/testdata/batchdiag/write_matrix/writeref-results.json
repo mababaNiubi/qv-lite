@@ -1,0 +1,86 @@
+{
+  "what": "single-point Write (tag string) vs WriteRef (prepared handle), 20M points, two runs each, alternating order",
+  "config": "one point per call, default 32MiB memtable, high-budget uses the 64MiB write budget",
+  "case": {
+    "dense": {
+      "write": [
+        {
+          "drain_s": 2.301,
+          "cpu_s": 3.641
+        },
+        {
+          "drain_s": 3.03,
+          "cpu_s": 4.438
+        }
+      ],
+      "writeref": [
+        {
+          "drain_s": 1.891,
+          "cpu_s": 3.391
+        },
+        {
+          "drain_s": 1.981,
+          "cpu_s": 3.234
+        }
+      ]
+    },
+    "high": {
+      "write": [
+        {
+          "drain_s": 13.653,
+          "cpu_s": 24.625
+        },
+        {
+          "drain_s": 10.458,
+          "cpu_s": 21.594
+        }
+      ],
+      "writeref": [
+        {
+          "drain_s": 8.969,
+          "cpu_s": 14.75
+        },
+        {
+          "drain_s": 9.065,
+          "cpu_s": 14.75
+        }
+      ]
+    },
+    "high-budget": {
+      "write": [
+        {
+          "drain_s": 15.172,
+          "cpu_s": 22.328
+        },
+        {
+          "drain_s": 13.672,
+          "cpu_s": 21.5
+        }
+      ],
+      "writeref": [
+        {
+          "drain_s": 10.424,
+          "cpu_s": 13.578
+        },
+        {
+          "drain_s": 10.314,
+          "cpu_s": 13.453
+        }
+      ]
+    }
+  },
+  "delta_mean_pct": {
+    "dense": {
+      "drain": -27,
+      "cpu": -18
+    },
+    "high": {
+      "drain": -25,
+      "cpu": -36
+    },
+    "high-budget": {
+      "drain": -28,
+      "cpu": -38
+    }
+  }
+}

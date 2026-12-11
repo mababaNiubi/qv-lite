@@ -1,0 +1,120 @@
+package engine
+
+import (
+	"fmt"
+	"sync/atomic"
+	"testing"
+)
+
+// BenchmarkResolve compares the tag probe-table layouts on the real catalog
+// and the real series set, with the same ascending tag order the write feed
+// uses. Misses fall back to the sharded map exactly like catalog.resolve, so
+// a smaller table pays for its extra collisions.
+
+type benchLayout struct {
+	name string
+	ways int
+	sets int
+}
+
+type benchTable struct {
+	layout benchLayout
+	slot   []atomic.Pointer[series]
+	mask   uint64
+}
+
+func newBenchTable(l benchLayout) *benchTable {
+	return &benchTable{layout: l, slot: make([]atomic.Pointer[series], l.sets*l.ways), mask: uint64(l.sets - 1)}
+}
+
+// insert places s, overwriting the first slot of its set when it is full.
+func (t *benchTable) insert(s *series) {
+	h := hashTag(s.Tag)
+	base := (h & t.mask) * uint64(t.layout.ways)
+	for i := range uint64(t.layout.ways) {
+		if t.slot[base+i].Load() == nil {
+			t.slot[base+i].Store(s)
+			return
+		}
+	}
+	t.slot[base].Store(s)
+}
+
+func (t *benchTable) get(tag string, c *catalog) (*series, bool) {
+	h := hashTag(tag)
+	base := (h & t.mask) * uint64(t.layout.ways)
+	for i := range uint64(t.layout.ways) {
+		if s := t.slot[base+i].Load(); s != nil && s.Tag == tag {
+			return s, true
+		}
+	}
+	sh := &c.shards[h&(catalogShards-1)]
+	sh.RLock()
+	s := sh.m[tag]
+	sh.RUnlock()
+	return s, false
+}
+
+func BenchmarkResolve(b *testing.B) {
+	const n = 250_000
+	db, err := Open(b.TempDir(), Options{Sync: SyncBuffered})
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer db.Close()
+	tags := make([]string, n)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("sensor/%06d", i)
+	}
+	if _, err := db.PrepareTags(tags); err != nil {
+		b.Fatal(err)
+	}
+	cat := db.cat
+
+	// Same ascending order the write feed uses, long enough to time in one
+	// contiguous slice.
+	const orderLen = 1 << 20
+	seq := make([]string, orderLen)
+	for i := range seq {
+		seq[i] = tags[i%n]
+	}
+	mask := orderLen - 1
+
+	b.Run("catalog.resolve", func(b *testing.B) {
+		var sink *series
+		for i := 0; i < b.N; i++ {
+			sink = cat.resolve(seq[i&mask])
+		}
+		_ = sink
+	})
+
+	layouts := []benchLayout{
+		{"direct-8x-16MiB", 1, 1 << 21},
+		{"direct-4x-8MiB", 1, 1 << 20},
+		{"direct-2x-4MiB", 1, 1 << 19},
+		{"direct-1x-2MiB", 1, 1 << 18},
+		{"2way-2x-4MiB", 2, 1 << 18},
+		{"4way-2x-4MiB", 4, 1 << 17},
+		{"4way-1x-2MiB", 4, 1 << 16},
+	}
+	for _, l := range layouts {
+		t := newBenchTable(l)
+		for _, tag := range tags {
+			t.insert(cat.resolve(tag))
+		}
+		misses := 0
+		for i := 0; i < orderLen; i++ {
+			if _, ok := t.get(seq[i], cat); !ok {
+				misses++
+			}
+		}
+		b.Run(l.name, func(b *testing.B) {
+			var sink *series
+			for i := 0; i < b.N; i++ {
+				sink, _ = t.get(seq[i&mask], cat)
+			}
+			_ = sink
+			b.ReportMetric(100*float64(misses)/orderLen, "%miss")
+		})
+	}
+}

@@ -1,0 +1,78 @@
+{
+  "what": "probe-table layouts, real catalog, 250k tags, ascending feed order",
+  "go": "go1.26.5 windows/amd64",
+  "gomaxprocs": 4,
+  "benchtime": "3000000x",
+  "count": 5,
+  "note": "median ns/lookup over 5 runs; misses fall back to the sharded map",
+  "layouts": {
+    "direct-4x-8MiB (current)": {
+      "slots": 1048576,
+      "mixib": 8,
+      "miss_pct": 11.4,
+      "median_ns": 101.1
+    },
+    "direct-8x-16MiB": {
+      "slots": 2097152,
+      "mixib": 16,
+      "miss_pct": 5.9,
+      "median_ns": 130.4
+    },
+    "direct-2x-4MiB": {
+      "slots": 524288,
+      "mixib": 4,
+      "miss_pct": 21.1,
+      "median_ns": 120.6
+    },
+    "direct-1x-2MiB": {
+      "slots": 262144,
+      "mixib": 2,
+      "miss_pct": 36.6,
+      "median_ns": 161.2
+    },
+    "2way-2x-4MiB": {
+      "slots": 524288,
+      "mixib": 4,
+      "miss_pct": 10.0,
+      "median_ns": 139.3
+    },
+    "4way-2x-4MiB": {
+      "slots": 524288,
+      "mixib": 4,
+      "miss_pct": 3.5,
+      "median_ns": 171.5
+    },
+    "4way-1x-2MiB": {
+      "slots": 262144,
+      "mixib": 2,
+      "miss_pct": 18.6,
+      "median_ns": 238.6
+    }
+  },
+  "zstd_ab_60m": {
+    "baseline": [
+      {
+        "drain_s": 26.92,
+        "cpu_s": 48.94,
+        "part_bytes": 104641485
+      },
+      {
+        "drain_s": 25.72,
+        "cpu_s": 48.45,
+        "part_bytes": 104574375
+      }
+    ],
+    "forced_speed_fastest": [
+      {
+        "drain_s": 26.36,
+        "cpu_s": 49.36,
+        "part_bytes": 134486087
+      },
+      {
+        "drain_s": 26.09,
+        "cpu_s": 48.34,
+        "part_bytes": 134662657
+      }
+    ]
+  }
+}

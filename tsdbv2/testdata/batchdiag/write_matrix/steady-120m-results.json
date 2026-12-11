@@ -1,0 +1,127 @@
+{
+  "build": {
+    "baseline": "7546da2c1fa12af8b73c1f50beab5661b721a0b3",
+    "go": "go version go1.26.5 windows/amd64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "gomaxprocs": 4,
+    "gogc": 100,
+    "gomemlimit": "off",
+    "points": 120000000,
+    "batch_default": 512,
+    "sync_mode": "Synced",
+    "offline_cores": 8
+  },
+  "cases": {
+    "high-no-merge": {
+      "points": 120000000,
+      "runs": [
+        {
+          "mode": "timing",
+          "folder": "high-no-merge",
+          "points": 120000000,
+          "feed_s": 46.1985856,
+          "publish_s": 0.0,
+          "flush_s": 0.4205279,
+          "sync_s": 0.0113416,
+          "drain_s": 46.6304551,
+          "throughput_10k_s": 257.342545215691,
+          "cpu_s": 85.90625,
+          "cpu_per_point_us": 0.7158854166666666,
+          "parallelism": 1.8422777520779547,
+          "alloc_gb": 14.1125324,
+          "alloc_objects_m": 4.299079,
+          "alloc_b_per_point": 117.60443666666667,
+          "gcs": 64,
+          "gcs_per_million": 0.5333333333333333,
+          "gccpu_frac": 0.036479751128937525,
+          "peak_before_mib": 26.2265625,
+          "peak_drain_mib": 563.46484375,
+          "peak_growth_mib": 537.23828125,
+          "heap_alloc_mib": 368.1083679199219,
+          "heap_inuse_mib": 387.421875,
+          "heap_sys_mib": 563.9865646362305,
+          "budget_peak_mib": 0.0,
+          "budget_peak_sum_mib": 0.0,
+          "seal_wait_ms": 7997.4305,
+          "blocked_seals": 100,
+          "stats": {
+            "Commits": 201,
+            "PartsWritten": 201,
+            "Merges": 0,
+            "PartBytes": 208687747,
+            "MergeBytes": 0
+          },
+          "write_b_per_point": 1.7390645583333333,
+          "api_calls": 234375,
+          "ingest_blocks": 63617,
+          "wal_frames": 234375,
+          "merge_calls_s": [],
+          "merge_input_rows_m": []
+        }
+      ]
+    },
+    "high": {
+      "points": 120000000,
+      "runs": [
+        {
+          "mode": "timing",
+          "folder": "high",
+          "points": 120000000,
+          "feed_s": 69.8660185,
+          "publish_s": 0.0,
+          "flush_s": 0.3464518,
+          "sync_s": 0.0060446,
+          "drain_s": 70.2185149,
+          "throughput_10k_s": 170.89509821005913,
+          "cpu_s": 115.0,
+          "cpu_per_point_us": 0.9583333333333334,
+          "parallelism": 1.6377446911797333,
+          "alloc_gb": 14.259557768,
+          "alloc_objects_m": 4.573008,
+          "alloc_b_per_point": 118.82964806666666,
+          "gcs": 71,
+          "gcs_per_million": 0.5916666666666667,
+          "gccpu_frac": 0.02360878462953294,
+          "peak_before_mib": 30.53125,
+          "peak_drain_mib": 543.45703125,
+          "peak_growth_mib": 512.92578125,
+          "heap_alloc_mib": 434.40374755859375,
+          "heap_inuse_mib": 438.515625,
+          "heap_sys_mib": 540.5568771362305,
+          "budget_peak_mib": 0.0,
+          "budget_peak_sum_mib": 0.0,
+          "seal_wait_ms": 32676.44,
+          "blocked_seals": 54,
+          "stats": {
+            "Commits": 201,
+            "PartsWritten": 201,
+            "Merges": 6,
+            "PartBytes": 208688791,
+            "MergeBytes": 6969477
+          },
+          "write_b_per_point": 1.7971522333333334,
+          "api_calls": 234375,
+          "ingest_blocks": 63985,
+          "wal_frames": 234375,
+          "merge_calls_s": [
+            3.7,
+            5.861,
+            5.272,
+            5.637,
+            5.274,
+            6.821
+          ],
+          "merge_input_rows_m": [
+            19.7,
+            38.9,
+            58.0,
+            77.2,
+            96.3,
+            115.4
+          ]
+        }
+      ]
+    }
+  }
+}

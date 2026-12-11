@@ -126,3 +126,33 @@ func (db *DB) WriteBatchRefs(pts []RefPoint) error {
 	db.acceptBatch(blk, len(pts))
 	return nil
 }
+
+// WriteRef 用预解析句柄写一个点，是 WriteBatchRefs 的单点形式。
+// 与 Write 一样，返回成功表示表已接收这个点；它不等待日志同步或刷出。
+func (db *DB) WriteRef(ref SeriesRef, ts int64, value float64) error {
+	if err := db.err(); err != nil {
+		return err
+	}
+	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+		return ErrPreparedNotFloat
+	}
+	if ref.db != db || ref.s == nil {
+		return ErrInvalidSeriesRef
+	}
+	if err := db.waitWALBudget(); err != nil {
+		return err
+	}
+	if limit := db.writeCutoff(); limit > 0 && ts < limit {
+		return ErrExpired
+	}
+	if ts < 0 {
+		return ErrNegativeTime
+	}
+	blk, err := db.reserveBatch(1, 0)
+	if err != nil {
+		return err
+	}
+	blk.pts = append(blk.pts, ingestPoint{s: ref.s, TS: ts, Word: math.Float64bits(value)})
+	db.acceptBatch(blk, 1)
+	return nil
+}

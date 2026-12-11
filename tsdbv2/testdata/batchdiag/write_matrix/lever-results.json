@@ -1,0 +1,336 @@
+{
+  "m32-120m-default": {
+    "points": 120000000,
+    "writers": 1,
+    "drain_s": 70.22,
+    "throughput_m_s": 1.71,
+    "process_cpu_us_per_point": 0.96,
+    "peak_working_set_mib": 543,
+    "alloc_b_per_point": 118.8,
+    "alloc_objects_m": 4.57,
+    "gcs": 71,
+    "part_bytes": 208688791,
+    "commits": 201,
+    "merges": 6,
+    "merge_wall_s": [
+      3.7,
+      5.86,
+      5.27,
+      5.64,
+      5.27,
+      6.82
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0,
+      77.2,
+      96.3,
+      115.4
+    ]
+  },
+  "m32-120m-no-merge": {
+    "points": 120000000,
+    "writers": 1,
+    "drain_s": 46.63,
+    "throughput_m_s": 2.57,
+    "process_cpu_us_per_point": 0.72,
+    "peak_working_set_mib": 563,
+    "alloc_b_per_point": 117.6,
+    "alloc_objects_m": 4.3,
+    "gcs": 64,
+    "part_bytes": 208687747,
+    "commits": 201,
+    "merges": 0,
+    "merge_wall_s": [],
+    "merge_input_rows_m": []
+  },
+  "m64-120m": {
+    "points": 120000000,
+    "writers": 1,
+    "drain_s": 30.64,
+    "throughput_m_s": 3.92,
+    "process_cpu_us_per_point": 0.45,
+    "peak_working_set_mib": 791,
+    "alloc_b_per_point": 62.6,
+    "alloc_objects_m": 24.08,
+    "gcs": 48,
+    "part_bytes": 25270272,
+    "commits": 45,
+    "merges": 1,
+    "merge_wall_s": [
+      4.07
+    ],
+    "merge_input_rows_m": [
+      88.9
+    ]
+  },
+  "m128-120m": {
+    "points": 120000000,
+    "writers": 1,
+    "drain_s": 23.4,
+    "throughput_m_s": 5.13,
+    "process_cpu_us_per_point": 0.35,
+    "peak_working_set_mib": 548,
+    "alloc_b_per_point": 44.3,
+    "alloc_objects_m": 14.54,
+    "gcs": 35,
+    "part_bytes": 11931264,
+    "commits": 18,
+    "merges": 0,
+    "merge_wall_s": [],
+    "merge_input_rows_m": []
+  },
+  "m64-60m": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 13.94,
+    "throughput_m_s": 4.3,
+    "process_cpu_us_per_point": 0.43,
+    "peak_working_set_mib": 469,
+    "alloc_b_per_point": 63.0,
+    "alloc_objects_m": 12.01,
+    "gcs": 28,
+    "part_bytes": 13099896,
+    "commits": 23,
+    "merges": 0,
+    "merge_wall_s": [],
+    "merge_input_rows_m": []
+  },
+  "m64-60m-budget64": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 23.04,
+    "throughput_m_s": 2.6,
+    "process_cpu_us_per_point": 0.54,
+    "peak_working_set_mib": 231,
+    "alloc_b_per_point": 71.6,
+    "alloc_objects_m": 4.45,
+    "gcs": 59,
+    "part_bytes": 32306402,
+    "commits": 58,
+    "merges": 1,
+    "merge_wall_s": [
+      3.41
+    ],
+    "merge_input_rows_m": [
+      34.7
+    ]
+  },
+  "m32-60m-tags-a": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 26.01,
+    "throughput_m_s": 2.31,
+    "process_cpu_us_per_point": 0.73,
+    "peak_working_set_mib": 539,
+    "alloc_b_per_point": 119.6,
+    "alloc_objects_m": 2.39,
+    "gcs": 43,
+    "part_bytes": 104583417,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      2.67,
+      3.06,
+      3.9
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-tags-b": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 26.23,
+    "throughput_m_s": 2.29,
+    "process_cpu_us_per_point": 0.78,
+    "peak_working_set_mib": 538,
+    "alloc_b_per_point": 119.4,
+    "alloc_objects_m": 2.4,
+    "gcs": 38,
+    "part_bytes": 104459100,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      4.13,
+      3.47,
+      3.64
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-tags-c": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 26.92,
+    "throughput_m_s": 2.23,
+    "process_cpu_us_per_point": 0.82,
+    "peak_working_set_mib": 541,
+    "alloc_b_per_point": 119.5,
+    "alloc_objects_m": 2.38,
+    "gcs": 40,
+    "part_bytes": 104641485,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      3.6,
+      3.88,
+      3.5
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-tags-d": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 25.72,
+    "throughput_m_s": 2.33,
+    "process_cpu_us_per_point": 0.81,
+    "peak_working_set_mib": 544,
+    "alloc_b_per_point": 119.4,
+    "alloc_objects_m": 2.36,
+    "gcs": 40,
+    "part_bytes": 104574375,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      3.15,
+      3.26,
+      3.45
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-zstdfast-a": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 26.36,
+    "throughput_m_s": 2.28,
+    "process_cpu_us_per_point": 0.82,
+    "peak_working_set_mib": 496,
+    "alloc_b_per_point": 121.6,
+    "alloc_objects_m": 2.37,
+    "gcs": 54,
+    "part_bytes": 134486087,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      3.32,
+      3.48,
+      3.69
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-zstdfast-b": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 26.09,
+    "throughput_m_s": 2.3,
+    "process_cpu_us_per_point": 0.81,
+    "peak_working_set_mib": 507,
+    "alloc_b_per_point": 121.6,
+    "alloc_objects_m": 2.37,
+    "gcs": 54,
+    "part_bytes": 134662657,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      3.24,
+      3.99,
+      3.73
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-refs-a": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 23.36,
+    "throughput_m_s": 2.57,
+    "process_cpu_us_per_point": 0.6,
+    "peak_working_set_mib": 583,
+    "alloc_b_per_point": 119.7,
+    "alloc_objects_m": 2.36,
+    "gcs": 36,
+    "part_bytes": 104761734,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      3.02,
+      2.73,
+      3.04
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-refs-b": {
+    "points": 60000000,
+    "writers": 1,
+    "drain_s": 19.97,
+    "throughput_m_s": 3.0,
+    "process_cpu_us_per_point": 0.55,
+    "peak_working_set_mib": 605,
+    "alloc_b_per_point": 119.7,
+    "alloc_objects_m": 2.39,
+    "gcs": 36,
+    "part_bytes": 104728446,
+    "commits": 101,
+    "merges": 3,
+    "merge_wall_s": [
+      2.52,
+      2.68,
+      2.84
+    ],
+    "merge_input_rows_m": [
+      19.7,
+      38.9,
+      58.0
+    ]
+  },
+  "m32-60m-refs-writers": {
+    "points": 60000000,
+    "writers": 4,
+    "drain_s": 24.6,
+    "throughput_m_s": 2.44,
+    "process_cpu_us_per_point": 0.66,
+    "peak_working_set_mib": 549,
+    "alloc_b_per_point": 111.2,
+    "alloc_objects_m": 4.02,
+    "gcs": 34,
+    "part_bytes": 95674585,
+    "commits": 97,
+    "merges": 3,
+    "merge_wall_s": [
+      3.08,
+      3.27,
+      3.58
+    ],
+    "merge_input_rows_m": [
+      20.6,
+      39.7,
+      60.0
+    ]
+  }
+}

@@ -21,3 +21,4 @@ b2.txt
 
 # Local tool state
 .claude/
+.zcode/

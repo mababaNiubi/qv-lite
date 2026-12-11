@@ -73,7 +73,15 @@ for i, sample := range samples {
 if err := table.WriteBatchRefs(batch); err != nil { return err }
 ```
 
-`WriteBatchRefs` 与 `WriteBatch` 使用相同的精度、保留期、时间戳、交接队列和 WAL 帧路径；独立浮点表在相同输入下得到相同的分区文件字节和回读结果。托管表共用同一数据帧路径，回读一致，但预先准备而尚未写入的 tag 可能增加目录或 WAL 中的名称声明。`PrepareTags` 会创建尚未写入的 tag，和普通写入首次碰到新 tag 一样。托管表共用库级 WAL，首个引用某个高 ID 的批次会按 ID 顺序补声明中间已准备的 tag；一次准备大量暂时不写的 tag 会增加首个 WAL 块的名称字节。[准备与写入](internal/engine/prepared.go) · [写入入口](internal/engine/write.go) · [生命周期和逐字节对照](internal/engine/prepared_test.go)
+单点写入用 `WriteRef`，它和 `WriteBatchRefs` 走同一条路径，不需要为单点构造切片：
+
+```go
+ref, err := table.PrepareTag(tag)
+if err != nil { return err }
+if err := table.WriteRef(ref, sample.Tms, sample.V); err != nil { return err }
+```
+
+`WriteBatchRefs`、`WriteRef` 与 `WriteBatch` 使用相同的精度、保留期、时间戳、交接队列和 WAL 帧路径；独立浮点表在相同输入下得到相同的分区文件字节和回读结果。托管表共用同一数据帧路径，回读一致，但预先准备而尚未写入的 tag 可能增加目录或 WAL 中的名称声明。`PrepareTags` 会创建尚未写入的 tag，和普通写入首次碰到新 tag 一样。托管表共用库级 WAL，首个引用某个高 ID 的批次会按 ID 顺序补声明中间已准备的 tag；一次准备大量暂时不写的 tag 会增加首个 WAL 块的名称字节。[准备与写入](internal/engine/prepared.go) · [写入入口](internal/engine/write.go) · [批准备生命周期和逐字节对照](internal/engine/prepared_test.go) · [单点句柄回归](internal/engine/writeref_test.go)
 
 ## 入库从哪里看
 

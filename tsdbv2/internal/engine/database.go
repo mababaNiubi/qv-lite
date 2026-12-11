@@ -12,11 +12,12 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// FloatTable is a table handle owned by its Store. Write, WriteBatch,
-// PrepareTag/PrepareTags/WriteBatchRefs, Sync and the query publication
-// barrier have the same contract as the standalone engine.
+// FloatTable is a table handle owned by its Store. Write, WriteRef,
+// WriteBatch, PrepareTag/PrepareTags/WriteBatchRefs, Sync and the query
+// publication barrier have the same contract as the standalone engine.
 type FloatTable interface {
 	Write(tag string, ts int64, val float64) error
+	WriteRef(ref SeriesRef, ts int64, val float64) error
 	WriteBatch([]Point) error
 	PrepareTag(string) (SeriesRef, error)
 	PrepareTags([]string) ([]SeriesRef, error)

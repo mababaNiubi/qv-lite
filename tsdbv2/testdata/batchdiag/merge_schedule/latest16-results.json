@@ -1,0 +1,1854 @@
+{
+  "head": "7546da2c1fa12af8b73c1f50beab5661b721a0b3",
+  "go": "go version go1.26.5 windows/amd64",
+  "gomaxprocs": 4,
+  "model": {
+    "rows_per_flush": 597152,
+    "comparison": [
+      {
+        "flushes": 33,
+        "new_rows": 19706016,
+        "full": {
+          "old_rows": 19108864,
+          "merges": 1,
+          "active_parts": 1
+        },
+        "latest16": {
+          "old_rows": 8957280,
+          "merges": 1,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 34,
+        "new_rows": 20303168,
+        "full": {
+          "old_rows": 19108864,
+          "merges": 1,
+          "active_parts": 2
+        },
+        "latest16": {
+          "old_rows": 8957280,
+          "merges": 1,
+          "active_parts": 19
+        }
+      },
+      {
+        "flushes": 48,
+        "new_rows": 28663296,
+        "full": {
+          "old_rows": 19108864,
+          "merges": 1,
+          "active_parts": 16
+        },
+        "latest16": {
+          "old_rows": 26871840,
+          "merges": 2,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 63,
+        "new_rows": 37620576,
+        "full": {
+          "old_rows": 19108864,
+          "merges": 1,
+          "active_parts": 31
+        },
+        "latest16": {
+          "old_rows": 53743680,
+          "merges": 3,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 65,
+        "new_rows": 38814880,
+        "full": {
+          "old_rows": 57326592,
+          "merges": 2,
+          "active_parts": 1
+        },
+        "latest16": {
+          "old_rows": 53743680,
+          "merges": 3,
+          "active_parts": 20
+        }
+      },
+      {
+        "flushes": 78,
+        "new_rows": 46577856,
+        "full": {
+          "old_rows": 57326592,
+          "merges": 2,
+          "active_parts": 14
+        },
+        "latest16": {
+          "old_rows": 89572800,
+          "merges": 4,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 93,
+        "new_rows": 55535136,
+        "full": {
+          "old_rows": 57326592,
+          "merges": 2,
+          "active_parts": 29
+        },
+        "latest16": {
+          "old_rows": 134359200,
+          "merges": 5,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 108,
+        "new_rows": 64492416,
+        "full": {
+          "old_rows": 114653184,
+          "merges": 3,
+          "active_parts": 12
+        },
+        "latest16": {
+          "old_rows": 188102880,
+          "merges": 6,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 153,
+        "new_rows": 91364256,
+        "full": {
+          "old_rows": 191088640,
+          "merges": 4,
+          "active_parts": 25
+        },
+        "latest16": {
+          "old_rows": 403077600,
+          "merges": 9,
+          "active_parts": 18
+        }
+      },
+      {
+        "flushes": 183,
+        "new_rows": 109278816,
+        "full": {
+          "old_rows": 286632960,
+          "merges": 5,
+          "active_parts": 23
+        },
+        "latest16": {
+          "old_rows": 591180480,
+          "merges": 11,
+          "active_parts": 18
+        }
+      }
+    ],
+    "events": {
+      "full": [
+        {
+          "flush": 33,
+          "old_rows": 19108864,
+          "output_rows": 19706016,
+          "previous_output_rows": 0
+        },
+        {
+          "flush": 65,
+          "old_rows": 38217728,
+          "output_rows": 38814880,
+          "previous_output_rows": 19706016
+        },
+        {
+          "flush": 97,
+          "old_rows": 57326592,
+          "output_rows": 57923744,
+          "previous_output_rows": 38814880
+        },
+        {
+          "flush": 129,
+          "old_rows": 76435456,
+          "output_rows": 77032608,
+          "previous_output_rows": 57923744
+        },
+        {
+          "flush": 161,
+          "old_rows": 95544320,
+          "output_rows": 96141472,
+          "previous_output_rows": 77032608
+        }
+      ],
+      "latest16": [
+        {
+          "flush": 33,
+          "old_rows": 8957280,
+          "output_rows": 9554432,
+          "previous_output_rows": 0
+        },
+        {
+          "flush": 48,
+          "old_rows": 17914560,
+          "output_rows": 18511712,
+          "previous_output_rows": 9554432
+        },
+        {
+          "flush": 63,
+          "old_rows": 26871840,
+          "output_rows": 27468992,
+          "previous_output_rows": 18511712
+        },
+        {
+          "flush": 78,
+          "old_rows": 35829120,
+          "output_rows": 36426272,
+          "previous_output_rows": 27468992
+        },
+        {
+          "flush": 93,
+          "old_rows": 44786400,
+          "output_rows": 45383552,
+          "previous_output_rows": 36426272
+        },
+        {
+          "flush": 108,
+          "old_rows": 53743680,
+          "output_rows": 54340832,
+          "previous_output_rows": 45383552
+        },
+        {
+          "flush": 123,
+          "old_rows": 62700960,
+          "output_rows": 63298112,
+          "previous_output_rows": 54340832
+        },
+        {
+          "flush": 138,
+          "old_rows": 71658240,
+          "output_rows": 72255392,
+          "previous_output_rows": 63298112
+        },
+        {
+          "flush": 153,
+          "old_rows": 80615520,
+          "output_rows": 81212672,
+          "previous_output_rows": 72255392
+        },
+        {
+          "flush": 168,
+          "old_rows": 89572800,
+          "output_rows": 90169952,
+          "previous_output_rows": 81212672
+        },
+        {
+          "flush": 183,
+          "old_rows": 98530080,
+          "output_rows": 99127232,
+          "previous_output_rows": 90169952
+        }
+      ]
+    }
+  },
+  "runs": [
+    {
+      "case": "high-budget",
+      "version": "full",
+      "PublishNS": 1200900,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 15866033400,
+      "FlushNS": 95828400,
+      "SyncNS": 6673400,
+      "ProcessCPUNS": 24531250000,
+      "AllocBytes": 2423341168,
+      "AllocObjects": 1022462,
+      "GCs": 37,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 75272,
+          "WALFrames": 116098,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34598405,
+          "MergeBytes": 779972,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 9485765600,
+          "SortNS": 0
+        }
+      ],
+      "pair": 1,
+      "online": {
+        "Flushes": [
+          {
+            "ID": 0,
+            "Rows": 597199,
+            "Bytes": 700393
+          },
+          {
+            "ID": 1,
+            "Rows": 597329,
+            "Bytes": 1486231
+          },
+          {
+            "ID": 2,
+            "Rows": 597233,
+            "Bytes": 701181
+          },
+          {
+            "ID": 3,
+            "Rows": 597281,
+            "Bytes": 1427031
+          },
+          {
+            "ID": 4,
+            "Rows": 597219,
+            "Bytes": 695381
+          },
+          {
+            "ID": 5,
+            "Rows": 597184,
+            "Bytes": 762586
+          },
+          {
+            "ID": 6,
+            "Rows": 597174,
+            "Bytes": 1448231
+          },
+          {
+            "ID": 7,
+            "Rows": 597373,
+            "Bytes": 695326
+          },
+          {
+            "ID": 8,
+            "Rows": 597329,
+            "Bytes": 1468646
+          },
+          {
+            "ID": 9,
+            "Rows": 597254,
+            "Bytes": 695321
+          },
+          {
+            "ID": 10,
+            "Rows": 597192,
+            "Bytes": 824690
+          },
+          {
+            "ID": 11,
+            "Rows": 597200,
+            "Bytes": 1409780
+          },
+          {
+            "ID": 12,
+            "Rows": 597599,
+            "Bytes": 694648
+          },
+          {
+            "ID": 13,
+            "Rows": 597303,
+            "Bytes": 1502691
+          },
+          {
+            "ID": 14,
+            "Rows": 597156,
+            "Bytes": 694822
+          },
+          {
+            "ID": 15,
+            "Rows": 597251,
+            "Bytes": 878742
+          },
+          {
+            "ID": 16,
+            "Rows": 597157,
+            "Bytes": 1379967
+          },
+          {
+            "ID": 17,
+            "Rows": 597317,
+            "Bytes": 695780
+          },
+          {
+            "ID": 18,
+            "Rows": 597222,
+            "Bytes": 1531827
+          },
+          {
+            "ID": 19,
+            "Rows": 597294,
+            "Bytes": 694117
+          },
+          {
+            "ID": 20,
+            "Rows": 597420,
+            "Bytes": 939376
+          },
+          {
+            "ID": 21,
+            "Rows": 597197,
+            "Bytes": 1342901
+          },
+          {
+            "ID": 22,
+            "Rows": 597215,
+            "Bytes": 695360
+          },
+          {
+            "ID": 23,
+            "Rows": 597717,
+            "Bytes": 1556261
+          },
+          {
+            "ID": 24,
+            "Rows": 597176,
+            "Bytes": 694693
+          },
+          {
+            "ID": 25,
+            "Rows": 597187,
+            "Bytes": 999987
+          },
+          {
+            "ID": 26,
+            "Rows": 597173,
+            "Bytes": 1309178
+          },
+          {
+            "ID": 27,
+            "Rows": 597191,
+            "Bytes": 695836
+          },
+          {
+            "ID": 28,
+            "Rows": 597177,
+            "Bytes": 1566880
+          },
+          {
+            "ID": 29,
+            "Rows": 597279,
+            "Bytes": 697641
+          },
+          {
+            "ID": 30,
+            "Rows": 597225,
+            "Bytes": 1069952
+          },
+          {
+            "ID": 31,
+            "Rows": 597237,
+            "Bytes": 1270882
+          },
+          {
+            "ID": 32,
+            "Rows": 597445,
+            "Bytes": 695779
+          },
+          {
+            "ID": 34,
+            "Rows": 290095,
+            "Bytes": 676288
+          }
+        ],
+        "Merges": [
+          {
+            "Inputs": [
+              {
+                "ID": 32,
+                "Rows": 597445,
+                "Bytes": 695779
+              },
+              {
+                "ID": 31,
+                "Rows": 597237,
+                "Bytes": 1270882
+              },
+              {
+                "ID": 30,
+                "Rows": 597225,
+                "Bytes": 1069952
+              },
+              {
+                "ID": 29,
+                "Rows": 597279,
+                "Bytes": 697641
+              },
+              {
+                "ID": 28,
+                "Rows": 597177,
+                "Bytes": 1566880
+              },
+              {
+                "ID": 27,
+                "Rows": 597191,
+                "Bytes": 695836
+              },
+              {
+                "ID": 26,
+                "Rows": 597173,
+                "Bytes": 1309178
+              },
+              {
+                "ID": 25,
+                "Rows": 597187,
+                "Bytes": 999987
+              },
+              {
+                "ID": 24,
+                "Rows": 597176,
+                "Bytes": 694693
+              },
+              {
+                "ID": 23,
+                "Rows": 597717,
+                "Bytes": 1556261
+              },
+              {
+                "ID": 22,
+                "Rows": 597215,
+                "Bytes": 695360
+              },
+              {
+                "ID": 21,
+                "Rows": 597197,
+                "Bytes": 1342901
+              },
+              {
+                "ID": 20,
+                "Rows": 597420,
+                "Bytes": 939376
+              },
+              {
+                "ID": 19,
+                "Rows": 597294,
+                "Bytes": 694117
+              },
+              {
+                "ID": 18,
+                "Rows": 597222,
+                "Bytes": 1531827
+              },
+              {
+                "ID": 17,
+                "Rows": 597317,
+                "Bytes": 695780
+              },
+              {
+                "ID": 16,
+                "Rows": 597157,
+                "Bytes": 1379967
+              },
+              {
+                "ID": 15,
+                "Rows": 597251,
+                "Bytes": 878742
+              },
+              {
+                "ID": 14,
+                "Rows": 597156,
+                "Bytes": 694822
+              },
+              {
+                "ID": 13,
+                "Rows": 597303,
+                "Bytes": 1502691
+              },
+              {
+                "ID": 12,
+                "Rows": 597599,
+                "Bytes": 694648
+              },
+              {
+                "ID": 11,
+                "Rows": 597200,
+                "Bytes": 1409780
+              },
+              {
+                "ID": 10,
+                "Rows": 597192,
+                "Bytes": 824690
+              },
+              {
+                "ID": 9,
+                "Rows": 597254,
+                "Bytes": 695321
+              },
+              {
+                "ID": 8,
+                "Rows": 597329,
+                "Bytes": 1468646
+              },
+              {
+                "ID": 7,
+                "Rows": 597373,
+                "Bytes": 695326
+              },
+              {
+                "ID": 6,
+                "Rows": 597174,
+                "Bytes": 1448231
+              },
+              {
+                "ID": 5,
+                "Rows": 597184,
+                "Bytes": 762586
+              },
+              {
+                "ID": 4,
+                "Rows": 597219,
+                "Bytes": 695381
+              },
+              {
+                "ID": 3,
+                "Rows": 597281,
+                "Bytes": 1427031
+              },
+              {
+                "ID": 2,
+                "Rows": 597233,
+                "Bytes": 701181
+              },
+              {
+                "ID": 1,
+                "Rows": 597329,
+                "Bytes": 1486231
+              },
+              {
+                "ID": 0,
+                "Rows": 597199,
+                "Bytes": 700393
+              }
+            ],
+            "Output": {
+              "ID": 33,
+              "Rows": 19709905,
+              "Bytes": 779972
+            }
+          }
+        ],
+        "ActiveParts": 2,
+        "ArchiveFiles": 1,
+        "LiveArchive": 1456260,
+        "PhysicalArchive": 1456260,
+        "OldRows": 19112460,
+        "OldRowsPerMillion": 955623.0,
+        "PreviousOutputRows": 0
+      },
+      "reads": {
+        "four": {
+          "Count": 4096,
+          "Rows": 16384,
+          "Frames": 507,
+          "FileBytes": 4357318,
+          "DecodedBytes": 32293272,
+          "TotalNS": 189889800,
+          "P99NS": 462400
+        },
+        "latest": {
+          "Count": 1000,
+          "Rows": 1000,
+          "Frames": 178,
+          "FileBytes": 1232847,
+          "DecodedBytes": 10547105,
+          "TotalNS": 65300200,
+          "P99NS": 520800
+        },
+        "long": {
+          "Count": 256,
+          "Rows": 20480,
+          "Frames": 186,
+          "FileBytes": 1470377,
+          "DecodedBytes": 11580739,
+          "TotalNS": 62002100,
+          "P99NS": 1324100
+        }
+      }
+    },
+    {
+      "case": "high-budget",
+      "version": "latest16",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 13268680100,
+      "FlushNS": 116661600,
+      "SyncNS": 5627700,
+      "ProcessCPUNS": 22593750000,
+      "AllocBytes": 2419875936,
+      "AllocObjects": 1014050,
+      "GCs": 36,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 73959,
+          "WALFrames": 115327,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34568312,
+          "MergeBytes": 635913,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 6650232900,
+          "SortNS": 0
+        }
+      ],
+      "pair": 1,
+      "online": {
+        "Flushes": [
+          {
+            "ID": 0,
+            "Rows": 597299,
+            "Bytes": 700884
+          },
+          {
+            "ID": 1,
+            "Rows": 597154,
+            "Bytes": 1478704
+          },
+          {
+            "ID": 2,
+            "Rows": 597238,
+            "Bytes": 701383
+          },
+          {
+            "ID": 3,
+            "Rows": 597289,
+            "Bytes": 1429751
+          },
+          {
+            "ID": 4,
+            "Rows": 597206,
+            "Bytes": 695112
+          },
+          {
+            "ID": 5,
+            "Rows": 597266,
+            "Bytes": 755297
+          },
+          {
+            "ID": 6,
+            "Rows": 597439,
+            "Bytes": 1451817
+          },
+          {
+            "ID": 7,
+            "Rows": 597287,
+            "Bytes": 695445
+          },
+          {
+            "ID": 8,
+            "Rows": 597275,
+            "Bytes": 1467313
+          },
+          {
+            "ID": 9,
+            "Rows": 597406,
+            "Bytes": 695243
+          },
+          {
+            "ID": 10,
+            "Rows": 597222,
+            "Bytes": 822086
+          },
+          {
+            "ID": 11,
+            "Rows": 597291,
+            "Bytes": 1420678
+          },
+          {
+            "ID": 12,
+            "Rows": 597172,
+            "Bytes": 694068
+          },
+          {
+            "ID": 13,
+            "Rows": 597235,
+            "Bytes": 1503064
+          },
+          {
+            "ID": 14,
+            "Rows": 597474,
+            "Bytes": 694656
+          },
+          {
+            "ID": 15,
+            "Rows": 597178,
+            "Bytes": 882417
+          },
+          {
+            "ID": 16,
+            "Rows": 597183,
+            "Bytes": 1379247
+          },
+          {
+            "ID": 17,
+            "Rows": 597282,
+            "Bytes": 695149
+          },
+          {
+            "ID": 18,
+            "Rows": 597414,
+            "Bytes": 1532773
+          },
+          {
+            "ID": 19,
+            "Rows": 598591,
+            "Bytes": 696784
+          },
+          {
+            "ID": 20,
+            "Rows": 597152,
+            "Bytes": 938949
+          },
+          {
+            "ID": 21,
+            "Rows": 597398,
+            "Bytes": 1342072
+          },
+          {
+            "ID": 22,
+            "Rows": 597274,
+            "Bytes": 695547
+          },
+          {
+            "ID": 23,
+            "Rows": 597170,
+            "Bytes": 1550267
+          },
+          {
+            "ID": 24,
+            "Rows": 597322,
+            "Bytes": 694356
+          },
+          {
+            "ID": 25,
+            "Rows": 597201,
+            "Bytes": 994435
+          },
+          {
+            "ID": 26,
+            "Rows": 597313,
+            "Bytes": 1309300
+          },
+          {
+            "ID": 27,
+            "Rows": 597213,
+            "Bytes": 695684
+          },
+          {
+            "ID": 28,
+            "Rows": 597296,
+            "Bytes": 1558767
+          },
+          {
+            "ID": 29,
+            "Rows": 597196,
+            "Bytes": 694391
+          },
+          {
+            "ID": 30,
+            "Rows": 597733,
+            "Bytes": 1062466
+          },
+          {
+            "ID": 31,
+            "Rows": 597284,
+            "Bytes": 1270133
+          },
+          {
+            "ID": 32,
+            "Rows": 597204,
+            "Bytes": 694314
+          },
+          {
+            "ID": 34,
+            "Rows": 288343,
+            "Bytes": 675760
+          }
+        ],
+        "Merges": [
+          {
+            "Inputs": [
+              {
+                "ID": 32,
+                "Rows": 597204,
+                "Bytes": 694314
+              },
+              {
+                "ID": 31,
+                "Rows": 597284,
+                "Bytes": 1270133
+              },
+              {
+                "ID": 30,
+                "Rows": 597733,
+                "Bytes": 1062466
+              },
+              {
+                "ID": 29,
+                "Rows": 597196,
+                "Bytes": 694391
+              },
+              {
+                "ID": 28,
+                "Rows": 597296,
+                "Bytes": 1558767
+              },
+              {
+                "ID": 27,
+                "Rows": 597213,
+                "Bytes": 695684
+              },
+              {
+                "ID": 26,
+                "Rows": 597313,
+                "Bytes": 1309300
+              },
+              {
+                "ID": 25,
+                "Rows": 597201,
+                "Bytes": 994435
+              },
+              {
+                "ID": 24,
+                "Rows": 597322,
+                "Bytes": 694356
+              },
+              {
+                "ID": 23,
+                "Rows": 597170,
+                "Bytes": 1550267
+              },
+              {
+                "ID": 22,
+                "Rows": 597274,
+                "Bytes": 695547
+              },
+              {
+                "ID": 21,
+                "Rows": 597398,
+                "Bytes": 1342072
+              },
+              {
+                "ID": 20,
+                "Rows": 597152,
+                "Bytes": 938949
+              },
+              {
+                "ID": 19,
+                "Rows": 598591,
+                "Bytes": 696784
+              },
+              {
+                "ID": 18,
+                "Rows": 597414,
+                "Bytes": 1532773
+              },
+              {
+                "ID": 17,
+                "Rows": 597282,
+                "Bytes": 695149
+              }
+            ],
+            "Output": {
+              "ID": 33,
+              "Rows": 9558043,
+              "Bytes": 635913
+            }
+          }
+        ],
+        "ActiveParts": 19,
+        "ArchiveFiles": 2,
+        "LiveArchive": 18778838,
+        "PhysicalArchive": 35204225,
+        "OldRows": 8960839,
+        "OldRowsPerMillion": 448041.95,
+        "PreviousOutputRows": 0
+      },
+      "reads": {
+        "four": {
+          "Count": 4096,
+          "Rows": 16384,
+          "Frames": 4902,
+          "FileBytes": 43726955,
+          "DecodedBytes": 312028335,
+          "TotalNS": 1110855400,
+          "P99NS": 1412900
+        },
+        "latest": {
+          "Count": 1000,
+          "Rows": 1000,
+          "Frames": 178,
+          "FileBytes": 1232313,
+          "DecodedBytes": 10546789,
+          "TotalNS": 67788200,
+          "P99NS": 406200
+        },
+        "long": {
+          "Count": 256,
+          "Rows": 20480,
+          "Frames": 2062,
+          "FileBytes": 19113897,
+          "DecodedBytes": 130101578,
+          "TotalNS": 454316800,
+          "P99NS": 5030000
+        }
+      }
+    },
+    {
+      "case": "high-budget",
+      "version": "latest16",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 16718749800,
+      "FlushNS": 114574800,
+      "SyncNS": 5108800,
+      "ProcessCPUNS": 25437500000,
+      "AllocBytes": 2414510704,
+      "AllocObjects": 1005264,
+      "GCs": 36,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 68361,
+          "WALFrames": 112102,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34557892,
+          "MergeBytes": 635160,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 9242079800,
+          "SortNS": 0
+        }
+      ],
+      "pair": 2,
+      "online": {
+        "Flushes": [
+          {
+            "ID": 0,
+            "Rows": 597286,
+            "Bytes": 694141
+          },
+          {
+            "ID": 1,
+            "Rows": 597181,
+            "Bytes": 1482714
+          },
+          {
+            "ID": 2,
+            "Rows": 597465,
+            "Bytes": 695034
+          },
+          {
+            "ID": 3,
+            "Rows": 597345,
+            "Bytes": 1429228
+          },
+          {
+            "ID": 4,
+            "Rows": 597213,
+            "Bytes": 695196
+          },
+          {
+            "ID": 5,
+            "Rows": 597435,
+            "Bytes": 760500
+          },
+          {
+            "ID": 6,
+            "Rows": 597315,
+            "Bytes": 1449646
+          },
+          {
+            "ID": 7,
+            "Rows": 597171,
+            "Bytes": 700920
+          },
+          {
+            "ID": 8,
+            "Rows": 597165,
+            "Bytes": 1467257
+          },
+          {
+            "ID": 9,
+            "Rows": 597180,
+            "Bytes": 694879
+          },
+          {
+            "ID": 10,
+            "Rows": 597368,
+            "Bytes": 816169
+          },
+          {
+            "ID": 11,
+            "Rows": 597259,
+            "Bytes": 1414359
+          },
+          {
+            "ID": 12,
+            "Rows": 597157,
+            "Bytes": 694199
+          },
+          {
+            "ID": 13,
+            "Rows": 597268,
+            "Bytes": 1496727
+          },
+          {
+            "ID": 14,
+            "Rows": 597279,
+            "Bytes": 695937
+          },
+          {
+            "ID": 15,
+            "Rows": 597247,
+            "Bytes": 877164
+          },
+          {
+            "ID": 16,
+            "Rows": 597274,
+            "Bytes": 1373188
+          },
+          {
+            "ID": 17,
+            "Rows": 597365,
+            "Bytes": 701029
+          },
+          {
+            "ID": 18,
+            "Rows": 597274,
+            "Bytes": 1528941
+          },
+          {
+            "ID": 19,
+            "Rows": 597276,
+            "Bytes": 694363
+          },
+          {
+            "ID": 20,
+            "Rows": 597274,
+            "Bytes": 944121
+          },
+          {
+            "ID": 21,
+            "Rows": 597173,
+            "Bytes": 1344054
+          },
+          {
+            "ID": 22,
+            "Rows": 597344,
+            "Bytes": 695309
+          },
+          {
+            "ID": 23,
+            "Rows": 597320,
+            "Bytes": 1546198
+          },
+          {
+            "ID": 24,
+            "Rows": 597195,
+            "Bytes": 697762
+          },
+          {
+            "ID": 25,
+            "Rows": 597250,
+            "Bytes": 1007450
+          },
+          {
+            "ID": 26,
+            "Rows": 597154,
+            "Bytes": 1300855
+          },
+          {
+            "ID": 27,
+            "Rows": 597240,
+            "Bytes": 695134
+          },
+          {
+            "ID": 28,
+            "Rows": 597218,
+            "Bytes": 1567260
+          },
+          {
+            "ID": 29,
+            "Rows": 598089,
+            "Bytes": 698324
+          },
+          {
+            "ID": 30,
+            "Rows": 598438,
+            "Bytes": 1058914
+          },
+          {
+            "ID": 31,
+            "Rows": 597234,
+            "Bytes": 1268142
+          },
+          {
+            "ID": 32,
+            "Rows": 597363,
+            "Bytes": 696719
+          },
+          {
+            "ID": 34,
+            "Rows": 288185,
+            "Bytes": 676059
+          }
+        ],
+        "Merges": [
+          {
+            "Inputs": [
+              {
+                "ID": 32,
+                "Rows": 597363,
+                "Bytes": 696719
+              },
+              {
+                "ID": 31,
+                "Rows": 597234,
+                "Bytes": 1268142
+              },
+              {
+                "ID": 30,
+                "Rows": 598438,
+                "Bytes": 1058914
+              },
+              {
+                "ID": 29,
+                "Rows": 598089,
+                "Bytes": 698324
+              },
+              {
+                "ID": 28,
+                "Rows": 597218,
+                "Bytes": 1567260
+              },
+              {
+                "ID": 27,
+                "Rows": 597240,
+                "Bytes": 695134
+              },
+              {
+                "ID": 26,
+                "Rows": 597154,
+                "Bytes": 1300855
+              },
+              {
+                "ID": 25,
+                "Rows": 597250,
+                "Bytes": 1007450
+              },
+              {
+                "ID": 24,
+                "Rows": 597195,
+                "Bytes": 697762
+              },
+              {
+                "ID": 23,
+                "Rows": 597320,
+                "Bytes": 1546198
+              },
+              {
+                "ID": 22,
+                "Rows": 597344,
+                "Bytes": 695309
+              },
+              {
+                "ID": 21,
+                "Rows": 597173,
+                "Bytes": 1344054
+              },
+              {
+                "ID": 20,
+                "Rows": 597274,
+                "Bytes": 944121
+              },
+              {
+                "ID": 19,
+                "Rows": 597276,
+                "Bytes": 694363
+              },
+              {
+                "ID": 18,
+                "Rows": 597274,
+                "Bytes": 1528941
+              },
+              {
+                "ID": 17,
+                "Rows": 597365,
+                "Bytes": 701029
+              }
+            ],
+            "Output": {
+              "ID": 33,
+              "Rows": 9558207,
+              "Bytes": 635160
+            }
+          }
+        ],
+        "ActiveParts": 19,
+        "ArchiveFiles": 2,
+        "LiveArchive": 18748477,
+        "PhysicalArchive": 35193052,
+        "OldRows": 8960844,
+        "OldRowsPerMillion": 448042.2,
+        "PreviousOutputRows": 0
+      },
+      "reads": {
+        "four": {
+          "Count": 4096,
+          "Rows": 16384,
+          "Frames": 4906,
+          "FileBytes": 43697170,
+          "DecodedBytes": 312167697,
+          "TotalNS": 708491500,
+          "P99NS": 706500
+        },
+        "latest": {
+          "Count": 1000,
+          "Rows": 1000,
+          "Frames": 178,
+          "FileBytes": 1232610,
+          "DecodedBytes": 10546733,
+          "TotalNS": 27552500,
+          "P99NS": 156600
+        },
+        "long": {
+          "Count": 256,
+          "Rows": 20480,
+          "Frames": 2061,
+          "FileBytes": 19082152,
+          "DecodedBytes": 130038362,
+          "TotalNS": 517710300,
+          "P99NS": 6292100
+        }
+      },
+      "final": {
+        "FinalizeNS": 2831232300,
+        "Checked": 20000000,
+        "Four": {
+          "Count": 256,
+          "TotalNS": 4385100,
+          "P99NS": 194000
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 18971800,
+          "P99NS": 144800
+        },
+        "Long": {
+          "Count": 128,
+          "TotalNS": 1383400,
+          "P99NS": 105600
+        },
+        "disk": {
+          "logical": 6725733,
+          "allocated": 6729752,
+          "wal": 20,
+          "wal_allocated": 24,
+          "files": {
+            "data\\p473352-000000000003.qvp": 475716,
+            "MANIFEST": 17,
+            "SERIES": 6250000
+          }
+        },
+        "qvp_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401"
+      }
+    },
+    {
+      "case": "high-budget",
+      "version": "full",
+      "PublishNS": 0,
+      "Points": 20000000,
+      "Series": 250000,
+      "Writers": 1,
+      "Batch": 1,
+      "Checks": 195,
+      "FeedNS": 19071716900,
+      "FlushNS": 126481100,
+      "SyncNS": 4999100,
+      "ProcessCPUNS": 29453125000,
+      "AllocBytes": 2433814104,
+      "AllocObjects": 1014083,
+      "GCs": 37,
+      "Tables": [
+        {
+          "APICalls": 20000000,
+          "IngestBlocks": 64203,
+          "WALFrames": 110005,
+          "Commits": 34,
+          "PartsWritten": 34,
+          "Merges": 1,
+          "PartBytes": 34507988,
+          "MergeBytes": 780425,
+          "DamagedParts": 0,
+          "Reservation": {
+            "Limit": 67108864,
+            "Used": 589824,
+            "Peak": 67108864,
+            "Waiting": 0
+          },
+          "SealWaitNS": 0,
+          "BlockedSeals": 0,
+          "CommitNS": 10751039400,
+          "SortNS": 0
+        }
+      ],
+      "pair": 2,
+      "online": {
+        "Flushes": [
+          {
+            "ID": 0,
+            "Rows": 598862,
+            "Bytes": 694780
+          },
+          {
+            "ID": 1,
+            "Rows": 597365,
+            "Bytes": 1485737
+          },
+          {
+            "ID": 2,
+            "Rows": 597281,
+            "Bytes": 694328
+          },
+          {
+            "ID": 3,
+            "Rows": 597273,
+            "Bytes": 1424621
+          },
+          {
+            "ID": 4,
+            "Rows": 597359,
+            "Bytes": 695065
+          },
+          {
+            "ID": 5,
+            "Rows": 597154,
+            "Bytes": 747360
+          },
+          {
+            "ID": 6,
+            "Rows": 597406,
+            "Bytes": 1450290
+          },
+          {
+            "ID": 7,
+            "Rows": 597381,
+            "Bytes": 700885
+          },
+          {
+            "ID": 8,
+            "Rows": 597211,
+            "Bytes": 1462668
+          },
+          {
+            "ID": 9,
+            "Rows": 597165,
+            "Bytes": 695468
+          },
+          {
+            "ID": 10,
+            "Rows": 597201,
+            "Bytes": 808767
+          },
+          {
+            "ID": 11,
+            "Rows": 597299,
+            "Bytes": 1416491
+          },
+          {
+            "ID": 12,
+            "Rows": 597389,
+            "Bytes": 694671
+          },
+          {
+            "ID": 13,
+            "Rows": 597238,
+            "Bytes": 1488090
+          },
+          {
+            "ID": 14,
+            "Rows": 597208,
+            "Bytes": 694370
+          },
+          {
+            "ID": 15,
+            "Rows": 597281,
+            "Bytes": 877136
+          },
+          {
+            "ID": 16,
+            "Rows": 597183,
+            "Bytes": 1386022
+          },
+          {
+            "ID": 17,
+            "Rows": 597212,
+            "Bytes": 694232
+          },
+          {
+            "ID": 18,
+            "Rows": 597358,
+            "Bytes": 1525587
+          },
+          {
+            "ID": 19,
+            "Rows": 597264,
+            "Bytes": 694983
+          },
+          {
+            "ID": 20,
+            "Rows": 597246,
+            "Bytes": 931715
+          },
+          {
+            "ID": 21,
+            "Rows": 597242,
+            "Bytes": 1340867
+          },
+          {
+            "ID": 22,
+            "Rows": 597376,
+            "Bytes": 695148
+          },
+          {
+            "ID": 23,
+            "Rows": 597382,
+            "Bytes": 1542882
+          },
+          {
+            "ID": 24,
+            "Rows": 597187,
+            "Bytes": 697633
+          },
+          {
+            "ID": 25,
+            "Rows": 597992,
+            "Bytes": 999293
+          },
+          {
+            "ID": 26,
+            "Rows": 597220,
+            "Bytes": 1310599
+          },
+          {
+            "ID": 27,
+            "Rows": 597242,
+            "Bytes": 695054
+          },
+          {
+            "ID": 28,
+            "Rows": 597520,
+            "Bytes": 1566894
+          },
+          {
+            "ID": 29,
+            "Rows": 597400,
+            "Bytes": 695065
+          },
+          {
+            "ID": 30,
+            "Rows": 597424,
+            "Bytes": 1055604
+          },
+          {
+            "ID": 31,
+            "Rows": 597252,
+            "Bytes": 1275010
+          },
+          {
+            "ID": 32,
+            "Rows": 597838,
+            "Bytes": 694616
+          },
+          {
+            "ID": 34,
+            "Rows": 286589,
+            "Bytes": 676057
+          }
+        ],
+        "Merges": [
+          {
+            "Inputs": [
+              {
+                "ID": 32,
+                "Rows": 597838,
+                "Bytes": 694616
+              },
+              {
+                "ID": 31,
+                "Rows": 597252,
+                "Bytes": 1275010
+              },
+              {
+                "ID": 30,
+                "Rows": 597424,
+                "Bytes": 1055604
+              },
+              {
+                "ID": 29,
+                "Rows": 597400,
+                "Bytes": 695065
+              },
+              {
+                "ID": 28,
+                "Rows": 597520,
+                "Bytes": 1566894
+              },
+              {
+                "ID": 27,
+                "Rows": 597242,
+                "Bytes": 695054
+              },
+              {
+                "ID": 26,
+                "Rows": 597220,
+                "Bytes": 1310599
+              },
+              {
+                "ID": 25,
+                "Rows": 597992,
+                "Bytes": 999293
+              },
+              {
+                "ID": 24,
+                "Rows": 597187,
+                "Bytes": 697633
+              },
+              {
+                "ID": 23,
+                "Rows": 597382,
+                "Bytes": 1542882
+              },
+              {
+                "ID": 22,
+                "Rows": 597376,
+                "Bytes": 695148
+              },
+              {
+                "ID": 21,
+                "Rows": 597242,
+                "Bytes": 1340867
+              },
+              {
+                "ID": 20,
+                "Rows": 597246,
+                "Bytes": 931715
+              },
+              {
+                "ID": 19,
+                "Rows": 597264,
+                "Bytes": 694983
+              },
+              {
+                "ID": 18,
+                "Rows": 597358,
+                "Bytes": 1525587
+              },
+              {
+                "ID": 17,
+                "Rows": 597212,
+                "Bytes": 694232
+              },
+              {
+                "ID": 16,
+                "Rows": 597183,
+                "Bytes": 1386022
+              },
+              {
+                "ID": 15,
+                "Rows": 597281,
+                "Bytes": 877136
+              },
+              {
+                "ID": 14,
+                "Rows": 597208,
+                "Bytes": 694370
+              },
+              {
+                "ID": 13,
+                "Rows": 597238,
+                "Bytes": 1488090
+              },
+              {
+                "ID": 12,
+                "Rows": 597389,
+                "Bytes": 694671
+              },
+              {
+                "ID": 11,
+                "Rows": 597299,
+                "Bytes": 1416491
+              },
+              {
+                "ID": 10,
+                "Rows": 597201,
+                "Bytes": 808767
+              },
+              {
+                "ID": 9,
+                "Rows": 597165,
+                "Bytes": 695468
+              },
+              {
+                "ID": 8,
+                "Rows": 597211,
+                "Bytes": 1462668
+              },
+              {
+                "ID": 7,
+                "Rows": 597381,
+                "Bytes": 700885
+              },
+              {
+                "ID": 6,
+                "Rows": 597406,
+                "Bytes": 1450290
+              },
+              {
+                "ID": 5,
+                "Rows": 597154,
+                "Bytes": 747360
+              },
+              {
+                "ID": 4,
+                "Rows": 597359,
+                "Bytes": 695065
+              },
+              {
+                "ID": 3,
+                "Rows": 597273,
+                "Bytes": 1424621
+              },
+              {
+                "ID": 2,
+                "Rows": 597281,
+                "Bytes": 694328
+              },
+              {
+                "ID": 1,
+                "Rows": 597365,
+                "Bytes": 1485737
+              },
+              {
+                "ID": 0,
+                "Rows": 598862,
+                "Bytes": 694780
+              }
+            ],
+            "Output": {
+              "ID": 33,
+              "Rows": 19713411,
+              "Bytes": 780425
+            }
+          }
+        ],
+        "ActiveParts": 2,
+        "ArchiveFiles": 1,
+        "LiveArchive": 1456482,
+        "PhysicalArchive": 1456482,
+        "OldRows": 19115573,
+        "OldRowsPerMillion": 955778.65,
+        "PreviousOutputRows": 0
+      },
+      "reads": {
+        "four": {
+          "Count": 4096,
+          "Rows": 16384,
+          "Frames": 505,
+          "FileBytes": 4341086,
+          "DecodedBytes": 32163675,
+          "TotalNS": 106764200,
+          "P99NS": 254800
+        },
+        "latest": {
+          "Count": 1000,
+          "Rows": 1000,
+          "Frames": 178,
+          "FileBytes": 1232602,
+          "DecodedBytes": 10546454,
+          "TotalNS": 27887400,
+          "P99NS": 150200
+        },
+        "long": {
+          "Count": 256,
+          "Rows": 20480,
+          "Frames": 187,
+          "FileBytes": 1472232,
+          "DecodedBytes": 11590881,
+          "TotalNS": 32169000,
+          "P99NS": 442000
+        }
+      },
+      "final": {
+        "FinalizeNS": 447963700,
+        "Checked": 20000000,
+        "Four": {
+          "Count": 256,
+          "TotalNS": 4163400,
+          "P99NS": 175100
+        },
+        "Latest": {
+          "Count": 1000,
+          "TotalNS": 18993800,
+          "P99NS": 139900
+        },
+        "Long": {
+          "Count": 128,
+          "TotalNS": 1472800,
+          "P99NS": 148100
+        },
+        "disk": {
+          "logical": 6725733,
+          "allocated": 6729752,
+          "wal": 20,
+          "wal_allocated": 24,
+          "files": {
+            "data\\p473352-000000000003.qvp": 475716,
+            "MANIFEST": 17,
+            "SERIES": 6250000
+          }
+        },
+        "qvp_sha256": "ad11f7133b2ffa2c666536230af12fde4144e667fa6c7f0f589bd9fa7d1a1401"
+      }
+    }
+  ]
+}

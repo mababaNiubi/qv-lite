@@ -1,0 +1,310 @@
+package engine
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+const partialStudyLimit = 32
+const partialStudyWidth = 16
+const partialStudySeries = 250_000
+
+// 开关只存在于实验二进制，强制最终压实仍走全区路径。
+var partialStudyEnabled bool
+var partialStudyActive *partialStudyRun
+
+func latest16StudyInputs(parts []*part, limit int) []*part {
+	if partialStudyEnabled && limit == partialStudyLimit && len(parts) == limit+1 {
+		// 分区内 ID 从新到旧。合并连续最新区后写入更大的 ID，
+		// 不会越过任何保留区的覆盖优先级。
+		return parts[:partialStudyWidth]
+	}
+	return parts
+}
+
+type partialStudyExtent struct {
+	ID, Rows uint64
+	Bytes    int64
+}
+
+func observePartialExtent(p *part) partialStudyExtent {
+	return partialStudyExtent{p.id, p.rows, p.size + archiveHeaderSize}
+}
+
+type partialStudyMerge struct {
+	Inputs []partialStudyExtent
+	Output partialStudyExtent
+}
+
+type partialStudyRun struct {
+	Flushes                      []partialStudyExtent
+	Merges                       []partialStudyMerge
+	ActiveParts, ArchiveFiles    int
+	LiveArchive, PhysicalArchive int64
+}
+
+func observePartialFlush(parts []*part) {
+	if s := partialStudyActive; s != nil {
+		for _, p := range parts {
+			s.Flushes = append(s.Flushes, observePartialExtent(p))
+		}
+	}
+}
+
+func observePartialMerge(parts []*part, merged *part) {
+	if s := partialStudyActive; s != nil {
+		m := partialStudyMerge{Inputs: make([]partialStudyExtent, 0, len(parts))}
+		for _, p := range parts {
+			m.Inputs = append(m.Inputs, observePartialExtent(p))
+		}
+		if merged != nil {
+			m.Output = observePartialExtent(merged)
+		}
+		s.Merges = append(s.Merges, m)
+	}
+}
+
+func savePartialStudy(t *testing.T, path string, value any) {
+	t.Helper()
+	b, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(b, '\n'), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func finishPartialWrite(t *testing.T, db *DB, job string) {
+	t.Helper()
+	stats := partialStudyActive
+	partialStudyActive = nil
+	s := db.acquire()
+	stats.ActiveParts = len(s.parts)
+	for _, p := range s.parts {
+		stats.LiveArchive += observePartialExtent(p).Bytes
+	}
+	db.release(s)
+	files, err := filepath.Glob(filepath.Join(db.dir, "data", "*.qvp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stats.ArchiveFiles = len(files)
+	for _, name := range files {
+		f, err := os.Stat(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stats.PhysicalArchive += f.Size()
+	}
+	savePartialStudy(t, filepath.Join(job, "online.json"), stats)
+}
+
+type partialStudyRead struct {
+	Count, Rows, Frames     int
+	FileBytes, DecodedBytes uint64
+	TotalNS, P99NS          int64
+}
+
+// 普通查询在 Open 时已经读取索引。此处只记录读请求进入归档的帧，
+// 因此引擎缓存命中不会计入，字节包含压缩帧头。
+type partialStudyFrameReader struct {
+	io.ReaderAt
+	counts *partialStudyRead
+}
+
+func (r partialStudyFrameReader) ReadAt(dst []byte, off int64) (int, error) {
+	n, err := r.ReaderAt.ReadAt(dst, off)
+	if err == nil {
+		r.counts.Frames++
+		r.counts.FileBytes += uint64(n)
+		r.counts.DecodedBytes += uint64(binary.LittleEndian.Uint32(dst))
+	}
+	return n, err
+}
+
+func TestLatest16StudyRead(t *testing.T) {
+	job := os.Getenv("QV_PARTIAL_JOB")
+	if job == "" {
+		t.Skip("use latest16.py")
+	}
+	b, err := os.ReadFile(filepath.Join(job, "online.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before partialStudyRun
+	if err := json.Unmarshal(b, &before); err != nil {
+		t.Fatal(err)
+	}
+	type shape struct {
+		name                     string
+		requests, points, stride int
+	}
+	results := make(map[string]partialStudyRead)
+	const rounds = writeProfileRows / partialStudySeries
+	for _, test := range []shape{
+		{"four", 4096, 4, 311},
+		{"latest", 1000, 1, 457},
+		{"long", 256, rounds, 997},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			db, err := Open(filepath.Join(job, "db"), Options{Sync: Synced, FlushInterval: -1, WriteBufferBytes: 64 << 20})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			if got := db.PartCount(); got != before.ActiveParts {
+				t.Fatalf("reopen changed the read layout from %d to %d parts", before.ActiveParts, got)
+			}
+			var stats partialStudyRead
+			snap := db.acquire()
+			for _, p := range snap.parts {
+				p.f = partialStudyFrameReader{p.f, &stats}
+			}
+			db.release(snap)
+			durations := make([]int64, test.requests)
+			for i := range durations {
+				id := i * test.stride % partialStudySeries
+				tag := fmt.Sprintf("sensor/%06d", id)
+				if test.name == "latest" {
+					start := monotonicNanos()
+					r, ok, err := db.QueryLatest(tag)
+					durations[i] = monotonicNanos() - start
+					if err != nil || !ok || r != (Sample{Tms: writeProfileTime(rounds - 1), V: writeProfileValue(id, rounds-1)}) {
+						t.Fatalf("%s latest: %v, %v, %v", tag, r, ok, err)
+					}
+					continue
+				}
+				first := 0
+				if test.name == "four" {
+					first = (i * 313) % (rounds - test.points + 1)
+				}
+				start := monotonicNanos()
+				got, err := db.Query(tag, writeProfileTime(first), writeProfileTime(first+test.points-1))
+				durations[i] = monotonicNanos() - start
+				if err != nil || len(got) != test.points {
+					t.Fatalf("%s: got %d points, want %d: %v", tag, len(got), test.points, err)
+				}
+				for j, r := range got {
+					want := Sample{Tms: writeProfileTime(first + j), V: writeProfileValue(id, first+j)}
+					if r.Tms != want.Tms || math.Float64bits(r.V) != math.Float64bits(want.V) {
+						t.Fatalf("%s point %d: %v, want %v", tag, j, r, want)
+					}
+				}
+			}
+			stats.Count, stats.Rows = test.requests, test.requests*test.points
+			for _, ns := range durations {
+				stats.TotalNS += ns
+			}
+			slices.Sort(durations)
+			stats.P99NS = durations[(99*len(durations)+99)/100-1]
+			results[test.name] = stats
+		})
+	}
+	savePartialStudy(t, filepath.Join(job, "reads.json"), results)
+}
+
+func TestLatest16StudyFinal(t *testing.T) {
+	job := os.Getenv("QV_PARTIAL_JOB")
+	if job == "" {
+		t.Skip("use latest16.py")
+	}
+	dir := filepath.Join(job, "db")
+	opts := Options{Sync: Synced, FlushInterval: -1, WriteBufferBytes: 64 << 20}
+	db, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	finalizeNS := packStudyTable(t, db)
+	seq := db.man.currentWatermark()
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	packStudyManifest(t, dir, seq)
+	reopened, err := Open(dir, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	input := &writeProfileInput{tags: make([]string, partialStudySeries)}
+	for i := range input.tags {
+		input.tags[i] = fmt.Sprintf("sensor/%06d", i)
+	}
+	verifyStudyFinal(t, reopened, input, job, finalizeNS)
+}
+
+func TestLatest16StudyLateOverwrite(t *testing.T) {
+	partialStudyEnabled = true
+	defer func() { partialStudyEnabled = false }()
+	dir := t.TempDir()
+	opts := Options{Sync: Synced, FlushInterval: -1, MaxParts: partialStudyLimit}
+	open := func() *DB {
+		db, err := Open(dir, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = db.Close() })
+		return db
+	}
+	db := open()
+	want := make(map[int64]float64)
+	check := func(db *DB) {
+		t.Helper()
+		got, err := db.Query("sensor", 0, 10_000)
+		if err != nil || len(got) != len(want) {
+			t.Fatalf("range got %d, want %d: %v", len(got), len(want), err)
+		}
+		for _, r := range got {
+			if v, ok := want[r.Tms]; !ok || v != r.V {
+				t.Fatalf("late or overwritten point: %v, want %v", r, v)
+			}
+		}
+		last, ok, err := db.QueryLatest("sensor")
+		if err != nil || !ok || last != (Sample{Tms: 10_000, V: want[10_000]}) {
+			t.Fatalf("latest: %v, %v, %v", last, ok, err)
+		}
+	}
+	for i := range 64 {
+		rows := []Point{{"sensor", int64(100 + i), float64(i + 1)}, {"sensor", 20, float64(i + 101)}}
+		if i%7 == 0 || i == 32 || i == 47 || i == 62 {
+			rows = append(rows, Point{"sensor", 10_000, float64(i + 201)})
+		}
+		if err := db.WriteBatch(rows); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Flush(); err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			want[r.Timestamp] = r.Value
+		}
+		if i == 32 || i == 47 || i == 62 {
+			if got := db.PartCount(); got != 18 {
+				t.Fatalf("flush %d: got %d parts, want 18", i+1, got)
+			}
+			check(db)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db = open()
+	check(db)
+	packStudyTable(t, db)
+	if got := db.PartCount(); got != 1 {
+		t.Fatalf("final compaction left %d parts", got)
+	}
+	check(db)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	check(open())
+}

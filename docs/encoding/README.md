@@ -10,6 +10,7 @@
 | 给 Go 代码接一列 Float64、Int64、Bool 或 String | [一阶段输入、选项和编解码 API](../../internal/columncodec/README.md) |
 | 单独保存、压缩和校验一份载荷 | [二阶段记录格式与完整读写示例](../../internal/valuecompress/README.md) |
 | 用固定数据复测，和已有结果比较 | [验证命令、数据准备与对照值](../../cmd/tscompressbench/README.md) |
+| 评估下一次编码改动，了解已经踩过的坑 | [时序编码研究与优化经验](LESSONS_LEARNED.md) |
 
 ## 值从哪里写入
 
@@ -32,7 +33,7 @@ QVP v1 是独立记录的协议，`QVP2` 是 V2 分区文件内数据区正文�
 
 | 入口 | 当前代码怎样写、怎样读 |
 | --- | --- |
-| **Go 单表后端 `tsdbv2`** | 浮点表刷出和合并默认用 `FrameTicks` 写 QVC。每个部件 writer 复用一个一阶段编码器，每段连续的同一序列值写一个 QVC。行组目录保存行数、偏移和长度，部件层负责时间向量、帧压缩与校验。读端从命中的行组取载荷，用 `DecodeRows` 核对行数，再检查是无缺测的 Float64 列。`FloatPrecision=0` 保留输入位，1～7 使用表写入时的精度规则。[值列适配代码](../../tsdbv2/value_column.go) · [写入、刷出和重开的完整例子](../../tsdbv2/README.md#动手看一批数据入库) |
+| **Go 单表后端 `tsdbv2`** | 浮点表刷出和合并默认用 `FrameTicks` 写 QVC。每个部件 writer 复用一个一阶段编码器，每段连续的同一序列值写一个 QVC。行组目录保存行数、偏移和长度，部件层负责时间向量、帧压缩与校验。读端从命中的行组取载荷，用 `DecodeRows` 核对行数，再检查是无缺测的 Float64 列。`FloatPrecision=0` 保留输入位，1～7 使用表写入时的精度规则。[值列适配代码](../../tsdbv2/internal/qvp/value_column.go) · [写入、刷出和重开的完整例子](../../tsdbv2/README.md#动手看一批数据入库) |
 | **历史 HTTP 服务的 V1 试接** | 独立分支 `codex/v1-workspace-snapshot` 保存了按 tag 试写 QVC 的 V1 实现、服务配置和回归。查看源码可运行 `git show codex/v1-workspace-snapshot:tsdb/segment_compression_columncodec.go`。试接的精度条件、标记 12 的使用和读回语义见[段格式记录](archive/storage/SEGMENT_FORMAT_DESIGN.md)。 |
 
 ### 给新调用方接一列值

@@ -2,6 +2,8 @@
 
 这里保留 12 份项目过程文档，以及最初交给项目评审的两阶段压缩提案。各报告中的“当前”“下一步”和“默认”按该轮实验理解。接入代码时，请从维护中的指南查实际入口、格式版本和验证方法。[值列编码接入指南](../README.md)
 
+想从多轮结果追查某种优化为何采用、什么时候会退化，可从经验总结回到原始记录。[时序编码研究与优化经验](../LESSONS_LEARNED.md)
+
 按旧文件名查找时，原 `cmd/tscompressbench/README.md` 的完整实验报告现收为 `baseline/BENCHMARK_PROTOTYPE.md`。其余 11 份过程文档沿用原文件名。
 
 ## 按问题查原始记录
@@ -31,5 +33,5 @@
 存储后端有自己的设计和验收记录。复查值编码之外的提交、索引或网关写入成本时，可直接回到对应专题。
 
 - 单表后端的实际入口、原型测量和架构决策。[tsdbv2 开发指南](../../../tsdbv2/README.md) · [存储研究总结](../../STORAGE_V2_RESEARCH_SUMMARY.md) · [原型验证结果](../../STORAGE_V2_SPIKE_RESULTS.md) · [架构评审](../../STORAGE_V2_DESIGN_REVIEW.md)
-- 先前的写入性能审计、热点剖析和 Simple8b 对照。[九月性能审计](../../performance-audit-2026-09-11/README.md) · [十一月写入测量](../../write-performance-2026-11-05/README.md) · [Simple8b 专项](../../write-performance-2026-11-05/simple8b-round/README.md)
+- 先前的写入性能审计、热点剖析和 Simple8b 对照。九月性能审计可用 `git show codex/v1-workspace-snapshot:docs/performance-audit-2026-09-11/README.md` 查看。[十一月写入测量](../../write-performance-2026-11-05/README.md) · [Simple8b 专项](../../write-performance-2026-11-05/simple8b-round/README.md)
 - 独立维护的架构优化计划、验证步骤及证据。[架构专题](../../architecture-optimization-2026-11-18/README.md) · [优化计划与验收记录](../../optimization-program-2026-11-18/README.md)

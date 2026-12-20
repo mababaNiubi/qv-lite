@@ -17,7 +17,7 @@ func TestSeriesSurviveIncrementalReopens(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FlushInterval: -1}
 			for round := 0; round <= len(tc.tags); round++ {
-				db, err := Open(dir, opts)
+				db, err := openTestTable(dir, opts)
 				if err != nil {
 					t.Fatal(err)
 				}

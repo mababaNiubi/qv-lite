@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -19,7 +18,7 @@ func TestReopenChecksPartitionTimeBounds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{PartitionInterval: tc.was, FlushInterval: -1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -32,19 +31,15 @@ func TestReopenChecksPartitionTimeBounds(t *testing.T) {
 			}
 			other := opts
 			other.PartitionInterval = tc.other
-			if wrong, err := Open(dir, other); err == nil {
-				t.Cleanup(func() { _ = wrong.Close() })
-				first, _ := wrong.Query("gauge", tc.first, tc.first)
-				last, _ := wrong.Query("gauge", tc.end, tc.end)
-				t.Fatalf("opened incompatible partitions: exact queries returned %v and %v", first, last)
-			} else if !errors.Is(err, ErrPartitionInterval) {
-				t.Fatalf("incompatible interval: %v", err)
-			}
-			reopened, err := Open(dir, opts)
+			// 已建表的分区时长来自 TABLES，改变新表默认值不会改变旧表。
+			reopened, err := openTestTable(dir, other)
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = reopened.Close() })
+			if reopened.opts.PartitionInterval != tc.was {
+				t.Fatal("lost stored partition interval")
+			}
 			rows, err := reopened.Query("gauge", tc.first, tc.end)
 			if err != nil || !slices.Equal(rows, []Sample{{tc.first, 1}, {tc.end, 2}}) || reopened.DamagedParts() != 0 {
 				t.Fatalf("reopened with original interval: %v, %v, damaged=%d", rows, err, reopened.DamagedParts())

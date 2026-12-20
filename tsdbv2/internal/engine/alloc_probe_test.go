@@ -18,7 +18,7 @@ func TestPartReadAlloc(t *testing.T) {
 		t.Skip("set QV2_AB=1 to run")
 	}
 	pts := abWorkload(1, 1_000_000, 0, false)
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

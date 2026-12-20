@@ -28,7 +28,7 @@ flowchart LR
 | `Database` | `db-1/TABLES`、`db-1/wal/*.wal`、首段退役后写入的 `db-1/wal/HEAD` | `TABLES` 绑定上级库 ID 与身份，登记表名、表 ID、类型、精度、分区间隔及结构字段版本。库负责追加、同步、恢复与回收，按追加顺序统一分配连续 LSN。同一张表的相邻记录可能跳号。 |
 | 表引擎 | `db-1/t-1/SERIES`、`MANIFEST` 和 `data/p<分区>-<12位序号>.qvp` | `SERIES` 头绑定表 ID，正文把标签映射为表内序列 ID。`MANIFEST` 记录有效归档范围、表检查点、已持久化的序列目录长度及过期边界。每个 QVP 文件可容纳多个带编号的归档范围，数据帧和查询索引置于归档内。 |
 
-示例目录里的 `1` 是创建时分配的数字。查一个点先用库名、表名定位引擎，再用标签查表内序列。即使两表给 `pump-01` 分配了相同序列 ID，也各自解释。同一表内，在相同标签和时间戳上重复写入，以后接收的值为准。独立浮点入口 `tsdbv2.Open` 使用自己的 WAL；带托管身份的表目录要从上级 `OpenStore` 进入。[目录与身份校验](../../tsdbv2/internal/engine/catalog_registry.go) · [表序列目录](../../tsdbv2/internal/engine/catalog.go) · [归档命名与封装](../../tsdbv2/internal/qvp/archive/store.go) · [表打开与恢复](../../tsdbv2/internal/engine/recovery.go)
+示例目录里的 `1` 是创建时分配的数字。查一个点先用库名、表名定位引擎，再用标签查表内序列。即使两表给 `pump-01` 分配了相同序列 ID，也各自解释。同一表内，在相同标签和时间戳上重复写入，以后接收的值为准。所有表都从实例根目录进入，共享所属库的 WAL。[目录与身份校验](../../tsdbv2/internal/engine/catalog_registry.go) · [表序列目录](../../tsdbv2/internal/engine/catalog.go) · [归档命名与封装](../../tsdbv2/internal/qvp/archive/store.go) · [表打开与恢复](../../tsdbv2/internal/engine/recovery.go)
 
 打开 Store 仅读取根目录。第一次打开厂区库时，系统遍历该库的表清单，读取每张表的 MANIFEST，并短暂打开 SERIES 验证表 ID 和检查点所需的长度。需要回放未刷出写入的表会在这一步启动；其他表到第一次取句柄时才加载索引、归档和工作协程。每个已打开的表有摄取和刷盘协程，启用按时间刷盘时还有一个定时协程。库有共享日志写协程和水位处理协程，`Synced` 模式另外启用定期同步。打开过的表由库保留到 Store 关闭，闲置后仍占用已加载的索引、缓存、文件句柄和协程。[库启动与表加载](../../tsdbv2/internal/engine/database.go) · [表协程](../../tsdbv2/internal/engine/engine.go) · [库级协程](../../tsdbv2/internal/engine/db_journal.go)
 

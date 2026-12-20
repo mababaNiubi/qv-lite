@@ -10,11 +10,11 @@
 
 | 触发条件 | 默认阈值 / 入口 | 代码 |
 |---|---|---|
-| 活动内存表写满 | `m.Bytes >= MemtableBytes`（默认 32 MiB） | [write.go](../../tsdbv2/internal/engine/write.go#L130-L132) |
-| 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [flush.go](../../tsdbv2/internal/engine/flush.go#L136-L153) |
-| 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [flush.go](../../tsdbv2/internal/engine/flush.go#L71-L81) |
-| 独立表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [write_budget.go](../../tsdbv2/internal/engine/write_budget.go#L203-L212) |
-| 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go#L226-L241)、[close.go](../../tsdbv2/internal/engine/close.go#L21-L26) |
+| 活动内存表写满 | `m.Bytes >= MemtableBytes`（默认 32 MiB） | [write.go](../../tsdbv2/internal/engine/write.go) |
+| 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [flush.go](../../tsdbv2/internal/engine/flush.go) |
+| 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [flush.go](../../tsdbv2/internal/engine/flush.go) |
+| 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) |
+| 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go)、[close.go](../../tsdbv2/internal/engine/close.go) |
 
 注意两个细节：
 - **空表不封**：`m.Rows == 0 && m.maxSeq == 0` 直接跳过。只有过期点但推进了 `maxSeq` 的表仍会封表推进检查点。
@@ -23,13 +23,13 @@
 
 ## 2. 一次刷盘的 6 步原子提交（崩溃窗口一目了然）
 
-`flushLoop` 取出封表后调用 `commitMemtable(m, true)`（[commit.go](../../tsdbv2/internal/engine/commit.go#L30-L89)）。代码里甚至内置了 `CommitHook(CommitStep)` 用于崩溃测试。
+`flushLoop` 取出封表后调用 `commitMemtable(m, true)`（[commit.go](../../tsdbv2/internal/engine/commit.go)）。代码里甚至内置了 `CommitHook(CommitStep)` 用于崩溃测试。
 
 ```text
   [1. StepSealed]            内存表已封存，磁盘还没动
           │
-          ▼  若 db.synced()（托管表永远为 true，独立表 Synced/有界回放时为 true）：
-             先 flushPending(托管表) + fsync(SERIES)
+          ▼  持久化序列目录
+             先 flushPending() + fsync(SERIES)
              ── 保证后面就算删了 WAL，新序列 ID 也一定能从 SERIES 找回名字！
           │
           ▼  writeMemtableParts(m)：
@@ -40,16 +40,16 @@
           │
           ▼  pw.seal() → archive.Store.Append()：
              把镜像追加进 data/p<分区号>-<代号>.qvp（超 64 MiB 目标就新开一代）
-             durable=true 时会 fsync .qvp 文件（新建一代时还 SyncDir）
+             提交时 fsync .qvp 文件（新建一代时还 SyncDir）
   [3. StepPartsRenamed]      数据已进 .qvp，但 MANIFEST 还没认领
           │
-          ▼  托管表专属：调用 journal.syncThrough(m.maxSeq)
+          ▼  调用 journal.syncThrough(m.maxSeq)
              先把这张表这次要覆盖的共享 WAL 刷盘（确保即使重启也能对齐检查点）
           │
           ▼  publishFlush(m, parts)（拿 mergeMu）：
              重新读一次最新 expireBefore，扔掉 coding 期间整体过期的 part
              调 publishCheckpointLocked()：
-               a) 往 MANIFEST 追加一条记录（adds 新 part + watermark=m.maxSeq [+ seriesBytes]）并按需 fsync
+               a) 往 MANIFEST 追加一条记录（adds 新 part + watermark=m.maxSeq + expireBefore + seriesBytes）并 fsync
   [4. StepManifestCommitted] ★ 原子提交点！过了这里数据就算正式生效了
                b) db.swap()：从 snapshot.sealed 移除 m，加入新 parts，commitGen++
           │
@@ -57,8 +57,7 @@
   [5. StepSnapshotSwapped]   读者已看见新 part，不再看这张旧内存表
           │
           ▼  回收旧 WAL：
-             - 独立表：wal.Retire(m.maxSeq)
-             - 托管表：journal.checkpoint(tableID, m.maxSeq)
+             - journal.checkpoint(tableID, m.maxSeq)
                （只有当某个段上所有相关表的水位都覆盖了它，才会推进双槽 HEAD 并删段）
   [6. StepWALTruncated]      可回收的旧 WAL 段已删
           │
@@ -73,7 +72,7 @@
 | `[4]` 之后、`[5]` 之前 | `MANIFEST` 已经认领了新 `part` 且水位推进到 `m.maxSeq`。重启直接加载新 `part`，跳过 `<= watermark` 的旧 WAL | 不丢不重 |
 | `[5]` 之后、`[6]` 之前 | 新 `part` 已生效，旧 WAL 还没删完。重启同样跳过 `<= watermark` 的旧日志，不影响结果 | 不丢不重 |
 
-> 顺带记住：`publishFlush`、`mergeIfNeededLocked` 和 `Expire` **共用同一个提交函数** `publishCheckpointLocked`（[commit.go](../../tsdbv2/internal/engine/commit.go#L126-L137)），都是在 `mergeMu` 下“先写 `MANIFEST`，再 `swap` 快照”。
+> 顺带记住：`publishFlush`、`mergeIfNeededLocked` 和 `Expire` **共用同一个提交函数** `publishCheckpointLocked`（[commit.go](../../tsdbv2/internal/engine/commit.go)），都是在 `mergeMu` 下“先写 `MANIFEST`，再 `swap` 快照”。
 
 ### 刷盘时的并行压缩（`CompressWorkers`）
 
@@ -113,15 +112,15 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 
 代码在 [close.go](../../tsdbv2/internal/engine/close.go) 和 [store.go](../../tsdbv2/internal/engine/store.go)。
 
-### 正常 `DB.Close()` 顺序
+### `Store.Close()` 内部如何关闭单张表
 1. 拿 `closeMu`（防止和 `PrepareTag`/`PrepareTags` 撞车）。
 2. `stopIngest()`：拒绝新写入，把队列里已经接收的批次全跑完并发布。
 3. `sealLocked()`：把最后一张活动内存表封表。
 4. `flush.waitLocked()`：等所有已封存内存表刷盘完成；再设 `flush.closing = true` 退出刷盘协程。
-5. `close(db.quit)` + `db.done.Wait()`：等 `ingestLoop`、`flushLoop`、`ageLoop`、`syncLoop` 全部退出。
+5. `close(db.quit)` + `db.done.Wait()`：等 `ingestLoop`、`flushLoop`、`ageLoop` 全部退出。
 6. 若 `opts.Sync != SyncOff`，调用 `syncAll()`（同步 `SERIES`、`MANIFEST`、WAL）。
 7. 标记 `db.fail(ErrClosed)`。
-8. `closeFiles()`：拿 `filesMu.Lock()` 和 `mergeMu.Lock()`（确保没有在途查询或同步），关闭所有 `part`、预算工作区、WAL、`SERIES`、`MANIFEST`、`partStore` 和目录锁。
+8. `closeFiles()`：拿 `filesMu.Lock()` 和 `mergeMu.Lock()`（确保没有在途查询或同步），释放预算工作区，关闭`SERIES`、`MANIFEST`、`partStore` 和目录锁。
 
 ### `Store.Close()` / `Database.close()` 顺序
 - `Store.Close()` 先标记自己关闭，再逐个调用已打开库的 `db.close()`，最后释放 `CATALOG` 锁。

@@ -3,7 +3,6 @@ package engine
 import (
 	"fmt"
 	"io"
-	"os"
 	"sync/atomic"
 
 	"github.com/klauspost/compress/zstd"
@@ -20,7 +19,6 @@ type part struct {
 	id, pid      uint64
 	f            io.ReaderAt
 	size         int64
-	loose        *os.File
 	store        *partStore
 	dec          *zstd.Decoder
 	dir          qvp.Directory
@@ -36,27 +34,7 @@ func (s *partStore) open(ref partRef) (*part, error) {
 	if span, ok := s.archives.Lookup(ref); ok {
 		return s.openSpan(ref, span)
 	}
-	// Standalone QVP2 extents written by an earlier V2 checkout have
-	// the same body. A normal merge packs them into a new generation.
-	path := s.loosePath(ref)
-	f, err := os.Open(path)
-	if os.IsNotExist(err) {
-		return nil, s.archives.Missing(ref, err)
-	}
-	if err != nil {
-		return nil, err
-	}
-	st, err := f.Stat()
-	if err != nil {
-		f.Close()
-		return nil, err
-	}
-	p := &part{path: path, id: ref.ID, pid: ref.Partition, f: f, loose: f, size: st.Size(), dec: s.decoder, store: s}
-	if err := p.loadIndex(); err != nil {
-		f.Close()
-		return nil, err
-	}
-	return p, nil
+	return nil, s.archives.Missing(ref)
 }
 
 func (s *partStore) archivedPart(ref partRef, span archive.Span) *part {
@@ -97,12 +75,12 @@ func (p *part) loadIndex() error {
 }
 
 func (p *part) indexFrames(layout qvp.Layout, lengths []int32) error {
-	p.kind = qvp.ScalarKind(layout.Kind)
+	p.kind = layout.Kind
 	if (p.kind == qvp.Dynamic || p.kind == qvp.Structure) && (layout.SchemaRevision == 0 || p.store == nil || layout.SchemaRevision > p.store.schemaRevision.Load()) {
 		return fmt.Errorf("tsdbv2: unknown schema revision %d in extent %s", layout.SchemaRevision, p.path)
 	}
-	if p.store != nil && p.kind != qvp.ScalarKind(p.store.kind) {
-		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, qvp.ScalarKind(p.store.kind))
+	if p.store != nil && p.kind != p.store.kind {
+		return fmt.Errorf("tsdbv2: extent %s has kind %d, table expects %d", p.path, p.kind, p.store.kind)
 	}
 	if len(lengths) != int(layout.Frames) {
 		return errCorrupt
@@ -131,27 +109,8 @@ func (p *part) indexFrames(layout qvp.Layout, lengths []int32) error {
 	return nil
 }
 
-func (p *part) close() error {
-	if p.loose != nil {
-		err := p.loose.Close()
-		p.loose = nil
-		return err
-	}
-	return nil
-}
-
 func (p *part) remove() error {
-	if p.loose == nil {
-		return p.store.archives.Retire(partRef{ID: p.id, Partition: p.pid})
-	}
-	if err := p.close(); err != nil {
-		return err
-	}
-	if err := os.Remove(p.path); err != nil {
-		return err
-	}
-	p.store.removeEmptyPartition(p.pid)
-	return nil
+	return p.store.archives.Retire(partRef{ID: p.id, Partition: p.pid})
 }
 
 func (p *part) release() {
@@ -160,7 +119,5 @@ func (p *part) release() {
 	}
 	if p.unlinked.Load() {
 		p.remove()
-	} else {
-		p.close()
 	}
 }

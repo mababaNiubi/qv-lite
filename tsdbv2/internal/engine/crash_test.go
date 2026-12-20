@@ -141,7 +141,7 @@ func TestCrashAtEveryCommitStep(t *testing.T) {
 	for step := StepSealed; step <= StepWALTruncated; step++ {
 		t.Run(fmt.Sprintf("step%d", int(step)), func(t *testing.T) {
 			dir := t.TempDir()
-			db, err := Open(dir, crashOptions)
+			db, err := openTestTable(dir, crashOptions)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -154,7 +154,7 @@ func TestCrashAtEveryCommitStep(t *testing.T) {
 			}
 			db.abandon() // the process dies here
 
-			db, err = Open(dir, crashOptions)
+			db, err = openTestTable(dir, crashOptions)
 			if err != nil {
 				t.Fatalf("reopen after crash at step %d: %v", int(step), err)
 			}
@@ -170,7 +170,7 @@ func TestCrashAtEveryCommitStep(t *testing.T) {
 			if err := db.Close(); err != nil {
 				t.Fatalf("close after recovery: %v", err)
 			}
-			db, err = Open(dir, crashOptions)
+			db, err = openTestTable(dir, crashOptions)
 			if err != nil {
 				t.Fatalf("reopen after clean close: %v", err)
 			}
@@ -203,7 +203,7 @@ func TestCrashChildProcess(t *testing.T) {
 			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 3 {
 				t.Fatalf("child at step %d: %v, output:\n%s", int(step), err, out)
 			}
-			db, err := Open(dir, crashOptions)
+			db, err := openTestTable(dir, crashOptions)
 			if err != nil {
 				t.Fatalf("reopen after a real exit at step %d: %v\nchild output:\n%s", int(step), err, out)
 			}
@@ -217,7 +217,7 @@ func TestCrashChildProcess(t *testing.T) {
 // happened; anything else means the child failed before it.
 func crashChild(t *testing.T) {
 	step, _ := strconv.Atoi(os.Getenv("QV2_CRASH_CHILD"))
-	db, err := Open(os.Getenv("QV2_CRASH_DIR"), crashOptions)
+	db, err := openTestTable(os.Getenv("QV2_CRASH_DIR"), crashOptions)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "child open:", err)
 		os.Exit(2)
@@ -245,7 +245,7 @@ func crashChild(t *testing.T) {
 func TestRecoveryToleratesTornFiles(t *testing.T) {
 	tags, model := buildModel(50, 30)
 	dir := t.TempDir()
-	db, err := Open(dir, crashOptions)
+	db, err := openTestTable(dir, crashOptions)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,8 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 	if len(wals) != 1 || len(parts) != 1 {
 		t.Fatalf("expected one WAL segment and one part, got %v and %v", wals, parts)
 	}
-	const garbageLen = 4096
+	// An interrupted header, shorter than even a SERIES record header.
+	const garbageLen = 7
 	garbage := bytes.Repeat([]byte{0xA5}, garbageLen)
 	appendGarbage := func(name string) {
 		f, err := os.OpenFile(name, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
@@ -269,7 +270,7 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 		}
 		f.Close()
 	}
-	torn := []string{filepath.Join(dir, parts[0]), filepath.Join(dir, wals[0]), filepath.Join(dir, "MANIFEST"), filepath.Join(dir, "SERIES")}
+	torn := []string{filepath.Join(dir, parts[0]), filepath.Join(dir, wals[0]), filepath.Join(testTableDir(dir), "MANIFEST"), filepath.Join(testTableDir(dir), "SERIES")}
 	sizeBefore := map[string]int64{}
 	for _, name := range torn {
 		appendGarbage(name)
@@ -280,7 +281,7 @@ func TestRecoveryToleratesTornFiles(t *testing.T) {
 	appendGarbage(filepath.Join(partDir, ".qv-extent-999999.tmp"))
 	appendGarbage(filepath.Join(partDir, archive.Name(0, 999999)))
 
-	db, err = Open(dir, crashOptions)
+	db, err = openTestTable(dir, crashOptions)
 	if err != nil {
 		t.Fatalf("reopen with torn files: %v", err)
 	}
@@ -305,7 +306,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 	damage := func(t *testing.T, where string) (dir string) {
 		t.Helper()
 		dir = t.TempDir()
-		db, err := Open(dir, crashOptions)
+		db, err := openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -338,7 +339,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 	// never change what a query returns.
 	t.Run("single-bit scan", func(t *testing.T) {
 		dir := t.TempDir()
-		db, err := Open(dir, crashOptions)
+		db, err := openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -360,7 +361,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 			if err := os.WriteFile(path, data, 0o644); err != nil {
 				t.Fatal(err)
 			}
-			db, err := Open(dir, crashOptions)
+			db, err := openTestTable(dir, crashOptions)
 			if err == nil && db.DamagedParts() > 0 {
 				// Set aside at open: reported, not silent.
 				db.Close()
@@ -400,7 +401,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		dir := damage(t, "directory")
 		// A damaged directory costs its own part, not the database: the
 		// part is set aside and counted, and everything else opens.
-		db, err := Open(dir, crashOptions)
+		db, err := openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatalf("the database does not open: %v", err)
 		}
@@ -429,7 +430,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		if err := db.Close(); err != nil {
 			t.Fatal(err)
 		}
-		db, err = Open(dir, crashOptions)
+		db, err = openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -441,7 +442,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 	})
 	t.Run("one of several parts", func(t *testing.T) {
 		dir := t.TempDir()
-		db, err := Open(dir, crashOptions)
+		db, err := openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -474,7 +475,7 @@ func TestCorruptionIsDetected(t *testing.T) {
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		db, err = Open(dir, crashOptions)
+		db, err = openTestTable(dir, crashOptions)
 		if err != nil {
 			t.Fatalf("the database does not open: %v", err)
 		}

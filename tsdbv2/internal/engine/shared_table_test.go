@@ -8,8 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 )
 
 func TestSharedCheckpointProtectsCatalogPrefix(t *testing.T) {
@@ -95,7 +93,7 @@ func TestSharedCheckpointProtectsCatalogPrefix(t *testing.T) {
 
 func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 	dir := t.TempDir()
-	table, err := openSharedTable(dir, Options{}, 7, columncodec.Float64, &Database{})
+	table, err := newTestEngine(dir, 7, FloatKind)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,25 +127,19 @@ func TestSharedTableReplayResolvesNamesBeforeRows(t *testing.T) {
 	}
 }
 
-func TestManagedTableOpenedAlone(t *testing.T) {
+func TestTableIdentityAndDatabaseWAL(t *testing.T) {
 	dir := t.TempDir()
-	table, err := openSharedTable(dir, Options{}, 17, columncodec.Float64, &Database{})
+	table, err := newTestEngine(dir, 17, FloatKind)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := table.closeFiles(); err != nil {
 		t.Fatal(err)
 	}
-	if table, err := Open(dir, Options{}); !errors.Is(err, ErrManagedTable) {
-		if table != nil {
-			table.Close()
-		}
-		t.Fatalf("standalone open returned %v", err)
-	}
 	if _, err := os.Stat(filepath.Join(dir, "wal")); !os.IsNotExist(err) {
-		t.Fatalf("standalone open created a private WAL: %v", err)
+		t.Fatalf("table initialization created a private WAL: %v", err)
 	}
-	if _, err := openSharedTable(dir, Options{}, 18, columncodec.Float64, &Database{}); !errors.Is(err, errCorrupt) {
+	if _, err := openSharedTable(dir, Options{}, 18, &Database{}, schemaFor(FloatKind, 1, nil)); !errors.Is(err, errCorrupt) {
 		t.Fatalf("opening with a different table ID returned %v", err)
 	}
 }
@@ -160,13 +152,13 @@ func TestManagedManifestCompleteCorruption(t *testing.T) {
 	if err := os.WriteFile(path, append(bytes.Clone(good), bad...), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := readManagedManifest(path); !errors.Is(err, errCorrupt) {
+	if _, err := readManifest(path); !errors.Is(err, errCorrupt) {
 		t.Fatalf("invalid complete checkpoint returned %v", err)
 	}
 	if err := os.WriteFile(path, append(bytes.Clone(good), bad[:len(bad)-1]...), 0600); err != nil {
 		t.Fatal(err)
 	}
-	m, err := readManagedManifest(path)
+	m, err := readManifest(path)
 	if err != nil || m.tornAt != int64(len(good)) || m.watermark != 2 {
 		t.Fatalf("interrupted checkpoint = %+v, %v", m, err)
 	}

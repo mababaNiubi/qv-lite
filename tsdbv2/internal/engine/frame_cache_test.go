@@ -38,7 +38,7 @@ func TestFrameCacheLimitsAndOwnership(t *testing.T) {
 
 func TestQueryCacheIsLocalToDatabase(t *testing.T) {
 	for i, budget := range []int{0, 0, -1} {
-		db, err := Open(t.TempDir(), Options{FrameCacheBytes: budget})
+		db, err := openTestTable(t.TempDir(), Options{FrameCacheBytes: budget})
 		if err != nil {
 			t.Fatal(err)
 		}

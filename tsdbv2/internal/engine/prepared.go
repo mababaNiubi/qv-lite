@@ -49,7 +49,7 @@ func (db *DB) PrepareTags(tags []string) ([]SeriesRef, error) {
 	if err := db.err(); err != nil {
 		return nil, err
 	}
-	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+	if db.shared.kind != columncodec.Float64 {
 		return nil, ErrPreparedNotFloat
 	}
 	for _, tag := range tags {
@@ -74,7 +74,7 @@ func (db *DB) PrepareTag(tag string) (SeriesRef, error) {
 	if err := db.err(); err != nil {
 		return SeriesRef{}, err
 	}
-	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+	if db.shared.kind != columncodec.Float64 {
 		return SeriesRef{}, ErrPreparedNotFloat
 	}
 	if uint64(len(tag)) > maxSeriesName {
@@ -92,7 +92,7 @@ func (db *DB) WriteBatchRefs(pts []RefPoint) error {
 	if err := db.err(); err != nil {
 		return err
 	}
-	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+	if db.shared.kind != columncodec.Float64 {
 		return ErrPreparedNotFloat
 	}
 	for i := range pts {
@@ -133,7 +133,7 @@ func (db *DB) WriteRef(ref SeriesRef, ts int64, value float64) error {
 	if err := db.err(); err != nil {
 		return err
 	}
-	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+	if db.shared.kind != columncodec.Float64 {
 		return ErrPreparedNotFloat
 	}
 	if ref.db != db || ref.s == nil {

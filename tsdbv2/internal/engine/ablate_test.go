@@ -11,73 +11,6 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-const ablateNone = ablateFrame | ablateWrite | ablatePublish
-
-// TestAblateStages prices the stages of the worker's path as a ladder: each
-// rung switches one more stage on, so the difference between neighbouring
-// rungs is that stage's cost with the earlier ones present. Taking stages
-// out one at a time does not add up, because leaving out any one of them
-// also removes its effect on the hot loop. The number is the worker's own
-// CPU time per point, read from the OS. Each rung is run several times,
-// interleaved, and the fastest run counts: background load only ever adds
-// time. Enable with QV2_AB=1.
-func TestAblateStages(t *testing.T) {
-	if os.Getenv("QV2_AB") == "" {
-		t.Skip("set QV2_AB=1 to run")
-	}
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	const passes, runs = 32, 5 // long runs: the OS books thread CPU time in 15.625 ms steps
-	type rung struct {
-		name string
-		skip int
-	}
-	orders := []struct {
-		name  string
-		rungs []rung
-	}{
-		{"frame, publish, WAL write", []rung{
-			{"nothing", ablateNone},
-			{"frame", ablateNone &^ ablateFrame},
-			{"frame + publish", ablateNone &^ (ablateFrame | ablatePublish)},
-			{"all stages", 0},
-		}},
-		{"WAL write, publish, frame", []rung{
-			{"nothing", ablateNone},
-			{"write", ablateNone &^ ablateWrite},
-			{"write + publish", ablateNone &^ (ablateWrite | ablatePublish)},
-			{"all stages", 0},
-		}},
-	}
-	for _, tags := range []int{1000, 100000} {
-		pts := abWorkload(tags, 256*384, 0, false)
-		for _, o := range orders {
-			samples := make([][]float64, len(o.rungs))
-			for r := 0; r < runs; r++ {
-				for i, g := range o.rungs {
-					worker, _ := ablateRun(t, tags, g.skip, 0, pts, passes)
-					samples[i] = append(samples[i], worker)
-				}
-			}
-			t.Logf("%d tags, batch 256, worker CPU, adding in this order: %s. Fastest of %d interleaved runs of %d points, ns per point:", tags, o.name, runs, len(pts)*passes)
-			prev := 0.0
-			for i, g := range o.rungs {
-				best := slices.Min(samples[i])
-				if i == 0 {
-					t.Logf("  %-22s %6.1f", g.name, best)
-				} else {
-					t.Logf("  %-22s %6.1f   this stage adds %6.1f", g.name, best, best-prev)
-				}
-				prev = best
-			}
-		}
-	}
-}
-
-// TestBlockSizeCost reports what a point costs on the worker and on the
-// calling thread for several hand-off block sizes. One block is one WAL
-// write, so the block size is the trade-off between writing less often and
-// a query waiting longer for its own writes. Enable with QV2_AB=1.
 func TestBlockSizeCost(t *testing.T) {
 	if os.Getenv("QV2_AB") == "" {
 		t.Skip("set QV2_AB=1 to run")
@@ -90,7 +23,7 @@ func TestBlockSizeCost(t *testing.T) {
 	workers, callers := make([][]float64, len(blocks)), make([][]float64, len(blocks))
 	for r := 0; r < runs; r++ {
 		for i, block := range blocks {
-			worker, caller := ablateRun(t, 1000, 0, block, pts, passes)
+			worker, caller := ablateRun(t, 1000, block, pts, passes)
 			workers[i], callers[i] = append(workers[i], worker), append(callers[i], caller)
 		}
 	}
@@ -104,14 +37,14 @@ func TestBlockSizeCost(t *testing.T) {
 // ablateRun writes the workload with the given stages left out and returns
 // what the worker and the calling thread spent per point, in nanoseconds
 // of CPU time read from the OS. The memtable never fills.
-func ablateRun(t *testing.T, tags, skip, block int, pts []abPoint, passes int) (worker, caller float64) {
+func ablateRun(t *testing.T, tags, block int, pts []abPoint, passes int) (worker, caller float64) {
 	t.Helper()
 	db, err := openProfiled(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 1 << 30, IngestBlock: block})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.abandon()
-	db.ablate = skip
+
 	batch := make([]Point, 0, 256)
 	step := int64(len(pts)) * int64(time.Millisecond)
 	n := 0
@@ -159,19 +92,16 @@ func TestWritePathParts(t *testing.T) {
 		}
 		return best
 	}
-	one := []float64{1234.56}
 	ts := []int64{abBase + 1234567*int64(time.Millisecond)}
 	dst := make([]byte, 0, 64)
 	mul, v, round := pow10[2], 1234.56, 0.0
 	t.Logf("one row, best of 5 runs, ns per call:")
 	t.Logf("  time block                          %5.1f", per(func() { dst = disk.AppendTimeBlock(dst[:0], ts, abBase) }))
-	t.Logf("  value block, two decimals           %5.1f", per(func() { dst = appendFloatBlock(dst[:0], one) }))
-	t.Logf("  decimal scale search alone          %5.1f", per(func() { decimalScale(one) }))
 	t.Logf("  rounding to the table precision     %5.1f", per(func() { round = math.Round(v*mul) / mul }))
 	_ = round
 
 	abWorkload(1000, 256, 0, false)
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

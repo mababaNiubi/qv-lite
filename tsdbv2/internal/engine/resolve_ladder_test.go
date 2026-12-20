@@ -26,7 +26,7 @@ func TestResolveLadder(t *testing.T) {
 	const passes, runs = 32, 5
 	for _, tags := range []int{1000, 10000, 100000} {
 		pts := abWorkload(tags, 256*384, 0, false)
-		db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+		db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 		if err != nil {
 			t.Fatal(err)
 		}

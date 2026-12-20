@@ -2,7 +2,6 @@ package engine
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
@@ -27,7 +26,7 @@ func testExpireMixedBatch(t *testing.T, replay bool) {
 	now := base + int64(time.Hour)/2
 	open := func() *DB {
 		t.Helper()
-		db, err := Open(dir, opts)
+		db, err := openTestTable(dir, opts)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +100,7 @@ func testExpireMixedBatch(t *testing.T, replay bool) {
 func TestExpireDuringFlush(t *testing.T) {
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1, PartitionInterval: time.Hour}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +130,7 @@ func TestExpireDuringFlush(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,23 +143,18 @@ func TestExpireDuringFlush(t *testing.T) {
 func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1}
-	initial, err := Open(dir, opts)
+	initial, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := initial.Close(); err != nil {
 		t.Fatal(err)
 	}
-	// Fill a real empty table's manifest with legacy records (watermark,
-	// add count, remove count). The next commit triggers compaction on reopen.
-	body := []byte{0, 0, 0}
-	frame := binary.LittleEndian.AppendUint32(nil, uint32(len(body)))
-	frame = binary.LittleEndian.AppendUint32(frame, crc32c(body))
-	frame = append(frame, body...)
-	if err := os.WriteFile(filepath.Join(dir, "MANIFEST"), bytes.Repeat(frame, manifestRewriteAt), 0o600); err != nil {
+	frame := manifestFrame(&manRecord{})
+	if err := os.WriteFile(filepath.Join(testTableDir(dir), "MANIFEST"), bytes.Repeat(frame, manifestRewriteAt), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +175,7 @@ func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 		t.Fatalf("expire with only WAL: retired %d parts, %v", n, err)
 	}
 	db.abandon()
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +196,7 @@ func TestExpireCheckpointsFullyExpiredWAL(t *testing.T) {
 }
 
 func TestExpireFiltersMergedPart(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, MaxParts: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, MaxParts: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

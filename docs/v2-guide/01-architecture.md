@@ -4,14 +4,14 @@
 
 ## 1. 包结构（就 1 个门面 + 7 个内部包）
 
-对外只暴露 [tsdbv2.go](../../tsdbv2/tsdbv2.go)，它几乎不含逻辑，只是把 `internal/engine` 的类型、常量、错误变量和两个入口函数（`Open`、`OpenStore`）转发出去。
+对外只暴露 [tsdbv2.go](../../tsdbv2/tsdbv2.go)，它几乎不含逻辑，只是把 `internal/engine` 的类型、常量、错误变量和唯一入口函数（`OpenStore`）转发出去。
 
 ```text
 tsdbv2/
 ├── tsdbv2.go                    公开 API 门面（只做转发）
 └── internal/
     ├── engine/                  核心总管：库表管理、写入队列、刷盘、合并、查询、恢复、快照
-    ├── wal/                     日志层：独立日志 Log 和共享日志 Shared（校验、同步、轮转、回收）
+    ├── wal/                     日志层：库级日志 Shared 和底层段文件 segmentLog（校验、同步、轮转、回收）
     ├── memtable/                内存表：16B 行、序列槽、分页索引、发布前缀、写预算结算
     ├── qvp/                     数据区正文格式：QVP2 头尾、帧、行组、稀疏目录、复合列 QCX1
     │   └── archive/             物理文件层：QVA1 分区文件追加、临时溢盘、句柄池、文件回收
@@ -37,10 +37,8 @@ flowchart TD
     Journal --> SharedWAL["wal.Shared (共享日志 + HEAD + 回收)"]
     Database --> DB["DB (单表引擎)"]
 
-    Standalone["tsdbv2.Open()"] --> DB
-    DB --> SharedState["sharedTable (仅托管表非空: 表ID/类型/schema)"]
+    DB --> SharedState["sharedTable (表ID/类型/schema)"]
     DB --> Cat["catalog (tag <-> sid, SERIES + 锁)"]
-    DB --> PrivWAL["wal.Log (仅独立表非空)"]
     DB --> Man["manifest (MANIFEST 提交账本)"]
     DB --> Ingest["ingest (接入队列 + ingestLoop)"]
     DB --> Write["tableWrite (active 内存表 + WAL 编码缓冲)"]
@@ -55,10 +53,7 @@ flowchart TD
     Parts --> Archive["archive.Store (QVA1 文件与句柄池)"]
 ```
 
-读懂这张图，后面看任何源码就不会迷路：
-- **独立表**没有 `Store`、`Database`、`dbJournal`、`sharedTable`，它自己独享 `wal.Log`。
-- **托管表**没有自己的 `wal.Log`，它的 `DB.shared` 指向 `sharedTable`，写日志走 `shared.owner.journal`。
-- 所有表无论独立还是托管，**都共用同一个 `DB` 结构体**（[engine.go](../../tsdbv2/internal/engine/engine.go)）。
+表的写线程通过 `db.shared.owner.journal` 提交一条库级记录。库协调日志同步与回收，表只负责推进自己的清单水位。
 
 ## 3. 磁盘目录长什么样
 
@@ -80,18 +75,6 @@ root/
             └── .qv-extent-*.tmp          >4 MiB 数据区写入时的临时文件（正常提交后删掉）
 ```
 
-### 独立浮点表（`Open`）
-
-```text
-table/
-├── SERIES                           tag→sid 记录（无 QVS1 头，兼独立表进程独占锁）
-├── MANIFEST                         提交账本
-├── wal/
-│   └── 00000000000000000001.wal     私有日志段（以首帧 seq 命名）
-└── data/
-    └── p472222-000000000001.qvp     分区归档文件
-```
-
 > 分区号怎么算：`partitionOf(ts, interval)` 就是时间戳除以分区时长（默认 1 小时），向下取整（[flush_rows.go](../../tsdbv2/internal/engine/flush_rows.go)）。
 
 ## 4. 按文件查职责（代码地图）
@@ -100,7 +83,7 @@ table/
 
 | 文件 | 干什么 |
 |---|---|
-| [tsdbv2.go](../../tsdbv2/tsdbv2.go) | 导出类型、常量、错误、`Open`、`OpenStore` |
+| [tsdbv2.go](../../tsdbv2/tsdbv2.go) | 导出类型、常量、错误、`OpenStore` |
 | [options.go](../../tsdbv2/internal/engine/options.go) | `Options` 全部参数及默认值（分区 1h、内存表 32MiB、封表 120s、`MaxParts=32`、`IngestBlock=2048`、帧缓存 4MiB） |
 
 ### 多库多表与元数据
@@ -129,18 +112,18 @@ table/
 | [text_ingest.go](../../tsdbv2/internal/engine/text_ingest.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |
 | [compound_value.go](../../tsdbv2/internal/engine/compound_value.go) | Dynamic/Structure 打包成二进制 Cell（字段按编号排序，检查大小与未声明字段） |
 | [compound_read.go](../../tsdbv2/internal/engine/compound_read.go) | 按指定模式版本解析/校验打包的 Cell |
-| [frame.go](../../tsdbv2/internal/engine/frame.go) | 浮点列式 WAL 帧编码解码（`walFrameColumns=2`）与精度舍入 `roundValue` |
-| [wal_payload.go](../../tsdbv2/internal/engine/wal_payload.go) | 独立表 WAL 帧分发（支持 `type=2` 新格式和 `type=1` 旧格式回放） |
-| [shared_table.go](../../tsdbv2/internal/engine/shared_table.go) | 托管表专属：`QVS1` 头、写块尾部追加新序列名、按 LSN 回放共享记录 |
+| [frame.go](../../tsdbv2/internal/engine/frame.go) | 浮点列式 WAL 帧编码解码与精度舍入 `roundValue` |
+| [wal_payload.go](../../tsdbv2/internal/engine/wal_payload.go) | 数值回放缓冲与 WAL 错误 |
+| [shared_table.go](../../tsdbv2/internal/engine/shared_table.go) | `QVS1` 头、写块尾部追加新序列名、按 LSN 回放共享记录 |
 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go) | 库级共享 WAL 协调器：合批写线程（最多 64 请求/1 MiB）、软硬预算、压力刷出、周期同步 |
-| [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) | 独立浮点表 `WriteBufferBytes` 预算预留、结算、回收和压力封表 |
-| [write_budget_recovery.go](../../tsdbv2/internal/engine/write_budget_recovery.go) | 独立表有预算时的两阶段回放（先验证再逐帧恢复，不够额度先提交前缀） |
+| [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) | 定长表 `WriteBufferBytes` 预算预留、结算、回收和压力封表 |
+| [write_budget_recovery.go](../../tsdbv2/internal/engine/write_budget_recovery.go) | 按整条库级记录核算定长表回放额度，空间不足先提交完整前缀 |
 
 ### 刷盘、合并、过期、查询、恢复
 
 | 文件 | 干什么 |
 |---|---|
-| [engine.go](../../tsdbv2/internal/engine/engine.go) | `DB` 结构、`Open`、启动后台协程 `startWorkers`、`Sync`、`syncLoop`、致命错误记录 `failed` |
+| [engine.go](../../tsdbv2/internal/engine/engine.go) | `DB` 结构、启动后台协程 `startWorkers`、`Sync`、致命错误记录 `failed` |
 | [flush.go](../../tsdbv2/internal/engine/flush.go) | 封表 `sealLocked`、队列上限 `maxSealedMemtables=2`、`Flush`、`flushLoop`、`ageLoop` |
 | [flush_rows.go](../../tsdbv2/internal/engine/flush_rows.go) | 把内存表行按分区拆分；最多 8 个有序 run 走多路归并去重，否则稳定排序 |
 | [commit.go](../../tsdbv2/internal/engine/commit.go) | 6 步提交协议 `commitMemtable`、统一提交账本+换快照 `publishCheckpointLocked` |
@@ -160,7 +143,7 @@ table/
 
 | 包 | 关键文件 | 干什么 |
 |---|---|---|
-| `internal/wal` | [wal.go](../../tsdbv2/internal/wal/wal.go) / [wal_recovery.go](../../tsdbv2/internal/wal/wal_recovery.go) / [wal_sync.go](../../tsdbv2/internal/wal/wal_sync.go) | 独立表 `QVW2` 日志段追加、轮转、恢复扫描、分组同步、回收 |
+| `internal/wal` | [wal.go](../../tsdbv2/internal/wal/wal.go) / [wal_recovery.go](../../tsdbv2/internal/wal/wal_recovery.go) / [wal_sync.go](../../tsdbv2/internal/wal/wal_sync.go) | `QVW2` 日志段追加、轮转、恢复扫描、分组同步、回收 |
 | `internal/wal` | [shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go) / [shared_wal_recovery.go](../../tsdbv2/internal/wal/shared_wal_recovery.go) | 多表共享 WAL：29B 帧头、按段跟踪各表 LSN、双槽 `HEAD`、找阻塞最老段的表 |
 | `internal/memtable` | [table.go](../../tsdbv2/internal/memtable/table.go) / [index.go](../../tsdbv2/internal/memtable/index.go) / [budget.go](../../tsdbv2/internal/memtable/budget.go) | 16B `Row`、内联 4 行槽位、首段切片+稀疏分页索引、引用计数与额度结算 |
 | `internal/qvp` | [part_format.go](../../tsdbv2/internal/qvp/part_format.go) / [part_directory.go](../../tsdbv2/internal/qvp/part_directory.go) / [frame.go](../../tsdbv2/internal/qvp/frame.go) / [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go) / [rowgroup_reader.go](../../tsdbv2/internal/qvp/rowgroup_reader.go) / [merge_reader.go](../../tsdbv2/internal/qvp/merge_reader.go) / [value_column.go](../../tsdbv2/internal/qvp/value_column.go) | `QVP2` 正文格式、目录校验与编解码、帧头校验、行组共享时间向量、合并复用解包缓冲 |

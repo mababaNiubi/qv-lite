@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"math"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -55,50 +55,6 @@ func TestTimeBlockRejectsMismatchedRunLength(t *testing.T) {
 	}
 }
 
-func TestFloatBlockRoundTrip(t *testing.T) {
-	cases := [][]float64{
-		{0, 1, -1, 1 << 52},
-		{0.01, 12.34, -56.78},
-		{0.1234567, -0.0000001},
-		{math.Pi, math.E, math.Sqrt2},           // not decimal: raw form
-		{math.NaN(), math.Inf(1), math.Inf(-1)}, // raw form
-		{math.Copysign(0, -1)},                  // negative zero must keep its sign
-		{1e-300, 1e300, -1e-320},
-		{float64(1 << 53), 0.5},
-	}
-	rng := rand.New(rand.NewPCG(3, 4))
-	for i := 0; i < 3000; i++ {
-		val := make([]float64, 1+rng.IntN(200))
-		for k := range val {
-			switch rng.IntN(4) {
-			case 0:
-				val[k] = float64(rng.Int64N(100000)) * 0.01
-			case 1:
-				val[k] = rng.Float64() * 1000
-			case 2:
-				val[k] = float64(rng.Int64N(1 << 40))
-			case 3:
-				val[k] = float64(rng.Int64N(2001)-1000) * 0.001
-			}
-		}
-		cases = append(cases, val)
-	}
-	for i, val := range cases {
-		enc := appendFloatBlock(nil, val)
-		got, rest, err := decodeFloatBlock(enc, len(val), nil)
-		if err != nil || len(rest) != 0 || len(got) != len(val) {
-			t.Errorf("case %d: err %v rest %d len %d/%d", i, err, len(rest), len(got), len(val))
-			continue
-		}
-		for k := range val {
-			if math.Float64bits(got[k]) != math.Float64bits(val[k]) {
-				t.Errorf("case %d row %d: got %x want %x (%v / %v)", i, k, math.Float64bits(got[k]), math.Float64bits(val[k]), got[k], val[k])
-				break
-			}
-		}
-	}
-}
-
 type testRun struct {
 	sid uint32
 	TS  []int64
@@ -112,7 +68,7 @@ func TestRowGroupRoundTrip(t *testing.T) {
 	var runs []testRun
 	// build packs 500 series into one row group and returns its bytes.
 	build := func(shiftAll bool) []byte {
-		g := qvp.NewGroup()
+		g := qvp.NewGroup(columncodec.Float64, columncodec.Options{})
 		var buf []byte
 		rng := rand.New(rand.NewPCG(5, 6))
 		for i := 0; i < 500; i++ {
@@ -194,27 +150,3 @@ func TestRowGroupRoundTrip(t *testing.T) {
 // codec: a value computed as x*0.01 is not an exact decimal in binary and
 // falls back to 8 bytes per value, while the same value rounded to two
 // decimals (or parsed from text) is stored as a scaled integer.
-func TestFloatCodecNeedsExactDecimals(t *testing.T) {
-	n := 4096
-	computed := make([]float64, n)
-	rounded := make([]float64, n)
-	for i := range computed {
-		computed[i] = float64(i+1) * 0.01
-		rounded[i] = math.Round(float64(i+1)*100) / 100
-	}
-	rawLen := len(appendFloatBlock(nil, computed))
-	scaledLen := len(appendFloatBlock(nil, rounded))
-	t.Logf("x*0.01 values: %.2f B/value; rounded to 2 decimals: %.3f B/value", float64(rawLen)/float64(n), float64(scaledLen)/float64(n))
-	if codec := appendFloatBlock(nil, computed)[0]; codec != floatRaw {
-		t.Errorf("computed values: codec %d, want raw %d", codec, floatRaw)
-	}
-	if codec := appendFloatBlock(nil, rounded)[0]; codec != floatScaled {
-		t.Errorf("rounded values: codec %d, want scaled %d", codec, floatScaled)
-	}
-	for i, v := range rounded {
-		got, _, err := decodeFloatBlock(appendFloatBlock(nil, []float64{v}), 1, nil)
-		if err != nil || got[0] != v {
-			t.Fatalf("row %d: got %v want %v (err %v)", i, got, v, err)
-		}
-	}
-}

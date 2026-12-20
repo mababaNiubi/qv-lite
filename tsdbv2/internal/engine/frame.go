@@ -21,8 +21,6 @@ import (
 // raw, each on its own, so one such value does not make the whole batch
 // take eight bytes per value.
 const (
-	walFrameColumns = 2 // frame type of the columnar layout
-
 	colTimeSame = 1 // every row has the frame's base timestamp
 	colScaled   = 2 // a scaled value section follows
 	colRaw      = 4 // a raw value section follows
@@ -141,18 +139,6 @@ func (f *frameBuilder) addCoordinates(sid uint32, ts int64) {
 		}
 		f.time.varint(d)
 	}
-}
-
-// finish lays the frame out in dst: header, then the payload.
-func (f *frameBuilder) finish(dst []byte, seq uint64, scale int) []byte {
-	start := len(dst)
-	dst = append(dst, 0, 0, 0, 0, 0, 0, 0, 0, walFrameColumns, 0, 0, 0, 0, 0, 0, 0, 0)
-	binary.LittleEndian.PutUint64(dst[start+9:], seq)
-	dst = f.appendColumns(dst, scale)
-	frame := dst[start:]
-	binary.LittleEndian.PutUint32(frame, uint32(len(frame)-8))
-	binary.LittleEndian.PutUint32(frame[4:], crc32c(frame[8:]))
-	return dst
 }
 
 func (f *frameBuilder) appendColumns(dst []byte, scale int) []byte {

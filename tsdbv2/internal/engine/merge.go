@@ -54,9 +54,6 @@ func (db *DB) mergeIfNeededLocked(pid uint64) error {
 		}
 		s.parts = out
 	}); err != nil {
-		if merged != nil {
-			merged.close()
-		}
 		db.release(snap)
 		return err
 	}

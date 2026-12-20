@@ -15,7 +15,7 @@ func TestShortSeriesFrameSize(t *testing.T) {
 			points := pollingFixture(4096, rows)
 			extentSize := func(strategy columncodec.Strategy) int64 {
 				t.Helper()
-				db, err := Open(t.TempDir(), Options{FloatPrecision: 2, FlushInterval: -1, MemtableBytes: 64 << 20})
+				db, err := openTestTable(t.TempDir(), Options{FloatPrecision: 2, FlushInterval: -1, MemtableBytes: 64 << 20})
 				if err != nil {
 					t.Fatal(err)
 				}

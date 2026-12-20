@@ -32,35 +32,28 @@ func (db *DB) commitMemtable(m *tableBuffer, retireWAL bool) error {
 		return err
 	}
 	// 检查点之后可能失去原日志，先保证数据区所用的序列 ID 都能恢复名称。
-	if db.synced() {
-		if db.shared != nil {
-			if err := db.cat.flushPending(); err != nil {
-				return err
-			}
-		}
-		if err := db.cat.sync(); err != nil {
-			return err
-		}
+	if err := db.cat.flushPending(); err != nil {
+		return err
+	}
+	if err := db.cat.sync(); err != nil {
+		return err
 	}
 	parts, err := db.writeMemtableParts(m)
 	if err != nil {
 		return err
 	}
 	if err := db.hook(StepPartsRenamed); err != nil {
-		closeParts(parts)
 		return err
 	}
-	if db.shared != nil {
+	if retireWAL {
 		// 托管表先同步共享日志到本次水位，随后才可以提交清单。
 		// 即使关闭周期同步，恢复也需要读到该水位。
 		if err := db.shared.owner.journal.syncThrough(m.maxSeq); err != nil {
-			closeParts(parts)
 			return err
 		}
 	}
 	published, err := db.publishFlush(m, parts)
 	if err != nil {
-		closeParts(parts)
 		return err
 	}
 	m.Detach()
@@ -68,11 +61,7 @@ func (db *DB) commitMemtable(m *tableBuffer, retireWAL bool) error {
 		return err
 	}
 	if retireWAL {
-		if db.shared != nil {
-			err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
-		} else {
-			err = db.wal.Retire(m.maxSeq)
-		}
+		err = db.shared.owner.journal.checkpoint(db.shared.id, m.maxSeq)
 		if err != nil {
 			return err
 		}
@@ -95,11 +84,7 @@ func (db *DB) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 	defer db.mergeMu.Unlock()
 	cutoff := db.view.current.Load().expireBefore
 	rec := &manRecord{watermark: m.maxSeq}
-	if db.shared != nil {
-		// Only the managed flush worker writes SERIES. It synced this prefix
-		// before encoding parts; later admissions can only add pending names.
-		rec.seriesBytes = db.cat.fileBytes
-	}
+	rec.seriesBytes = db.cat.fileBytes
 	kept := make([]*part, 0, len(parts))
 	for _, p := range parts {
 		if p.maxTs < cutoff {
@@ -124,7 +109,7 @@ func (db *DB) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 // publishCheckpointLocked 先追加清单，再切换查询快照。调用者持有 mergeMu，
 // 并通过 update 决定数据区、封存表和读边界如何变化。刷出在两步之间保留故障注入点。
 func (db *DB) publishCheckpointLocked(rec *manRecord, afterManifest CommitStep, update func(*snapshot)) error {
-	if err := db.man.append(rec, db.synced()); err != nil {
+	if err := db.man.append(rec); err != nil {
 		return err
 	}
 	if afterManifest != 0 {
@@ -134,10 +119,4 @@ func (db *DB) publishCheckpointLocked(rec *manRecord, afterManifest CommitStep, 
 	}
 	db.swap(update)
 	return nil
-}
-
-func closeParts(parts []*part) {
-	for _, p := range parts {
-		p.close()
-	}
 }

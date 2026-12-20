@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // tableWrite 持有活动内存表及其 WAL 编码工作区。
@@ -16,20 +15,10 @@ type tableWrite struct {
 
 	walBuf  []byte
 	frame   frameBuilder
-	seq     uint64  // 独立 WAL 最后一帧的序号
 	precMul float64 // 10 的精度次幂，0 表示保持原值
 
-	budget     *writeBufferBudget // 额度在接入队列的锁下结算
-	recovering bool               // 仅打开阶段的有界回放可以设置
+	budget *writeBufferBudget // 额度在接入队列的锁下结算
 }
-
-// Stages a benchmark may leave out of the write path, to price one stage
-// as the difference between two runs. Not for anything else.
-const (
-	ablateFrame   = 1 // frame encoding (the padding keeps the write volume)
-	ablateWrite   = 2 // the WAL write
-	ablatePublish = 4 // publishing rows to readers
-)
 
 func (db *DB) Write(tag string, ts int64, val float64) error {
 	return db.WriteBatch([]Point{{Tag: tag, Timestamp: ts, Value: val}})
@@ -70,10 +59,7 @@ func (db *DB) WriteBatch(pts []Point) error {
 // waitWALBudget 在接收前等库级 WAL 回到可写水位。等待方尚未占用表锁，
 // 既有批次和触发回收的刷出仍能继续。
 func (db *DB) waitWALBudget() error {
-	if db.shared != nil {
-		return db.shared.owner.journal.admit()
-	}
-	return nil
+	return db.shared.owner.journal.admit()
 }
 
 // writeCutoff 固定本次校验使用的时间下界，整批使用同一个值。
@@ -138,7 +124,7 @@ func (db *DB) ingestBlock(blk *ingestBlock) error {
 // series delta, time and value to the frame. It returns the block's list
 // of touched series, grown by the series of this batch.
 func (db *DB) appendBatch(m *tableBuffer, pts []ingestPoint) {
-	if db.shared != nil && db.shared.kind != columncodec.Float64 {
+	if db.shared.kind != columncodec.Float64 {
 		db.appendScalarBatch(m, pts)
 		return
 	}
@@ -148,27 +134,14 @@ func (db *DB) appendBatch(m *tableBuffer, pts []ingestPoint) {
 	walScaleFits := db.opts.FloatPrecision <= maxScale
 	f := &db.write.frame
 	f.reset(pts[0].TS, len(pts))
-	encode := db.ablate&ablateFrame == 0
+
 	for i := range pts {
 		p := &pts[i]
 		v, n, scaled := roundValue(math.Float64frombits(p.Word), mul)
 		m.Append(&p.s.Series, floatRow(p.TS, v), !db.noBufCache)
-		if encode {
-			f.add(p.s.ID, p.TS, scaled && walScaleFits, n, v)
-		}
+		f.add(p.s.ID, p.TS, scaled && walScaleFits, n, v)
 	}
-	if db.shared != nil {
-		db.write.walBuf = f.finishShared(db.write.walBuf, db.opts.FloatPrecision)
-	} else {
-		db.write.seq++
-		if encode {
-			db.write.walBuf = f.finish(db.write.walBuf, db.write.seq, db.opts.FloatPrecision)
-		} else {
-			// Benchmark only: keep the size while omitting the encoding.
-			db.write.walBuf = append(db.write.walBuf, make([]byte, wal.FrameHeaderSize+len(pts)*10)...)
-		}
-		m.maxSeq = db.write.seq
-	}
+	db.write.walBuf = f.finishShared(db.write.walBuf, db.opts.FloatPrecision)
 	m.Rows += len(pts)
 	m.Bytes += int64(len(pts)) * 16
 
@@ -180,43 +153,12 @@ func (db *DB) appendWALAndPublish(m *tableBuffer) error {
 	if len(db.write.walBuf) == 0 {
 		return nil
 	}
-	if db.shared != nil {
-		if err := db.appendSharedWAL(m.Touched()); err != nil {
-			return err
-		}
-	} else if err := db.appendStandaloneWAL(); err != nil {
+	if err := db.appendSharedWAL(m.Touched()); err != nil {
 		return err
 	}
-	if len(m.Touched()) > 0 && (db.shared != nil || db.ablate&ablatePublish == 0) {
+	if len(m.Touched()) > 0 {
 		m.Publish()
 	}
 	db.write.walBuf = db.write.walBuf[:0]
-	return nil
-}
-
-func (db *DB) appendStandaloneWAL() error {
-	// 独立 WAL 帧只记录序列 ID，SERIES 必须先写出它引用的名称。
-	if err := db.cat.flushPending(); err != nil {
-		db.fail(err)
-		return err
-	}
-	if db.ablate&ablateWrite == 0 {
-		t0 := int64(0)
-		if db.ingest.timing {
-			t0 = monotonicNanos()
-		}
-		err := db.wal.Append(db.write.walBuf, db.write.seq)
-		if t0 != 0 {
-			db.ingest.mu.Lock()
-			db.ingest.writeNs = append(db.ingest.writeNs, monotonicNanos()-t0)
-			db.ingest.writeBytes += int64(len(db.write.walBuf))
-			db.ingest.writeN++
-			db.ingest.mu.Unlock()
-		}
-		if err != nil {
-			db.fail(err)
-			return err
-		}
-	}
 	return nil
 }

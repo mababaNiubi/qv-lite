@@ -65,9 +65,9 @@ func openNamedRegistry(dir, name string, create bool, parent *catalogDefinition)
 		return nil, &os.PathError{Op: "lock", Path: path, Err: err}
 	}
 	r := &namedRegistry{file: f, owner: owner, entries: make(map[string]catalogDefinition), tables: name == "TABLES"}
-	header := "QVDB0001"
+	header := "QVDB0002"
 	if r.tables {
-		id := binary.LittleEndian.AppendUint32([]byte("QVTB0001"), parent.ID)
+		id := binary.LittleEndian.AppendUint32([]byte("QVTB0002"), parent.ID)
 		id = append(id, parent.Identity...)
 		header = string(binary.LittleEndian.AppendUint32(id, crc32c(id)))
 	}

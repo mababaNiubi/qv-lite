@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"os"
 	"path/filepath"
 	"strconv"
 	"sync"
@@ -27,7 +26,6 @@ type partStore struct {
 	decoder        *zstd.Decoder
 	encoders       sync.Pool
 	fastEncoders   sync.Pool
-	durable        bool
 	workers        int
 	valueOptions   columncodec.Options
 	noCompress     bool // raw-frame benchmark
@@ -38,7 +36,7 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &partStore{root: dir, decoder: dec, durable: opts.Sync == Synced, workers: opts.CompressWorkers}
+	s := &partStore{root: dir, decoder: dec, workers: opts.CompressWorkers}
 	s.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 0)
 	s.cache = newFrameCache(opts.FrameCacheBytes)
 	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
@@ -47,19 +45,10 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 	return s, nil
 }
 
-func (s *partStore) loosePath(ref partRef) string {
-	return filepath.Join(partitionDir(s.root, ref.Partition), partName(ref.ID))
-}
-
 func (s *partStore) close() error {
 	s.cache = nil
 	s.decoder.Close()
 	return s.archives.Close()
-}
-
-// An old snapshot may still own files in a retired partition.
-func (s *partStore) removeEmptyPartition(pid uint64) {
-	os.Remove(partitionDir(s.root, pid))
 }
 
 func partName(id uint64) string { return strconv.FormatUint(id, 10) + ".part" }
@@ -74,8 +63,7 @@ func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 	if s.kind == qvp.Dynamic || s.kind == qvp.Structure {
 		pw.schemaRevision = s.schemaRevision.Load()
 	}
-	pw.g = qvp.NewGroup()
-	pw.g.SetEncoding(s.kind, s.valueOptions)
+	pw.g = qvp.NewGroup(s.kind, s.valueOptions)
 	pw.write(make([]byte, qvp.HeaderSize)) // placeholder, written for real by finish
 	return pw
 }

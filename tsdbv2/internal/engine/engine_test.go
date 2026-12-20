@@ -71,7 +71,7 @@ func checkReadBack(t *testing.T, db *DB, tags []string, model [][]Sample, stage 
 
 func walFiles(t *testing.T, dir string) []string {
 	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(dir, "wal"))
+	entries, err := os.ReadDir(testWALDir(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestWriteFlushReadBack(t *testing.T) {
 		t.Run(sc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FlushInterval: -1, FloatPrecision: 2}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -134,7 +134,7 @@ func TestWriteFlushReadBack(t *testing.T) {
 			if err := db.Close(); err != nil {
 				t.Fatalf("close: %v", err)
 			}
-			db, err = Open(dir, opts)
+			db, err = openTestTable(dir, opts)
 			if err != nil {
 				t.Fatalf("reopen: %v", err)
 			}

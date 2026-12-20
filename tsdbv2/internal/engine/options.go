@@ -11,9 +11,10 @@ const (
 	Synced                        // 每个 SyncInterval 执行一次分组同步
 )
 
-// Options 配置独立表，或者设置命名库与表的默认值。
+// Options 设置库与表的默认值。
 type Options struct {
-	// WriteBufferBytes 限定独立浮点表的接入缓冲、WAL 工作区和仍被引用的内存表。
+	profile *ingestProfile // only for worker cost tests
+	// WriteBufferBytes 限定每张定长表的接入缓冲、WAL 工作区和仍被引用的内存表。
 	// 为零时沿用普通队列和封表阈值。序列目录、查询结果及归档编码另行占用内存。
 	WriteBufferBytes int64
 	// WALBudgetBytes 是每个命名库共享 WAL 的准入阈值，默认 256 MiB。
@@ -43,8 +44,7 @@ type Options struct {
 	// IngestBlock 是写线程单次接收块的目标点数，默认 2048。
 	// 超过目标的合法批次保留完整边界。查询等待此前接收的批次追加日志并发布。
 	IngestBlock int
-	// FloatPrecision is the decimal precision applied on write. Standalone
-	// float tables support 0–7; named tables support 0–19.
+	// FloatPrecision is the decimal precision applied on write. Range 0–19.
 	// Zero keeps the original float64 bits. Reads see the same precision in
 	// memory, in the WAL, and in each part's QVC value columns.
 	FloatPrecision int
@@ -53,13 +53,9 @@ type Options struct {
 	FrameCacheBytes int
 }
 
-func (o *Options) setDefaults() {
-	o.setTableDefaults(maxScale)
-}
-
 const maxManagedPrecision = 19
 
-func (o *Options) setTableDefaults(precisionLimit int) {
+func (o *Options) setDefaults() {
 	if o.FrameCacheBytes == 0 {
 		o.FrameCacheBytes = 4 << 20
 	}
@@ -79,7 +75,7 @@ func (o *Options) setTableDefaults(precisionLimit int) {
 		o.MaxParts = 32
 	}
 	o.CompressWorkers = min(max(o.CompressWorkers, 0), 32)
-	o.FloatPrecision = min(max(o.FloatPrecision, 0), precisionLimit)
+	o.FloatPrecision = min(max(o.FloatPrecision, 0), maxManagedPrecision)
 	if o.IngestBlock <= 0 {
 		o.IngestBlock = 2048
 	}

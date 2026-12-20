@@ -18,20 +18,12 @@ type columnEncoder struct {
 	words   []uint64
 }
 
-// Legacy float-only writers and unconfigured test builders use the zero kind.
-func ScalarKind(kind columncodec.Kind) columncodec.Kind {
-	if kind == 0 {
-		return columncodec.Float64
-	}
-	return kind
-}
-
 func (e *columnEncoder) appendWords(dst []byte, words []uint64) ([]byte, error) {
-	return e.encoder.Append(dst, columncodec.Column{Kind: ScalarKind(e.kind), Words: words}, e.options)
+	return e.encoder.Append(dst, columncodec.Column{Kind: e.kind, Words: words}, e.options)
 }
 
 func (e *columnEncoder) append(dst []byte, values []float64) ([]byte, error) {
-	if ScalarKind(e.kind) != columncodec.Float64 {
+	if e.kind != columncodec.Float64 {
 		return dst, columncodec.ErrColumn
 	}
 	e.words = slices.Grow(e.words[:0], len(values))[:len(values)]
@@ -57,8 +49,8 @@ func DecodeDenseColumn(payload []byte, rows int, kind columncodec.Kind) (columnc
 	if err != nil {
 		return columncodec.Column{}, fmt.Errorf("%w: value column: %w", disk.ErrCorrupt, err)
 	}
-	if column.Kind != ScalarKind(kind) || column.Valid != nil {
-		return columncodec.Column{}, fmt.Errorf("%w: expected dense kind %d, found %d", disk.ErrCorrupt, ScalarKind(kind), column.Kind)
+	if column.Kind != kind || column.Valid != nil {
+		return columncodec.Column{}, fmt.Errorf("%w: expected dense kind %d, found %d", disk.ErrCorrupt, kind, column.Kind)
 	}
 	for _, v := range column.Text {
 		if len(v) > MaxTextBytes {

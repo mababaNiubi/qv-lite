@@ -25,7 +25,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 		t.Run(tail, func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FlushInterval: -1, IngestBlock: 16, FloatPrecision: 2}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -42,7 +42,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 			watermark := db.man.currentWatermark()
-			db.wal.SetSegmentBytes(1)
+			db.shared.owner.journal.wal.SetSegmentBytes(1)
 			held, release := make(chan struct{}), make(chan struct{})
 			unblock := sync.OnceFunc(func() { close(release) })
 			t.Cleanup(unblock)
@@ -58,13 +58,13 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 			if err := db.Sync(); err != nil {
 				t.Fatal(err)
 			}
-			if got := db.write.seq; got != watermark+2 {
+			if got := db.write.active.maxSeq; got != watermark+2 {
 				t.Errorf("two worker blocks after checkpoint %d produced %d frames", watermark, got-watermark)
 			}
 			if seq, done, pending := ingestProgress(db); seq != 5 || done != seq || pending != 0 {
 				t.Fatalf("admission %d, visible %d, pending %d", seq, done, pending)
 			}
-			last := activeWALPath(db.wal)
+			last := activeWALPath(db)
 			db.abandon()
 			if tail == "torn" {
 				st, err := os.Stat(last)
@@ -75,7 +75,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			reopened, err := Open(dir, opts)
+			reopened, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -89,6 +89,13 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 			}
 			for tag, want := range map[string][]Sample{"a": a, "b": b} {
 				got, err := reopened.Query(tag, 0, 5)
+				if tail == "torn" && tag == "b" {
+					// 名称和首批点在同一条记录内，尾部不完整时二者都不能出现。
+					if err != ErrTagNotFound || len(got) != 0 {
+						t.Fatalf("torn declaration: %v %v", got, err)
+					}
+					continue
+				}
 				if err != nil || !slices.Equal(got, want) {
 					t.Fatalf("%s: got %v, %v; want %v", tag, got, err, want)
 				}

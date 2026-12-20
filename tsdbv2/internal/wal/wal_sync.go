@@ -5,13 +5,8 @@ import (
 	"path/filepath"
 )
 
-func (w *Log) Sync() error {
-	return w.SyncAfter(nil)
-}
-
-// SyncAfter 先记住本次同步覆盖到哪一帧，再同步这些帧需要的序列目录。
-// 后续追加可以继续发布，稍后的同步再确认那些新帧。
-func (w *Log) SyncAfter(syncMetadata func() error) error {
+// 固定本次同步的文件和水位，再释放追加锁。轮转时由同步方关闭原写句柄。
+func (w *segmentLog) syncFiles(syncSegments func([]walSegment, *os.File) error) error {
 	w.syncMu.Lock()
 	defer w.syncMu.Unlock()
 
@@ -27,17 +22,10 @@ func (w *Log) SyncAfter(syncMetadata func() error) error {
 	}
 	w.mu.Unlock()
 
-	var err error
-	if syncMetadata != nil {
-		err = syncMetadata()
-	}
 	if current == nil {
-		return err
+		return nil
 	}
-	if err == nil {
-		err = w.syncSegments(closed, current)
-	}
-
+	err := syncSegments(closed, current)
 	w.mu.Lock()
 	rotated := current != w.f
 	w.syncing = nil
@@ -56,7 +44,7 @@ func (w *Log) SyncAfter(syncMetadata func() error) error {
 	return err
 }
 
-func (w *Log) syncSegments(closed []walSegment, current *os.File) error {
+func (w *segmentLog) syncSegments(closed []walSegment, current *os.File) error {
 	for _, seg := range closed {
 		if seg.maxSeq <= w.syncedThrough {
 			continue

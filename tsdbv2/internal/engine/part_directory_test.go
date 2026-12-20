@@ -37,7 +37,7 @@ func TestDirectoryTimeOrderForSingleSeries(t *testing.T) {
 func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,16 +73,16 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	}
 	body := archive[archiveHeaderSize : archiveHeaderSize+p.size]
 	second := archive[archiveHeaderSize+p.size:]
-	if len(second) < archiveHeaderSize+qvp.HeaderSize || second[archiveHeaderSize+4] != qvp.FloatVersion ||
+	if len(second) < archiveHeaderSize+qvp.HeaderSize || second[archiveHeaderSize+4] != qvp.Version ||
 		binary.LittleEndian.Uint32(second[archiveHeaderSize+72:]) != 0 {
 		t.Fatal("expected a plain directory after the compressed extent in the same archive")
 	}
 	field := binary.LittleEndian
 	stored, raw := field.Uint32(body[64:]), field.Uint32(body[72:])
-	if body[4] != qvp.FloatVersion || stored == 0 || stored*2 >= raw {
+	if body[4] != qvp.Version || stored == 0 || stored*2 >= raw {
 		t.Fatalf("directory version %d, stored %d bytes, raw %d", body[4], stored, raw)
 	}
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

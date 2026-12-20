@@ -59,7 +59,7 @@ func benchmarkE2EDay(b *testing.B, width int) {
 	b.StopTimer()
 	for range b.N {
 		dir := b.TempDir()
-		db, err := Open(dir, Options{FloatPrecision: 2, Sync: SyncBuffered})
+		db, err := openTestTable(dir, Options{FloatPrecision: 2, Sync: SyncBuffered})
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -97,7 +97,7 @@ func benchmarkE2EDay(b *testing.B, width int) {
 				b.Fatalf("row %d: got %+v, want %+v", i, row, want)
 			}
 		}
-		data, _ := storageFootprint(b, filepath.Join(dir, "data"))
+		data, _ := storageFootprint(b, filepath.Join(testTableDir(dir), "data"))
 		total, _ := storageFootprint(b, dir)
 		b.Logf("write %v, query %v, %d rows, %d data bytes, %d total bytes", wrote, read, len(rows), data, total)
 		checkE2EWindows(b, dir, base)

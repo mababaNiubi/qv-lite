@@ -156,7 +156,7 @@ func (pw *partWriter) abort() {
 
 func (pw *partWriter) seal() (*part, error) {
 	ref := partRef{ID: pw.id, Partition: pw.pid}
-	span, err := pw.store.archives.Append(ref, pw.image, pw.merged, pw.store.durable)
+	span, err := pw.store.archives.Append(ref, pw.image, pw.merged, true)
 	if err != nil {
 		return nil, err
 	}

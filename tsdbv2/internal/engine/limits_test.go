@@ -11,7 +11,7 @@ import (
 // timestamps are always refused.
 func TestRetentionRejectsOldWrites(t *testing.T) {
 	const tag = "plant/sensor/00000000"
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, Retention: time.Hour})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, Retention: time.Hour})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestRetentionRejectsOldWrites(t *testing.T) {
 		t.Errorf("%d rows, %v; want the 2 accepted ones", len(got), err)
 	}
 
-	plain, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	plain, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

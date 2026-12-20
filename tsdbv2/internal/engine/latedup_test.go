@@ -14,7 +14,7 @@ import (
 // timestamps are next to each other.
 func TestLateDuplicateTimestamp(t *testing.T) {
 	dir := t.TempDir()
-	db, err := Open(dir, Options{FloatPrecision: 2})
+	db, err := openTestTable(dir, Options{FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

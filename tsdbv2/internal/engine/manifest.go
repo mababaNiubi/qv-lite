@@ -26,8 +26,8 @@ type manRecord struct {
 	watermark    uint64
 	adds         []partRef
 	removes      []partRef
-	expireBefore int64  // optional trailing field; older records have no cutoff
-	seriesBytes  uint64 // durable length of a managed table's SERIES at checkpoint
+	expireBefore int64  // 过期下界，每条记录都携带
+	seriesBytes  uint64 // durable length of a table's SERIES at checkpoint
 }
 
 func (r *manRecord) encode(dst []byte) []byte {
@@ -39,12 +39,8 @@ func (r *manRecord) encode(dst []byte) []byte {
 			dst = binary.AppendUvarint(dst, p.Partition)
 		}
 	}
-	if r.expireBefore > 0 || r.seriesBytes != 0 {
-		dst = binary.AppendUvarint(dst, uint64(r.expireBefore))
-	}
-	if r.seriesBytes != 0 {
-		dst = binary.AppendUvarint(dst, r.seriesBytes)
-	}
+	dst = binary.AppendUvarint(dst, uint64(r.expireBefore))
+	dst = binary.AppendUvarint(dst, max(r.seriesBytes, sharedSeriesHeader))
 	return dst
 }
 
@@ -78,21 +74,15 @@ func (r *manRecord) decode(src []byte) error {
 			*group = append(*group, partRef{ID: id, Partition: pid})
 		}
 	}
-	if len(src) > 0 {
-		cut, n := binary.Uvarint(src)
-		if n <= 0 || cut > math.MaxInt64 {
-			return errCorrupt
-		}
-		r.expireBefore = int64(cut)
-		src = src[n:]
+	cut, n := binary.Uvarint(src)
+	if n <= 0 || cut > math.MaxInt64 {
+		return errCorrupt
 	}
-	if len(src) > 0 {
-		size, n := binary.Uvarint(src)
-		if n != len(src) || size < sharedSeriesHeader || size > math.MaxInt64 {
-			return errCorrupt
-		}
-		r.seriesBytes = size
+	size, k := binary.Uvarint(src[n:])
+	if k <= 0 || n+k != len(src) || size < sharedSeriesHeader || size > math.MaxInt64 {
+		return errCorrupt
 	}
+	r.expireBefore, r.seriesBytes = int64(cut), size
 	return nil
 }
 
@@ -116,19 +106,8 @@ type manifest struct {
 // Read the visible set without modifying the log. A missing extent or
 // unsupported QVP2 version must leave even a compactable manifest intact.
 func readManifest(path string) (*manifest, error) {
-	return readManifestFile(path, false)
-}
-
-func readManagedManifest(path string) (*manifest, error) {
-	return readManifestFile(path, true)
-}
-
-func readManifestFile(path string, managed bool) (*manifest, error) {
 	m := &manifest{path: path, tornAt: -1}
 	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		err = checkNewTable(path)
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -142,10 +121,7 @@ func readManifestFile(path string, managed bool) (*manifest, error) {
 		}
 		body := data[off+8 : off+8+n]
 		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) || rec.decode(body) != nil {
-			if managed {
-				return nil, &os.PathError{Op: "decode", Path: path, Err: errCorrupt}
-			}
-			break
+			return nil, &os.PathError{Op: "decode", Path: path, Err: errCorrupt}
 		}
 		for _, p := range rec.adds {
 			m.live[p] = struct{}{}
@@ -179,7 +155,7 @@ func (m *manifest) openAppend() error {
 			return err
 		}
 	}
-	f, err := os.OpenFile(m.path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(m.path, os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}
@@ -230,17 +206,17 @@ func manifestFrame(rec *manRecord) []byte {
 	return buf
 }
 
-// append writes one record; the lock keeps records whole when a commit, a
-// merge and an expiry race. With durable set the record is fsynced before
-// the call returns, which is what makes the commit atomic.
-func (m *manifest) append(rec *manRecord, durable bool) error {
+// 清单是库级 WAL 回收的依据，写入成功必须包含文件同步。
+func (m *manifest) append(rec *manRecord) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.appendErr != nil {
 		return m.appendErr
 	}
+	rec.seriesBytes = max(rec.seriesBytes, m.seriesBytes, sharedSeriesHeader)
+	rec.expireBefore = max(rec.expireBefore, m.expireBefore)
 	_, m.appendErr = m.f.Write(manifestFrame(rec))
-	if m.appendErr == nil && durable {
+	if m.appendErr == nil {
 		m.appendErr = m.f.Sync()
 	}
 	if m.appendErr != nil {

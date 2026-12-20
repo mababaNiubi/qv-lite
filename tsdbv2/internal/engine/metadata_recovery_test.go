@@ -34,12 +34,12 @@ func tableFileHashes(t *testing.T, dir string) map[string][sha256.Size]byte {
 func TestIncompleteTableCopyPreservesFiles(t *testing.T) {
 	for _, missing := range [][]string{
 		{"MANIFEST"}, {"SERIES"}, {"MANIFEST", "SERIES"},
-		{"MANIFEST", "SERIES", "wal"}, {"MANIFEST", "SERIES", "data"},
+		{"MANIFEST", "SERIES", "data"},
 	} {
 		t.Run(strings.Join(missing, "+"), func(t *testing.T) {
 			dir, backup := t.TempDir(), t.TempDir()
 			opts := Options{Sync: Synced, FlushInterval: -1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -58,12 +58,12 @@ func TestIncompleteTableCopyPreservesFiles(t *testing.T) {
 			}
 			db.abandon()
 			for _, name := range missing {
-				if err := os.Rename(filepath.Join(dir, name), filepath.Join(backup, name)); err != nil {
+				if err := os.Rename(filepath.Join(db.dir, name), filepath.Join(backup, name)); err != nil {
 					t.Fatal(err)
 				}
 			}
 			before := tableFileHashes(t, dir)
-			if opened, err := Open(dir, opts); err == nil {
+			if opened, err := openTestTable(dir, opts); err == nil {
 				opened.abandon()
 				t.Error("opened table with missing metadata")
 			} else if !errors.Is(err, os.ErrNotExist) {
@@ -73,11 +73,11 @@ func TestIncompleteTableCopyPreservesFiles(t *testing.T) {
 				t.Fatalf("failed open changed the incomplete copy: files before %v, after %v", slices.Sorted(maps.Keys(before)), slices.Sorted(maps.Keys(after)))
 			}
 			for _, name := range missing {
-				if err := os.Rename(filepath.Join(backup, name), filepath.Join(dir, name)); err != nil {
+				if err := os.Rename(filepath.Join(backup, name), filepath.Join(db.dir, name)); err != nil {
 					t.Fatal(err)
 				}
 			}
-			restored, err := Open(dir, opts)
+			restored, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,12 +94,8 @@ func TestConcurrentFirstOpenAfterInterruptedInitialization(t *testing.T) {
 	for _, interrupted := range []bool{false, true} {
 		dir := t.TempDir()
 		if interrupted {
-			// SERIES and the empty data directory can exist before the first
-			// manifest has been created. Retrying initialization must work.
-			if err := os.WriteFile(filepath.Join(dir, "SERIES"), nil, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.Mkdir(filepath.Join(dir, "data"), 0o755); err != nil {
+			// 首次创建实例时，中断可能只写入了部分目录头。
+			if err := os.WriteFile(filepath.Join(dir, "CATALOG"), []byte("QVDB0"), 0644); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -113,7 +109,7 @@ func TestConcurrentFirstOpenAfterInterruptedInitialization(t *testing.T) {
 		for range contenders {
 			go func() {
 				<-start
-				db, err := Open(dir, Options{})
+				db, err := openTestTable(dir, Options{})
 				results <- attempt{db, err}
 			}()
 		}
@@ -131,5 +127,24 @@ func TestConcurrentFirstOpenAfterInterruptedInitialization(t *testing.T) {
 		if owners != 1 {
 			t.Fatalf("interrupted=%t: got %d owners", interrupted, owners)
 		}
+	}
+}
+
+func TestRejectPreviousCatalogWithoutModification(t *testing.T) {
+	for _, name := range []string{"CATALOG", "SERIES"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, name), []byte("QVDB0001"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			before := tableFileHashes(t, root)
+			if s, err := OpenStore(root, Options{}); err == nil {
+				s.Close()
+				t.Fatal("opened previous storage layout")
+			}
+			if !maps.Equal(before, tableFileHashes(t, root)) {
+				t.Fatal("failed open changed files")
+			}
+		})
 	}
 }

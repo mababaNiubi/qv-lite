@@ -26,7 +26,7 @@ func TestBlockTimes(t *testing.T) {
 		block int
 	}{{"10000", 10000, 2048}, {"100000", 100000, 2048}, {"100000", 100000, 4096}, {"single", 1, 2048}} {
 		pts := abWorkload(sc.tags, 4_000_000, 0, false)
-		db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: sc.block, MemtableBytes: 1 << 40})
+		db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: sc.block, MemtableBytes: 1 << 40})
 		if err != nil {
 			t.Fatal(err)
 		}

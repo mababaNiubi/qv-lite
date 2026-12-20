@@ -6,8 +6,6 @@ import (
 	"math/rand/v2"
 	"testing"
 	"time"
-
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // TestColumnFrameRoundTrip encodes batches of every shape the columnar
@@ -66,11 +64,7 @@ func TestColumnFrameRoundTrip(t *testing.T) {
 			want[i] = row{r.sid, r.TS, v}
 			f.add(r.sid, r.TS, scaled, n, v)
 		}
-		frame := f.finish(nil, 42, 2)
-		if got := frame[8]; got != walFrameColumns {
-			t.Errorf("%s: frame type %d", c.name, got)
-		}
-		payload := frame[wal.FrameHeaderSize:]
+		payload := f.appendColumns(nil, 2)
 		if got := payload[headerPrefix(payload)-1]; got != c.flags {
 			t.Errorf("%s: flags %d, want %d", c.name, got, c.flags)
 		}
@@ -96,7 +90,7 @@ func TestColumnFrameRoundTrip(t *testing.T) {
 				t.Fatalf("%s: a frame cut to %d of %d bytes decodes with %v", c.name, cut, len(payload), err)
 			}
 		}
-		t.Logf("%-42s %4d rows, %5d bytes, %4.1f B per row", c.name, len(c.rows), len(frame), float64(len(frame))/float64(len(c.rows)))
+		t.Logf("%-42s %4d rows, %5d bytes, %4.1f B per row", c.name, len(c.rows), len(payload), float64(len(payload))/float64(len(c.rows)))
 	}
 }
 

@@ -22,23 +22,19 @@ import (
 //	directory:  entries sorted by (series, timestamp), fields delta coded
 //	footer 32 B: magic, directory offset/length/crc, crc
 const (
-	FrameLimit                 = 4 * FrameTarget
-	MaxTextBytes               = FrameTarget
-	Magic                      = "QVP2"
-	PlainDirectoryVersion      = 2 // QVC columns, uncompressed directory
-	CompressedDirectoryVersion = 3 // QVC columns, zstd directory with an explicit raw size
-	FloatVersion               = 5 // contiguous value columns and aligned or periodic QVC ticks; v4 used explicit offsets
-	TypedVersion               = 6 // byte 6 names the shared scalar QVC kind
-	CompoundVersion            = 7 // compound column run; footer byte 20 holds schema revision (u32)
-	HeaderSize                 = 80
-	FrameHeaderSize            = 13
-	FooterSize                 = 32
-	PlainFrame                 = 0
-	ZstdFrame                  = 1
-	FlushGroupRows             = 512
-	MergeGroupRows             = 4096
-	GroupTarget                = 32 << 10 // a row group closes at this encoded size
-	FrameTarget                = 64 << 10 // the compression unit
+	FrameLimit      = 4 * FrameTarget
+	MaxTextBytes    = FrameTarget
+	Magic           = "QVP2"
+	Version         = 8 // 所有表共用同一个区头，由 kind 选择值列解码器。
+	HeaderSize      = 80
+	FrameHeaderSize = 13
+	FooterSize      = 32
+	PlainFrame      = 0
+	ZstdFrame       = 1
+	FlushGroupRows  = 512
+	MergeGroupRows  = 4096
+	GroupTarget     = 32 << 10 // a row group closes at this encoded size
+	FrameTarget     = 64 << 10 // the compression unit
 )
 
 // ErrUnsupportedPartVersion leaves the file available to a compatible reader.
@@ -58,13 +54,7 @@ type Layout struct {
 func (l Layout) Header(ref archive.Ref, codec byte, d *Directory) []byte {
 	h := make([]byte, HeaderSize)
 	copy(h, Magic)
-	h[4], h[5] = FloatVersion, codec
-	if kind := ScalarKind(l.Kind); kind != columncodec.Float64 {
-		h[4], h[6] = TypedVersion, byte(kind)
-		if kind == Dynamic || kind == Structure {
-			h[4] = CompoundVersion
-		}
-	}
+	h[4], h[5], h[6] = Version, codec, byte(l.Kind)
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.Partition)
 	le.PutUint64(h[16:], ref.ID)
@@ -109,21 +99,14 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 	}
 	// The magic, version and header checksum form the common QVP2 envelope.
 	// Trust the version only after verifying it was read intact.
-	if h[4] < PlainDirectoryVersion || h[4] > CompoundVersion {
+	if h[4] != Version {
 		return Layout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
-	kind := columncodec.Float64
-	if h[4] == CompoundVersion {
-		kind = columncodec.Kind(h[6])
-		if kind != Dynamic && kind != Structure {
-			return Layout{}, fmt.Errorf("%w %d kind %d in %s", ErrUnsupportedPartVersion, h[4], kind, path)
-		}
-	}
-	if h[4] == TypedVersion {
-		kind = columncodec.Kind(h[6])
-		if kind != columncodec.Int64 && kind != columncodec.Bool && kind != columncodec.String {
-			return Layout{}, fmt.Errorf("%w %d kind %d in %s", ErrUnsupportedPartVersion, h[4], kind, path)
-		}
+	kind := columncodec.Kind(h[6])
+	switch kind {
+	case columncodec.Float64, columncodec.Int64, columncodec.Bool, columncodec.String, Dynamic, Structure:
+	default:
+		return Layout{}, fmt.Errorf("%w kind %d in %s", ErrUnsupportedPartVersion, kind, path)
 	}
 	if le.Uint64(h[8:]) != ref.Partition || le.Uint64(h[16:]) != ref.ID {
 		return Layout{}, fmt.Errorf("tsdbv2: extent identity mismatch in %s", path)
@@ -134,13 +117,9 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 	if off < HeaderSize || off > end || end-off != int64(length) {
 		return Layout{}, disk.ErrCorrupt
 	}
-	var rawLen uint32
-	if h[4] >= CompressedDirectoryVersion {
-		rawLen = le.Uint32(h[72:])
-		if rawLen == 0 && h[4] == CompressedDirectoryVersion ||
-			rawLen != 0 && (length == 0 || rawLen <= length || rawLen > DirectoryLimit) {
-			return Layout{}, disk.ErrCorrupt
-		}
+	rawLen := le.Uint32(h[72:])
+	if rawLen != 0 && (length == 0 || rawLen <= length || rawLen > DirectoryLimit) {
+		return Layout{}, disk.ErrCorrupt
 	}
 	var foot [FooterSize]byte
 	if _, err := f.ReadAt(foot[:], end); err != nil {
@@ -150,12 +129,9 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 		le.Uint64(foot[4:]) != uint64(off) || le.Uint32(foot[12:]) != length {
 		return Layout{}, disk.ErrCorrupt
 	}
-	var revision uint32
-	if h[4] == CompoundVersion {
-		revision = le.Uint32(foot[20:])
-		if revision == 0 {
-			return Layout{}, disk.ErrCorrupt
-		}
+	revision := le.Uint32(foot[20:])
+	if (kind == Dynamic || kind == Structure) != (revision != 0) {
+		return Layout{}, disk.ErrCorrupt
 	}
 	return Layout{Kind: kind, SchemaRevision: revision, Rows: le.Uint64(h[24:]), Frames: le.Uint32(h[68:]),
 		DirOff: off, DirLen: length, DirCRC: le.Uint32(foot[16:]), DirRawLen: rawLen}, nil

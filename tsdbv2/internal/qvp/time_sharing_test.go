@@ -3,6 +3,8 @@ package qvp
 import (
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 )
 
 // TestRowGroupSharesTimeVectors measures what sharing is worth when every
@@ -14,7 +16,7 @@ func TestRowGroupSharesTimeVectors(t *testing.T) {
 	base := int64(1_700_000_000_000_000_000)
 	type groupSize struct{ bytes, vectors, valueBytes int }
 	size := func(mode string) groupSize {
-		g := NewGroup()
+		g := NewGroup(columncodec.Float64, columncodec.Options{})
 		var buf []byte
 		for i := 0; i < series; i++ {
 			ts := make([]int64, rows)

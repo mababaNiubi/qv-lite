@@ -18,7 +18,7 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 		t.Run(fmt.Sprintf("precision%d", precision), func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FloatPrecision: precision, FlushInterval: -1, MaxParts: 1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -93,7 +93,7 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 			if err := db.Close(); err != nil {
 				t.Fatal(err)
 			}
-			reopened, err := Open(dir, opts)
+			reopened, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +118,7 @@ func TestQVCMatchesCommittedFloatValues(t *testing.T) {
 func TestQVCEncodeFailureKeepsWALRecoverable(t *testing.T) {
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestQVCEncodeFailureKeepsWALRecoverable(t *testing.T) {
 		t.Fatal("failed encoding published a part or advanced the WAL checkpoint")
 	}
 	db.abandon()
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

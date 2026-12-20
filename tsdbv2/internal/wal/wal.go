@@ -1,4 +1,4 @@
-// Package wal 管理独立表与命名库的日志段、校验、同步和回收。
+// Package wal 管理命名库的日志段、校验、同步和回收。
 // 调用方负责解释记录载荷，并在持久检查点完成后报告回收水位。
 package wal
 
@@ -15,11 +15,11 @@ import (
 )
 
 const (
-	walMagic            = "QVW2"
-	walVersion          = 1
-	HeaderSize          = 20 // magic, version, flags, reserved, first sequence, crc
-	FrameHeaderSize     = 17 // length, crc32c, type, sequence
-	LegacyFloatFrame    = 1  // runs of a series' rows, each with a time block and a value block
+	walMagic        = "QVW2"
+	walVersion      = 1
+	HeaderSize      = 20 // magic, version, flags, reserved, first sequence, crc
+	FrameHeaderSize = 17 // length, crc32c, type, sequence
+
 	DefaultSegmentBytes = 64 << 20
 	// coveredRotateSize is the size from which a fully committed open
 	// segment is rotated and reclaimed by the same checkpoint.
@@ -36,10 +36,10 @@ type walSegment struct {
 	maxSeq uint64 // highest frame sequence in the segment, 0 when empty
 }
 
-// Log 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
+// segmentLog 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
 // 表提交后提供检查点，已被水位完整覆盖的旧文件才具备回收条件。
 // 同步、回收和关闭先获取 syncMu 再获取 mu，追加只使用 mu。
-type Log struct {
+type segmentLog struct {
 	syncMu        sync.Mutex // acquired before mu by group sync, segment retirement and close
 	mu            sync.Mutex // the flush goroutine retires segments while writers append
 	dir           string
@@ -54,35 +54,9 @@ type Log struct {
 	dirty         atomic.Bool
 }
 
-// Tail 返回最后一次成功追加的记录序号。
-func (w *Log) Tail() uint64 {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.nextSeq - 1
-}
-
-func (w *Log) Dirty() bool { return w.dirty.Load() }
-
-// SetSegmentBytes 调整下一次追加时使用的轮转阈值。
-func (w *Log) SetSegmentBytes(bytes int64) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.maxSize = bytes
-}
-
-// State 返回当前文件路径、日志段数和已同步水位。
-func (w *Log) State() (active string, segments int, synced uint64) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.f != nil {
-		active = w.f.Name()
-	}
-	return active, len(w.segments), w.syncedThrough
-}
-
 // The worker hands over contiguous frames in one write. nextSeq names the
 // segment if it rotates here; lastSeq is the watermark for retiring it.
-func (w *Log) Append(frames []byte, lastSeq uint64) error {
+func (w *segmentLog) Append(frames []byte, lastSeq uint64) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.f == nil || w.size >= w.maxSize {
@@ -101,7 +75,7 @@ func (w *Log) Append(frames []byte, lastSeq uint64) error {
 	return nil
 }
 
-func (w *Log) rotateLocked() error {
+func (w *segmentLog) rotateLocked() error {
 	previous := w.f
 	if err := w.create(w.nextSeq); err != nil {
 		return err
@@ -112,7 +86,7 @@ func (w *Log) rotateLocked() error {
 	return nil
 }
 
-func (w *Log) create(seq uint64) error {
+func (w *segmentLog) create(seq uint64) error {
 	name := SegmentName(seq)
 	path := filepath.Join(w.dir, name)
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
@@ -135,28 +109,11 @@ func (w *Log) create(seq uint64) error {
 	return nil
 }
 
-// truncateBefore deletes every closed segment whose frames are all at or
-// below the watermark. The open segment is kept: on Windows a file cannot be
-// deleted while it is open for writing.
-//
-// Retiring is done under the lock; deleting is done outside it, because a
-// removal can take milliseconds on Windows and the data is already committed
-// in parts. A segment that cannot be removed now, for instance because
-// another process holds it, stays on the list and the next commit tries
-// again; that must not fail the commit.
-func (w *Log) Retire(watermark uint64) error {
+// retire 只收回 HEAD 之前的已关闭段。库级检查点已处理轮转和持久化，
+// 这里不再决定水位。删除在锁外执行，暂时被占用的文件留到下次重试。
+func (w *segmentLog) retire(watermark uint64) {
 	w.syncMu.Lock()
 	w.mu.Lock()
-	if n := len(w.segments); n > 0 {
-		last := w.segments[n-1]
-		if last.maxSeq != 0 && last.maxSeq <= watermark && w.size >= CoveredRotateSize {
-			if err := w.rotateLocked(); err != nil {
-				w.mu.Unlock()
-				w.syncMu.Unlock()
-				return err
-			}
-		}
-	}
 	i := 0
 	for i < len(w.segments)-1 && w.segments[i].maxSeq <= watermark {
 		i++
@@ -176,10 +133,9 @@ func (w *Log) Retire(watermark uint64) error {
 	w.mu.Lock()
 	w.undone = append(w.undone, keep...)
 	w.mu.Unlock()
-	return nil
 }
 
-func (w *Log) Close() error {
+func (w *segmentLog) Close() error {
 	w.syncMu.Lock()
 	defer w.syncMu.Unlock()
 	w.mu.Lock()

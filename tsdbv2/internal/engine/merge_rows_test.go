@@ -54,13 +54,11 @@ func TestMergeNumericRunsAndDamagedFrame(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer p.close()
 			db := &DB{parts: store}
 			merged, _, err := db.mergeParts(0, []*part{p}, 0)
 			if err != nil || merged == nil {
 				t.Fatalf("merge: %v", err)
 			}
-			defer merged.close()
 			for i, words := range fixture.runs {
 				want := make([]wordSample, len(words))
 				for j, word := range words {
@@ -113,7 +111,7 @@ func TestMergeNumericRunsAndDamagedFrame(t *testing.T) {
 func TestMergeInterleavedSeriesAcrossGroups(t *testing.T) {
 	dir := t.TempDir()
 	o := Options{MaxParts: 4, FlushInterval: -1}
-	db, err := Open(dir, o)
+	db, err := openTestTable(dir, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +139,7 @@ func TestMergeInterleavedSeriesAcrossGroups(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err = Open(dir, o)
+	db, err = openTestTable(dir, o)
 	if err != nil {
 		t.Fatal(err)
 	}

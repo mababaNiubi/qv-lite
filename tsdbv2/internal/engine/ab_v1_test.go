@@ -97,7 +97,7 @@ type abEngine struct {
 }
 
 // abEnginesNamed selects engines by comma-separated name, v1 and v2 by default.
-func abEnginesNamed(spec string) []abEngine { return abEnginesFor(spec, Open) }
+func abEnginesNamed(spec string) []abEngine { return abEnginesFor(spec, openTestTable) }
 
 func abEnginesFor(spec string, open func(string, Options) (*DB, error)) []abEngine {
 	v2 := func(name string, block int) abEngine {

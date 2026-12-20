@@ -114,7 +114,7 @@ func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay
 	if err != nil {
 		return nil, err
 	}
-	j := &Shared{log: &Log{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
+	j := &Shared{log: &segmentLog{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
 	for t, seq := range checkpoints {
 		j.checkpoints[t], j.latest[t] = seq, seq
 	}
@@ -285,4 +285,36 @@ func (j *Shared) scanSegment(f *os.File, size int64, scratch *[]byte, replay fun
 	}
 	j.log.segments = append(j.log.segments, walSegment{name: SegmentName(first), maxSeq: last})
 	return s.size, nil
+}
+
+// Replay 在启动写线程前重读已校验的日志。使用独立的扫描状态，
+// 不改动活动段、回收水位和保留字节。回调只能提交表检查点，不能回收段。
+func (j *Shared) Replay(visit func(Record) error) error {
+	if len(j.segments) == 0 {
+		return nil
+	}
+	scan := Shared{log: &segmentLog{nextSeq: j.segments[0].first}, checkpoints: j.checkpoints, latest: make(map[uint32]uint64)}
+	var scratch []byte
+	for _, seg := range j.segments {
+		path := filepath.Join(j.log.dir, SegmentName(seg.first))
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		n, err := scan.scanSegment(f, seg.size, &scratch, visit)
+		closeErr := f.Close()
+		if err != nil {
+			return err
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		if n != seg.size {
+			return disk.ErrCorrupt
+		}
+	}
+	if scan.log.nextSeq != j.log.nextSeq {
+		return ErrWALSequence
+	}
+	return nil
 }

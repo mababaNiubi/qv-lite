@@ -12,7 +12,7 @@ func TestConcurrentReplacementBatches(t *testing.T) {
 	const width, writers, readers = 32, 3, 2
 	dir := t.TempDir()
 	opts := Options{PartitionInterval: 8, IngestBlock: 8, MaxParts: 2, FlushInterval: -1}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestConcurrentReplacementBatches(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

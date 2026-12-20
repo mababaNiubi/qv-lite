@@ -59,7 +59,7 @@ func (h cursorHeap) prefix(ts []int64) int {
 func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 	heads := make(cursorHeap, 0, len(parts))
 	for _, p := range parts {
-		if qvp.ScalarKind(p.kind) != qvp.ScalarKind(w.store.kind) {
+		if p.kind != w.store.kind {
 			return errCorrupt
 		}
 		if p.maxTs < cutoff {

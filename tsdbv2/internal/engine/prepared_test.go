@@ -15,12 +15,12 @@ import (
 func TestPreparedWriteMatchesBatch(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
 	baseDir, prepDir := t.TempDir(), t.TempDir()
-	base, err := Open(baseDir, opts)
+	base, err := openTestTable(baseDir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = base.Close() })
-	prep, err := Open(prepDir, opts)
+	prep, err := openTestTable(prepDir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func firstDiff(got, want []Sample) int {
 func TestPreparedRefsAcrossSealAndFlush(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2, MemtableBytes: 16 * 1024}
 	dir := t.TempDir()
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,11 +185,11 @@ func TestPreparedRefsAcrossSealAndFlush(t *testing.T) {
 func TestPreparedRefLifecycle(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
 	dir := t.TempDir()
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := Open(t.TempDir(), opts)
+	other, err := openTestTable(t.TempDir(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestPreparedRefLifecycle(t *testing.T) {
 		t.Errorf("prepare after close: %v, want ErrClosed", err)
 	}
 
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestPreparedRefLifecycle(t *testing.T) {
 
 func TestPreparedRetentionRejectsOldWrites(t *testing.T) {
 	const tag = "plant/sensor/00000000"
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, Retention: time.Hour})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, Retention: time.Hour})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -500,7 +500,7 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 
 func TestPreparedIncrementalTags(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
-	db, err := Open(t.TempDir(), opts)
+	db, err := openTestTable(t.TempDir(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}

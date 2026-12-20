@@ -25,7 +25,7 @@ func TestWALTimeColumnStartsAtFirstChange(t *testing.T) {
 				t.Fatalf("time column already contains %d bytes before row %d", got.time.n, split)
 			}
 		}
-		if !bytes.Equal(got.finish(nil, 1, 0), want.finish(nil, 1, 0)) {
+		if !bytes.Equal(got.appendColumns(nil, 0), want.appendColumns(nil, 0)) {
 			t.Fatalf("WAL bytes differ at split %d", split)
 		}
 	}
@@ -50,7 +50,7 @@ func BenchmarkWALFrameBuild(b *testing.B) {
 				for i := range times {
 					frame.add(uint32(i+1), times[i], false, 0, float64(i))
 				}
-				dst = frame.finish(dst[:0], 1, 0)
+				dst = frame.appendColumns(dst[:0], 0)
 			}
 		})
 	}

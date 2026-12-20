@@ -19,7 +19,7 @@ func TestMergeKeepsPartsBounded(t *testing.T) {
 	tags, model := buildModel(200, cycles)
 	opts := Options{FlushInterval: -1, FloatPrecision: 2, MaxParts: 4}
 	dir := t.TempDir()
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestMergeKeepsPartsBounded(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err = Open(dir, opts)
+	db, err = openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestMergeLateAndDuplicateRows(t *testing.T) {
 	const tagsN, flushes, perTag = 150, 3, 12
 	rng := rand.New(rand.NewPCG(11, 12))
 	want := make([]map[int64]float64, tagsN)
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MaxParts: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, MaxParts: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestExpireDropsPartitions(t *testing.T) {
 	const tagsN, points = 40, 9
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestExpireDropsPartitions(t *testing.T) {
 	exists := func(k int) bool {
 		t.Helper()
 		pattern := fmt.Sprintf("p%d-*.qvp", ts[k]/int64(time.Hour))
-		files, err := filepath.Glob(filepath.Join(dir, "data", pattern))
+		files, err := filepath.Glob(filepath.Join(testTableDir(dir), "data", pattern))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -206,7 +206,7 @@ func TestExpireDropsPartitions(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err = Open(dir, opts)
+	db, err = openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

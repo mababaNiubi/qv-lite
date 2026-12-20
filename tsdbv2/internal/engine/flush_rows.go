@@ -36,7 +36,6 @@ func (db *DB) writeMemtableParts(m *tableBuffer) ([]*part, error) {
 	for _, w := range writers {
 		p, err := w.seal()
 		if err != nil {
-			closeParts(parts)
 			return nil, err
 		}
 		parts = append(parts, p)

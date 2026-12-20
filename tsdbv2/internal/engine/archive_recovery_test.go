@@ -2,7 +2,6 @@ package engine
 
 import (
 	"bytes"
-	"encoding/binary"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -17,7 +16,7 @@ func TestArchiveRollResumesNewestFile(t *testing.T) {
 	dir := t.TempDir()
 	open := func() *DB {
 		t.Helper()
-		db, err := Open(dir, Options{FlushInterval: -1})
+		db, err := openTestTable(dir, Options{FlushInterval: -1})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,7 +33,7 @@ func TestArchiveRollResumesNewestFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db.parts.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 1) // force an oversized extent into each new file
+	db.parts.archives = archive.New(filepath.Join(testTableDir(dir), "data"), qvp.HeaderSize+qvp.FooterSize, 1) // force an oversized extent into each new file
 	appendPoint(1)
 	appendPoint(2)
 	paths := archiveFiles(t, dir)
@@ -62,7 +61,7 @@ func TestArchiveRollResumesNewestFile(t *testing.T) {
 
 func TestArchiveBrokenEnvelopePreservesLiveSiblings(t *testing.T) {
 	dir, path, original := writeTestPart(t)
-	db, err := Open(dir, Options{})
+	db, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +75,7 @@ func TestArchiveBrokenEnvelopePreservesLiveSiblings(t *testing.T) {
 	if err != nil || len(both) <= len(original) {
 		t.Fatal("second extent missing", err)
 	}
-	manifest := filepath.Join(dir, "MANIFEST")
+	manifest := filepath.Join(testTableDir(dir), "MANIFEST")
 	live, err := os.ReadFile(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +86,7 @@ func TestArchiveBrokenEnvelopePreservesLiveSiblings(t *testing.T) {
 		if err := os.WriteFile(path, corrupt, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if opened, err := Open(dir, Options{}); err == nil {
+		if opened, err := openTestTable(dir, Options{}); err == nil {
 			opened.Close()
 			t.Fatal("opened with a missing committed extent")
 		}
@@ -101,7 +100,7 @@ func TestArchiveBrokenEnvelopePreservesLiveSiblings(t *testing.T) {
 	if err := os.WriteFile(path, both, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	db, err = Open(dir, Options{})
+	db, err = openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,46 +111,11 @@ func TestArchiveBrokenEnvelopePreservesLiveSiblings(t *testing.T) {
 	}
 }
 
-func TestStandaloneQVP2CompactsIntoArchive(t *testing.T) {
-	dir, path, packed := writeTestPart(t)
-	body := packed[archiveHeaderSize:]
-	pid := binary.LittleEndian.Uint64(body[8:])
-	id := binary.LittleEndian.Uint64(body[16:])
-	old := filepath.Join(partitionDir(dir, pid), partName(id))
-	if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(old, body, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	db, err := Open(dir, Options{MaxParts: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := db.Write("sensor", 2, 4); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Flush(); err != nil {
-		t.Fatal(err)
-	}
-	rows, err := db.Query("sensor", 1, 2)
-	if err != nil || !slices.Equal(rows, []Sample{{1, 2}, {2, 4}}) {
-		t.Fatalf("merged rows: %v, %v", rows, err)
-	}
-	if _, err := os.Stat(old); !os.IsNotExist(err) || len(archiveFiles(t, dir)) != 1 {
-		t.Fatal("standalone extent not reclaimed", err)
-	}
-}
-
 func TestArchiveLargeExtentRoundTrip(t *testing.T) {
 	const count = 600_000
 	dir := t.TempDir()
 	opts := Options{MemtableBytes: 128 << 20, FlushInterval: -1}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +145,7 @@ func TestArchiveLargeExtentRoundTrip(t *testing.T) {
 	if err != nil || st.Size() <= 4<<20 {
 		t.Fatalf("fixture did not spill: %v %v", st, err)
 	}
-	db, err = Open(dir, opts)
+	db, err = openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,5 +164,26 @@ func TestArchiveLargeExtentRoundTrip(t *testing.T) {
 				t.Fatalf("bad spilled row at %d", from+i)
 			}
 		}
+	}
+}
+
+func TestMissingArchiveDoesNotReadLooseParts(t *testing.T) {
+	root, path, packed := writeTestPart(t)
+	old := filepath.Join(partitionDir(testTableDir(root), 0), partName(0))
+	if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, packed[archiveHeaderSize:], 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if db, err := openTestTable(root, Options{}); err == nil {
+		db.Close()
+		t.Fatal("opened loose part")
+	}
+	if _, err := os.Stat(old); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -82,13 +82,13 @@ func (a *Store) scan(f *archiveFile, live map[Ref]struct{}) error {
 }
 
 // Missing 给缺失的数据区定位错误原因。无法证明边界时，由打开流程保留原文件。
-func (a *Store) Missing(ref Ref, looseErr error) error {
+func (a *Store) Missing(ref Ref) error {
 	for _, f := range a.files {
 		if f.pid == ref.Partition && f.broken {
 			return fmt.Errorf("tsdbv2: committed extent %d missing in partition %d; invalid archive envelope at %s offset %d", ref.ID, ref.Partition, f.path, f.brokenAt)
 		}
 	}
-	return looseErr
+	return os.ErrNotExist
 }
 
 // Reconcile 在调用者验证清单后修剪旧尾，选出各分区可继续追加的文件。

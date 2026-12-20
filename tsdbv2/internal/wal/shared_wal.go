@@ -60,7 +60,7 @@ type Shared struct {
 	mu                       sync.Mutex // sequence allocation and segment summaries
 	retire                   sync.Mutex // orders durable head changes and close
 	barrier                  sync.Mutex // coalesces overlapping sync requests
-	log                      *Log
+	log                      *segmentLog
 	segments                 []sharedSegment
 	checkpoints, latest      map[uint32]uint64
 	retained                 atomic.Int64
@@ -186,7 +186,7 @@ func (j *Shared) SyncThrough(required uint64) error {
 		return nil
 	}
 	if j.log.dirty.Load() || epoch != j.syncedDirEpoch {
-		err = j.log.Sync()
+		err = j.log.syncFiles(j.log.syncSegments)
 		if err == nil && epoch != j.syncedDirEpoch {
 			err = disk.SyncDir(j.log.dir)
 			if err == nil {
@@ -255,7 +255,7 @@ func (j *Shared) Checkpoint(table uint32, through uint64) error {
 		err = j.persistHead(first)
 	}
 	if err == nil {
-		err = j.log.Retire(first - 1)
+		j.log.retire(first - 1)
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -283,4 +283,13 @@ func (j *Shared) Close() error {
 	}
 	j.closed = true
 	return j.log.Close()
+}
+
+// SetSegmentBytes 在下一次追加时应用新的段大小。
+func (j *Shared) SetSegmentBytes(n int64) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.log.mu.Lock()
+	j.log.maxSize = n
+	j.log.mu.Unlock()
 }

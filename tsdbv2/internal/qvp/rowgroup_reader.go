@@ -31,7 +31,6 @@ type GroupReader struct {
 	remaining, rowsLeft    uint64
 	sid                    uint32
 	table, vectors, values []byte
-	fields                 int // unsigned fields after each series delta
 	valueOffset            uint64
 }
 
@@ -41,11 +40,6 @@ func OpenGroup(raw []byte) (GroupReader, error) {
 		return GroupReader{}, disk.ErrCorrupt
 	}
 	raw = raw[n:]
-	fields := 5
-	if len(raw) > 0 && raw[0] == 0 {
-		fields = 4 // contiguous QVC columns, only their lengths are stored
-		raw = raw[1:]
-	}
 	var header [5]uint64 // rows, runs, table bytes, vector bytes, value bytes
 	for i := range header {
 		value, n := binary.Uvarint(raw)
@@ -55,7 +49,7 @@ func OpenGroup(raw []byte) (GroupReader, error) {
 		header[i], raw = value, raw[n:]
 	}
 	rows, runs, tableBytes, vectorBytes := header[0], header[1], header[2], header[3]
-	if runs == 0 || runs > rows || rows > disk.MaxBlockRows || tableBytes > uint64(len(raw)) || runs > tableBytes/uint64(1+fields) {
+	if runs == 0 || runs > rows || rows > disk.MaxBlockRows || tableBytes > uint64(len(raw)) || runs > tableBytes/5 {
 		return GroupReader{}, disk.ErrCorrupt
 	}
 	table, rest := raw[:tableBytes], raw[tableBytes:]
@@ -66,7 +60,7 @@ func OpenGroup(raw []byte) (GroupReader, error) {
 	if header[4] != uint64(len(values)) {
 		return GroupReader{}, disk.ErrCorrupt
 	}
-	return GroupReader{base: base, remaining: runs, rowsLeft: rows, table: table, vectors: vectors, values: values, fields: fields}, nil
+	return GroupReader{base: base, remaining: runs, rowsLeft: rows, table: table, vectors: vectors, values: values}, nil
 }
 
 func (g *GroupReader) Next() (Run, error) {
@@ -75,8 +69,8 @@ func (g *GroupReader) Next() (Run, error) {
 		return Run{}, disk.ErrCorrupt
 	}
 	g.table = g.table[n:]
-	var fields [5]uint64 // rows, timestamp offset/length, optional value offset, value length
-	for i := range g.fields {
+	var fields [4]uint64 // rows, timestamp offset/length, value length
+	for i := range fields {
 		v, n := binary.Uvarint(g.table)
 		if n <= 0 {
 			return Run{}, disk.ErrCorrupt
@@ -85,9 +79,6 @@ func (g *GroupReader) Next() (Run, error) {
 	}
 	rows, toff, tlen := fields[0], fields[1], fields[2]
 	voff, vlen := g.valueOffset, fields[3]
-	if g.fields == 5 {
-		voff, vlen = fields[3], fields[4]
-	}
 	// A run is decoded into scratch at once. Bound it before expanding
 	// either the timestamp vector or the QVC column.
 	if rows == 0 || rows > MergeGroupRows || rows > g.rowsLeft ||
@@ -99,7 +90,7 @@ func (g *GroupReader) Next() (Run, error) {
 	g.remaining--
 	g.rowsLeft -= rows
 	g.valueOffset = voff + vlen
-	if g.remaining == 0 && (g.rowsLeft != 0 || len(g.table) != 0 || g.fields == 4 && g.valueOffset != uint64(len(g.values))) {
+	if g.remaining == 0 && (g.rowsLeft != 0 || len(g.table) != 0 || g.valueOffset != uint64(len(g.values))) {
 		return Run{}, disk.ErrCorrupt
 	}
 	return Run{SID: g.sid, Rows: int(rows), Times: g.vectors[toff : toff+tlen], Values: g.values[voff : voff+vlen]}, nil

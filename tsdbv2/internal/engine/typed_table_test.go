@@ -144,7 +144,12 @@ func TestStoreTypedLifecycle(t *testing.T) {
 	if !errors.As(err, &child) || child.ExitCode() != 31 {
 		t.Fatalf("child: %v\n%s", err, output)
 	}
+	// 交错的 Int、Bool 记录首次重开按表限额恢复，随后再走普通打开。
 	for round := 0; round < 2; round++ {
+		opts.WriteBufferBytes = 0
+		if round == 0 {
+			opts.WriteBufferBytes = 64 << 10
+		}
 		s, err := OpenStore(dir, opts)
 		if err != nil {
 			t.Fatal(err)

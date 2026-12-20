@@ -28,7 +28,7 @@ func ingestProgress(db *DB) (seq, done uint64, pending int) {
 func TestIngestBackpressure(t *testing.T) {
 	const writers, batches, batch, tagsPer, block = 4, 400, 50, 50, 256
 	dir := t.TempDir()
-	db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
+	db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestIngestBackpressure(t *testing.T) {
 // without a Flush. Close must commit everything it accepted.
 func TestIngestCloseCommitsPending(t *testing.T) {
 	dir := t.TempDir()
-	db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 4096})
+	db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 4096})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestIngestCloseCommitsPending(t *testing.T) {
 	if err := db.Write("x", 1, 1); !errors.Is(err, ErrClosed) {
 		t.Errorf("write after Close: %v, want ErrClosed", err)
 	}
-	db, err = Open(dir, Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err = openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestIngestCloseCommitsPending(t *testing.T) {
 // what was written, batch by batch: a batch is either whole or gone.
 func TestIngestCrashKeepsBatchesWhole(t *testing.T) {
 	dir := t.TempDir()
-	db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 4096})
+	db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 4096})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestIngestCrashKeepsBatchesWhole(t *testing.T) {
 		}
 	}
 	db.abandon()
-	db, err = Open(dir, Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err = openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestIngestCrashKeepsBatchesWhole(t *testing.T) {
 // batch that hits it has been accepted already, so the error must come out
 // of the calls that follow, and Close must not report success.
 func TestIngestWALErrorSurfaces(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,8 +215,8 @@ func TestIngestWALErrorSurfaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A preexisting next segment makes the next append's rotation fail.
-	db.wal.SetSegmentBytes(1)
-	if err := os.WriteFile(filepath.Join(db.dir, "wal", wal.SegmentName(db.wal.Tail()+1)), nil, 0o600); err != nil {
+	db.shared.owner.journal.wal.SetSegmentBytes(1)
+	if err := os.WriteFile(filepath.Join(db.shared.owner.dir, "wal", wal.SegmentName(db.write.active.maxSeq+1)), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Write("plant/sensor/00000000", testBase+1, 2); err != nil {
@@ -242,7 +242,7 @@ func TestIngestWALErrorSurfaces(t *testing.T) {
 // on disk is still whole batches, the same for every series.
 func TestIngestCrashDropsQueued(t *testing.T) {
 	dir := t.TempDir()
-	db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 256})
+	db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 256})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestIngestCrashDropsQueued(t *testing.T) {
 	if err := <-done; err != nil && !errors.Is(err, ErrClosed) {
 		t.Fatalf("writer: %v", err)
 	}
-	db, err = Open(dir, Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err = openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

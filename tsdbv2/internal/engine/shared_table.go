@@ -17,10 +17,6 @@ import (
 // Revision of the managed table definition. The catalog stores the value kind.
 const sharedScalarSchema uint32 = 1
 
-// ErrManagedTable prevents a detached table from being opened with an empty
-// private WAL while some of its rows are still in its parent database's log.
-var ErrManagedTable = errors.New("tsdbv2: table belongs to a shared-WAL database")
-
 type sharedTable struct {
 	schema       atomic.Pointer[tableSchema]
 	schemaGate   sync.RWMutex // admits structure batches under one immutable revision
@@ -33,59 +29,31 @@ type sharedTable struct {
 	cutoff       int64
 }
 
-func openSharedTable(dir string, opts Options, id uint32, kind columncodec.Kind, owner *Database, definition ...*tableSchema) (*DB, error) {
-	if owner == nil || id == 0 {
-		return nil, fmt.Errorf("invalid shared table ID %d or missing database", id)
-	}
-	if kind != columncodec.Float64 && kind != columncodec.Int64 && kind != columncodec.Bool && !qvp.VariablePayload(kind) {
-		return nil, fmt.Errorf("unsupported shared table storage kind %d", kind)
+func openSharedTable(dir string, opts Options, id uint32, owner *Database, definition *tableSchema) (*DB, error) {
+	kind, err := definition.Kind.codecKind()
+	if err != nil {
+		return nil, err
 	}
 	state := &sharedTable{id: id, owner: owner, kind: kind}
-	if len(definition) > 0 {
-		state.schema.Store(definition[0])
+	state.schema.Store(definition)
+	// 变长表按实际载荷封表。定长槽位预算仅覆盖 Float、Int、Bool。
+	if qvp.VariablePayload(kind) {
+		opts.WriteBufferBytes = 0
 	}
-	return openTableEngine(dir, opts, nil, state)
+	return openTableEngine(dir, opts, state)
 }
 
-// The leading zero length is reserved in the standalone SERIES format.
-// Managed tables carry their stable ID in this file even when copied alone.
 const sharedSeriesMagic = "\x00\x00\x00\x00QVS1"
 const sharedSeriesHeader = 16
 
 func seriesHeaderOffset(data []byte, id uint32) (int, error) {
-	if len(data) >= 7 && string(data[:7]) == sharedSeriesMagic[:7] {
-		if id == 0 {
-			return 0, ErrManagedTable
-		}
-		if len(data) < sharedSeriesHeader || data[7] != sharedSeriesMagic[7] || binary.LittleEndian.Uint32(data[8:]) != id ||
-			binary.LittleEndian.Uint32(data[12:]) != crc32c(data[:12]) {
-			return 0, fmt.Errorf("managed SERIES header for table %d: %w", id, errCorrupt)
-		}
-		return sharedSeriesHeader, nil
+	if len(data) < sharedSeriesHeader || string(data[:8]) != sharedSeriesMagic || binary.LittleEndian.Uint32(data[8:]) != id || binary.LittleEndian.Uint32(data[12:]) != crc32c(data[:12]) {
+		return 0, fmt.Errorf("SERIES header for table %d: %w", id, errCorrupt)
 	}
-	if id != 0 && len(data) != 0 {
-		return 0, fmt.Errorf("missing managed SERIES header for table %d: %w", id, errCorrupt)
-	}
-	return 0, nil
+	return sharedSeriesHeader, nil
 }
 
 func (db *DB) prepareSharedReplay() error {
-	info, err := db.cat.f.Stat()
-	if err != nil {
-		return err
-	}
-	if info.Size() == 0 {
-		if db.man.records != 0 {
-			return fmt.Errorf("managed table %d has an empty SERIES file: %w", db.shared.id, errCorrupt)
-		}
-		header := append([]byte(nil), sharedSeriesMagic...)
-		header = binary.LittleEndian.AppendUint32(header, db.shared.id)
-		header = binary.LittleEndian.AppendUint32(header, crc32c(header))
-		if _, err := db.cat.f.Write(header); err != nil {
-			return err
-		}
-		db.cat.fileBytes = sharedSeriesHeader
-	}
 	// A previous process might have written SERIES during a checkpoint and
 	// died before syncing it. New records can refer to these existing IDs.
 	if err := db.cat.f.Sync(); err != nil {
@@ -168,12 +136,22 @@ func (db *DB) appendSharedWAL(touched []*seriesBuf) error {
 		return err
 	}
 	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(buf)-start))
-	revision := sharedScalarSchema
-	if def := state.schema.Load(); def != nil {
-		revision = def.Revision
-	}
+	revision := state.schema.Load().Revision
 	records := [1]wal.Record{{TableID: state.id, Schema: revision, Payload: buf}}
-	if err := state.owner.journal.append(records[:]); err != nil {
+	var startNs int64
+	if db.ingest.timing {
+		startNs = monotonicNanos()
+	}
+	err := state.owner.journal.append(records[:])
+	if db.ingest.timing {
+		in := &db.ingest
+		in.mu.Lock()
+		in.writeNs = append(in.writeNs, monotonicNanos()-startNs)
+		in.writeN++
+		in.writeBytes += int64(len(buf))
+		in.mu.Unlock()
+	}
+	if err != nil {
 		db.fail(err)
 		return err
 	}
@@ -188,10 +166,11 @@ func (db *DB) appendSharedWAL(touched []*seriesBuf) error {
 }
 
 func (db *DB) applySharedRecord(lsn uint64, payload []byte) error {
-	return db.applySharedRecordWithSchema(lsn, payload, db.shared.schema.Load())
+	return db.decodeRecord(lsn, payload, db.shared.schema.Load(), false)
 }
 
-func (db *DB) applySharedRecordWithSchema(lsn uint64, payload []byte, schema *tableSchema) error {
+// 校验阶段只还原序列目录并检查行，避免在日志尾部仍可能损坏时提交前缀。
+func (db *DB) decodeRecord(lsn uint64, payload []byte, schema *tableSchema, validateOnly bool) error {
 	state := db.shared
 	if lsn <= db.man.watermark || lsn <= db.write.active.maxSeq || len(payload) < 4 {
 		return errCorrupt
@@ -208,12 +187,23 @@ func (db *DB) applySharedRecordWithSchema(lsn uint64, payload []byte, schema *ta
 	if err := db.restoreSharedNames(payload[split:end]); err != nil {
 		return err
 	}
+	if db.write.budget != nil {
+		rows, err := db.replayRows(payload[:split])
+		if err != nil {
+			return err
+		}
+		if !validateOnly {
+			if err := db.reserveReplay(rows); err != nil {
+				return err
+			}
+		}
+	}
 	var missing bool
 	restore := func(id uint32, ts int64, word uint64) {
 		s := state.byID[id]
 		if s == nil || ts < 0 {
 			missing = true
-		} else if ts >= state.cutoff {
+		} else if !validateOnly && ts >= state.cutoff {
 			db.write.active.appendWord(s, ts, word)
 		}
 	}
@@ -242,6 +232,12 @@ func (db *DB) applySharedRecordWithSchema(lsn uint64, payload []byte, schema *ta
 			return fmt.Errorf("invalid series or timestamp in table %d at LSN %d: %w", state.id, lsn, errCorrupt)
 		}
 		frames = frames[size:]
+	}
+	if validateOnly {
+		return nil
+	}
+	if b := db.write.budget; b != nil {
+		b.add(db.write.active.Settle())
 	}
 	// Even an all-expired block has to cross the next checkpoint.
 	db.write.active.maxSeq = lsn

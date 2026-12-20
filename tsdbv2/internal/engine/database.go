@@ -14,7 +14,7 @@ import (
 
 // FloatTable is a table handle owned by its Store. Write, WriteRef,
 // WriteBatch, PrepareTag/PrepareTags/WriteBatchRefs, Sync and the query
-// publication barrier have the same contract as the standalone engine.
+// queries share the same publication barrier.
 type FloatTable interface {
 	Write(tag string, ts int64, val float64) error
 	WriteRef(ref SeriesRef, ts int64, val float64) error
@@ -27,6 +27,9 @@ type FloatTable interface {
 	Query(tag string, start, end int64) ([]Sample, error)
 	QueryLatest(tag string) (Sample, bool, error)
 	Expire(t int64) (int, error)
+	WriteBufferStats() WriteBufferStats
+	Stats() Stats
+	PartCount() int
 }
 
 // A view exposes only table operations; the shared journal's lifetime belongs
@@ -58,7 +61,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		}
 		for id, t := range d.open {
 			if started[id] {
-				t.abandon()
+				t.abortWorkers()
 			} else {
 				t.closeFiles()
 			}
@@ -90,7 +93,8 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 	// Compile historical layouts only for revisions still needed by the WAL.
 	type catalogRevision struct{ table, revision uint32 }
 	history := make(map[catalogRevision]*tableSchema)
-	wal, err := wal.OpenShared(walDir, size, marks, func(r wal.Record) error {
+	bounded := false
+	log, err := wal.OpenShared(walDir, size, marks, func(r wal.Record) error {
 		def, exists := defs[r.TableID]
 		if !exists || r.Schema == 0 || r.Schema > def.Schema {
 			return fmt.Errorf("tsdbv2: unknown table or schema at database WAL sequence %d", r.LSN)
@@ -99,21 +103,31 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		if err != nil {
 			return err
 		}
+		if t.write.budget != nil {
+			bounded = true
+			return t.decodeRecord(r.LSN, r.Payload, nil, true)
+		}
 		key := catalogRevision{r.TableID, r.Schema}
 		schema := history[key]
 		if schema == nil {
 			schema = t.shared.schema.Load().atRevision(r.Schema)
 			history[key] = schema
 		}
-		return t.applySharedRecordWithSchema(r.LSN, r.Payload, schema)
+		return t.decodeRecord(r.LSN, r.Payload, schema, false)
 	})
 	if err != nil {
 		return nil, err
 	}
+	if bounded {
+		if err := d.replayBounded(log); err != nil {
+			log.Close()
+			return nil, err
+		}
+	}
 	// The coordinator can request a flush before the first foreground caller.
 	// Serialize requests with finishing recovery and starting table workers.
 	d.mu.Lock()
-	d.journal = newDBJournal(wal, opts, d.flushTableByID)
+	d.journal = newDBJournal(log, opts, d.flushTableByID)
 	for id, t := range d.open {
 		if err = t.startShared(); err != nil {
 			d.mu.Unlock()
@@ -129,10 +143,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 
 func catalogTableWatermark(dir string, id uint32) (uint64, error) {
 	manifestPath := filepath.Join(dir, "MANIFEST")
-	if _, err := os.Stat(manifestPath); err != nil {
-		return 0, err
-	}
-	m, err := readManagedManifest(manifestPath)
+	m, err := readManifest(manifestPath)
 	if err != nil {
 		return 0, err
 	}
@@ -166,12 +177,8 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 	opts := d.opts
 	opts.FloatPrecision = def.Precision
 	opts.PartitionInterval = def.Partition
-	kind, err := TableKind(def.Kind).codecKind()
-	if err != nil {
-		return nil, err
-	}
 	tableDef := schemaFor(TableKind(def.Kind), def.Schema, def.Fields)
-	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, kind, d, tableDef)
+	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, d, tableDef)
 	if err != nil {
 		return nil, err
 	}
@@ -223,6 +230,9 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 	def.Kind, def.Schema = string(logical), sharedScalarSchema
 	def.Precision, def.Partition = precision, d.opts.PartitionInterval
 	def.Fields = fields
+	if err := initTableFiles(dir, def.ID); err != nil {
+		return nil, err
+	}
 	t, err := d.load(def)
 	if err != nil {
 		return nil, err
@@ -318,7 +328,7 @@ func (d *Database) close() error {
 	d.journal.stopPressure()
 	var err error
 	for _, t := range tables {
-		err = errors.Join(err, t.Close())
+		err = errors.Join(err, t.close())
 	}
 	return errors.Join(err, d.journal.close(), d.registry.owner.Close())
 }

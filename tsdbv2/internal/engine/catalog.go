@@ -48,7 +48,7 @@ type seriesCache struct {
 
 // catalog maps tag names to series ids. It is the only state that grows
 // with the series count. Records are appended to the SERIES file, each with
-// a CRC, and reach the OS before the WAL frame that first references them.
+// a CRC, and are synced before the corresponding manifest checkpoint.
 type catalog struct {
 	shards    []catalogShard
 	cache     atomic.Pointer[seriesCache]
@@ -66,7 +66,7 @@ func newSeriesCache(size int) *seriesCache {
 	return &seriesCache{slot: make([]atomic.Pointer[series], size), mask: uint64(size - 1)}
 }
 
-func openCatalog(path string, managedID uint32, required uint64) (*catalog, error) {
+func openCatalog(path string, tableID uint32, required uint64) (*catalog, error) {
 	c := &catalog{shards: make([]catalogShard, catalogShards)}
 	for i := range c.shards {
 		c.shards[i].m = make(map[string]*series)
@@ -79,31 +79,28 @@ func openCatalog(path string, managedID uint32, required uint64) (*catalog, erro
 	if uint64(len(data)) < required {
 		return nil, errCorrupt
 	}
-	off, err := seriesHeaderOffset(data, managedID)
+	off, err := seriesHeaderOffset(data, tableID)
 	if err != nil {
 		return nil, err
 	}
 	for off+8 <= len(data) {
 		length := binary.LittleEndian.Uint32(data[off:])
-		if managedID != 0 && length < 4 {
+		if length < 4 {
 			return nil, errCorrupt
 		}
-		if length < 4 || uint64(length) > uint64(len(data)-off-8) {
+		if uint64(length) > uint64(len(data)-off-8) {
 			break
 		}
 		n := int(length)
 		body := data[off+8 : off+8+n]
 		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) {
-			if managedID != 0 {
-				return nil, errCorrupt
-			}
-			break
+			return nil, errCorrupt
 		}
 		id := binary.LittleEndian.Uint32(body[:4])
 		s := newSeries(id, string(body[4:]))
 		sh := &c.shards[hashTag(s.Tag)&(catalogShards-1)]
-		if managedID != 0 && (id != c.nextID.Load() || sh.m[s.Tag] != nil ||
-			(uint64(off) < required && required < uint64(off+8+n))) {
+		if id != c.nextID.Load() || sh.m[s.Tag] != nil ||
+			(uint64(off) < required && required < uint64(off+8+n)) {
 			return nil, errCorrupt
 		}
 		sh.m[s.Tag] = s

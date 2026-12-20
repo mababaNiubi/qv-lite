@@ -12,7 +12,7 @@ func TestExtremeFloatsAcrossStorage(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FloatPrecision: precision, FlushInterval: -1, MaxParts: 1}
 			open := func() *DB {
-				db, err := Open(dir, opts)
+				db, err := openTestTable(dir, opts)
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -10,7 +10,7 @@ import (
 func TestTableSingleWriter(t *testing.T) {
 	const childDir = "QV2_TEST_OWNED_DIR"
 	if dir := os.Getenv(childDir); dir != "" {
-		if another, err := Open(dir, Options{}); err == nil {
+		if another, err := openTestTable(dir, Options{}); err == nil {
 			another.abandon()
 			t.Fatal("second process opened a live table")
 		} else if !errors.Is(err, ErrTableInUse) {
@@ -19,7 +19,7 @@ func TestTableSingleWriter(t *testing.T) {
 		return
 	}
 	dir := t.TempDir()
-	owner, err := Open(dir, Options{})
+	owner, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestTableSingleWriter(t *testing.T) {
 		t.Fatal(err)
 	}
 	alias := dir + string(os.PathSeparator) + "."
-	if another, err := Open(alias, Options{}); err == nil {
+	if another, err := openTestTable(alias, Options{}); err == nil {
 		another.abandon()
 		t.Error("second instance opened a live table via a directory alias")
 	} else if !errors.Is(err, ErrTableInUse) {
@@ -47,7 +47,7 @@ func TestTableSingleWriter(t *testing.T) {
 	if err := owner.Close(); err != nil {
 		t.Fatal(err)
 	}
-	next, err := Open(dir, Options{})
+	next, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

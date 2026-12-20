@@ -12,7 +12,7 @@ import (
 )
 
 func TestConcurrentCloseWithReaders(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestConcurrentCloseWithReaders(t *testing.T) {
 }
 
 func TestPeriodicSyncFailureIsReported(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{Sync: SyncOff, SyncInterval: 5 * time.Millisecond, FlushInterval: -1})
+	db, err := openTestTable(t.TempDir(), Options{Sync: SyncOff, SyncInterval: 5 * time.Millisecond, FlushInterval: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,8 +101,8 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 	if err := db.waitIngest(); err != nil {
 		t.Fatal(err)
 	}
-	old := activeWALPath(db.wal)
-	db.wal.SetSegmentBytes(1)
+	old := activeWALPath(db)
+	db.shared.owner.journal.wal.SetSegmentBytes(1)
 	if err := db.Write("sensor", 2, 3); err != nil {
 		t.Fatal(err)
 	}
@@ -112,13 +112,14 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 	if err := os.Remove(old); err != nil {
 		t.Fatal(err)
 	}
-	db.done.Add(1)
-	go db.syncLoop()
+	j := db.shared.owner.journal
+	j.watchers.Add(1)
+	go j.syncPeriodically(5 * time.Millisecond)
 	deadline := time.Now().Add(5 * time.Second)
-	for db.err() == nil && time.Now().Before(deadline) {
+	for j.admissionError() == nil && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
-	if got := db.err(); !errors.Is(got, os.ErrNotExist) {
+	if got := j.admissionError(); !errors.Is(got, os.ErrNotExist) {
 		t.Fatalf("background sync error: %v", got)
 	}
 	if got := db.Sync(); !errors.Is(got, os.ErrNotExist) {
@@ -135,7 +136,7 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 // model at the end.
 func TestConcurrentReadWrite(t *testing.T) {
 	const writers, tagsPer, batches, batch = 4, 200, 400, 100
-	db, err := Open(t.TempDir(), Options{
+	db, err := openTestTable(t.TempDir(), Options{
 		FlushInterval: 20 * time.Millisecond, MemtableBytes: 256 << 10,
 		IngestBlock: 256, FloatPrecision: 2,
 	})

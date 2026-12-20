@@ -19,12 +19,12 @@ import (
 func TestWriteRefMatchesBatch(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
 	baseDir, refDir := t.TempDir(), t.TempDir()
-	base, err := Open(baseDir, opts)
+	base, err := openTestTable(baseDir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = base.Close() })
-	ref, err := Open(refDir, opts)
+	ref, err := openTestTable(refDir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,11 +112,11 @@ func TestWriteRefMatchesBatch(t *testing.T) {
 func TestWriteRefLifecycle(t *testing.T) {
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
 	dir := t.TempDir()
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := Open(t.TempDir(), opts)
+	other, err := openTestTable(t.TempDir(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestWriteRefLifecycle(t *testing.T) {
 		t.Errorf("write after close: %v, want ErrClosed", err)
 	}
 
-	reopened, err := Open(dir, opts)
+	reopened, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestWriteRefLifecycle(t *testing.T) {
 }
 
 func TestWriteRefRetentionAndNegativeTime(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, Retention: time.Hour})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, Retention: time.Hour})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestWriteRefManagedTables(t *testing.T) {
 }
 
 func TestWriteRefConcurrent(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

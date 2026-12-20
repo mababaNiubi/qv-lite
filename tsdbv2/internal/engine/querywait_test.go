@@ -32,7 +32,7 @@ func TestQueryWait(t *testing.T) {
 	t.Logf("%-8s %-6s | %9s %9s | %9s %9s | %9s %9s | %s", "scenario", "block", "wait p50", "wait p99", "read p50", "read p99", "all p50", "all p99", "waiting points at the start: p50 p99 max; writer ns per point")
 	for _, sc := range scenarios {
 		pts := abWorkload(sc.tags, 8_000_000, 0, false)
-		db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: sc.block})
+		db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: sc.block})
 		if err != nil {
 			t.Fatal(err)
 		}

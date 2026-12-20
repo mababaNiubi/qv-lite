@@ -31,7 +31,7 @@ func TestQueryLatestSkipsOlderFrames(t *testing.T) {
 		{"late in memory", 6, 5, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			db, err := Open(t.TempDir(), Options{FlushInterval: -1, FrameCacheBytes: -1})
+			db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FrameCacheBytes: -1})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -61,7 +61,7 @@ func TestQueryLatestSkipsOlderFrames(t *testing.T) {
 }
 
 func TestQueryLatestPrunesExtentsWithinPartition(t *testing.T) {
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FrameCacheBytes: -1})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FrameCacheBytes: -1})
 	if err != nil {
 		t.Fatal(err)
 	}

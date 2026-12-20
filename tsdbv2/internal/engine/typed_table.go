@@ -68,6 +68,9 @@ type ValueTable interface {
 	Query(tag string, start, end int64) ([]ValueSample, error)
 	QueryLatest(tag string) (ValueSample, bool, error)
 	Expire(ts int64) (int, error)
+	WriteBufferStats() WriteBufferStats
+	Stats() Stats
+	PartCount() int
 }
 
 type valueTableView struct {
@@ -82,6 +85,10 @@ func (v valueTableView) WriteBatch(pts []ValuePoint) error { return v.engine.wri
 func (v valueTableView) Sync() error                       { return v.engine.Sync() }
 func (v valueTableView) Flush() error                      { return v.engine.Flush() }
 func (v valueTableView) Expire(ts int64) (int, error)      { return v.engine.Expire(ts) }
+
+func (v valueTableView) WriteBufferStats() WriteBufferStats { return v.engine.WriteBufferStats() }
+func (v valueTableView) Stats() Stats                       { return v.engine.Stats() }
+func (v valueTableView) PartCount() int                     { return v.engine.PartCount() }
 
 func (v valueTableView) sample(s wordSample) ValueSample {
 	var value variant.Variant

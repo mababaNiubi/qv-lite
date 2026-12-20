@@ -18,7 +18,6 @@ func (s *MergeScratch) DecodeColumns(raw []byte, kind columncodec.Kind, visit Co
 	if VariablePayload(kind) {
 		return DecodeColumns(raw, false, 0, kind, visit, &s.rows)
 	}
-	kind = ScalarKind(kind)
 	g, err := OpenGroup(raw)
 	if err != nil {
 		return err

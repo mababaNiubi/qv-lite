@@ -11,10 +11,9 @@ import (
 func TestRowGroupValueOffsets(t *testing.T) {
 	// The two runs share one time vector. Their QVC payloads start at 0 and 1.
 	values := []byte{5, 9, 8, 7}
-	legacy := []byte{0, 3, 2, 12, 1, 4, 2, 1, 0, 1, 0, 1, 2, 2, 0, 1, 1, 3, 13}
-	packed := []byte{0, 0, 3, 2, 10, 1, 4, 2, 1, 0, 1, 1, 2, 2, 0, 1, 3, 13}
-	for _, header := range [][]byte{legacy, packed} {
-		g, err := OpenGroup(append(bytes.Clone(header), values...))
+	packed := []byte{0, 3, 2, 10, 1, 4, 2, 1, 0, 1, 1, 2, 2, 0, 1, 3, 13}
+	{
+		g, err := OpenGroup(append(bytes.Clone(packed), values...))
 		if err != nil {
 			t.Fatal(err)
 		}

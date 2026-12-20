@@ -3,14 +3,15 @@ package engine
 import "testing"
 
 func openProfiled(dir string, opts Options) (*DB, error) {
-	return openDB(dir, opts, new(ingestProfile))
+	opts.profile = new(ingestProfile)
+	return openTestTable(dir, opts)
 }
 
 func TestWorkerProfilingIsOptIn(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		open func(string, Options) (*DB, error)
-	}{{"default", Open}, {"profiled", openProfiled}} {
+	}{{"default", openTestTable}, {"profiled", openProfiled}} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, err := tc.open(t.TempDir(), Options{FlushInterval: -1})
 			if err != nil {

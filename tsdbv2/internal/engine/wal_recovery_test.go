@@ -31,7 +31,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 		t.Run(tc.problem+"/"+wal.SegmentName(tc.segment), func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FlushInterval: -1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -48,10 +48,10 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				db.wal.SetSegmentBytes(1)
+				db.shared.owner.journal.wal.SetSegmentBytes(1)
 			}
 			db.abandon()
-			directory := filepath.Join(dir, "wal")
+			directory := testWALDir(dir)
 			target := filepath.Join(directory, wal.SegmentName(tc.segment))
 			original, err := os.ReadFile(target)
 			if err != nil {
@@ -92,7 +92,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if opened, err := Open(dir, opts); err == nil {
+			if opened, err := openTestTable(dir, opts); err == nil {
 				opened.abandon()
 				t.Error("opened an incomplete or unsupported log as healthy")
 			} else if !errors.Is(err, tc.want) {
@@ -111,7 +111,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 			if err := os.WriteFile(notes, []byte("not a numbered segment"), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			restored, err := Open(dir, opts)
+			restored, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}

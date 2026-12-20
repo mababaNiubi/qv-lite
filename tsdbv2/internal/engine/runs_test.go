@@ -149,7 +149,7 @@ func arrivals(rng *rand.Rand, n int, chaotic bool) []arrival {
 // row gives.
 func TestRunsByArrival(t *testing.T) {
 	rng := rand.New(rand.NewSource(11))
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, IngestBlock: 64})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, IngestBlock: 64})
 	if err != nil {
 		t.Fatal(err)
 	}

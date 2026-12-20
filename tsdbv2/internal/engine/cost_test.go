@@ -341,7 +341,7 @@ func TestV2CommitPhases(t *testing.T) {
 	t.Logf("commit step durations in ms: seal>parts-written (encode, compress, write .tmp) | >renamed | >manifest | >swapped | >wal-truncated | Close total")
 	for round := 0; round < 4; round++ {
 		dir := t.TempDir()
-		db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2})
+		db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2})
 		if err != nil {
 			t.Fatal(err)
 		}

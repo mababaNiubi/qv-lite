@@ -52,7 +52,7 @@ func newPartReader(p *part, b *readBuf) partReader {
 }
 
 func (r *partReader) visitGroup(g groupRef, filter bool, sid uint32, visit qvp.FloatVisitor) error {
-	if qvp.ScalarKind(r.part.kind) != columncodec.Float64 {
+	if r.part.kind != columncodec.Float64 {
 		return errCorrupt
 	}
 	return r.visitWords(g, filter, sid, func(id uint32, t []int64, w []uint64) {
@@ -109,7 +109,7 @@ func (p *part) visitSeriesColumns(sid uint32, start, end int64, b *readBuf, visi
 }
 
 func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]Sample, error) {
-	if qvp.ScalarKind(p.kind) != columncodec.Float64 {
+	if p.kind != columncodec.Float64 {
 		return dst, errCorrupt
 	}
 	return readPartSamples(p, sid, start, end, dst, b, columnWords, partFloatSample)
@@ -157,7 +157,7 @@ func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b
 }
 
 func (p *part) latest(sid uint32, cutoff int64, b *readBuf) (Sample, bool, error) {
-	if qvp.ScalarKind(p.kind) != columncodec.Float64 {
+	if p.kind != columncodec.Float64 {
 		return Sample{}, false, errCorrupt
 	}
 	best, found, err := p.latestWord(sid, cutoff, b)

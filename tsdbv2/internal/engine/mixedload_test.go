@@ -31,7 +31,7 @@ func TestStorageMixedLoad(t *testing.T) {
 			pts := pollingFixture(tc.series, tc.epochs)
 			dir := t.TempDir()
 			opts := Options{PartitionInterval: 24 * time.Hour, FlushInterval: -1, MemtableBytes: 128 << 20, FloatPrecision: 2, Sync: Synced}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}

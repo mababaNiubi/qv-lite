@@ -25,7 +25,7 @@ func TestParallelPartCompression(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{CompressWorkers: 2, FlushInterval: -1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -47,7 +47,7 @@ func TestParallelPartCompression(t *testing.T) {
 			if err := db.Close(); err != nil {
 				t.Fatal(err)
 			}
-			reopened, err := Open(dir, opts)
+			reopened, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -68,7 +68,7 @@ func TestParallelPartCompression(t *testing.T) {
 func writeTestPart(t *testing.T) (dir, path string, data []byte) {
 	t.Helper()
 	dir = t.TempDir()
-	db, err := Open(dir, Options{})
+	db, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestPartFrameErrorReachesLatest(t *testing.T) {
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(dir, Options{})
+	db, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,50 +109,52 @@ func TestPartFrameErrorReachesLatest(t *testing.T) {
 }
 
 func TestUnknownPartVersionPreservesFiles(t *testing.T) {
-	dir, path, data := writeTestPart(t)
-	data[archiveHeaderSize+4] = qvp.FloatVersion + 1
-	binary.LittleEndian.PutUint32(data[archiveHeaderSize+76:], crc32c(data[archiveHeaderSize:archiveHeaderSize+76]))
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	manifest := filepath.Join(dir, "MANIFEST")
-	// A successful Open would both compact this log and trim the torn tail.
-	log, err := os.OpenFile(manifest, os.O_WRONLY|os.O_APPEND, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	records := bytes.Repeat(manifestFrame(&manRecord{}), manifestRewriteAt+1)
-	if _, err := log.Write(append(records, 0xff, 0xfe)); err != nil {
-		t.Fatal(err)
-	}
-	if err := log.Close(); err != nil {
-		t.Fatal(err)
-	}
-	before, err := os.ReadFile(manifest)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if db, err := Open(dir, Options{}); err == nil {
-		db.Close()
-		t.Fatal("opened a database with an unsupported part version")
-	} else if !errors.Is(err, ErrUnsupportedPartVersion) {
-		t.Fatalf("unexpected open error: %v", err)
-	}
-	for file, want := range map[string][]byte{path: data, manifest: before} {
-		got, err := os.ReadFile(file)
-		if err != nil || !bytes.Equal(got, want) {
-			t.Fatalf("unsupported version changed %s: %v", file, err)
+	for _, version := range []byte{2, 3, 4, 5, 6, 7, qvp.Version + 1} {
+		dir, path, data := writeTestPart(t)
+		data[archiveHeaderSize+4] = version
+		binary.LittleEndian.PutUint32(data[archiveHeaderSize+76:], crc32c(data[archiveHeaderSize:archiveHeaderSize+76]))
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		manifest := filepath.Join(testTableDir(dir), "MANIFEST")
+		// A successful Open would both compact this log and trim the torn tail.
+		log, err := os.OpenFile(manifest, os.O_WRONLY|os.O_APPEND, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records := bytes.Repeat(manifestFrame(&manRecord{}), manifestRewriteAt+1)
+		if _, err := log.Write(append(records, 0xff, 0xfe)); err != nil {
+			t.Fatal(err)
+		}
+		if err := log.Close(); err != nil {
+			t.Fatal(err)
+		}
+		before, err := os.ReadFile(manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if db, err := openTestTable(dir, Options{}); err == nil {
+			db.Close()
+			t.Fatal("opened a database with an unsupported part version")
+		} else if !errors.Is(err, ErrUnsupportedPartVersion) {
+			t.Fatalf("unexpected open error: %v", err)
+		}
+		for file, want := range map[string][]byte{path: data, manifest: before} {
+			got, err := os.ReadFile(file)
+			if err != nil || !bytes.Equal(got, want) {
+				t.Fatalf("unsupported version changed %s: %v", file, err)
+			}
 		}
 	}
-}
 
+}
 func TestDamagedPartVersionByteIsQuarantined(t *testing.T) {
 	dir, path, data := writeTestPart(t)
 	data[archiveHeaderSize+4] ^= 1 // the modified header still carries its original checksum
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(dir, Options{})
+	db, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +169,7 @@ func TestUnavailablePartCanBeRestored(t *testing.T) {
 	if err := os.Rename(path, path+".offline"); err != nil {
 		t.Fatal(err)
 	}
-	if db, err := Open(dir, Options{}); err == nil {
+	if db, err := openTestTable(dir, Options{}); err == nil {
 		db.Close()
 		t.Fatal("opened a table with a missing committed part")
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -176,7 +178,7 @@ func TestUnavailablePartCanBeRestored(t *testing.T) {
 	if err := os.Rename(path+".offline", path); err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(dir, Options{})
+	db, err := openTestTable(dir, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

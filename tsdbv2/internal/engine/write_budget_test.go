@@ -34,7 +34,7 @@ func budgetTestBatch(first, n int) []Point {
 
 func budgetTestDB(t *testing.T, opts Options) *DB {
 	t.Helper()
-	db, err := Open(t.TempDir(), opts)
+	db, err := openTestTable(t.TempDir(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +282,7 @@ func TestWriteBufferBudgetDrainsWALDuringRecovery(t *testing.T) {
 	opts := budgetTestOptions()
 	seed := opts
 	seed.WriteBufferBytes = 0
-	db, err := Open(dir, seed)
+	db, err := openTestTable(dir, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestWriteBufferBudgetDrainsWALDuringRecovery(t *testing.T) {
 	}
 	db.abandon()
 	for range 2 {
-		db, err := Open(dir, opts)
+		db, err := openTestTable(dir, opts)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -373,7 +373,7 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 	rows := budgetTestBatch(0, 2*budgetTestRows)
 	open := func(options Options) *DB {
 		t.Helper()
-		db, err := Open(dir, options)
+		db, err := openTestTable(dir, options)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -391,9 +391,9 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	legacy := opts
-	legacy.WriteBufferBytes = 0
-	db = open(legacy)
+	unbounded := opts
+	unbounded.WriteBufferBytes = 0
+	db = open(unbounded)
 	if err := db.WriteBatch(rows); err != nil {
 		db.abandon()
 		t.Fatal(err)
@@ -402,13 +402,13 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 		db.abandon()
 		t.Fatal(err)
 	}
-	log := filepath.Join(dir, "wal", wal.SegmentName(1))
+	log := filepath.Join(testWALDir(dir), wal.SegmentName(1))
 	db.abandon()
 	before, err := os.ReadFile(log)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if db, err := Open(dir, opts); !errors.Is(err, ErrWALFrameTooLarge) {
+	if db, err := openTestTable(dir, opts); !errors.Is(err, ErrWALFrameTooLarge) {
 		if db != nil {
 			_ = db.Close()
 		}
@@ -418,9 +418,26 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("unfittable WAL was modified: %v", err)
 	}
-	db = open(legacy)
+	db = open(unbounded)
 	defer db.Close()
 	if p, ok, err := db.QueryLatest(rows[len(rows)-1].Tag); err != nil || !ok || p.V != float64(len(rows)-1) {
 		t.Fatalf("larger budget retry: %+v %t %v", p, ok, err)
+	}
+}
+
+func TestReplayBudgetCountsAllFramesInOneRecord(t *testing.T) {
+	db := budgetTestDB(t, budgetTestOptions())
+	limit := db.write.budget.maxBatchRows
+	var f frameBuilder
+	var payload []byte
+	for _, n := range []int{limit, 1} {
+		f.reset(1, n)
+		for i := 0; i < n; i++ {
+			f.add(0, 1, false, 0, 2)
+		}
+		payload = f.finishShared(payload, 0)
+	}
+	if _, err := db.replayRows(payload); !errors.Is(err, ErrWALFrameTooLarge) {
+		t.Fatalf("replayed partial record: %v", err)
 	}
 }

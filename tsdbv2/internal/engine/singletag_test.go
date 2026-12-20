@@ -34,7 +34,7 @@ func TestSingleTagStall(t *testing.T) {
 	for _, block := range []int{2048, 512} {
 		dir := t.TempDir()
 		open := func() *DB {
-			db, err := Open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
+			db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
 			if err != nil {
 				t.Fatal(err)
 			}

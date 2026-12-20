@@ -35,8 +35,12 @@ type Group struct {
 	vecIndex           map[uint64][]vecRef
 }
 
-func NewGroup() Group {
-	return Group{vecIndex: make(map[uint64][]vecRef)}
+// NewGroup 在写入第一行之前固定类型。十进制提示只用于浮点。
+func NewGroup(kind columncodec.Kind, opts columncodec.Options) Group {
+	if kind != columncodec.Float64 {
+		opts = columncodec.Options{}
+	}
+	return Group{valueEncoder: columnEncoder{kind: kind, options: opts}, vecIndex: make(map[uint64][]vecRef)}
 }
 
 func (g *Group) reset() {
@@ -144,7 +148,6 @@ func (g *Group) finishRun(sid uint32, ts []int64, values []byte) {
 func (g *Group) AppendTo(dst *[]byte) (off, n int) {
 	off = len(*dst)
 	*dst = binary.AppendVarint(*dst, g.base)
-	*dst = append(*dst, 0) // earlier groups have a positive row count here and store explicit value offsets
 	*dst = binary.AppendUvarint(*dst, uint64(g.rows))
 	*dst = binary.AppendUvarint(*dst, uint64(g.runs))
 	*dst = binary.AppendUvarint(*dst, uint64(len(g.runTab)))
@@ -155,15 +158,6 @@ func (g *Group) AppendTo(dst *[]byte) (off, n int) {
 	*dst = append(*dst, g.vals...)
 	g.reset()
 	return off, len(*dst) - off
-}
-
-// SetEncoding 固定此数据区正文使用的值列类型和保真选项。
-func (g *Group) SetEncoding(kind columncodec.Kind, opts columncodec.Options) {
-	g.valueEncoder.kind = ScalarKind(kind)
-	g.valueEncoder.options = columncodec.Options{}
-	if g.valueEncoder.kind == columncodec.Float64 {
-		g.valueEncoder.options = opts
-	}
 }
 
 func (g *Group) Rows() int { return g.rows }

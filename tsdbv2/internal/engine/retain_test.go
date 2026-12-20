@@ -21,7 +21,7 @@ func TestFlushReleasesMemtable(t *testing.T) {
 	// 4096 rows per series fill the buffers' growth steps exactly.
 	const series, rows = 100, 4096 // 409,600 rows, 6.6 MB of columns
 	tags, model := buildModel(series, rows)
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		t.Fatal(err)
 	}

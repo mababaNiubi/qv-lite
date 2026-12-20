@@ -80,7 +80,7 @@ func measureOnce(tb testing.TB, pts []Point, cfg benchConfig) benchResult {
 	if cfg.smallBlocks {
 		opts.IngestBlock = 256
 	}
-	db, err := Open(tb.TempDir(), opts)
+	db, err := openTestTable(tb.TempDir(), opts)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func BenchmarkVariantsInterleaved(b *testing.B) {
 
 // openBenchDB writes one workload and commits it, for read benchmarks.
 func openBenchDB(tb testing.TB, sh benchShape) *DB {
-	db, err := Open(tb.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
+	db, err := openTestTable(tb.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		tb.Fatal(err)
 	}

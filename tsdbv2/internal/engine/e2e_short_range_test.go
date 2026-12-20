@@ -15,7 +15,7 @@ func checkE2EWindows(b *testing.B, dir string, base int64) {
 	runtime.GC()
 	const warm, count = 32, 2048
 	for _, cache := range []int{0, -1} {
-		db, err := Open(dir, Options{FloatPrecision: 2, Sync: SyncBuffered, FrameCacheBytes: cache})
+		db, err := openTestTable(dir, Options{FloatPrecision: 2, Sync: SyncBuffered, FrameCacheBytes: cache})
 		if err != nil {
 			b.Fatal(err)
 		}

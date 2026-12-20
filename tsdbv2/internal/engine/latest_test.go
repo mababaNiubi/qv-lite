@@ -16,7 +16,7 @@ func TestQueryLatestFollowsCommits(t *testing.T) {
 	s := testBase + 10*int64(time.Second)
 	dir := t.TempDir()
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestQueryLatestFollowsCommits(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err = Open(dir, opts)
+	db, err = openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

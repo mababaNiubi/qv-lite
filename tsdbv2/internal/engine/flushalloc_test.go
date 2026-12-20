@@ -19,7 +19,7 @@ func TestFlushAlloc(t *testing.T) {
 	const rows = (32<<20)/16 - 152
 	const lateAt = rows / 2
 	const batch = 2048
-	db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: batch})
+	db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: batch})
 	if err != nil {
 		t.Fatal(err)
 	}

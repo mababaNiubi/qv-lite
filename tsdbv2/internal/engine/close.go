@@ -9,7 +9,7 @@ import (
 var ErrClosed = wal.ErrClosed
 
 // Close 停止接收，排干写入和刷出任务，按配置同步，再关闭文件。
-func (db *DB) Close() error {
+func (db *DB) close() error {
 	db.closeMu.Lock()
 	defer db.closeMu.Unlock()
 	if db.isClosing() {
@@ -65,7 +65,7 @@ func (db *DB) isClosing() bool {
 // abandon stops the background goroutines and releases the files without
 // flushing anything, which is what a crash leaves behind. It exists for
 // crash-injection tests and must not run while a flush is in progress.
-func (db *DB) abandon() {
+func (db *DB) abortWorkers() {
 	in := &db.ingest
 	in.mu.Lock()
 	in.closing, in.abort = true, true
@@ -91,10 +91,7 @@ func (db *DB) syncAll() error {
 	if err := db.man.sync(); err != nil {
 		return err
 	}
-	if db.shared != nil {
-		return db.shared.owner.journal.sync()
-	}
-	return db.wal.Sync()
+	return db.shared.owner.journal.sync()
 }
 
 func (db *DB) closeFiles() error {
@@ -105,9 +102,6 @@ func (db *DB) closeFiles() error {
 	db.flush.scratch = flushScratch{}
 	var err error
 	if s := db.view.current.Load(); s != nil {
-		for _, p := range s.parts {
-			err = errors.Join(err, p.close())
-		}
 		if db.write.budget != nil {
 			// Keep a terminal view for writes that raced with Close before
 			// they reach admission. Retire the engine's ownership of rows.
@@ -125,9 +119,6 @@ func (db *DB) closeFiles() error {
 	}
 	if db.write.budget != nil {
 		db.closeWriteBuffer()
-	}
-	if db.wal != nil {
-		err = errors.Join(err, db.wal.Close())
 	}
 	if db.cat != nil {
 		err = errors.Join(err, db.cat.close())

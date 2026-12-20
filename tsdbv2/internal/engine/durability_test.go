@@ -12,7 +12,7 @@ func TestSeriesSyncFailureKeepsCheckpoint(t *testing.T) {
 		t.Run(operation, func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{Sync: Synced, SyncInterval: time.Hour, FlushInterval: -1}
-			db, err := Open(dir, opts)
+			db, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -23,8 +23,7 @@ func TestSeriesSyncFailureKeepsCheckpoint(t *testing.T) {
 			if _, _, err := db.QueryLatest("new-series"); err != nil {
 				t.Fatal(err)
 			}
-			// The new name and the WAL frame have reached the OS. Fail just
-			// the catalog sync, retaining the real file for recovery.
+			// 新序列的名称已在 WAL 中，只有刷出依赖 SERIES 文件。
 			broken, err := os.CreateTemp(t.TempDir(), "sync")
 			if err != nil {
 				t.Fatal(err)
@@ -46,22 +45,29 @@ func TestSeriesSyncFailureKeepsCheckpoint(t *testing.T) {
 				err = db.Sync()
 			}
 			swap(real)
-			if !errors.Is(err, os.ErrClosed) {
-				t.Errorf("%s returned %v on catalog sync failure", operation, err)
+			if operation == "sync" {
+				if err != nil {
+					t.Fatalf("WAL sync depended on SERIES: %v", err)
+				}
+				db.abandon()
+			} else {
+				if !errors.Is(err, os.ErrClosed) {
+					t.Errorf("%s returned %v on catalog sync failure", operation, err)
+				}
+				if seq := db.man.currentWatermark(); seq != 0 || db.PartCount() != 0 {
+					t.Errorf("failed sync published %d parts at watermark %d", db.PartCount(), seq)
+				}
+				if err := db.Write("later", 11, 42); !errors.Is(err, os.ErrClosed) {
+					t.Errorf("write after %s failed: %v", operation, err)
+				}
+				if _, err := db.Expire(11); !errors.Is(err, os.ErrClosed) {
+					t.Errorf("expiry after %s failed: %v", operation, err)
+				}
+				if err := db.Close(); !errors.Is(err, os.ErrClosed) {
+					t.Errorf("close lost the original error: %v", err)
+				}
 			}
-			if seq := db.man.currentWatermark(); seq != 0 || db.PartCount() != 0 {
-				t.Errorf("failed sync published %d parts at watermark %d", db.PartCount(), seq)
-			}
-			if err := db.Write("later", 11, 42); !errors.Is(err, os.ErrClosed) {
-				t.Errorf("write after %s failed: %v", operation, err)
-			}
-			if _, err := db.Expire(11); !errors.Is(err, os.ErrClosed) {
-				t.Errorf("expiry after %s failed: %v", operation, err)
-			}
-			if err := db.Close(); !errors.Is(err, os.ErrClosed) {
-				t.Errorf("close lost the original error: %v", err)
-			}
-			reopened, err := Open(dir, opts)
+			reopened, err := openTestTable(dir, opts)
 			if err != nil {
 				t.Fatal(err)
 			}

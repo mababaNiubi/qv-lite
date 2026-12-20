@@ -104,7 +104,7 @@ func TestMeanPublicCodec(t *testing.T) {
 		o := base
 		o.MeanSamples = count
 		if got := assertRoundTrip(t, c, o); !bytes.Equal(got, original) {
-			t.Fatalf("fallback for count %d changed legacy bytes", count)
+			t.Fatalf("fallback for count %d changed ordinary decimal encoding", count)
 		}
 	}
 	base.Places = 15
@@ -135,9 +135,9 @@ func TestMeanDescriptorAndBounds(t *testing.T) {
 		dst = binary.LittleEndian.AppendUint64(append(dst, byte(constant)), 19)
 		return append(dst, sparseTickRepairs, 0)
 	}
-	legacy := frame([]byte{3})
-	if got, err := Decode(legacy); err != nil || got.Words[0] != math.Float64bits(19.0/1000) {
-		t.Fatal("legacy tick repair header", err)
+	decimal := frame([]byte{3})
+	if got, err := Decode(decimal); err != nil || got.Words[0] != math.Float64bits(19.0/1000) {
+		t.Fatal("decimal tick repair header", err)
 	}
 	for _, m := range []uint64{1, 60_000, maxMeanMultiplier} {
 		data := frame(binary.AppendUvarint([]byte{explicitRepairScale}, m))

@@ -11,7 +11,7 @@ import (
 
 func archiveFiles(t *testing.T, dir string) []string {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(dir, "data", "*.qvp"))
+	files, err := filepath.Glob(filepath.Join(testTableDir(dir), "data", "*.qvp"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestArchiveAppendRetireAndReopen(t *testing.T) {
 	o := Options{FlushInterval: -1, PartitionInterval: time.Hour, MaxParts: 2, Sync: Synced}
 	open := func() *DB {
 		t.Helper()
-		db, err := Open(dir, o)
+		db, err := openTestTable(dir, o)
 		if err != nil {
 			t.Fatal(err)
 		}

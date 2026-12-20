@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	ErrWriteBufferOptions = errors.New("tsdbv2: write-buffer budget requires a standalone table and at least 64 KiB")
+	ErrWriteBufferOptions = errors.New("tsdbv2: write-buffer budget requires at least 64 KiB")
 	ErrWriteBatchTooLarge = errors.New("tsdbv2: batch exceeds write-buffer capacity")
 	ErrWALFrameTooLarge   = wal.ErrFrameTooLarge
 )

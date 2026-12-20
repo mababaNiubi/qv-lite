@@ -5,8 +5,6 @@ import (
 	"math"
 	"math/rand/v2"
 	"testing"
-
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // frameBuilderRef is the frame builder as it was before the varints were
@@ -54,7 +52,7 @@ func (f *frameBuilderRef) add(sid uint32, ts int64, scaled bool, n int64, v floa
 	f.rows++
 }
 
-func (f *frameBuilderRef) finish(dst []byte, seq uint64, scale int) []byte {
+func (f *frameBuilderRef) appendColumns(dst []byte, scale int) []byte {
 	var flags byte
 	if f.timed == 0 {
 		flags |= colTimeSame
@@ -65,8 +63,6 @@ func (f *frameBuilderRef) finish(dst []byte, seq uint64, scale int) []byte {
 	if f.hasRaw {
 		flags |= colRaw
 	}
-	dst = append(dst, 0, 0, 0, 0, 0, 0, 0, 0, walFrameColumns, 0, 0, 0, 0, 0, 0, 0, 0)
-	binary.LittleEndian.PutUint64(dst[9:], seq)
 	dst = binary.AppendVarint(dst, f.base)
 	dst = binary.AppendUvarint(dst, uint64(f.rows))
 	dst = append(dst, flags)
@@ -84,8 +80,6 @@ func (f *frameBuilderRef) finish(dst []byte, seq uint64, scale int) []byte {
 	}
 	dst = append(dst, f.vals...)
 	dst = append(dst, f.raw...)
-	binary.LittleEndian.PutUint32(dst[0:], uint32(len(dst)-8))
-	binary.LittleEndian.PutUint32(dst[4:], crc32c(dst[8:]))
 	return dst
 }
 
@@ -111,7 +105,6 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 		sameTime := rng.IntN(5) == 0
 		sorted := rng.IntN(3) == 0
 		allOdd := rng.IntN(8) == 0
-		seq := rng.Uint64()
 		type row struct {
 			sid uint32
 			TS  int64
@@ -145,13 +138,13 @@ func TestFrameBuilderMatchesRef(t *testing.T) {
 			f.add(x.sid, x.TS, scaled, n, rv)
 			r.add(x.sid, x.TS, scaled, n, rv)
 		}
-		got = f.finish(got[:0], seq, scale)
-		want = r.finish(want[:0], seq, scale)
+		got = f.appendColumns(got[:0], scale)
+		want = r.appendColumns(want[:0], scale)
 		if string(got) != string(want) {
 			t.Fatalf("trial %d: %d rows, scale %d: the frames differ\n got %x\nwant %x", trial, rows, scale, got, want)
 		}
 		var decoded []row
-		if err := decodeFrameColumns(got[wal.FrameHeaderSize:], func(sid uint32, ts int64, val float64) {
+		if err := decodeFrameColumns(got, func(sid uint32, ts int64, val float64) {
 			decoded = append(decoded, row{sid, ts, val})
 		}, &scratch); err != nil {
 			t.Fatalf("trial %d: %v", trial, err)

@@ -13,7 +13,7 @@ import (
 )
 
 func TestTextBatchOwnershipAndReplay(t *testing.T) {
-	db, err := openSharedTable(t.TempDir(), Options{}, 1, columncodec.String, &Database{})
+	db, err := newTestEngine(t.TempDir(), 1, StringKind)
 	if err != nil {
 		t.Fatal(err)
 	}

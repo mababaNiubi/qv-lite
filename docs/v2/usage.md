@@ -101,4 +101,4 @@ func record(db *tsdbv2.Database) error {
 - **读不到点。** 未注册的 tag 执行范围或末值查询会返回 `ErrTagNotFound`。已知 tag 在请求范围内没有可见点时，范围结果长度为 0，已知 tag 的点全部过期时，`QueryLatest` 返回 `found == false`，错误为 nil。末值按可见点的最大时间戳判定，补写较早的历史点会出现在范围查询里。[末值查询](../../tsdbv2/internal/engine/latest.go)
 - **主动过期。** `table.Expire(t)` 持久推进本表的截止时间，新的读请求只保留 `ts >= t`。返回的整数是本次退役的数据区数量。截止线落在一个分区中间时，返回 0 也可能已经使许多行不可见。迟到数据早于有效截止线，写入会返回 `ErrExpired`。截止线只向前推进，物理空间回收还受分区、合并和读快照影响。[过期实现](../../tsdbv2/internal/engine/expiry.go)
 
-实例配置、目录迁移和故障处理见[运行与维护](operations.md)。单目录独立浮点后端的入口是 `tsdbv2.Open(dir, opts)`，其精度范围为 0–7，现有单表应用的用法见 [tsdbv2 说明](../../tsdbv2/README.md)。
+实例配置、目录迁移和故障处理见[运行与维护](operations.md)。只使用一张浮点表时，同样通过 `OpenStore` 取得库和表句柄。

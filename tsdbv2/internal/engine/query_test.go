@@ -17,7 +17,7 @@ func TestLateAndDuplicateTimestamps(t *testing.T) {
 	t1, t2, t3, t4 := testBase+1, testBase+2, testBase+3, testBase+4
 	opts := Options{FlushInterval: -1, FloatPrecision: 2}
 	dir := t.TempDir()
-	db, err := Open(dir, opts)
+	db, err := openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestLateAndDuplicateTimestamps(t *testing.T) {
 	if _, err := db.Query(tagN(0), 0, 1<<62); err != ErrClosed {
 		t.Fatalf("query after close: got %v", err)
 	}
-	db, err = Open(dir, opts)
+	db, err = openTestTable(dir, opts)
 	if err != nil {
 		t.Fatal(err)
 	}

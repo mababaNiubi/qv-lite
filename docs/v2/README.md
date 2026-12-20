@@ -1,8 +1,8 @@
 # qv-lite V2 存储引擎手册
 
-> 想直接读代码、核对结构体/字节布局/调用链，请看[《V2 源码内幕手册》](../v2-internals/README.md)。本手册保留为使用与行为说明。
+> 想直接读代码、核对结构体/字节布局/调用链，请看[《V2 架构与代码地图》](../v2-guide/README.md)。本手册保留为使用与行为说明。
 
-V2 是嵌入 Go 程序的时序存储引擎。用 `tsdbv2.OpenStore` 打开实例，在具名数据库中建表。设备的一次上报包含表内的 tag、Unix 纳秒时间戳和值。写入后可以直接按 tag 查一段时间或取末值。本文档对应存储代码 `97ac4db` 及多表验收 `87c09a5`。
+V2 是嵌入 Go 程序的时序存储引擎。用 `tsdbv2.OpenStore` 打开实例，在具名数据库中建表。设备的一次上报包含表内的 tag、Unix 纳秒时间戳和值。写入后可以直接按 tag 查一段时间或取末值。当前开发版只支持 QVP v8，旧实验目录须用原版本读取。
 
 在仓库根目录运行 `go run ./docs/v2/example`，即可把两组同名设备的计数器分别写进两个库，关闭后重新打开并读取末值。[示例源码](example/main.go) · [预期输出和用法](usage.md)
 
@@ -32,15 +32,15 @@ V2 是嵌入 Go 程序的时序存储引擎。用 `tsdbv2.OpenStore` 打开实�
 | 帧、行组、run | 帧内装完整行组；run 是组内属于同一序列的连续行 | 外层按帧解压，内层按命中 run 解码时间和值 |
 | 日志序号与检查点 | 日志序号（LSN）在库内递增，每张表各自记已经落盘的水位 | 一张表刷完，其他表仍依赖的旧日志继续保留 |
 
-用户通常只需持有 Store、库和表句柄。磁盘上的表名映射、序列 ID、LSN 和数据区 ID 由引擎分配。已有独立浮点目录仍从 `tsdbv2.Open` 打开。仓库根手册的 `tsdb`、HTTP 服务和插件属于另一套入口；V2 的公开读写能力以本手册的 Go 接口为准。[实例入口](../../tsdbv2/store.go) · [独立浮点入口](../../tsdbv2/engine.go) · [当前开发范围](../STORAGE_V2_DEVELOPMENT_PLAN.md)
+用户通常只需持有 Store、库和表句柄。磁盘上的表名映射、序列 ID、LSN 和数据区 ID 由引擎分配。当前版本仅通过 `OpenStore` 打开相同格式的实例。仓库根手册的 `tsdb`、HTTP 服务和插件属于另一套入口；V2 的公开读写能力以本手册的 Go 接口为准。[实例入口](../../tsdbv2/tsdbv2.go) · [源码导航](../v2-guide/README.md) · [当前开发范围](../STORAGE_V2_DEVELOPMENT_PLAN.md)
 
 ## 跟代码和测试走
 
 | 想核对的行为 | 源码 | 可执行的例子 |
 |---|---|---|
-| 源点经哪个方法入库，什么时候可见 | [浮点写入](../../tsdbv2/write.go)、[类型入口](../../tsdbv2/typed_table.go)、[接入队列](../../tsdbv2/ingest.go) | [多表并发写后重开](../../tsdbv2/database_concurrent_test.go) |
-| 两库同名表、一个库里只刷一张表时如何恢复 | [库级恢复](../../tsdbv2/database.go)、[共享日志](../../tsdbv2/shared_wal_recovery.go) | [子进程退出与重放](../../tsdbv2/store_test.go) |
-| 增字段时旧批仍在 WAL，旧点的字段如何解释 | [模式演进](../../tsdbv2/schema.go)、[按历史模式读值](../../tsdbv2/compound_read.go) | [模式变更与崩溃恢复](../../tsdbv2/schema_test.go) |
-| 合并多个数据区后还有哪些行 | [归并与去重](../../tsdbv2/merge_rows.go)、[查询时的多路归并](../../tsdbv2/query_merge.go) | [合并回归](../../tsdbv2/merge_test.go)、[变长列边界](../../tsdbv2/part_text_test.go) |
+| 源点经哪个方法入库，什么时候可见 | [浮点写入](../../tsdbv2/internal/engine/write.go)、[类型入口](../../tsdbv2/internal/engine/typed_table.go)、[接入队列](../../tsdbv2/internal/engine/ingest.go) | [多表并发写后重开](../../tsdbv2/internal/engine/database_concurrent_test.go) |
+| 两库同名表、一个库里只刷一张表时如何恢复 | [库级恢复](../../tsdbv2/internal/engine/database.go)、[共享日志](../../tsdbv2/internal/wal/shared_wal_recovery.go) | [子进程退出与重放](../../tsdbv2/internal/engine/store_test.go) |
+| 增字段时旧批仍在 WAL，旧点的字段如何解释 | [模式演进](../../tsdbv2/internal/engine/schema.go)、[按历史模式读值](../../tsdbv2/internal/engine/compound_read.go) | [模式变更与崩溃恢复](../../tsdbv2/internal/engine/schema_test.go) |
+| 合并多个数据区后还有哪些行 | [归并与去重](../../tsdbv2/internal/engine/merge_rows.go)、[查询时的多路归并](../../tsdbv2/internal/engine/query_merge.go) | [合并回归](../../tsdbv2/internal/engine/merge_test.go)、[变长列边界](../../tsdbv2/internal/engine/part_text_test.go) |
 
 涉及版本演变，可继续读[多库多表开发计划](../STORAGE_V2_DEVELOPMENT_PLAN.md)、[编码器接入记录](../encoding/README.md)和[写入研究原始记录](../../tsdbv2/WRITE_PATH_RESEARCH.md)。历史实验里的临时写法、测量配置和实现状态在[设计决策](decisions.md)中标明。

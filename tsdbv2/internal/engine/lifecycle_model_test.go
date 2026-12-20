@@ -119,7 +119,7 @@ func runSeriesLifecycle(t *testing.T, seed uint64, precision int) {
 		opts.CompressWorkers = 2
 	}
 	open := func() *DB {
-		db, err := Open(dir, opts)
+		db, err := openTestTable(dir, opts)
 		if err != nil {
 			t.Fatal(err)
 		}

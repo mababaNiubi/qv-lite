@@ -24,7 +24,7 @@ func TestReadParts(t *testing.T) {
 	}
 	for _, sc := range []scenario{{"single, idle", 1, false}, {"single, writer", 1, true}, {"10000, idle", 10000, false}} {
 		pts := abWorkload(sc.tags, 8_000_000, 0, false)
-		db, err := Open(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 2048})
+		db, err := openTestTable(t.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: 2048})
 		if err != nil {
 			t.Fatal(err)
 		}

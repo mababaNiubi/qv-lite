@@ -326,7 +326,7 @@ func TestV2CommitPhases(t *testing.T) {
 		t.Skip("set QV2_AB=1 to run")
 	}
 	pts := abWorkload(1000, 1_000_000, 0, false)
-	write := func(db *DB) {
+	write := func(db *Table) {
 		b := make([]Point, 0, 256)
 		for _, p := range pts {
 			b = append(b, Point{Tag: abTags[p.tagIdx], Timestamp: p.TS, Value: p.val})

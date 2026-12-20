@@ -288,7 +288,7 @@ func TestStoreRejectsColdTableWithIncompleteSeries(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "db-1", "t-1", "SERIES")
-	if err = os.Truncate(path, sharedSeriesHeader); err != nil {
+	if err = os.Truncate(path, seriesFileHeaderSize); err != nil {
 		t.Fatal(err)
 	}
 	s, err = OpenStore(dir, Options{})

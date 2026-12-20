@@ -59,22 +59,22 @@ func sortParts(parts []*part) {
 }
 
 // swap 发布新视图并释放表对旧视图的引用。旧读者持有的引用仍有效。
-func (db *DB) swap(update func(*snapshot)) {
-	db.view.mu.Lock()
-	old := db.view.current.Load()
+func (tbl *Table) swap(update func(*snapshot)) {
+	tbl.view.mu.Lock()
+	old := tbl.view.current.Load()
 	next := &snapshot{active: old.active, sealed: old.sealed, parts: old.parts,
 		expireBefore: old.expireBefore, commitGen: old.commitGen}
 	update(next)
-	db.installSnapshot(next)
-	db.view.mu.Unlock()
-	db.release(old)
+	tbl.installSnapshot(next)
+	tbl.view.mu.Unlock()
+	tbl.release(old)
 }
 
 // installSnapshot 为新视图取得所含资源的引用，然后登记为当前视图。
 // 只在打开阶段或持有 view.mu 时调用。
-func (db *DB) installSnapshot(next *snapshot) {
+func (tbl *Table) installSnapshot(next *snapshot) {
 	next.refs.Store(1)
-	if db.write.budget != nil {
+	if tbl.write.budget != nil {
 		if next.active != nil {
 			next.active.Retain()
 		}
@@ -86,30 +86,30 @@ func (db *DB) installSnapshot(next *snapshot) {
 		p.refs.Add(1)
 		next.maxPartTs = max(next.maxPartTs, p.maxTs)
 	}
-	db.view.current.Store(next)
+	tbl.view.current.Store(next)
 }
 
-func (db *DB) acquire() *snapshot {
-	db.view.mu.Lock()
-	s := db.view.current.Load()
+func (tbl *Table) acquire() *snapshot {
+	tbl.view.mu.Lock()
+	s := tbl.view.current.Load()
 	s.refs.Add(1)
-	db.view.mu.Unlock()
+	tbl.view.mu.Unlock()
 	return s
 }
 
 // release 释放一份查询视图引用。最后一份引用释放时，
 // 视图才放下它持有的磁盘数据区和受预算管理的内存表。
-func (db *DB) release(s *snapshot) {
+func (tbl *Table) release(s *snapshot) {
 	if s.refs.Add(-1) != 0 {
 		return
 	}
 	for _, p := range s.parts {
 		p.release()
 	}
-	if db.write.budget != nil {
-		db.releaseWriteMemtable(s.active)
+	if tbl.write.budget != nil {
+		tbl.releaseWriteMemtable(s.active)
 		for _, m := range s.sealed {
-			db.releaseWriteMemtable(m)
+			tbl.releaseWriteMemtable(m)
 		}
 	}
 }

@@ -101,7 +101,7 @@ func TestConcurrentFirstOpenAfterInterruptedInitialization(t *testing.T) {
 		}
 		const contenders = 4
 		type attempt struct {
-			db  *DB
+			db  *Table
 			err error
 		}
 		start := make(chan struct{})

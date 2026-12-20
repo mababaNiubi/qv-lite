@@ -63,7 +63,7 @@ func layout(dir string) (tmp, parts, wals, other []string) {
 // checkIntact asserts what a recovered database must satisfy: every tag
 // reads back exactly its first rows model rows, no temporary file is left
 // and every part file on disk is registered in the manifest.
-func checkIntact(t *testing.T, db *DB, dir string, tags []string, model [][]Sample, rows int, stage string) {
+func checkIntact(t *testing.T, db *Table, dir string, tags []string, model [][]Sample, rows int, stage string) {
 	t.Helper()
 	for i, tag := range tags {
 		got, err := db.Query(tag, 0, 1<<62)
@@ -105,7 +105,7 @@ func checkIntact(t *testing.T, db *DB, dir string, tags []string, model [][]Samp
 }
 
 // crashPhase1 commits the first rows.
-func crashPhase1(t *testing.T, db *DB, tags []string, model [][]Sample) {
+func crashPhase1(t *testing.T, db *Table, tags []string, model [][]Sample) {
 	t.Helper()
 	writePolledRange(t, db, tags, model, 0, crashRows1, 64)
 	if err := db.Flush(); err != nil {
@@ -114,7 +114,7 @@ func crashPhase1(t *testing.T, db *DB, tags []string, model [][]Sample) {
 }
 
 // crashPhase2 writes the second memtable, the one the crash catches.
-func crashPhase2(t *testing.T, db *DB, tags []string, model [][]Sample) {
+func crashPhase2(t *testing.T, db *Table, tags []string, model [][]Sample) {
 	t.Helper()
 	writePolledRange(t, db, tags, model, crashRows1, crashRows2, 64)
 	// A query drains the staging buffer, so these rows are in the WAL.
@@ -125,7 +125,7 @@ func crashPhase2(t *testing.T, db *DB, tags []string, model [][]Sample) {
 
 // crashSequence is the workload every crash test runs: one commit, then a
 // second memtable that is written and durable when the crash comes.
-func crashSequence(t *testing.T, db *DB, tags []string, model [][]Sample) {
+func crashSequence(t *testing.T, db *Table, tags []string, model [][]Sample) {
 	t.Helper()
 	crashPhase1(t, db, tags, model)
 	crashPhase2(t, db, tags, model)

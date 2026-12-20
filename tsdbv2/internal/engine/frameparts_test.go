@@ -91,7 +91,7 @@ func TestFrameParts(t *testing.T) {
 				for i := start; i < start+256; i++ {
 					f.add(rows[i].sid, rows[i].TS, true, scaled[i], rounded[i])
 				}
-				buf = f.finishShared(buf[:0], 2)
+				buf = f.finishBlockFrame(buf[:0], 2)
 				sink += uint64(len(buf))
 			}
 		}},

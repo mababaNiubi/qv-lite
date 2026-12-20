@@ -31,13 +31,13 @@ func buildModel(series, rows int) (tags []string, model [][]Sample) {
 
 // writePolled writes the whole model the way a poller does: cycle by
 // cycle, one sample per tag, in batches.
-func writePolled(t *testing.T, db *DB, tags []string, model [][]Sample, batch int) {
+func writePolled(t *testing.T, db *Table, tags []string, model [][]Sample, batch int) {
 	t.Helper()
 	writePolledRange(t, db, tags, model, 0, len(model[0]), batch)
 }
 
 // writePolledRange writes the poll cycles [from, to) of the model.
-func writePolledRange(t *testing.T, db *DB, tags []string, model [][]Sample, from, to, batch int) {
+func writePolledRange(t *testing.T, db *Table, tags []string, model [][]Sample, from, to, batch int) {
 	t.Helper()
 	b := make([]Point, 0, batch)
 	for k := from; k < to; k++ {
@@ -56,7 +56,7 @@ func writePolledRange(t *testing.T, db *DB, tags []string, model [][]Sample, fro
 	}
 }
 
-func checkReadBack(t *testing.T, db *DB, tags []string, model [][]Sample, stage string) {
+func checkReadBack(t *testing.T, db *Table, tags []string, model [][]Sample, stage string) {
 	t.Helper()
 	for i, tag := range tags {
 		got, err := db.Query(tag, math.MinInt64, math.MaxInt64)

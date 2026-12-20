@@ -42,7 +42,7 @@ func TestWALCoalescedBlockRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 			watermark := db.man.currentWatermark()
-			db.shared.owner.journal.wal.SetSegmentBytes(1)
+			db.owner.journal.wal.SetSegmentBytes(1)
 			held, release := make(chan struct{}), make(chan struct{})
 			unblock := sync.OnceFunc(func() { close(release) })
 			t.Cleanup(unblock)

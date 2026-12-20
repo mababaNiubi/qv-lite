@@ -84,7 +84,7 @@ func TestStructureSizeBeforeAdmission(t *testing.T) {
 	}
 	defer db.closeFiles()
 	s := schemaFor(StructureKind, 1, []Field{{Name: "a", Kind: StringKind}, {Name: "b", Kind: StringKind}})
-	db.shared.schema.Store(s)
+	db.schema.Store(s)
 	large := strings.Repeat("x", MaxTextBytes)
 	obj := func(b string) variant.Variant {
 		return variant.NewValueMap(map[string]variant.Variant{"a": variant.NewString(large), "b": variant.NewString(b)})
@@ -97,10 +97,10 @@ func TestStructureSizeBeforeAdmission(t *testing.T) {
 		t.Fatalf("boundary packed size = %d, %v", len(p), err)
 	}
 	pts := []ValuePoint{{"ok", 1, exact}, {"bad", 2, obj(large[:MaxTextBytes-10])}}
-	if err := db.enqueueText(pts, 0); !errors.Is(err, ErrStructureTooLong) {
+	if err := db.enqueuePayload(pts, 0); !errors.Is(err, ErrStructureTooLong) {
 		t.Fatalf("aggregate limit: %v", err)
 	}
-	if db.cat.count() != 0 || db.ingest.active != nil {
+	if db.series.count() != 0 || db.ingest.active != nil {
 		t.Fatal("failed batch mutated the table")
 	}
 }

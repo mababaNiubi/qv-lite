@@ -38,7 +38,7 @@ func TestPartReadAlloc(t *testing.T) {
 	}
 	snap := db.acquire()
 	p := snap.parts[0]
-	sid := db.cat.resolve(abTags[0]).ID
+	sid := db.series.resolve(abTags[0]).ID
 	qs := abBase + 500_000*int64(time.Millisecond)
 	const runs = 200
 	measure := func(name string, f func()) {

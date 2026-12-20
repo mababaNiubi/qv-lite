@@ -14,8 +14,11 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// HEAD has two alternating 16-byte slots. Updating and syncing the inactive
-// slot leaves the previous durable recovery root readable after a torn write.
+// HEAD 文件由两个交替的 16B 槽组成（小端，CRC32C），记录共享 WAL 的回收起点 firstLSN：
+//
+//	槽布局："QJH1"(4B) | firstLSN u64(8B) | 前12B CRC(4B)
+//
+// 每次更新只写入并同步非当前槽，即使撕裂写也能保留上一份可恢复的起点。
 const sharedHeadSlot = 16
 
 func (j *Shared) syncHeadSegment(first uint64) error {

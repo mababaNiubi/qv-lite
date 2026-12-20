@@ -45,7 +45,7 @@ func TestReadParts(t *testing.T) {
 			t.Fatal(err)
 		}
 		qs := abBase + int64(500_000)*int64(time.Millisecond)
-		s := db.cat.resolve(abTags[0])
+		s := db.series.resolve(abTags[0])
 		stop := make(chan struct{})
 		done := make(chan struct{})
 		if sc.load {

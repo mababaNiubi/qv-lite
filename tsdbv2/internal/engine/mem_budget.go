@@ -9,6 +9,8 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
+// 本文件实现“表级写内存预算”（Options.WriteBufferBytes，仅定长表 Float/Int/Bool 生效）。
+// 注意与 db_journal.go 的“库级共享 WAL 占盘预算”（Options.WALBudgetBytes）区分。
 var (
 	ErrWriteBufferOptions = errors.New("tsdbv2: write-buffer budget requires at least 64 KiB")
 	ErrWriteBatchTooLarge = errors.New("tsdbv2: batch exceeds write-buffer capacity")
@@ -62,13 +64,13 @@ func newWriteBufferBudget(limit int64) (*writeBufferBudget, error) {
 
 // WriteBufferStats returns the current state and lifetime peak of the
 // reservations, including the WAL workspace retained between batches.
-func (db *DB) WriteBufferStats() WriteBufferStats {
-	if db.write.budget == nil {
+func (tbl *Table) WriteBufferStats() WriteBufferStats {
+	if tbl.write.budget == nil {
 		return WriteBufferStats{}
 	}
-	db.ingest.mu.Lock()
-	defer db.ingest.mu.Unlock()
-	return db.write.budget.stats
+	tbl.ingest.mu.Lock()
+	defer tbl.ingest.mu.Unlock()
+	return tbl.write.budget.stats
 }
 
 func (b *writeBufferBudget) add(n int64) {
@@ -78,8 +80,8 @@ func (b *writeBufferBudget) add(n int64) {
 
 // reserveWriteBlock 在注册新序列前为完整批预留额度。调用者持有 ingest.mu。
 // 额度不足时，等待方让出队列锁，后台发布和刷出可以继续。
-func (db *DB) reserveWriteBlock(n int) (*ingestBlock, error) {
-	b, in := db.write.budget, &db.ingest
+func (tbl *Table) reserveWriteBlock(n int) (*ingestBlock, error) {
+	b, in := tbl.write.budget, &tbl.ingest
 	if n > b.maxBatchRows {
 		return nil, fmt.Errorf("%w: %d rows, maximum %d", ErrWriteBatchTooLarge, n, b.maxBatchRows)
 	}
@@ -87,7 +89,7 @@ func (db *DB) reserveWriteBlock(n int) (*ingestBlock, error) {
 		if in.err != nil {
 			return nil, in.err
 		}
-		if err := db.err(); err != nil {
+		if err := tbl.err(); err != nil {
 			return nil, err
 		}
 		blk := in.active
@@ -112,7 +114,7 @@ func (db *DB) reserveWriteBlock(n int) (*ingestBlock, error) {
 		}
 		if need <= b.stats.Limit-b.stats.Used && len(in.queue) < in.maxQueued {
 			if fresh {
-				db.freezeLocked()
+				tbl.freezeLocked()
 				blk = spare
 				if blk != nil {
 					in.free[0], in.free = nil, in.free[:0]
@@ -144,8 +146,8 @@ func (db *DB) reserveWriteBlock(n int) (*ingestBlock, error) {
 
 // Called with ingest.mu held. Cache one normal-sized block and keep its
 // reservation while the backing arrays are still owned by the engine.
-func (db *DB) recycleWriteBlock(blk *ingestBlock) {
-	b, in := db.write.budget, &db.ingest
+func (tbl *Table) recycleWriteBlock(blk *ingestBlock) {
+	b, in := tbl.write.budget, &tbl.ingest
 	b.stats.Used -= blk.reserved
 	if len(in.free) == 0 && !in.closing && cap(blk.pts) <= in.blockPoints {
 		clear(blk.pts)
@@ -158,63 +160,63 @@ func (db *DB) recycleWriteBlock(blk *ingestBlock) {
 	}
 }
 
-func (db *DB) closeWriteBuffer() {
-	db.write.walBuf, db.write.frame = nil, frameBuilder{}
-	in := &db.ingest
+func (tbl *Table) closeWriteBuffer() {
+	tbl.write.walBuf, tbl.write.frame = nil, frameBuilder{}
+	in := &tbl.ingest
 	in.mu.Lock()
 	for _, blk := range in.free {
-		db.write.budget.stats.Used -= blk.reserved
+		tbl.write.budget.stats.Used -= blk.reserved
 	}
 	in.free = nil
 	in.mu.Unlock()
-	db.returnWriteBuffer(db.write.budget.workspace)
+	tbl.returnWriteBuffer(tbl.write.budget.workspace)
 }
 
-func (db *DB) trimWriteWorkspace() {
-	f := &db.write.frame
-	retained := int64(cap(db.write.walBuf)) + int64(cap(f.sid.b)) + int64(cap(f.time.b)) +
+func (tbl *Table) trimWriteWorkspace() {
+	f := &tbl.write.frame
+	retained := int64(cap(tbl.write.walBuf)) + int64(cap(f.sid.b)) + int64(cap(f.time.b)) +
 		int64(cap(f.vals.b)) + int64(cap(f.raw.b)) + 8*int64(cap(f.mask))
-	if retained > db.write.budget.workspace {
-		db.write.walBuf, db.write.frame = nil, frameBuilder{}
+	if retained > tbl.write.budget.workspace {
+		tbl.write.walBuf, tbl.write.frame = nil, frameBuilder{}
 	}
 }
 
-func (db *DB) returnWriteBuffer(n int64) {
+func (tbl *Table) returnWriteBuffer(n int64) {
 	if n == 0 {
 		return
 	}
-	db.ingest.mu.Lock()
-	db.write.budget.stats.Used -= n
-	db.ingest.cond.Broadcast()
-	db.ingest.mu.Unlock()
+	tbl.ingest.mu.Lock()
+	tbl.write.budget.stats.Used -= n
+	tbl.ingest.cond.Broadcast()
+	tbl.ingest.mu.Unlock()
 }
 
-func (db *DB) notifyWriteBuffer() {
-	if db.write.budget != nil {
-		db.ingest.mu.Lock()
-		db.ingest.cond.Broadcast()
-		db.ingest.mu.Unlock()
+func (tbl *Table) notifyWriteBuffer() {
+	if tbl.write.budget != nil {
+		tbl.ingest.mu.Lock()
+		tbl.ingest.cond.Broadcast()
+		tbl.ingest.mu.Unlock()
 	}
 }
 
 // A commit already in flight can release the needed credit. Wait for that
 // result before sealing another partially filled table. Even when a reader
 // pins the committed rows, the flush worker wakes admission on completion.
-func (db *DB) sealForWritePressure() {
-	db.write.mu.Lock()
-	defer db.write.mu.Unlock()
-	db.flush.mu.Lock()
-	draining := db.flush.running || len(db.flush.queue) > 0
-	db.flush.mu.Unlock()
+func (tbl *Table) sealForWritePressure() {
+	tbl.write.mu.Lock()
+	defer tbl.write.mu.Unlock()
+	tbl.flush.mu.Lock()
+	draining := tbl.flush.running || len(tbl.flush.queue) > 0
+	tbl.flush.mu.Unlock()
 	if !draining {
-		db.sealLocked()
+		tbl.sealLocked()
 	}
 }
 
 // releaseWriteMemtable 由查询快照或刷出任务释放各自的引用。
 // 最后一份引用退出时归还该表已结算的全部额度，并唤醒等待者。
-func (db *DB) releaseWriteMemtable(m *tableBuffer) {
+func (tbl *Table) releaseWriteMemtable(m *tableBuffer) {
 	if m != nil {
-		db.returnWriteBuffer(m.Release())
+		tbl.returnWriteBuffer(m.Release())
 	}
 }

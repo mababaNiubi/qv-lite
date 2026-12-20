@@ -13,7 +13,7 @@
 | 活动内存表写满 | `m.Bytes >= MemtableBytes`（默认 32 MiB） | [write.go](../../tsdbv2/internal/engine/write.go) |
 | 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [flush.go](../../tsdbv2/internal/engine/flush.go) |
 | 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [flush.go](../../tsdbv2/internal/engine/flush.go) |
-| 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) |
+| 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) |
 | 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go)、[close.go](../../tsdbv2/internal/engine/close.go) |
 
 注意两个细节：

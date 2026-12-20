@@ -19,7 +19,7 @@ func TestScalarWALFrameWords(t *testing.T) {
 		{columncodec.Int64, []uint64{1 << 63, math.MaxInt64, 1<<53 + 1, math.MaxUint64, 0}},
 		{columncodec.Bool, []uint64{0, 1, 1, 0, 1, 0, 0, 1, 1}},
 	} {
-		db := &DB{shared: &sharedTable{kind: tc.kind}}
+		db := &Table{kind: tc.kind}
 		m := newMemtable()
 		m.BeginBlock()
 		series := [2]*series{newSeries(1, ""), newSeries(0, "")}

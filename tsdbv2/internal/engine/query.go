@@ -18,12 +18,12 @@ type wordSample struct {
 // single maximum-size value and its QVC/index overhead in the read-frame limit.
 const MaxTextBytes = qvp.MaxTextBytes
 
-type textSample struct {
+type payloadSample struct {
 	Tms int64
 	V   string
 }
 
-func (s textSample) timestamp() int64 { return s.Tms }
+func (s payloadSample) timestamp() int64 { return s.Tms }
 
 func (s wordSample) floatSample() Sample { return Sample{s.Tms, math.Float64frombits(s.V)} }
 func (s Sample) timestamp() int64        { return s.Tms }
@@ -47,60 +47,60 @@ var wordProjection = rangeProjection[wordSample]{
 	disk:   (*part).readWords,
 }
 
-var textProjection = rangeProjection[textSample]{
-	memory: func(r row, values []string) textSample { return textSample{r.TS, values[r.Word]} },
+var payloadProjection = rangeProjection[payloadSample]{
+	memory: func(r row, values []string) payloadSample { return payloadSample{r.TS, values[r.Word]} },
 	disk:   (*part).readText,
 	text:   (*tableBuffer).Texts,
 }
 
-func (db *DB) queryText(tag string, start, end int64) ([]textSample, error) {
-	return textProjection.query(db, tag, start, end)
+func (tbl *Table) queryPayload(tag string, start, end int64) ([]payloadSample, error) {
+	return payloadProjection.query(tbl, tag, start, end)
 }
 
 // Query returns the rows of tag in [start, end], ordered by timestamp. When
 // several sources hold the same timestamp the newest one wins.
-func (db *DB) Query(tag string, start, end int64) ([]Sample, error) {
-	return floatProjection.query(db, tag, start, end)
+func (tbl *Table) Query(tag string, start, end int64) ([]Sample, error) {
+	return floatProjection.query(tbl, tag, start, end)
 }
 
-func (db *DB) queryWords(tag string, start, end int64) ([]wordSample, error) {
-	return wordProjection.query(db, tag, start, end)
+func (tbl *Table) queryWords(tag string, start, end int64) ([]wordSample, error) {
+	return wordProjection.query(tbl, tag, start, end)
 }
 
-func (p rangeProjection[S]) query(db *DB, tag string, start, end int64) ([]S, error) {
-	db.filesMu.RLock()
-	defer db.filesMu.RUnlock()
-	if err := db.errClosed(); err != nil {
+func (p rangeProjection[S]) query(tbl *Table, tag string, start, end int64) ([]S, error) {
+	tbl.filesMu.RLock()
+	defer tbl.filesMu.RUnlock()
+	if err := tbl.errClosed(); err != nil {
 		return nil, err
 	}
 	// Admission assigns the series ID. Wait for the worker to write the
 	// preceding batches to the WAL and publish their rows before taking
 	// the read snapshot.
-	if err := db.waitIngest(); err != nil {
+	if err := tbl.waitIngest(); err != nil {
 		return nil, err
 	}
-	s := db.cat.resolve(tag)
+	s := tbl.series.resolve(tag)
 	if s == nil {
 		return nil, ErrTagNotFound
 	}
-	snap := db.acquire()
-	defer db.release(snap)
-	return p.readSnapshot(db, snap, s.ID, start, end)
+	snap := tbl.acquire()
+	defer tbl.release(snap)
+	return p.readSnapshot(tbl, snap, s.ID, start, end)
 }
 
 // query merges the sources newest first: the active memtable, the sealed
 // ones, then the parts. Each source is read without touching any other.
 // The query reuses a single set of frame buffers across all sources.
-func (db *DB) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, error) {
-	return floatProjection.readSnapshot(db, snap, sid, start, end)
+func (tbl *Table) query(snap *snapshot, sid uint32, start, end int64) ([]Sample, error) {
+	return floatProjection.readSnapshot(tbl, snap, sid, start, end)
 }
 
-func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, start, end int64) ([]S, error) {
+func (p rangeProjection[S]) readSnapshot(tbl *Table, snap *snapshot, sid uint32, start, end int64) ([]S, error) {
 	start = max(start, snap.expireBefore)
 	if start > end {
 		return nil, nil
 	}
-	b := borrowReadBuf(db.parts.cache)
+	b := borrowReadBuf(tbl.parts.cache)
 	defer b.recycle()
 	var local [8][]S
 	srcs := local[:0]
@@ -120,7 +120,7 @@ func (p rangeProjection[S]) readSnapshot(db *DB, snap *snapshot, sid uint32, sta
 		addMemtable(m, false)
 	}
 	// The cutoff makes start nonnegative, and the range is nonempty.
-	lo, hi := partitionOf(start, db.opts.PartitionInterval), partitionOf(end, db.opts.PartitionInterval)
+	lo, hi := partitionOf(start, tbl.opts.PartitionInterval), partitionOf(end, tbl.opts.PartitionInterval)
 	first := sort.Search(len(snap.parts), func(i int) bool { return snap.parts[i].pid >= lo })
 	for _, part := range snap.parts[first:] {
 		if part.pid > hi {

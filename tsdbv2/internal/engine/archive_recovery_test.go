@@ -14,7 +14,7 @@ import (
 
 func TestArchiveRollResumesNewestFile(t *testing.T) {
 	dir := t.TempDir()
-	open := func() *DB {
+	open := func() *Table {
 		t.Helper()
 		db, err := openTestTable(dir, Options{FlushInterval: -1})
 		if err != nil {

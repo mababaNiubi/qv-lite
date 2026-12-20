@@ -214,7 +214,7 @@ func BenchmarkVariantsInterleaved(b *testing.B) {
 }
 
 // openBenchDB writes one workload and commits it, for read benchmarks.
-func openBenchDB(tb testing.TB, sh benchShape) *DB {
+func openBenchDB(tb testing.TB, sh benchShape) *Table {
 	db, err := openTestTable(tb.TempDir(), Options{FlushInterval: -1, FloatPrecision: 2})
 	if err != nil {
 		tb.Fatal(err)

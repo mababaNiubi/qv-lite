@@ -10,7 +10,7 @@ var lockFile = syscall.NewLazyDLL("kernel32.dll").NewProc("LockFile")
 
 const interprocessTableLock = true
 
-func lockSeriesFile(f *os.File) (io.Closer, error) {
+func lockExclusiveFile(f *os.File) (io.Closer, error) {
 	// LockFile takes a nonblocking exclusive byte-range lock. Put its byte
 	// beyond the catalog data so readers and appenders can use their own handles.
 	ok, _, err := lockFile.Call(f.Fd(), 0xfffffffe, 0x7fffffff, 1, 0)

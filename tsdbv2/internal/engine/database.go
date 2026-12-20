@@ -12,9 +12,7 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// FloatTable is a table handle owned by its Store. Write, WriteRef,
-// WriteBatch, PrepareTag/PrepareTags/WriteBatchRefs, Sync and the query
-// queries share the same publication barrier.
+// FloatTable 是命名库内浮点表的对外句柄。写入、预解析句柄、同步和查询语义均由底层 Table 实现。
 type FloatTable interface {
 	Write(tag string, ts int64, val float64) error
 	WriteRef(ref SeriesRef, ts int64, val float64) error
@@ -36,20 +34,20 @@ type FloatTable interface {
 // to the database, including when a caller keeps an old handle past Close.
 type floatTableView struct{ FloatTable }
 
+// Database 代表一个命名数据库：持有 TABLES 登记表、共享 WAL 协调器 journal 以及已打开的表。
 type Database struct {
 	mu       sync.Mutex
 	dir      string
 	opts     Options
 	registry *namedRegistry
 	journal  *dbJournal
-	open     map[uint32]*DB
+	open     map[uint32]*Table
 	closed   bool
 }
 
-// openDatabase recovers the database log once and opens table engines only
-// for live replay records. Other tables pay only the manifest read on startup.
+// openDatabase 只需扫描一次共享 WAL，只为仍有未落盘记录的表打开 Table 引擎（冷表仅校验 MANIFEST 与 SERIES）。
 func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, error) {
-	d := &Database{dir: dir, opts: opts, registry: reg, open: make(map[uint32]*DB)}
+	d := &Database{dir: dir, opts: opts, registry: reg, open: make(map[uint32]*Table)}
 	started := make(map[uint32]bool)
 	ok := false
 	defer func() {
@@ -110,7 +108,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		key := catalogRevision{r.TableID, r.Schema}
 		schema := history[key]
 		if schema == nil {
-			schema = t.shared.schema.Load().atRevision(r.Schema)
+			schema = t.schema.Load().atRevision(r.Schema)
 			history[key] = schema
 		}
 		return t.decodeRecord(r.LSN, r.Payload, schema, false)
@@ -129,7 +127,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 	d.mu.Lock()
 	d.journal = newDBJournal(log, opts, d.flushTableByID)
 	for id, t := range d.open {
-		if err = t.startShared(); err != nil {
+		if err = t.finishStartup(); err != nil {
 			d.mu.Unlock()
 			return nil, err
 		}
@@ -160,7 +158,7 @@ func catalogTableWatermark(dir string, id uint32) (uint64, error) {
 	if uint64(info.Size()) < m.seriesBytes {
 		return 0, fmt.Errorf("%s: checkpoint requires %d bytes, found %d: %w", path, m.seriesBytes, info.Size(), errCorrupt)
 	}
-	var header [sharedSeriesHeader]byte
+	var header [seriesFileHeaderSize]byte
 	if _, err = io.ReadFull(f, header[:]); err == nil {
 		_, err = seriesHeaderOffset(header[:], id)
 	}
@@ -170,7 +168,7 @@ func catalogTableWatermark(dir string, id uint32) (uint64, error) {
 	return m.watermark, nil
 }
 
-func (d *Database) load(def catalogDefinition) (*DB, error) {
+func (d *Database) load(def catalogDefinition) (*Table, error) {
 	if t := d.open[def.ID]; t != nil {
 		return t, nil
 	}
@@ -178,7 +176,7 @@ func (d *Database) load(def catalogDefinition) (*DB, error) {
 	opts.FloatPrecision = def.Precision
 	opts.PartitionInterval = def.Partition
 	tableDef := schemaFor(TableKind(def.Kind), def.Schema, def.Fields)
-	t, err := openSharedTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, d, tableDef)
+	t, err := openTable(catalogChild(d.dir, "t", def.ID), opts, def.ID, d, tableDef)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +212,7 @@ func (d *Database) CreateTable(name string, logical TableKind) (ValueTable, erro
 	return valueTableView{t, kind}, nil
 }
 
-func (d *Database) createTable(name string, logical TableKind, precision int, fields []Field) (*DB, error) {
+func (d *Database) createTable(name string, logical TableKind, precision int, fields []Field) (*Table, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
@@ -227,7 +225,7 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 	if err != nil {
 		return nil, err
 	}
-	def.Kind, def.Schema = string(logical), sharedScalarSchema
+	def.Kind, def.Schema = string(logical), initialSchemaRevision
 	def.Precision, def.Partition = precision, d.opts.PartitionInterval
 	def.Fields = fields
 	if err := initTableFiles(dir, def.ID); err != nil {
@@ -239,7 +237,7 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 	}
 	// Empty metadata files and marker must exist before the table name can
 	// appear in a synced catalog. No client or log writer sees this ID yet.
-	if err = t.cat.sync(); err == nil {
+	if err = t.series.sync(); err == nil {
 		err = t.man.sync()
 	}
 	if err == nil {
@@ -249,7 +247,7 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 		err = d.registry.publish(def)
 	}
 	if err == nil {
-		err = t.startShared()
+		err = t.finishStartup()
 	}
 	if err != nil {
 		delete(d.open, def.ID)
@@ -274,10 +272,10 @@ func (d *Database) Table(name string) (ValueTable, error) {
 	if err != nil {
 		return nil, err
 	}
-	return valueTableView{t, t.shared.kind}, nil
+	return valueTableView{t, t.kind}, nil
 }
 
-func (d *Database) table(name string, want TableKind) (*DB, error) {
+func (d *Database) table(name string, want TableKind) (*Table, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
@@ -297,7 +295,7 @@ func (d *Database) table(name string, want TableKind) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = t.startShared(); err != nil {
+	if err = t.finishStartup(); err != nil {
 		delete(d.open, def.ID)
 		t.closeFiles()
 		return nil, err

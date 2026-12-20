@@ -24,7 +24,7 @@ func testExpireMixedBatch(t *testing.T, replay bool) {
 	base := time.Now().Add(time.Hour).Truncate(time.Hour).UnixNano()
 	cut := base + 2*int64(time.Hour) + 10
 	now := base + int64(time.Hour)/2
-	open := func() *DB {
+	open := func() *Table {
 		t.Helper()
 		db, err := openTestTable(dir, opts)
 		if err != nil {
@@ -57,7 +57,7 @@ func testExpireMixedBatch(t *testing.T, replay bool) {
 		db.release(old)
 		t.Fatalf("Expire: %d parts, %v; want 1", n, err)
 	}
-	got, err := db.query(old, db.cat.resolve("gone").ID, 0, cut)
+	got, err := db.query(old, db.series.resolve("gone").ID, 0, cut)
 	db.release(old)
 	if err != nil || !slices.Equal(got, []Sample{{base + 1, 1}, {base + 2, 4}}) {
 		t.Fatalf("reader holding the original snapshot: %v, %v", got, err)

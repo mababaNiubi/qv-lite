@@ -48,7 +48,7 @@ func TestResolveLadder(t *testing.T) {
 		if err := db.waitIngest(); err != nil {
 			t.Fatal(err)
 		}
-		cat := db.cat
+		cat := db.series
 		tab := cat.cache.Load()
 		sink := uint64(0)
 		type rung struct {

@@ -21,7 +21,7 @@ func archiveFiles(t *testing.T, dir string) []string {
 func TestArchiveAppendRetireAndReopen(t *testing.T) {
 	dir := t.TempDir()
 	o := Options{FlushInterval: -1, PartitionInterval: time.Hour, MaxParts: 2, Sync: Synced}
-	open := func() *DB {
+	open := func() *Table {
 		t.Helper()
 		db, err := openTestTable(dir, o)
 		if err != nil {
@@ -62,7 +62,7 @@ func TestArchiveAppendRetireAndReopen(t *testing.T) {
 	if _, err := os.Stat(files[0]); err != nil {
 		t.Fatal("old reader lost its file", err)
 	}
-	rows, err := old.parts[0].read(db.cat.resolve("gauge").ID, 2, 2, nil, new(readBuf))
+	rows, err := old.parts[0].read(db.series.resolve("gauge").ID, 2, 2, nil, new(readBuf))
 	if err != nil || !slices.Equal(rows, []Sample{{2, 20}}) {
 		t.Fatalf("pinned reader: %v, %v", rows, err)
 	}

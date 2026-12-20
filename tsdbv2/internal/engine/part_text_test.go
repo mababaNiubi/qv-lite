@@ -36,7 +36,7 @@ func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
 	}
 	w := s.newWriter(0, nil)
 	randBytes := rand.New(rand.NewSource(35))
-	var want []textSample
+	var want []payloadSample
 	for i := range 34 {
 		size := MaxTextBytes
 		if i%2 == 0 {
@@ -46,24 +46,24 @@ func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
 		for j := range b {
 			b[j] = byte(32 + randBytes.Intn(95))
 		}
-		want = append(want, textSample{Tms: int64(i), V: string(b)})
-		if err := w.addText(7, []int64{int64(i)}, []string{string(b)}); err != nil {
+		want = append(want, payloadSample{Tms: int64(i), V: string(b)})
+		if err := w.addPayload(7, []int64{int64(i)}, []string{string(b)}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	a := seal(w)
 	w = s.newWriter(0, nil)
-	if err := w.addText(7, []int64{1}, []string{""}); err != nil {
+	if err := w.addPayload(7, []int64{1}, []string{""}); err != nil {
 		t.Fatal(err)
 	}
 	b := seal(w)
 	// Both inputs are short. The final variable run is still buffered when
 	// the merge cursor reaches EOF.
 	tiny := s.newWriter(0, nil)
-	if err := tiny.addText(7, []int64{2}, []string{"x"}); err != nil {
+	if err := tiny.addPayload(7, []int64{2}, []string{"x"}); err != nil {
 		t.Fatal(err)
 	}
-	short, _, err := (&DB{parts: s}).mergeParts(0, []*part{b, seal(tiny)}, 0)
+	short, _, err := (&Table{parts: s}).mergeParts(0, []*part{b, seal(tiny)}, 0)
 	if err != nil || short == nil || short.rows != 2 {
 		t.Fatalf("lost short text merge: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestTextArchiveFrameBoundsAndMerge(t *testing.T) {
 	}
 	bad := s.newWriter(0, nil)
 	defer bad.abort()
-	if err := bad.addText(1, []int64{0}, []string{strings.Repeat("a", MaxTextBytes+1)}); err == nil {
+	if err := bad.addPayload(1, []int64{0}, []string{strings.Repeat("a", MaxTextBytes+1)}); err == nil {
 		t.Fatal("oversized text accepted")
 	}
 }

@@ -24,7 +24,7 @@ type partWriter struct {
 	compLens       []int32
 	frames         int
 	g              qvp.Group
-	text           textRunBuffer
+	text           payloadRunBuffer
 	rows           uint64
 	dir            qvp.Directory
 	layout         qvp.Layout
@@ -51,7 +51,7 @@ func (pw *partWriter) groupRoom() int {
 // addRun on the group consumes both columns before either is reused.
 func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
 	if qvp.VariablePayload(pw.store.kind) {
-		return pw.addMemText(sid, rows, buf, source)
+		return pw.addMemPayload(sid, rows, buf, source)
 	}
 	for len(rows) > 0 {
 		n := min(len(rows), pw.groupRoom())
@@ -123,7 +123,7 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 
 // finish completes the extent before publishing its bytes to the archive.
 func (pw *partWriter) finish() error {
-	if err := pw.flushText(); err != nil {
+	if err := pw.flushPayload(); err != nil {
 		return err
 	}
 	pw.closeGroup()

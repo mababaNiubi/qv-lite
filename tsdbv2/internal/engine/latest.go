@@ -4,37 +4,37 @@ import "sort"
 
 // QueryLatest waits for previously accepted writes, then returns the
 // newest visible sample. Memory wins ties with archived samples.
-func (db *DB) QueryLatest(tag string) (Sample, bool, error) {
-	row, ok, err := db.queryLatestWord(tag)
+func (tbl *Table) QueryLatest(tag string) (Sample, bool, error) {
+	row, ok, err := tbl.queryLatestWord(tag)
 	return row.floatSample(), ok, err
 }
 
-func (db *DB) queryLatestWord(tag string) (wordSample, bool, error) {
-	return latestFor(db, tag, func(r wordSample, _ *tableBuffer) wordSample { return r }, db.committedAfter)
+func (tbl *Table) queryLatestWord(tag string) (wordSample, bool, error) {
+	return latestFor(tbl, tag, func(r wordSample, _ *tableBuffer) wordSample { return r }, tbl.committedAfter)
 }
 
-func (db *DB) queryLatestText(tag string) (textSample, bool, error) {
-	return latestFor(db, tag, func(r wordSample, m *tableBuffer) textSample {
-		return textSample{r.Tms, m.Texts()[r.V]}
-	}, db.committedTextAfter)
+func (tbl *Table) queryLatestPayload(tag string) (payloadSample, bool, error) {
+	return latestFor(tbl, tag, func(r wordSample, m *tableBuffer) payloadSample {
+		return payloadSample{r.Tms, m.Texts()[r.V]}
+	}, tbl.committedTextAfter)
 }
 
-func latestFor[S any](db *DB, tag string, memory func(wordSample, *tableBuffer) S, archive func(*snapshot, *series, int64) (S, bool, error)) (S, bool, error) {
+func latestFor[S any](tbl *Table, tag string, memory func(wordSample, *tableBuffer) S, archive func(*snapshot, *series, int64) (S, bool, error)) (S, bool, error) {
 	var zero S
-	db.filesMu.RLock()
-	defer db.filesMu.RUnlock()
-	if err := db.errClosed(); err != nil {
+	tbl.filesMu.RLock()
+	defer tbl.filesMu.RUnlock()
+	if err := tbl.errClosed(); err != nil {
 		return zero, false, err
 	}
-	if err := db.waitIngest(); err != nil {
+	if err := tbl.waitIngest(); err != nil {
 		return zero, false, err
 	}
-	s := db.cat.resolve(tag)
+	s := tbl.series.resolve(tag)
 	if s == nil {
 		return zero, false, ErrTagNotFound
 	}
-	snap := db.acquire()
-	defer db.release(snap)
+	snap := tbl.acquire()
+	defer tbl.release(snap)
 	best, source := latestMemorySource(snap, s.ID)
 	after := snap.expireBefore - 1
 	if source != nil {
@@ -52,7 +52,7 @@ func latestFor[S any](db *DB, tag string, memory func(wordSample, *tableBuffer) 
 	return memory(best, source), true, nil
 }
 
-func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (wordSample, bool, error) {
+func (tbl *Table) committedAfter(snap *snapshot, s *series, after int64) (wordSample, bool, error) {
 	if entry, ok := s.last.load(snap.commitGen); ok {
 		if entry.row.Tms <= after {
 			return wordSample{}, false, nil
@@ -61,7 +61,7 @@ func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (wordSample
 			return entry.row, true, nil
 		}
 	}
-	buf := borrowReadBuf(db.parts.cache)
+	buf := borrowReadBuf(tbl.parts.cache)
 	defer buf.recycle()
 	row, found, err := latestCommitted(snap, s.ID, after, buf, (*part).latestWord)
 	if err == nil {
@@ -76,11 +76,11 @@ func (db *DB) committedAfter(snap *snapshot, s *series, after int64) (wordSample
 
 // Cache only a time bound for text. A last-value read must not pin every
 // series' last string or the frame from which it was decoded.
-func (db *DB) committedTextAfter(snap *snapshot, s *series, after int64) (textSample, bool, error) {
+func (tbl *Table) committedTextAfter(snap *snapshot, s *series, after int64) (payloadSample, bool, error) {
 	if e, ok := s.last.load(snap.commitGen); ok && e.row.Tms <= after {
-		return textSample{}, false, nil
+		return payloadSample{}, false, nil
 	}
-	buf := borrowReadBuf(db.parts.cache)
+	buf := borrowReadBuf(tbl.parts.cache)
 	defer buf.recycle()
 	r, found, err := latestCommitted(snap, s.ID, after, buf, (*part).latestText)
 	if err == nil {

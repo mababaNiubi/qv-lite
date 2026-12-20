@@ -48,7 +48,7 @@ func TestWALRecoveryPreservesIncompleteHistory(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				db.shared.owner.journal.wal.SetSegmentBytes(1)
+				db.owner.journal.wal.SetSegmentBytes(1)
 			}
 			db.abandon()
 			directory := testWALDir(dir)

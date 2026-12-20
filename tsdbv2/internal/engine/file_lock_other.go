@@ -19,7 +19,7 @@ var localTables = struct {
 
 type localTable struct{ file *os.File }
 
-func lockSeriesFile(f *os.File) (io.Closer, error) {
+func lockExclusiveFile(f *os.File) (io.Closer, error) {
 	info, err := f.Stat()
 	if err != nil {
 		return nil, err

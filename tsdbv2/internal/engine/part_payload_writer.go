@@ -7,20 +7,19 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// Keep only a single run in staging. Time deltas use at most 10 bytes,
-// text lengths up to 3, and tile tags at most one per row. The extra
-// allowance covers the QVC header, time header and sparse run directory.
+// 本文件负责把变长载荷表（String / Dynamic / Structure）的 run 暂存并切分写入行组。
+// 单个超目标值独占一个行组和帧；时间差、长度和块标记的预估开销分别留 16B/行、96B/run。
 const textRowOverhead = 16
 const textRunOverhead = 96
 
-type textRunBuffer struct {
+type payloadRunBuffer struct {
 	sid       uint32
 	TS        []int64
 	values    []string
 	estimated int
 }
 
-func (pw *partWriter) addMemText(sid uint32, rows []row, buf *flushScratch, source []string) error {
+func (pw *partWriter) addMemPayload(sid uint32, rows []row, buf *flushScratch, source []string) error {
 	for len(rows) > 0 {
 		n := min(len(rows), pw.groupRows)
 		text := slices.Grow(buf.text[:0], n)[:n]
@@ -32,7 +31,7 @@ func (pw *partWriter) addMemText(sid uint32, rows []row, buf *flushScratch, sour
 			}
 			buf.TS[i], text[i] = r.TS, source[r.Word]
 		}
-		err := pw.addText(sid, buf.TS[:n], text)
+		err := pw.addPayload(sid, buf.TS[:n], text)
 		clear(text)
 		if err != nil {
 			return err
@@ -44,13 +43,13 @@ func (pw *partWriter) addMemText(sid uint32, rows []row, buf *flushScratch, sour
 
 // addText joins adjacent input slices for a series from either flush or
 // merge. A single oversized-for-target value gets its own group and frame.
-func (pw *partWriter) addText(sid uint32, ts []int64, values []string) error {
+func (pw *partWriter) addPayload(sid uint32, ts []int64, values []string) error {
 	if len(ts) != len(values) || !qvp.VariablePayload(pw.store.kind) {
 		return errCorrupt
 	}
 	r := &pw.text
 	if len(r.TS) > 0 && sid != r.sid {
-		if err := pw.flushText(); err != nil {
+		if err := pw.flushPayload(); err != nil {
 			return err
 		}
 	}
@@ -76,7 +75,7 @@ func (pw *partWriter) addText(sid uint32, ts []int64, values []string) error {
 		r.estimated += cost
 		ts, values = ts[n:], values[n:]
 		if len(ts) > 0 || n == room || cost >= budget {
-			if err := pw.flushText(); err != nil {
+			if err := pw.flushPayload(); err != nil {
 				return err
 			}
 			pw.closeGroup()
@@ -85,7 +84,7 @@ func (pw *partWriter) addText(sid uint32, ts []int64, values []string) error {
 	return nil
 }
 
-func (pw *partWriter) flushText() error {
+func (pw *partWriter) flushPayload() error {
 	r := &pw.text
 	if len(r.TS) == 0 {
 		return nil

@@ -35,16 +35,15 @@ flowchart TD
     Database --> RegistryT["namedRegistry (TABLES + 锁)"]
     Database --> Journal["dbJournal (库级异步写线程 + 压力刷出 + 周期同步)"]
     Journal --> SharedWAL["wal.Shared (共享日志 + HEAD + 回收)"]
-    Database --> DB["DB (单表引擎)"]
+    Database --> Table["Table (单表引擎，原 DB)"]
 
-    DB --> SharedState["sharedTable (表ID/类型/schema)"]
-    DB --> Cat["catalog (tag <-> sid, SERIES + 锁)"]
-    DB --> Man["manifest (MANIFEST 提交账本)"]
-    DB --> Ingest["ingest (接入队列 + ingestLoop)"]
-    DB --> Write["tableWrite (active 内存表 + WAL 编码缓冲)"]
-    DB --> Flush["tableFlush (sealed 队列 + flushLoop)"]
-    DB --> View["tableView (atomic snapshot 指针)"]
-    DB --> Parts["partStore (帧缓存 + zstd 池 + archive.Store)"]
+    Table --> Series["seriesCatalog (tag <-> sid, SERIES + 锁)"]
+    Table --> Man["manifest (MANIFEST 提交账本)"]
+    Table --> Ingest["ingest (接入队列 + ingestLoop)"]
+    Table --> Write["tableWrite (active 内存表 + WAL 编码缓冲)"]
+    Table --> Flush["tableFlush (sealed 队列 + flushLoop)"]
+    Table --> View["tableView (atomic snapshot 指针)"]
+    Table --> Parts["partStore (帧缓存 + zstd 池 + archive.Store)"]
 
     View --> Snap["snapshot"]
     Snap --> Active["active tableBuffer"]
@@ -53,7 +52,7 @@ flowchart TD
     Parts --> Archive["archive.Store (QVA1 文件与句柄池)"]
 ```
 
-表的写线程通过 `db.shared.owner.journal` 提交一条库级记录。库协调日志同步与回收，表只负责推进自己的清单水位。
+表的写线程通过 `tbl.owner.journal` 提交一条库级记录。库协调日志同步与回收，表只负责推进自己的清单水位。
 
 ## 3. 磁盘目录长什么样
 
@@ -92,12 +91,12 @@ root/
 |---|---|
 | [store.go](../../tsdbv2/internal/engine/store.go) | `OpenStore`、`CreateDatabase`、`Database`、`Close`；按库粒度用 `databaseSlot` 并发打开 |
 | [database.go](../../tsdbv2/internal/engine/database.go) | `openDatabase`（扫描一次共享 WAL 恢复热表）、`CreateFloatTable`、`CreateTable`、`FloatTable`、`Table` |
-| [catalog_registry.go](../../tsdbv2/internal/engine/catalog_registry.go) | 读写 `CATALOG`（魔数 `QVDB0001`）和 `TABLES`（魔数 `QVTB0001` + 库 ID + 16B 随机身份） |
+| [registry.go](../../tsdbv2/internal/engine/registry.go) | 读写 `CATALOG`（魔数 `QVDB0001`）和 `TABLES`（魔数 `QVTB0001` + 库 ID + 16B 随机身份） |
 | [schema.go](../../tsdbv2/internal/engine/schema.go) | `CreateStructureTable`、`AddFields`、`DescribeTable`、历史版本 `atRevision` |
-| [catalog.go](../../tsdbv2/internal/engine/catalog.go) | 表内 `tag <-> sid` 映射（256 分片 map + 无锁直映缓存 `seriesCache`）、追加 `SERIES` 文件 |
+| [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 表内 `tag <-> sid` 映射（256 分片 map + 无锁直映缓存 `seriesCache`）、`SERIES` 文件初始化/追加与 `QVS1` 头校验 |
 | [manifest.go](../../tsdbv2/internal/engine/manifest.go) | `MANIFEST` 编码解码、截尾、满 1024 条重开时压成一条（`compact`） |
-| [table_metadata.go](../../tsdbv2/internal/engine/table_metadata.go) | 防止已有表漏拷 `MANIFEST`/`SERIES` 后被当空表静默重建 |
-| [table_lock.go](../../tsdbv2/internal/engine/table_lock.go) | 跨进程锁入口；具体实现在 [Windows](../../tsdbv2/internal/engine/table_lock_windows.go)（字节范围锁 `LockFile`）和 [Unix](../../tsdbv2/internal/engine/table_lock_unix.go)（`Flock`） |
+| [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 防止已有表漏拷 `MANIFEST`/`SERIES` 后被当空表静默重建 |
+| [file_lock.go](../../tsdbv2/internal/engine/file_lock.go) | 跨进程锁入口；具体实现在 [Windows](../../tsdbv2/internal/engine/file_lock_windows.go)（字节范围锁 `LockFile`）和 [Unix](../../tsdbv2/internal/engine/file_lock_unix.go)（`Flock`） |
 
 ### 写入与背压
 
@@ -109,21 +108,21 @@ root/
 | [typed_table.go](../../tsdbv2/internal/engine/typed_table.go) | 6 种逻辑表类型（Float/Int/Bool/String/Unknown/Structure）的转换入口与 `ValueTable` 句柄 |
 | [typed_integer.go](../../tsdbv2/internal/engine/typed_integer.go) | 整数表接收数字字符串时的精确解析（避免 >2^53 浮点精度丢失） |
 | [scalar_ingest.go](../../tsdbv2/internal/engine/scalar_ingest.go) | 托管表 Int/Bool 写入校验与 WAL 帧编解码 |
-| [text_ingest.go](../../tsdbv2/internal/engine/text_ingest.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |
+| [payload_ingest.go](../../tsdbv2/internal/engine/payload_ingest.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |
 | [compound_value.go](../../tsdbv2/internal/engine/compound_value.go) | Dynamic/Structure 打包成二进制 Cell（字段按编号排序，检查大小与未声明字段） |
 | [compound_read.go](../../tsdbv2/internal/engine/compound_read.go) | 按指定模式版本解析/校验打包的 Cell |
 | [frame.go](../../tsdbv2/internal/engine/frame.go) | 浮点列式 WAL 帧编码解码与精度舍入 `roundValue` |
-| [wal_payload.go](../../tsdbv2/internal/engine/wal_payload.go) | 数值回放缓冲与 WAL 错误 |
-| [shared_table.go](../../tsdbv2/internal/engine/shared_table.go) | `QVS1` 头、写块尾部追加新序列名、按 LSN 回放共享记录 |
+| [common.go](../../tsdbv2/internal/engine/common.go) | 公共校验函数 `crc32c`、`errCorrupt`、错误别名、`MaxStructureBytes` 与回放缓冲 `scratchRows` |
+| [wal_block.go](../../tsdbv2/internal/engine/wal_block.go) | 共享 WAL 块载荷：写块尾部追加新序列名、按 LSN 回放记录与启动收尾 |
 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go) | 库级共享 WAL 协调器：合批写线程（最多 64 请求/1 MiB）、软硬预算、压力刷出、周期同步 |
-| [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) | 定长表 `WriteBufferBytes` 预算预留、结算、回收和压力封表 |
-| [write_budget_recovery.go](../../tsdbv2/internal/engine/write_budget_recovery.go) | 按整条库级记录核算定长表回放额度，空间不足先提交完整前缀 |
+| [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) | 定长表 `WriteBufferBytes` 预算预留、结算、回收和压力封表 |
+| [mem_budget_recovery.go](../../tsdbv2/internal/engine/mem_budget_recovery.go) | 按整条库级记录核算定长表回放额度，空间不足先提交完整前缀 |
 
 ### 刷盘、合并、过期、查询、恢复
 
 | 文件 | 干什么 |
 |---|---|
-| [engine.go](../../tsdbv2/internal/engine/engine.go) | `DB` 结构、启动后台协程 `startWorkers`、`Sync`、致命错误记录 `failed` |
+| [table.go](../../tsdbv2/internal/engine/table.go) | `Table` 结构（含表 ID、类型、schema 及锁）、`openTable`、启动后台协程 `startWorkers`、`Sync`、致命错误记录 `failed` |
 | [flush.go](../../tsdbv2/internal/engine/flush.go) | 封表 `sealLocked`、队列上限 `maxSealedMemtables=2`、`Flush`、`flushLoop`、`ageLoop` |
 | [flush_rows.go](../../tsdbv2/internal/engine/flush_rows.go) | 把内存表行按分区拆分；最多 8 个有序 run 走多路归并去重，否则稳定排序 |
 | [commit.go](../../tsdbv2/internal/engine/commit.go) | 6 步提交协议 `commitMemtable`、统一提交账本+换快照 `publishCheckpointLocked` |
@@ -137,7 +136,7 @@ root/
 | [latest.go](../../tsdbv2/internal/engine/latest.go) / [latest_cache.go](../../tsdbv2/internal/engine/latest_cache.go) | `QueryLatest`（先查内存表，不够新再逆序扫分区）与按提交代次的无锁 seq-lock 末值缓存 |
 | [frame_cache.go](../../tsdbv2/internal/engine/frame_cache.go) | LRU 帧缓存（默认 4 MiB、最多 4096 项，只缓存未压缩但已 CRC 校验的原帧） |
 | [recovery.go](../../tsdbv2/internal/engine/recovery.go) | 表级恢复：读清单→打开 `SERIES`→扫描归档→校验/隔离坏区→删孤儿→回放 WAL |
-| [part_store.go](../../tsdbv2/internal/engine/part_store.go) / [part.go](../../tsdbv2/internal/engine/part.go) / [part_reader.go](../../tsdbv2/internal/engine/part_reader.go) / [part_writer.go](../../tsdbv2/internal/engine/part_writer.go) / [part_text_writer.go](../../tsdbv2/internal/engine/part_text_writer.go) / [part_compression.go](../../tsdbv2/internal/engine/part_compression.go) / [part_frame.go](../../tsdbv2/internal/engine/part_frame.go) | `DB` 视角的数据区读写、变长缓冲、自适应 zstd 档位、可选并行压缩池 |
+| [part_store.go](../../tsdbv2/internal/engine/part_store.go) / [part.go](../../tsdbv2/internal/engine/part.go) / [part_reader.go](../../tsdbv2/internal/engine/part_reader.go) / [part_writer.go](../../tsdbv2/internal/engine/part_writer.go) / [part_payload_writer.go](../../tsdbv2/internal/engine/part_payload_writer.go) / [part_compression.go](../../tsdbv2/internal/engine/part_compression.go) / [part_frame.go](../../tsdbv2/internal/engine/part_frame.go) | `Table` 视角的数据区读写、变长缓冲、自适应 zstd 档位、可选并行压缩池 |
 
 ### 底层存储包
 

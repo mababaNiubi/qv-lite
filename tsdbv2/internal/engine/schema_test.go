@@ -146,7 +146,7 @@ func TestStoreStructureEvolutionAndDynamicRecovery(t *testing.T) {
 		if err = fixed.Write("ghost", 6, structureObject(map[string]variant.Variant{"label": large, "message": large})); !errors.Is(err, ErrStructureTooLong) {
 			t.Fatalf("oversize aggregate: %v", err)
 		}
-		if d.open[d.registry.entries["status"].ID].cat.resolve("ghost") != nil {
+		if d.open[d.registry.entries["status"].ID].series.resolve("ghost") != nil {
 			t.Fatal("rejected structure allocated tag")
 		}
 		if err = dynamic.WriteBatch([]ValuePoint{{"pump", 2, variant.NewBool(true)}, {"pump", 3, variant.NewUInt64(math.MaxUint64)}, {"pump", 4, variant.NewString("")}}); err != nil {

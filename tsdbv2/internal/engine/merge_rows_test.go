@@ -54,7 +54,7 @@ func TestMergeNumericRunsAndDamagedFrame(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			db := &DB{parts: store}
+			db := &Table{parts: store}
 			merged, _, err := db.mergeParts(0, []*part{p}, 0)
 			if err != nil || merged == nil {
 				t.Fatalf("merge: %v", err)

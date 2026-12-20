@@ -5,31 +5,29 @@ import (
 	"math"
 )
 
-// Each WAL frame stores one or more complete batches in three columns.
-// The worker encodes the series delta, timestamp and value as it appends
-// each point.
+// 浮点列式 WAL 子帧格式（边追加边按列编码）：
 //
-//	payload: base varint | rows uvarint | flags u8 | [scale u8]
-//	         | series deltas varint × rows
-//	         | [time deltas varint × rows]          unless colTimeSame
-//	         | [raw bitmap, 8 bytes per 64 rows]    when both value sections exist
-//	         | [scaled values varint × scaled rows] when colScaled
-//	         | [raw values, 8 bytes × raw rows]     when colRaw
+//	base varint | rows uvarint | flags u8 | [scale u8]
+//	| series deltas varint × rows
+//	| [time deltas varint × rows]          若未置位 colTimeSame
+//	| [raw 位图，每 64 行 8B]               仅当定标值区与 raw 区同时存在
+//	| [定标整数值 varint × scaled 行数]      若置位 colScaled
+//	| [原始 IEEE 754 值 8B × raw 行数]      若置位 colRaw
 //
-// A value is scaled when it is a multiple of 10^-scale within 53 bits.
-// NaN, infinities, values beyond that range and negative zero are stored
-// raw, each on its own, so one such value does not make the whole batch
-// take eight bytes per value.
+// NaN、Inf、负零或超出 53 位精度的值单独落入 raw 区，避免单个异常点拖累整批体积。
 const (
-	colTimeSame = 1 // every row has the frame's base timestamp
-	colScaled   = 2 // a scaled value section follows
-	colRaw      = 4 // a raw value section follows
+	colTimeSame = 1 // 整帧所有行共享 base 时间戳
+	colScaled   = 2 // 包含十进制缩放整数值区
+	colRaw      = 4 // 包含原始 8B 浮点值区
 	colFlags    = colTimeSame | colScaled | colRaw
 
-	// maxScaled bounds a scaled value: below it every integer is exact
-	// as a float64, so it reads back as the same value.
+	// maxScaled 限制可缩放整数范围：低于 2^53 的整数可由 float64 无损表示。
 	maxScaled = 1 << 53
+	// maxScale 是 WAL 帧 scale 字段支持的最大小数位（8–19 位精度先舍入后存 raw 区）。
+	maxScale = 7
 )
+
+var pow10 = [8]float64{1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7}
 
 // roundValue rounds v to the table's precision, 10^-scale with mul = 10^scale
 // and zero for no precision. It returns the rounded value, the integer the

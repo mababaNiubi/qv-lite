@@ -32,7 +32,7 @@
 - **解析 tag 哈希和复制切片**放在**调用线程**（`enqueue`）。因为多个业务协程可以并发解析，避免把单核的后台写线程卡在 map 查表上。
 - 如果是高频轮询同一组浮点 tag，用 [prepared.go](../../tsdbv2/internal/engine/prepared.go) 的 `PrepareTags` / `PrepareTag` 提前拿到 `SeriesRef`，之后 `WriteBatchRefs` / `WriteRef` 直接塞指针，跳过哈希查表。
   - 注意：`SeriesRef` 只在**当前打开的这张表**有效，关表或重开必须重新准备；只支持浮点表。
-  - 托管表提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[shared_table.go](../../tsdbv2/internal/engine/shared_table.go)），所以不要一次性准备大量空 tag。
+  - 托管表提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[wal_block.go](../../tsdbv2/internal/engine/wal_block.go)），所以不要一次性准备大量空 tag。
 - **真正写内存表、构帧、追加 WAL、发布**全都串行落在**每表 1 个 `ingestLoop`** 上，所以不需要每写一个点抢一次内存表写锁。
 
 ### 2. 小批次怎么合并成 WAL 帧？
@@ -81,17 +81,17 @@
 |---|---|---|---|---|
 | **接入队列满** | 所有表 | `len(in.queue) >= maxQueued`（固定为 `1`） | 写线程取走当前块，马上 `Broadcast` | [ingest.go](../../tsdbv2/internal/engine/ingest.go) |
 | **库级 WAL 预算** | 托管表 | 共享日志保留字节 >= `WALBudgetBytes`（默认 256 MiB；软水位 75% 即 192 MiB 就开始让后台刷最老日志段的阻塞表） | 阻塞最老段的那张表完成 `Flush` 并推进检查点、删除旧段 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go) |
-| **表级写内存预算** | Float、Int、Bool 表（开启 `WriteBufferBytes` >= 64 KiB） | 剩余额度不够装下整批（含行预留、槽位余量、ingest 缓冲） | 标记 `pressure=true` 唤醒写线程提前封表；等刷盘结束且**最后一个旧查询快照释放**归还额度 | [write_budget.go](../../tsdbv2/internal/engine/write_budget.go) |
+| **表级写内存预算** | Float、Int、Bool 表（开启 `WriteBufferBytes` >= 64 KiB） | 剩余额度不够装下整批（含行预留、槽位余量、ingest 缓冲） | 标记 `pressure=true` 唤醒写线程提前封表；等刷盘结束且**最后一个旧查询快照释放**归还额度 | [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) |
 | **封表队列满（间接）** | 所有表 | 写线程要封表时，发现 `len(flush.queue) >= maxSealedMemtables`（固定为 `2`） | 等后台 `flushLoop` 刷完一张封表 | [flush.go](../../tsdbv2/internal/engine/flush.go) |
 
 > 托管表调用 `waitWALBudget()` 时还没拿任何表锁，所以老批次和负责回收 WAL 的那次刷盘不会被堵死。
 
 ## 7. `Sync()` 到底保证了什么？
 
-看 [engine.go](../../tsdbv2/internal/engine/engine.go)：
+看 [table.go](../../tsdbv2/internal/engine/table.go)：
 1. 先 `waitIngest()`，把调用 `Sync()` 之前已接收的批次全写进 WAL 并发布。
 2. 再同步：
-   - `db.shared.owner.journal.sync()`——`SyncThrough(0)` 同步日志和目录项（`dirEpoch` 有变化才 `SyncDir`）。
+   - `tbl.owner.journal.sync()`——`SyncThrough(0)` 同步日志和目录项（`dirEpoch` 有变化才 `SyncDir`）。
 3. 如果启用了 `Options.Sync == Synced`，后台按 `SyncInterval`（默认 1 秒）自动周期做分组同步（库级任务 `dbJournal.syncPeriodically`）。
 
 注意：写路径只要出现一次持久化错误（WAL 写失败、Sync 失败、刷盘失败），`db.fail(err)` 会把首个致命错误存进 `db.failed` 原子指针，后续写入都会直接返回这个错，防止带着坏状态继续写。
@@ -100,11 +100,11 @@
 
 记住最常见的几把锁，**别反着拿**：
 
-- `DB.ingest.mu`：只保护接入队列、批号 `seq`/`done` 和定长表预算。等待条件变量时会释放它；绝不要在持有它时去拿 `write.mu` 或 `flush.mu`。
-- `DB.write.mu`：串行化 `ingestBlock` 和 `sealLocked`。
-- `DB.flush.mu`：只保护 `flush.queue` 和 `running` 状态，**真正的编码和写盘都在这把锁外面执行**。
-- `DB.mergeMu`：串行发布 `publishFlush`、`mergeIfNeeded`、`Expire`。
-- `DB.view.mu`：只保护 `snapshot` 的切换和 `refs++`，时间极短。
-- `DB.filesMu`：查询和 `Sync` 拿读锁，`closeFiles` 拿写锁，保证正在读/同步时文件句柄不会被关掉。
+- `Table.ingest.mu`：只保护接入队列、批号 `seq`/`done` 和定长表预算。等待条件变量时会释放它；绝不要在持有它时去拿 `write.mu` 或 `flush.mu`。
+- `Table.write.mu`：串行化 `ingestBlock` 和 `sealLocked`。
+- `Table.flush.mu`：只保护 `flush.queue` 和 `running` 状态，**真正的编码和写盘都在这把锁外面执行**。
+- `Table.mergeMu`：串行发布 `publishFlush`、`mergeIfNeeded`、`Expire`。
+- `Table.view.mu`：只保护 `snapshot` 的切换和 `refs++`，时间极短。
+- `Table.filesMu`：查询和 `Sync` 拿读锁，`closeFiles` 拿写锁，保证正在读/同步时文件句柄不会被关掉。
 - `wal.segmentLog` 内：永远先拿 `syncMu`，再拿 `mu`（`Append` 只拿 `mu`）。
 - `wal.Shared` 内：`retire` / `barrier` 在外，`mu` 在内。

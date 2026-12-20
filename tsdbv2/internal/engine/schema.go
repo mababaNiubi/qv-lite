@@ -184,10 +184,9 @@ func (d *Database) AddFields(name string, fields []Field) error {
 	if err != nil {
 		return err
 	}
-	state := t.shared
-	state.schemaGate.Lock()
-	defer state.schemaGate.Unlock()
-	old := state.schema.Load()
+	t.schemaGate.Lock()
+	defer t.schemaGate.Unlock()
+	old := t.schema.Load()
 	if old.Revision == math.MaxUint32 {
 		return fmt.Errorf("%w: exhausted schema revisions", ErrFieldDefinition)
 	}
@@ -211,6 +210,6 @@ func (d *Database) AddFields(name string, fields []Field) error {
 		return err
 	}
 	t.parts.schemaRevision.Store(rev)
-	state.schema.Store(next)
+	t.schema.Store(next)
 	return nil
 }

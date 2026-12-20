@@ -11,12 +11,12 @@ import (
 
 // writeMemtableParts 生成待提交的数据区。临时写入器和压缩协程在此释放，
 // 返回的数据区由提交过程接管，直到进入视图或在失败时关闭。
-func (db *DB) writeMemtableParts(m *tableBuffer) ([]*part, error) {
-	pool := db.parts.compressionPool()
+func (tbl *Table) writeMemtableParts(m *tableBuffer) ([]*part, error) {
+	pool := tbl.parts.compressionPool()
 	if pool != nil {
 		defer pool.close()
 	}
-	writers, err := db.encodeMemtable(m, pool)
+	writers, err := tbl.encodeMemtable(m, pool)
 	defer abortWriters(writers)
 	if err != nil {
 		return nil, err
@@ -28,8 +28,8 @@ func (db *DB) writeMemtableParts(m *tableBuffer) ([]*part, error) {
 		}
 		written += w.pos + archiveHeaderSize
 	}
-	db.addStat(func(s *Stats) { s.Commits++; s.PartsWritten += len(writers); s.PartBytes += written })
-	if err := db.hook(StepPartsWritten); err != nil {
+	tbl.addStat(func(s *Stats) { s.Commits++; s.PartsWritten += len(writers); s.PartBytes += written })
+	if err := tbl.hook(StepPartsWritten); err != nil {
 		return nil, err
 	}
 	parts := make([]*part, 0, len(writers))
@@ -50,14 +50,14 @@ func abortWriters(writers []*partWriter) {
 }
 
 // encodeMemtable 按分区分流，并按序列 ID 向各分区写入器送入有序行。
-func (db *DB) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWriter, error) {
-	interval := db.opts.PartitionInterval
-	cutoff := db.view.current.Load().expireBefore
+func (tbl *Table) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWriter, error) {
+	interval := tbl.opts.PartitionInterval
+	cutoff := tbl.view.current.Load().expireBefore
 	var writers []*partWriter
 	byPid := make(map[uint64]*partWriter)
-	buf := &db.flush.scratch
+	buf := &tbl.flush.scratch
 	var texts []string
-	if qvp.VariablePayload(db.parts.kind) {
+	if qvp.VariablePayload(tbl.parts.kind) {
 		texts = m.Texts()
 	}
 	if buf.TS == nil {
@@ -77,7 +77,7 @@ func (db *DB) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWriter,
 			}
 			w := byPid[pid]
 			if w == nil {
-				w = db.parts.newWriter(pid, pool)
+				w = tbl.parts.newWriter(pid, pool)
 				byPid[pid] = w
 				writers = append(writers, w)
 			}

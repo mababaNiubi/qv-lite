@@ -32,7 +32,7 @@ func budgetTestBatch(first, n int) []Point {
 	return p
 }
 
-func budgetTestDB(t *testing.T, opts Options) *DB {
+func budgetTestDB(t *testing.T, opts Options) *Table {
 	t.Helper()
 	db, err := openTestTable(t.TempDir(), opts)
 	if err != nil {
@@ -42,7 +42,7 @@ func budgetTestDB(t *testing.T, opts Options) *DB {
 	return db
 }
 
-func budgetTestWait(t *testing.T, db *DB) {
+func budgetTestWait(t *testing.T, db *Table) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for db.WriteBufferStats().Waiting == 0 {
@@ -65,7 +65,7 @@ func budgetTestResult(t *testing.T, result <-chan error, want error) {
 	}
 }
 
-func budgetTestUsage(t *testing.T, db *DB) WriteBufferStats {
+func budgetTestUsage(t *testing.T, db *Table) WriteBufferStats {
 	t.Helper()
 	s := db.WriteBufferStats()
 	if s.Peak > s.Limit || s.Used > s.Limit {
@@ -175,7 +175,7 @@ func TestWriteBufferBudgetDrainsOnSlowCommit(t *testing.T) {
 	}
 	budgetTestWait(t, db)
 	budgetTestUsage(t, db)
-	if db.cat.resolve("meter-000512") != nil {
+	if db.series.resolve("meter-000512") != nil {
 		t.Fatal("blocked batch registered its tag before admission")
 	}
 	unblock()
@@ -371,7 +371,7 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 	dir := t.TempDir()
 	opts := budgetTestOptions()
 	rows := budgetTestBatch(0, 2*budgetTestRows)
-	open := func(options Options) *DB {
+	open := func(options Options) *Table {
 		t.Helper()
 		db, err := openTestTable(dir, options)
 		if err != nil {
@@ -384,7 +384,7 @@ func TestWriteBufferBudgetRejectsOversizedBatchAndPreservesLargeWAL(t *testing.T
 		_ = db.Close()
 		t.Fatalf("large batch: %v", err)
 	}
-	if db.cat.count() != 0 {
+	if db.series.count() != 0 {
 		_ = db.Close()
 		t.Fatal("oversized batch registered tags")
 	}
@@ -435,7 +435,7 @@ func TestReplayBudgetCountsAllFramesInOneRecord(t *testing.T) {
 		for i := 0; i < n; i++ {
 			f.add(0, 1, false, 0, 2)
 		}
-		payload = f.finishShared(payload, 0)
+		payload = f.finishBlockFrame(payload, 0)
 	}
 	if _, err := db.replayRows(payload); !errors.Is(err, ErrWALFrameTooLarge) {
 		t.Fatalf("replayed partial record: %v", err)

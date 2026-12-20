@@ -23,7 +23,7 @@ func BenchmarkE2E_WriteBatchAndQuery(b *testing.B) {
 
 const e2eDayPoints = 24 * 60 * 60 * 1000
 
-func writeE2EDay(db *DB, base int64, width int) error {
+func writeE2EDay(db *Table, base int64, width int) error {
 	if width == 1 {
 		for i := range e2eDayPoints {
 			ts := base + int64(i)*int64(time.Millisecond)

@@ -9,7 +9,7 @@ import (
 )
 
 // 一条库级记录只有一个 LSN。先累计其中所有列帧的行数，不能按帧分别提交。
-func (db *DB) replayRows(frames []byte) (int, error) {
+func (tbl *Table) replayRows(frames []byte) (int, error) {
 	total := 0
 	for len(frames) > 0 {
 		if len(frames) < 4 {
@@ -22,7 +22,7 @@ func (db *DB) replayRows(frames []byte) (int, error) {
 		}
 		f := frames[:size]
 		frames = frames[size:]
-		if db.shared.kind != columncodec.Float64 {
+		if tbl.kind != columncodec.Float64 {
 			if len(f) < 2 {
 				return 0, errCorrupt
 			}
@@ -36,7 +36,7 @@ func (db *DB) replayRows(frames []byte) (int, error) {
 		if k <= 0 || count == 0 {
 			return 0, errCorrupt
 		}
-		if count > uint64(db.write.budget.maxBatchRows-total) {
+		if count > uint64(tbl.write.budget.maxBatchRows-total) {
 			return 0, ErrWALFrameTooLarge
 		}
 		total += int(count)
@@ -60,7 +60,7 @@ func (d *Database) replayBounded(log *wal.Shared) error {
 		if t.write.budget == nil {
 			return nil
 		}
-		return t.applySharedRecord(r.LSN, r.Payload)
+		return t.applyWALRecord(r.LSN, r.Payload)
 	}); err != nil {
 		return err
 	}
@@ -77,11 +77,11 @@ func (d *Database) replayBounded(log *wal.Shared) error {
 	return nil
 }
 
-func (db *DB) reserveReplay(rows int) error {
-	b := db.write.budget
+func (tbl *Table) reserveReplay(rows int) error {
+	b := tbl.write.budget
 	need := int64(rows)*memtable.ReservationPerRow + b.slotSlack
 	if need > b.stats.Limit-b.stats.Used {
-		if err := db.flushReplayMemtable(); err != nil {
+		if err := tbl.flushReplayMemtable(); err != nil {
 			return err
 		}
 	}
@@ -91,11 +91,11 @@ func (db *DB) reserveReplay(rows int) error {
 	return nil
 }
 
-func (db *DB) flushReplayMemtable() error {
-	m := db.write.active
+func (tbl *Table) flushReplayMemtable() error {
+	m := tbl.write.active
 	m.Retain()
-	defer db.releaseWriteMemtable(m)
-	db.write.active = db.newActiveMemtable()
-	db.swap(func(s *snapshot) { s.active = db.write.active })
-	return db.commitMemtable(m, false)
+	defer tbl.releaseWriteMemtable(m)
+	tbl.write.active = tbl.newActiveMemtable()
+	tbl.swap(func(s *snapshot) { s.active = tbl.write.active })
+	return tbl.commitMemtable(m, false)
 }

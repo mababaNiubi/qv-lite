@@ -32,10 +32,10 @@ func TestSeriesSyncFailureKeepsCheckpoint(t *testing.T) {
 				t.Fatal(err)
 			}
 			swap := func(f *os.File) *os.File {
-				db.cat.mu.Lock()
-				defer db.cat.mu.Unlock()
-				previous := db.cat.f
-				db.cat.f = f
+				db.series.mu.Lock()
+				defer db.series.mu.Unlock()
+				previous := db.series.f
+				db.series.f = f
 				return previous
 			}
 			real := swap(broken)

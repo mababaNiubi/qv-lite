@@ -14,7 +14,7 @@ func TestWALSyncRacesCheckpointRetirement(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	db.shared.owner.journal.wal.SetSegmentBytes(1)
+	db.owner.journal.wal.SetSegmentBytes(1)
 	for ts := int64(1); ts <= 2; ts++ {
 		if err := db.Write("gauge", ts, float64(ts)); err != nil {
 			t.Fatal(err)

@@ -301,9 +301,9 @@ func TestPreparedManagedFloatTable(t *testing.T) {
 	if _, err := database.CreateTable("counter", IntKind); err != nil {
 		t.Fatal(err)
 	}
-	var intTable *DB
+	var intTable *Table
 	for _, candidate := range database.open {
-		if candidate.shared != nil && candidate.shared.kind == columncodec.Int64 {
+		if candidate.kind == columncodec.Int64 {
 			intTable = candidate
 		}
 	}
@@ -473,7 +473,7 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 	if !ok {
 		t.Fatalf("table handle type %T", table)
 	}
-	engine, ok := view.FloatTable.(*DB)
+	engine, ok := view.FloatTable.(*Table)
 	if !ok {
 		t.Fatalf("table engine type %T", view.FloatTable)
 	}

@@ -121,7 +121,7 @@ func TestWritePathParts(t *testing.T) {
 	var got *series
 	t.Logf("  tag -> series, %d tags in the cache   %5.1f", len(abTags), per(func() {
 		i++
-		got = db.cat.resolve(abTags[i&(len(abTags)-1)])
+		got = db.series.resolve(abTags[i&(len(abTags)-1)])
 	}))
 	m.BeginBlock()
 	t.Logf("  buffer lookup and row staging      %5.1f", per(func() {

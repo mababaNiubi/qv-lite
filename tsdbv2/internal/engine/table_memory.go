@@ -23,15 +23,15 @@ func newMemtable() *tableBuffer {
 	return &tableBuffer{created: time.Now()}
 }
 
-func (db *DB) newActiveMemtable() *tableBuffer {
+func (tbl *Table) newActiveMemtable() *tableBuffer {
 	m := newMemtable()
-	if db.write.budget != nil {
-		m.Table = memtable.New(db.write.budget.slotLimit)
+	if tbl.write.budget != nil {
+		m.Table = memtable.New(tbl.write.budget.slotLimit)
 	}
 	return m
 }
 
-func floatRow(ts int64, value float64) row { return row{ts, math.Float64bits(value)} }
+func floatRow(ts int64, value float64) row { return row{TS: ts, Word: math.Float64bits(value)} }
 
 func (m *tableBuffer) append(s *series, ts int64, value float64) {
 	m.RestoreFloat(&s.Series, ts, value)

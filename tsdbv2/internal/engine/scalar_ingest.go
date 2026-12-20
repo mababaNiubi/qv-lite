@@ -9,25 +9,28 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
+// 本文件是 ValueTable 的写入分发入口（writeValueBatch），并负责定长标量表（Int64 / Bool）的
+// WAL 子帧编解码；变长表（String / Unknown / Structure）会在校验后转交 payload_ingest.go。
+//
 // writeValueBatch 在分配队列空间和序列 ID 前完成整批转换。
 // 任一值不符合表定义就返回错误，调用方可以修正后重交整批。
-func (db *DB) writeValueBatch(pts []ValuePoint) error {
+func (tbl *Table) writeValueBatch(pts []ValuePoint) error {
 	if len(pts) == 0 {
 		return nil
 	}
-	if err := db.err(); err != nil {
+	if err := tbl.err(); err != nil {
 		return err
 	}
-	if err := db.waitWALBudget(); err != nil {
+	if err := tbl.waitWALBudget(); err != nil {
 		return err
 	}
-	limit := db.writeCutoff()
-	if db.shared.kind == qvp.Structure {
-		db.shared.schemaGate.RLock()
-		defer db.shared.schemaGate.RUnlock()
+	limit := tbl.writeCutoff()
+	if tbl.kind == qvp.Structure {
+		tbl.schemaGate.RLock()
+		defer tbl.schemaGate.RUnlock()
 	}
-	if qvp.VariablePayload(db.shared.kind) {
-		return db.enqueueText(pts, limit)
+	if qvp.VariablePayload(tbl.kind) {
+		return tbl.enqueuePayload(pts, limit)
 	}
 	words := make([]uint64, len(pts))
 	for i, p := range pts {
@@ -40,32 +43,32 @@ func (db *DB) writeValueBatch(pts []ValuePoint) error {
 		if uint64(len(p.Tag)) > maxSeriesName {
 			return ErrTagTooLong
 		}
-		v, err := valueWord(db.shared.kind, p.Value)
+		v, err := valueWord(tbl.kind, p.Value)
 		if err != nil {
 			return fmt.Errorf("point %d: %w", i, err)
 		}
 		words[i] = v
 	}
-	b, err := db.reserveBatch(len(pts), 0)
+	b, err := tbl.reserveBatch(len(pts), 0)
 	if err != nil {
 		return err
 	}
 	for i, p := range pts {
-		b.pts = append(b.pts, ingestPoint{s: db.resolveSeries(p.Tag), TS: p.Timestamp, Word: words[i]})
+		b.pts = append(b.pts, ingestPoint{s: tbl.resolveSeries(p.Tag), TS: p.Timestamp, Word: words[i]})
 	}
-	db.acceptBatch(b, len(pts))
+	tbl.acceptBatch(b, len(pts))
 	return nil
 }
 
 // Integer and boolean tables share the series/time columns of float frames.
 // The value section is either signed varints or one bit per value. The
 // database WAL checksums the complete block including these frame lengths.
-func (db *DB) appendScalarBatch(m *tableBuffer, pts []ingestPoint) {
-	kind := db.shared.kind
-	f := &db.write.frame
+func (tbl *Table) appendScalarBatch(m *tableBuffer, pts []ingestPoint) {
+	kind := tbl.kind
+	f := &tbl.write.frame
 	f.reset(pts[0].TS, len(pts))
 	for _, p := range pts {
-		m.Append(&p.s.Series, row{p.TS, p.Word}, !db.noBufCache)
+		m.Append(&p.s.Series, row{TS: p.TS, Word: p.Word}, !tbl.noBufCache)
 		f.addCoordinates(p.s.ID, p.TS)
 		if kind == columncodec.Int64 {
 			f.vals.varint(int64(p.Word))
@@ -76,7 +79,7 @@ func (db *DB) appendScalarBatch(m *tableBuffer, pts []ingestPoint) {
 	}
 	m.Rows += len(pts)
 	m.Bytes += int64(len(pts)) * 16
-	db.write.walBuf = f.finishScalar(db.write.walBuf, kind)
+	tbl.write.walBuf = f.finishScalar(tbl.write.walBuf, kind)
 
 }
 

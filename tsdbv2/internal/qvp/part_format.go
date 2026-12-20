@@ -13,14 +13,14 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// QVP2 extent layout. Each frame carries whole row groups. The sparse
-// directory holds one entry per group. All positions are extent-relative.
+// QVP2 数据区正文布局（v8 统一头尾，所有偏移均从正文开头算起，小端，CRC32C）：
 //
-//	header 80 B: magic, version, codec, partition, id, rows, series range,
-//	             time range, directory offset/length, frame count, crc
-//	frames:     raw length u32 | compressed length u32 | raw crc u32 | codec u8 | payload
-//	directory:  entries sorted by (series, timestamp), fields delta coded
-//	footer 32 B: magic, directory offset/length/crc, crc
+//	文件头 80B：magic("QVP2") | version(8) | codec | kind | reserved | partition(8B) | id(8B)
+//	            | rows(8B) | sidLo(4B) | sidHi(4B) | minTs(8B) | maxTs(8B)
+//	            | dirOff(8B) | dirLen(4B) | frames(4B) | dirRawLen(4B, 0=未压缩) | crc(4B)
+//	数据帧序列：[rawLen u32 | compLen u32 | rawCRC u32 | codec u8 | payload]...
+//	稀疏行组目录：按 (sid, ts) 排序，差分编码，1KiB..1MiB 内可选 Zstd 压缩
+//	文件尾 32B：magic("QVP2") | dirOff(8B) | dirLen(4B) | dirCRC(4B) | schemaRevision(4B) | reserved(4B) | crc(4B)
 const (
 	FrameLimit      = 4 * FrameTarget
 	MaxTextBytes    = FrameTarget

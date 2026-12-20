@@ -11,9 +11,14 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
+// 共享 WAL 记录帧头（29B，小端，CRC32C 覆盖 byte[8:] 直至载荷结束）：
+//
+//	n u32(帧长-8) | crc u32 | type=3(1B) | lsn u64 | tableID u32 | schemaRev u32 | ^n u32 | payload
+//
+// 额外写入 ^n（长度按位取反），防止损坏头伪造长度吞掉后续记录。
 const (
 	sharedFrameType   = 3
-	sharedFrameHeader = FrameHeaderSize + 12 // table, schema and complemented length
+	sharedFrameHeader = FrameHeaderSize + 12 // tableID(4B) + schemaRev(4B) + ^n(4B)
 )
 
 // Payload belongs to the caller through append. During recovery it is borrowed

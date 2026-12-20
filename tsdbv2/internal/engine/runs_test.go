@@ -188,7 +188,7 @@ func TestRunsByArrival(t *testing.T) {
 		if iter%4 != 2 {
 			var ss [2]*series
 			for k := range ss {
-				ss[k] = db.cat.create(fmt.Sprintf("runs-%d-%c", iter, 'a'+k))
+				ss[k] = db.series.create(fmt.Sprintf("runs-%d-%c", iter, 'a'+k))
 			}
 			pts := make([]ingestPoint, len(a))
 			for i, p := range a {

@@ -20,13 +20,14 @@ tsdbv2
 
 | 要查什么 | 入口与后续代码 |
 |---|---|
-| 打开实例、库或一张表 | [store.go](store.go) → [database.go](database.go) → [engine.go](engine.go) |
-| 一批点如何接收与发布 | [write.go](write.go) → [ingest.go](ingest.go) → `appendWALAndPublish` → [memtable](../memtable/table.go) |
+| 打开实例、库或一张表 | [store.go](store.go) → [database.go](database.go) → [table.go](table.go) |
+| 实例/库登记表与序列目录 | [registry.go](registry.go)（`CATALOG`/`TABLES`）· [series_catalog.go](series_catalog.go)（`SERIES`）· [file_lock.go](file_lock.go) |
+| 一批点如何接收与发布 | [write.go](write.go) → [payload_ingest.go](payload_ingest.go) / [scalar_ingest.go](scalar_ingest.go) → [ingest.go](ingest.go) → [wal_block.go](wal_block.go) → [memtable](../memtable/table.go) |
 | WAL 如何写、同步、轮转 | [日志段](../wal/wal.go) · [库级共享](../wal/shared_wal.go) · [分组同步](../wal/wal_sync.go) |
-| 为什么还有写入额度被占用 | [表级准入](write_budget.go) → [内存表容量](../memtable/budget.go) → [快照释放](snapshot.go) |
+| 为什么还有写入额度被占用 | [表级内存预算](mem_budget.go) → [内存表容量](../memtable/budget.go) → [快照释放](snapshot.go) |
 | 封表怎样变成磁盘数据 | [flush.go](flush.go) → [commit.go](commit.go) → [按分区组织行](flush_rows.go) → [QVP 行组和帧](../qvp/rowgroup.go) |
 | 范围和末值如何查 | [query.go](query.go) · [latest.go](latest.go) → 内存行与 [读取磁盘范围](part_reader.go) → [归并结果](query_merge.go) |
-| 重启与检查点如何衔接 | [表恢复](recovery.go) · [有界回放](write_budget_recovery.go) · [日志段命名与错误](../wal/wal_recovery.go) · [共享日志恢复](../wal/shared_wal_recovery.go) |
+| 重启与检查点如何衔接 | [表恢复](recovery.go) · [有界回放](mem_budget_recovery.go) · [日志段命名与错误](../wal/wal_recovery.go) · [共享日志恢复](../wal/shared_wal_recovery.go) |
 | 哪些字节落到分区文件 | [QVP2 正文](../qvp/part_format.go) · [帧头](../qvp/frame.go) · [稀疏目录](../qvp/part_directory.go) · [QVA1 容器](../qvp/archive/store.go) |
 
 ## 生命周期

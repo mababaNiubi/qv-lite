@@ -10,7 +10,7 @@ import (
 
 const interprocessTableLock = true
 
-func lockSeriesFile(f *os.File) (io.Closer, error) {
+func lockExclusiveFile(f *os.File) (io.Closer, error) {
 	for {
 		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		switch err {

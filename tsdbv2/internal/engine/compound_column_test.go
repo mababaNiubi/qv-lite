@@ -52,17 +52,17 @@ func TestCompoundArchiveSchemaMerge(t *testing.T) {
 		return p
 	}
 	a := s.newWriter(2, nil)
-	if err := a.addText(8, []int64{1, 2, 3, 4}, old); err != nil {
+	if err := a.addPayload(8, []int64{1, 2, 3, 4}, old); err != nil {
 		t.Fatal(err)
 	}
 	pa := seal(a)
 	s.schemaRevision.Store(2)
 	b := s.newWriter(2, nil)
-	if err := b.addText(8, []int64{4}, []string{newRow}); err != nil {
+	if err := b.addPayload(8, []int64{4}, []string{newRow}); err != nil {
 		t.Fatal(err)
 	}
 	pb := seal(b)
-	db := &DB{parts: s}
+	db := &Table{parts: s}
 	p, _, err := db.mergeParts(2, []*part{pa, pb}, 0)
 	if err != nil {
 		t.Fatal(err)

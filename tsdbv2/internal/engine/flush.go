@@ -33,121 +33,121 @@ func (f *tableFlush) waitLocked() error {
 
 // sealLocked 交换活动内存表，把旧表交给后台刷出。调用者持有 write.mu。
 // 查询快照先登记封表，刷出协程随后才能取得它。
-func (db *DB) sealLocked() {
-	m := db.write.active
+func (tbl *Table) sealLocked() {
+	m := tbl.write.active
 	if m.Rows == 0 && m.maxSeq == 0 {
 		return
 	}
 	wait0 := monotonicNanos()
-	db.flush.mu.Lock()
+	tbl.flush.mu.Lock()
 	blocked := false
-	for len(db.flush.queue) >= maxSealedMemtables && db.flush.err == nil {
+	for len(tbl.flush.queue) >= maxSealedMemtables && tbl.flush.err == nil {
 		blocked = true
-		db.flush.cond.Wait()
+		tbl.flush.cond.Wait()
 	}
-	err := db.err()
+	err := tbl.err()
 	if err == nil {
-		err = db.flush.err
+		err = tbl.flush.err
 	}
-	db.flush.mu.Unlock()
-	db.flush.timing.sealed(wait0, blocked)
+	tbl.flush.mu.Unlock()
+	tbl.flush.timing.sealed(wait0, blocked)
 	if err != nil {
 		return
 	}
 	m.sealedAt = monotonicNanos()
-	fresh := db.newActiveMemtable()
-	db.write.active = fresh
-	db.swap(func(s *snapshot) {
+	fresh := tbl.newActiveMemtable()
+	tbl.write.active = fresh
+	tbl.swap(func(s *snapshot) {
 		s.active = fresh
 		s.sealed = append([]*tableBuffer{m}, s.sealed...)
 	})
-	db.flush.mu.Lock()
-	db.flush.queue = append(db.flush.queue, m)
-	db.flush.cond.Broadcast()
-	db.flush.mu.Unlock()
+	tbl.flush.mu.Lock()
+	tbl.flush.queue = append(tbl.flush.queue, m)
+	tbl.flush.cond.Broadcast()
+	tbl.flush.mu.Unlock()
 }
 
 // Flush 等待调用前已接收的批次发布，再封表并等待后台刷出。
-func (db *DB) Flush() error {
-	if err := db.waitIngest(); err != nil {
+func (tbl *Table) Flush() error {
+	if err := tbl.waitIngest(); err != nil {
 		return err
 	}
-	if err := db.sealActive(); err != nil {
+	if err := tbl.sealActive(); err != nil {
 		return err
 	}
-	db.flush.mu.Lock()
-	defer db.flush.mu.Unlock()
-	return db.flush.waitLocked()
+	tbl.flush.mu.Lock()
+	defer tbl.flush.mu.Unlock()
+	return tbl.flush.waitLocked()
 }
 
-func (db *DB) sealActive() error {
-	db.write.mu.Lock()
-	defer db.write.mu.Unlock()
-	if err := db.err(); err != nil {
+func (tbl *Table) sealActive() error {
+	tbl.write.mu.Lock()
+	defer tbl.write.mu.Unlock()
+	if err := tbl.err(); err != nil {
 		return err
 	}
-	db.sealLocked()
-	return db.err()
+	tbl.sealLocked()
+	return tbl.err()
 }
 
-func (db *DB) flushLoop() {
-	defer db.done.Done()
-	db.flush.mu.Lock()
+func (tbl *Table) flushLoop() {
+	defer tbl.done.Done()
+	tbl.flush.mu.Lock()
 	for {
-		for (len(db.flush.queue) == 0 || db.flush.err != nil) && !db.flush.closing {
-			db.flush.cond.Wait()
+		for (len(tbl.flush.queue) == 0 || tbl.flush.err != nil) && !tbl.flush.closing {
+			tbl.flush.cond.Wait()
 		}
-		if db.flush.closing {
-			db.flush.queue = nil
-			db.flush.cond.Broadcast()
-			db.flush.mu.Unlock()
+		if tbl.flush.closing {
+			tbl.flush.queue = nil
+			tbl.flush.cond.Broadcast()
+			tbl.flush.mu.Unlock()
 			return
 		}
-		m := db.flush.queue[0]
+		m := tbl.flush.queue[0]
 		// 队列仍持有底层数组，清空槽位以释放已取出的内存表。
-		db.flush.queue[0] = nil
-		db.flush.queue = db.flush.queue[1:]
-		db.flush.running = true
-		db.flush.mu.Unlock()
+		tbl.flush.queue[0] = nil
+		tbl.flush.queue = tbl.flush.queue[1:]
+		tbl.flush.running = true
+		tbl.flush.mu.Unlock()
 
 		start, sealedAt := monotonicNanos(), m.sealedAt
 		m.sortNanos = 0
 		// 提交会切换快照。刷出任务单独持有一份引用，直到任务结束才释放。
-		if db.write.budget != nil {
+		if tbl.write.budget != nil {
 			m.Retain()
 		}
-		err := db.commit(m)
-		if db.write.budget != nil {
-			db.releaseWriteMemtable(m)
+		err := tbl.commit(m)
+		if tbl.write.budget != nil {
+			tbl.releaseWriteMemtable(m)
 		}
-		db.flush.timing.flushed(sealedAt, start, m.sortNanos)
+		tbl.flush.timing.flushed(sealedAt, start, m.sortNanos)
 
-		db.flush.mu.Lock()
-		db.flush.running = false
-		if err != nil && db.flush.err == nil {
-			db.flush.err = err
-			db.fail(err)
+		tbl.flush.mu.Lock()
+		tbl.flush.running = false
+		if err != nil && tbl.flush.err == nil {
+			tbl.flush.err = err
+			tbl.fail(err)
 		}
-		db.flush.cond.Broadcast()
-		db.notifyWriteBuffer()
+		tbl.flush.cond.Broadcast()
+		tbl.notifyWriteBuffer()
 	}
 }
 
-func (db *DB) ageLoop() {
-	defer db.done.Done()
-	interval := max(db.opts.FlushInterval/4, time.Millisecond)
+func (tbl *Table) ageLoop() {
+	defer tbl.done.Done()
+	interval := max(tbl.opts.FlushInterval/4, time.Millisecond)
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
 		select {
-		case <-db.quit:
+		case <-tbl.quit:
 			return
 		case <-t.C:
-			db.write.mu.Lock()
-			if db.err() == nil && db.write.active.maxSeq > 0 && time.Since(db.write.active.created) >= db.opts.FlushInterval {
-				db.sealLocked()
+			tbl.write.mu.Lock()
+			if tbl.err() == nil && tbl.write.active.maxSeq > 0 && time.Since(tbl.write.active.created) >= tbl.opts.FlushInterval {
+				tbl.sealLocked()
 			}
-			db.write.mu.Unlock()
+			tbl.write.mu.Unlock()
 		}
 	}
 }

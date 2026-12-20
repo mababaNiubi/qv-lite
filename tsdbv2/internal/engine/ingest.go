@@ -82,34 +82,34 @@ type ingest struct {
 // spare: the worker only appends. The batch is accepted as a whole or
 // refused as a whole: backpressure is waited for before anything is
 // copied.
-func (db *DB) enqueue(pts []Point) error {
-	blk, err := db.reserveBatch(len(pts), 0)
+func (tbl *Table) enqueue(pts []Point) error {
+	blk, err := tbl.reserveBatch(len(pts), 0)
 	if err != nil {
 		return err
 	}
 	for i := range pts {
-		s := db.resolveSeries(pts[i].Tag)
+		s := tbl.resolveSeries(pts[i].Tag)
 		blk.pts = append(blk.pts, ingestPoint{s: s, TS: pts[i].Timestamp, Word: math.Float64bits(pts[i].Value)})
 	}
-	db.acceptBatch(blk, len(pts))
+	tbl.acceptBatch(blk, len(pts))
 	return nil
 }
 
-func (db *DB) resolveSeries(tag string) *series {
-	s := db.cat.resolve(tag)
+func (tbl *Table) resolveSeries(tag string) *series {
+	s := tbl.series.resolve(tag)
 	if s == nil {
-		return db.cat.create(tag)
+		return tbl.series.create(tag)
 	}
 	return s
 }
 
 // reserveBatch 成功时把持有的接入队列锁交给调用者。调用者复制整批数据，
 // 最后由 acceptBatch 更新接收批号并解锁。失败时此函数已经释放锁。
-func (db *DB) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
-	in := &db.ingest
+func (tbl *Table) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
+	in := &tbl.ingest
 	in.mu.Lock()
-	if db.write.budget != nil {
-		blk, err := db.reserveWriteBlock(n)
+	if tbl.write.budget != nil {
+		blk, err := tbl.reserveWriteBlock(n)
 		if err != nil {
 			in.mu.Unlock()
 		}
@@ -123,44 +123,44 @@ func (db *DB) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
 		return nil, err
 	}
 	blk := in.active
-	if blk == nil || len(blk.pts)+n > cap(blk.pts) || textBytes > 0 && blk.textBytes+textBytes > db.opts.MemtableBytes {
-		db.freezeLocked()
-		blk = db.takeBlockLocked(n)
+	if blk == nil || len(blk.pts)+n > cap(blk.pts) || textBytes > 0 && blk.textBytes+textBytes > tbl.opts.MemtableBytes {
+		tbl.freezeLocked()
+		blk = tbl.takeBlockLocked(n)
 		in.active = blk
 	}
 	return blk, nil
 }
 
-func (db *DB) acceptBatch(blk *ingestBlock, n int) {
-	in := &db.ingest
+func (tbl *Table) acceptBatch(blk *ingestBlock, n int) {
+	in := &tbl.ingest
 	blk.endBatch()
 	in.seq++
 	in.pending += n
-	if len(blk.pts) >= in.blockPoints || blk.textBytes > 0 && blk.textBytes >= db.opts.MemtableBytes {
-		db.freezeLocked()
+	if len(blk.pts) >= in.blockPoints || blk.textBytes > 0 && blk.textBytes >= tbl.opts.MemtableBytes {
+		tbl.freezeLocked()
 	}
 	// An awake worker looks at the queue before it sleeps, so only a
 	// sleeping one is signalled.
 	if !in.busy {
-		db.wakeIngestLocked()
+		tbl.wakeIngestLocked()
 	}
 	in.mu.Unlock()
 }
 
-func (db *DB) wakeIngestLocked() {
-	if db.write.budget == nil {
-		db.ingest.cond.Signal()
+func (tbl *Table) wakeIngestLocked() {
+	if tbl.write.budget == nil {
+		tbl.ingest.cond.Signal()
 	} else {
 		// The condition also serves admission waiters; a single Signal
 		// can wake another writer instead of the worker that can drain.
-		db.ingest.cond.Broadcast()
+		tbl.ingest.cond.Broadcast()
 	}
 }
 
 // freezeLocked moves the active block to the queue and reports whether
 // there was one.
-func (db *DB) freezeLocked() bool {
-	in := &db.ingest
+func (tbl *Table) freezeLocked() bool {
+	in := &tbl.ingest
 	blk := in.active
 	if blk == nil || blk.batches == 0 {
 		return false
@@ -170,8 +170,8 @@ func (db *DB) freezeLocked() bool {
 	return true
 }
 
-func (db *DB) takeBlockLocked(n int) *ingestBlock {
-	in := &db.ingest
+func (tbl *Table) takeBlockLocked(n int) *ingestBlock {
+	in := &tbl.ingest
 	if k := len(in.free) - 1; k >= 0 && cap(in.free[k].pts) >= n {
 		blk := in.free[k]
 		in.free[k] = nil
@@ -183,10 +183,10 @@ func (db *DB) takeBlockLocked(n int) *ingestBlock {
 
 // A recycled block may retain its small slice of headers, but must release
 // every string. The memtable now owns those values for its query snapshots.
-func (db *DB) recycleLocked(blk *ingestBlock) {
-	in := &db.ingest
-	if db.write.budget != nil {
-		db.recycleWriteBlock(blk)
+func (tbl *Table) recycleLocked(blk *ingestBlock) {
+	in := &tbl.ingest
+	if tbl.write.budget != nil {
+		tbl.recycleWriteBlock(blk)
 		return
 	}
 	if len(blk.texts) > 0 {
@@ -211,9 +211,9 @@ func blockBatches(blocks []*ingestBlock) int {
 }
 
 // ingestLoop is the worker. Only the CPU cost tests pin its OS thread.
-func (db *DB) ingestLoop() {
-	defer db.done.Done()
-	in := &db.ingest
+func (tbl *Table) ingestLoop() {
+	defer tbl.done.Done()
+	in := &tbl.ingest
 	profile := in.profile
 	if profile != nil {
 		runtime.LockOSThread()
@@ -223,12 +223,12 @@ func (db *DB) ingestLoop() {
 		in.mu.Lock()
 		// What the writers left in the active block goes first: a writer
 		// does not signal while the worker is awake.
-		db.freezeLocked()
-		for len(in.queue) == 0 && !in.closing && (db.write.budget == nil || !db.write.budget.pressure) {
+		tbl.freezeLocked()
+		for len(in.queue) == 0 && !in.closing && (tbl.write.budget == nil || !tbl.write.budget.pressure) {
 			in.busy = false
 			in.cond.Wait()
 			in.busy = true
-			db.freezeLocked()
+			tbl.freezeLocked()
 		}
 		blocks, hook := in.queue, in.hook
 		in.queue = nil
@@ -243,7 +243,7 @@ func (db *DB) ingestLoop() {
 			in.done += uint64(blockBatches(blocks))
 			in.pending -= blockPoints(blocks)
 			for _, blk := range blocks {
-				db.recycleLocked(blk)
+				tbl.recycleLocked(blk)
 			}
 			in.cond.Broadcast()
 			in.mu.Unlock()
@@ -254,9 +254,9 @@ func (db *DB) ingestLoop() {
 			in.mu.Unlock()
 			return
 		}
-		pressure := db.write.budget != nil && db.write.budget.pressure
+		pressure := tbl.write.budget != nil && tbl.write.budget.pressure
 		if pressure {
-			db.write.budget.pressure = false
+			tbl.write.budget.pressure = false
 		}
 		// The worker is awake and holds blocks: from here to the end of the
 		// iteration is what a hand-off costs around the block itself.
@@ -276,7 +276,7 @@ func (db *DB) ingestLoop() {
 		for _, blk := range blocks {
 			points += len(blk.pts)
 			if failed == nil {
-				failed = db.ingestBlock(blk)
+				failed = tbl.ingestBlock(blk)
 			}
 		}
 		profile.endWork()
@@ -299,18 +299,18 @@ func (db *DB) ingestLoop() {
 			in.closing = true // nothing more is ingested; the rest fails fast
 		}
 		for _, blk := range blocks {
-			db.recycleLocked(blk)
+			tbl.recycleLocked(blk)
 		}
 		if len(blocks) > 0 {
 			in.cond.Broadcast()
 		}
 		in.mu.Unlock()
 		if pressure {
-			db.sealForWritePressure()
+			tbl.sealForWritePressure()
 		}
 		profile.endTurn()
 		if failed != nil {
-			db.fail(failed)
+			tbl.fail(failed)
 		}
 	}
 }
@@ -326,12 +326,12 @@ func blockPoints(blocks []*ingestBlock) int {
 // waitIngest returns once every batch handed over before the call has its
 // frame in the WAL and its rows published. Queries wait here to read their
 // own writes; Flush, Sync and Close wait here to see everything so far.
-func (db *DB) waitIngest() error {
-	in := &db.ingest
+func (tbl *Table) waitIngest() error {
+	in := &tbl.ingest
 	in.mu.Lock()
 	target := in.seq
-	if db.freezeLocked() && !in.busy {
-		db.wakeIngestLocked()
+	if tbl.freezeLocked() && !in.busy {
+		tbl.wakeIngestLocked()
 	}
 	for in.done < target && in.fail == nil {
 		in.cond.Wait()
@@ -344,15 +344,15 @@ func (db *DB) waitIngest() error {
 // stopIngest refuses new batches and waits until the worker has dealt with
 // every batch handed over before, so that Close commits all of them and
 // none after.
-func (db *DB) stopIngest() error {
-	in := &db.ingest
+func (tbl *Table) stopIngest() error {
+	in := &tbl.ingest
 	in.mu.Lock()
 	target := in.seq
 	in.closing = true
 	if in.err == nil {
 		in.err = ErrClosed
 	}
-	if db.freezeLocked() && !in.busy {
+	if tbl.freezeLocked() && !in.busy {
 		in.cond.Signal()
 	}
 	in.cond.Broadcast()

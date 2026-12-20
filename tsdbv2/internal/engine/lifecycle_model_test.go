@@ -36,7 +36,7 @@ func (m seriesOracle) expire(cutoff int64) {
 	}
 }
 
-func (m seriesOracle) verify(t *testing.T, db *DB, tags []string, cutoff int64, stage string) {
+func (m seriesOracle) verify(t *testing.T, db *Table, tags []string, cutoff int64, stage string) {
 	t.Helper()
 	windows := [][2]int64{{math.MinInt64, math.MaxInt64}, {-5, -1}, {cutoff - 1, cutoff},
 		{31, 32}, {39, 38}, {math.MaxInt64 - 1, math.MaxInt64}}
@@ -118,7 +118,7 @@ func runSeriesLifecycle(t *testing.T, seed uint64, precision int) {
 		opts.Sync, opts.FrameCacheBytes = Synced, 0
 		opts.CompressWorkers = 2
 	}
-	open := func() *DB {
+	open := func() *Table {
 		db, err := openTestTable(dir, opts)
 		if err != nil {
 			t.Fatal(err)

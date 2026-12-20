@@ -8,14 +8,12 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// 行组按序列 ID 和时间戳排列，每条序列对应一个连续的 run。
-// 时间轴完全相同的 run 共用一份时间向量。出现漏点或抖动后，
-// 该时间向量单独编码，读者仍按各自偏移定位。
+// 行组布局（按 sid 升序排列，每条序列对应一个连续 run；时间轴相同的 run 共享同一份时间向量）：
 //
-//	base varint | 0 | rows uvarint | runs uvarint | run-table len | vectors len | values len
-//	run table:  series delta, rows, vector offset, vector len, values len
-//	vectors:    time blocks, first timestamp relative to base
-//	values:     one dense QVC column of the table's kind per run
+//	base varint | rows uvarint | runs uvarint | run表长 | 时间区长 | 值区长
+//	run 表：每条 run 依次存 sid差(varint)、行数、时间偏移、时间长、值列长（连续值列，累加长度定位）
+//	时间区：TimeBlock 列表，首时间戳相对于 base
+//	值区：  按 run 顺序紧挨存放的稠密 QVC 列（或 QCX1 复合列）
 
 type vecRef struct {
 	off, n int

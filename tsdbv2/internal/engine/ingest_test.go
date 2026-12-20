@@ -14,7 +14,7 @@ import (
 )
 
 // ingestProgress reads the hand-off counters under the lock.
-func ingestProgress(db *DB) (seq, done uint64, pending int) {
+func ingestProgress(db *Table) (seq, done uint64, pending int) {
 	in := &db.ingest
 	in.mu.Lock()
 	defer in.mu.Unlock()
@@ -215,8 +215,8 @@ func TestIngestWALErrorSurfaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A preexisting next segment makes the next append's rotation fail.
-	db.shared.owner.journal.wal.SetSegmentBytes(1)
-	if err := os.WriteFile(filepath.Join(db.shared.owner.dir, "wal", wal.SegmentName(db.write.active.maxSeq+1)), nil, 0o600); err != nil {
+	db.owner.journal.wal.SetSegmentBytes(1)
+	if err := os.WriteFile(filepath.Join(db.owner.dir, "wal", wal.SegmentName(db.write.active.maxSeq+1)), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Write("plant/sensor/00000000", testBase+1, 2); err != nil {

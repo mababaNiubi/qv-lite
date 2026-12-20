@@ -22,9 +22,8 @@ type journalWrite struct {
 	done    chan error
 }
 
-// Each table has at most one writer in the append queue. A ready table can
-// always submit a whole batch, even if a preceding group exceeded its target.
-// Table workers own the records until the append result comes back.
+// dbJournal 协调命名库内所有表对共享 WAL 的写入、同步、预算背压与回收触发。
+// 每张表最多同时有一个写请求在队列中；writeLoop 会顺手合批（最多 64 个请求或 1 MiB 载荷）。
 type dbJournal struct {
 	wal        *wal.Shared
 	flush      func(uint32) error
@@ -36,7 +35,7 @@ type dbJournal struct {
 	stopWrite  chan struct{}
 	writeDone  chan struct{}
 	stopOnce   sync.Once
-	failure    atomic.Pointer[dbFailure]
+	failure    atomic.Pointer[tableFailure]
 	stopping   atomic.Bool
 	admission  *sync.Cond
 }
@@ -61,7 +60,7 @@ func newDBJournal(w *wal.Shared, opts Options, flush func(uint32) error) *dbJour
 }
 
 func (j *dbJournal) fail(err error) error {
-	if err != nil && j.failure.CompareAndSwap(nil, &dbFailure{err}) {
+	if err != nil && j.failure.CompareAndSwap(nil, &tableFailure{err}) {
 		j.wakeWriters()
 	}
 	return err

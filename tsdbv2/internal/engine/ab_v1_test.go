@@ -63,7 +63,7 @@ func (h *v1Handle) queryN(tag string, start, end int64) (int, error) {
 }
 
 type v2Handle struct {
-	db  *DB
+	db  *Table
 	pts []Point
 }
 
@@ -99,7 +99,7 @@ type abEngine struct {
 // abEnginesNamed selects engines by comma-separated name, v1 and v2 by default.
 func abEnginesNamed(spec string) []abEngine { return abEnginesFor(spec, openTestTable) }
 
-func abEnginesFor(spec string, open func(string, Options) (*DB, error)) []abEngine {
+func abEnginesFor(spec string, open func(string, Options) (*Table, error)) []abEngine {
 	v2 := func(name string, block int) abEngine {
 		return abEngine{name, func(dir string, _ int) (abHandle, error) {
 			db, err := open(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})

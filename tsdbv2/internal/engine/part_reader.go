@@ -115,11 +115,11 @@ func (p *part) read(sid uint32, start, end int64, dst []Sample, b *readBuf) ([]S
 	return readPartSamples(p, sid, start, end, dst, b, columnWords, partFloatSample)
 }
 
-func partFloatSample(t int64, w uint64) Sample        { return Sample{Tms: t, V: math.Float64frombits(w)} }
-func partWordSample(t int64, w uint64) wordSample     { return wordSample{Tms: t, V: w} }
-func partTextSample(t int64, value string) textSample { return textSample{Tms: t, V: value} }
-func columnWords(c columncodec.Column) []uint64       { return c.Words }
-func columnText(c columncodec.Column) []string        { return c.Text }
+func partFloatSample(t int64, w uint64) Sample              { return Sample{Tms: t, V: math.Float64frombits(w)} }
+func partWordSample(t int64, w uint64) wordSample           { return wordSample{Tms: t, V: w} }
+func partPayloadSample(t int64, value string) payloadSample { return payloadSample{Tms: t, V: value} }
+func columnWords(c columncodec.Column) []uint64             { return c.Words }
+func columnText(c columncodec.Column) []string              { return c.Text }
 
 func (p *part) readWords(sid uint32, start, end int64, dst []wordSample, b *readBuf) ([]wordSample, error) {
 	if qvp.VariablePayload(p.kind) {
@@ -128,11 +128,11 @@ func (p *part) readWords(sid uint32, start, end int64, dst []wordSample, b *read
 	return readPartSamples(p, sid, start, end, dst, b, columnWords, partWordSample)
 }
 
-func (p *part) readText(sid uint32, start, end int64, dst []textSample, b *readBuf) ([]textSample, error) {
+func (p *part) readText(sid uint32, start, end int64, dst []payloadSample, b *readBuf) ([]payloadSample, error) {
 	if !qvp.VariablePayload(p.kind) {
 		return dst, errCorrupt
 	}
-	return readPartSamples(p, sid, start, end, dst, b, columnText, partTextSample)
+	return readPartSamples(p, sid, start, end, dst, b, columnText, partPayloadSample)
 }
 
 func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) ([]S, error) {
@@ -171,11 +171,11 @@ func (p *part) latestWord(sid uint32, cutoff int64, b *readBuf) (wordSample, boo
 	return latestPartSample(p, sid, cutoff, b, columnWords, partWordSample)
 }
 
-func (p *part) latestText(sid uint32, cutoff int64, b *readBuf) (textSample, bool, error) {
+func (p *part) latestText(sid uint32, cutoff int64, b *readBuf) (payloadSample, bool, error) {
 	if !qvp.VariablePayload(p.kind) {
-		return textSample{}, false, errCorrupt
+		return payloadSample{}, false, errCorrupt
 	}
-	return latestPartSample(p, sid, cutoff, b, columnText, partTextSample)
+	return latestPartSample(p, sid, cutoff, b, columnText, partPayloadSample)
 }
 
 func latestPartSample[S, V any](p *part, sid uint32, cutoff int64, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) (S, bool, error) {

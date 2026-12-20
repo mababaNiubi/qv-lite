@@ -114,7 +114,7 @@ func (o *mergeOutput) flush() error {
 		// A short variable-width run can still belong to the writer's byte
 		// staging buffer. Publish it to the group before mergeParts decides
 		// whether every input row expired.
-		return o.w.flushText()
+		return o.w.flushPayload()
 	}
 	err := o.w.g.AddWords(o.sid, o.TS, o.val)
 	o.TS, o.val = o.TS[:0], o.val[:0]
@@ -139,7 +139,7 @@ func (o *mergeOutput) add(sid uint32, ts []int64, values columncodec.Column) err
 	}
 	o.have, o.sid, o.last = true, sid, ts[len(ts)-1]
 	if qvp.VariablePayload(values.Kind) {
-		return o.w.addText(sid, ts, values.Text)
+		return o.w.addPayload(sid, ts, values.Text)
 	}
 	val := values.Words
 	for len(ts) > 0 {

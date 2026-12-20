@@ -74,7 +74,7 @@ type ValueTable interface {
 }
 
 type valueTableView struct {
-	engine *DB
+	engine *Table
 	kind   columncodec.Kind
 }
 
@@ -105,14 +105,14 @@ func (v valueTableView) sample(s wordSample) ValueSample {
 
 func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, error) {
 	if qvp.VariablePayload(v.kind) {
-		texts, err := v.engine.queryText(tag, start, end)
+		texts, err := v.engine.queryPayload(tag, start, end)
 		if err != nil || len(texts) == 0 {
 			return nil, err
 		}
 		out := make([]ValueSample, len(texts))
-		schema := v.engine.shared.schema.Load()
+		schema := v.engine.schema.Load()
 		for i, s := range texts {
-			out[i], err = v.textSample(s, schema)
+			out[i], err = v.payloadSample(s, schema)
 			if err != nil {
 				return nil, err
 			}
@@ -132,11 +132,11 @@ func (v valueTableView) Query(tag string, start, end int64) ([]ValueSample, erro
 
 func (v valueTableView) QueryLatest(tag string) (ValueSample, bool, error) {
 	if qvp.VariablePayload(v.kind) {
-		s, ok, err := v.engine.queryLatestText(tag)
+		s, ok, err := v.engine.queryLatestPayload(tag)
 		if err != nil || !ok {
 			return ValueSample{}, ok, err
 		}
-		value, err := v.textSample(s, v.engine.shared.schema.Load())
+		value, err := v.payloadSample(s, v.engine.schema.Load())
 		return value, err == nil, err
 	}
 	s, ok, err := v.engine.queryLatestWord(tag)
@@ -146,7 +146,7 @@ func (v valueTableView) QueryLatest(tag string) (ValueSample, bool, error) {
 	return v.sample(s), true, nil
 }
 
-func (v valueTableView) textSample(s textSample, schema *tableSchema) (ValueSample, error) {
+func (v valueTableView) payloadSample(s payloadSample, schema *tableSchema) (ValueSample, error) {
 	if v.kind == columncodec.String {
 		return ValueSample{Tms: s.Tms, Value: variant.NewString(s.V)}, nil
 	}

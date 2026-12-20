@@ -10,8 +10,8 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// Store owns a catalog of databases. Close drains every opened database and
-// releases the catalog lock. Stored names are independent of filesystem paths.
+// Store 管理多库根目录及 CATALOG 文件（同时充当实例独占锁）。
+// Close 会排干所有已打开的数据库并释放实例锁。
 type Store struct {
 	mu       sync.Mutex
 	dir      string
@@ -21,15 +21,14 @@ type Store struct {
 	closed   bool
 }
 
-// A database can take time to recover. Concurrent opens of that database
-// share one result while other databases can open and accept requests.
+// databaseSlot 保证并发打开同一个库时共享一次恢复结果，同时不阻塞其他库的打开。
 type databaseSlot struct {
 	mu     sync.Mutex
 	db     *Database
 	closed bool
 }
 
-// OpenStore opens a managed multi-database root, or initializes an empty root.
+// OpenStore 打开多库多表根目录；若目录为空则初始化新的 CATALOG。
 func OpenStore(dir string, opts Options) (*Store, error) {
 	if opts.WriteBufferBytes != 0 && opts.WriteBufferBytes < 64<<10 {
 		return nil, ErrWriteBufferOptions

@@ -2,7 +2,7 @@ package engine
 
 import "testing"
 
-func openProfiled(dir string, opts Options) (*DB, error) {
+func openProfiled(dir string, opts Options) (*Table, error) {
 	opts.profile = new(ingestProfile)
 	return openTestTable(dir, opts)
 }
@@ -10,7 +10,7 @@ func openProfiled(dir string, opts Options) (*DB, error) {
 func TestWorkerProfilingIsOptIn(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		open func(string, Options) (*DB, error)
+		open func(string, Options) (*Table, error)
 	}{{"default", openTestTable}, {"profiled", openProfiled}} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, err := tc.open(t.TempDir(), Options{FlushInterval: -1})

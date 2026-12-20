@@ -16,16 +16,13 @@ var (
 	ErrPreparedNotFloat = errors.New("tsdbv2: prepared series writes require a float table")
 )
 
-// SeriesRef is a resolved tag. It is stable for the life of the DB that
-// returned it, including across memtable seals and flushes. It must not be
-// used after Close or after the directory is opened again. The zero value is
-// invalid.
+// SeriesRef 是当前打开的表内预解析的序列句柄（关表或重开后失效，零值无效）。
 type SeriesRef struct {
-	db *DB
-	s  *series
+	tbl *Table
+	s   *series
 }
 
-// RefPoint is one point written through a SeriesRef.
+// RefPoint 是通过 SeriesRef 提交的浮点采样点。
 type RefPoint struct {
 	Ref       SeriesRef
 	Timestamp int64
@@ -39,17 +36,17 @@ type RefPoint struct {
 // and then write with WriteBatchRefs, which skips the per-point tag hash and
 // catalog lookup. For a one-shot tag set the preparation cost can outweigh
 // that saving, so the ordinary WriteBatch remains the default.
-func (db *DB) PrepareTags(tags []string) ([]SeriesRef, error) {
+func (tbl *Table) PrepareTags(tags []string) ([]SeriesRef, error) {
 	// Close holds closeMu while it drains workers and closes the catalog.
 	// Taking it here keeps a preparation from creating series after its
 	// files are gone.
-	db.closeMu.Lock()
-	defer db.closeMu.Unlock()
+	tbl.closeMu.Lock()
+	defer tbl.closeMu.Unlock()
 
-	if err := db.err(); err != nil {
+	if err := tbl.err(); err != nil {
 		return nil, err
 	}
-	if db.shared.kind != columncodec.Float64 {
+	if tbl.kind != columncodec.Float64 {
 		return nil, ErrPreparedNotFloat
 	}
 	for _, tag := range tags {
@@ -59,7 +56,7 @@ func (db *DB) PrepareTags(tags []string) ([]SeriesRef, error) {
 	}
 	refs := make([]SeriesRef, len(tags))
 	for i, tag := range tags {
-		refs[i] = SeriesRef{db: db, s: db.resolveSeries(tag)}
+		refs[i] = SeriesRef{tbl: tbl, s: tbl.resolveSeries(tag)}
 	}
 	return refs, nil
 }
@@ -67,43 +64,43 @@ func (db *DB) PrepareTags(tags []string) ([]SeriesRef, error) {
 // PrepareTag resolves or creates one tag. It is the incremental form for a
 // producer that discovers tags one at a time; use PrepareTags for a batch of
 // new tags.
-func (db *DB) PrepareTag(tag string) (SeriesRef, error) {
-	db.closeMu.Lock()
-	defer db.closeMu.Unlock()
+func (tbl *Table) PrepareTag(tag string) (SeriesRef, error) {
+	tbl.closeMu.Lock()
+	defer tbl.closeMu.Unlock()
 
-	if err := db.err(); err != nil {
+	if err := tbl.err(); err != nil {
 		return SeriesRef{}, err
 	}
-	if db.shared.kind != columncodec.Float64 {
+	if tbl.kind != columncodec.Float64 {
 		return SeriesRef{}, ErrPreparedNotFloat
 	}
 	if uint64(len(tag)) > maxSeriesName {
 		return SeriesRef{}, ErrTagTooLong
 	}
-	return SeriesRef{db: db, s: db.resolveSeries(tag)}, nil
+	return SeriesRef{tbl: tbl, s: tbl.resolveSeries(tag)}, nil
 }
 
 // WriteBatchRefs 使用预解析的浮点序列句柄。句柄必须属于当前打开的表。
 // 该入口与 WriteBatch 共用保留期、写入队列和发布流程。
-func (db *DB) WriteBatchRefs(pts []RefPoint) error {
+func (tbl *Table) WriteBatchRefs(pts []RefPoint) error {
 	if len(pts) == 0 {
 		return nil
 	}
-	if err := db.err(); err != nil {
+	if err := tbl.err(); err != nil {
 		return err
 	}
-	if db.shared.kind != columncodec.Float64 {
+	if tbl.kind != columncodec.Float64 {
 		return ErrPreparedNotFloat
 	}
 	for i := range pts {
-		if pts[i].Ref.db != db || pts[i].Ref.s == nil {
+		if pts[i].Ref.tbl != tbl || pts[i].Ref.s == nil {
 			return ErrInvalidSeriesRef
 		}
 	}
-	if err := db.waitWALBudget(); err != nil {
+	if err := tbl.waitWALBudget(); err != nil {
 		return err
 	}
-	limit := db.writeCutoff()
+	limit := tbl.writeCutoff()
 	if limit > 0 {
 		for i := range pts {
 			if pts[i].Timestamp < limit {
@@ -116,43 +113,43 @@ func (db *DB) WriteBatchRefs(pts []RefPoint) error {
 			return ErrNegativeTime
 		}
 	}
-	blk, err := db.reserveBatch(len(pts), 0)
+	blk, err := tbl.reserveBatch(len(pts), 0)
 	if err != nil {
 		return err
 	}
 	for i := range pts {
 		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, TS: pts[i].Timestamp, Word: math.Float64bits(pts[i].Value)})
 	}
-	db.acceptBatch(blk, len(pts))
+	tbl.acceptBatch(blk, len(pts))
 	return nil
 }
 
 // WriteRef 用预解析句柄写一个点，是 WriteBatchRefs 的单点形式。
 // 与 Write 一样，返回成功表示表已接收这个点；它不等待日志同步或刷出。
-func (db *DB) WriteRef(ref SeriesRef, ts int64, value float64) error {
-	if err := db.err(); err != nil {
+func (tbl *Table) WriteRef(ref SeriesRef, ts int64, value float64) error {
+	if err := tbl.err(); err != nil {
 		return err
 	}
-	if db.shared.kind != columncodec.Float64 {
+	if tbl.kind != columncodec.Float64 {
 		return ErrPreparedNotFloat
 	}
-	if ref.db != db || ref.s == nil {
+	if ref.tbl != tbl || ref.s == nil {
 		return ErrInvalidSeriesRef
 	}
-	if err := db.waitWALBudget(); err != nil {
+	if err := tbl.waitWALBudget(); err != nil {
 		return err
 	}
-	if limit := db.writeCutoff(); limit > 0 && ts < limit {
+	if limit := tbl.writeCutoff(); limit > 0 && ts < limit {
 		return ErrExpired
 	}
 	if ts < 0 {
 		return ErrNegativeTime
 	}
-	blk, err := db.reserveBatch(1, 0)
+	blk, err := tbl.reserveBatch(1, 0)
 	if err != nil {
 		return err
 	}
 	blk.pts = append(blk.pts, ingestPoint{s: ref.s, TS: ts, Word: math.Float64bits(value)})
-	db.acceptBatch(blk, 1)
+	tbl.acceptBatch(blk, 1)
 	return nil
 }

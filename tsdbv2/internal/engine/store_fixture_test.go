@@ -11,7 +11,7 @@ var testStores sync.Map
 
 func testTableDir(root string) string { return filepath.Join(root, "db-1", "t-1") }
 func testWALDir(root string) string   { return filepath.Join(root, "db-1", "wal") }
-func openTestTable(dir string, opts Options) (*DB, error) {
+func openTestTable(dir string, opts Options) (*Table, error) {
 	s, err := OpenStore(dir, opts)
 	if err != nil {
 		return nil, err
@@ -35,34 +35,34 @@ func openTestTable(dir string, opts Options) (*DB, error) {
 	testStores.Store(t, s)
 	return t, nil
 }
-func (db *DB) Close() error {
+func (db *Table) Close() error {
 	s, ok := testStores.LoadAndDelete(db)
 	if !ok {
 		return ErrClosed
 	}
 	return s.(*Store).Close()
 }
-func (db *DB) abandon() {
+func (db *Table) abandon() {
 	s, ok := testStores.LoadAndDelete(db)
 	if !ok {
 		return
 	}
-	d := db.shared.owner
+	d := db.owner
 	d.journal.stopPressure()
 	db.abortWorkers()
 	d.journal.close()
 	d.registry.owner.Close()
 	s.(*Store).registry.owner.Close()
 }
-func activeWALPath(db *DB) string {
-	paths, _ := filepath.Glob(filepath.Join(db.shared.owner.dir, "wal", "*.wal"))
+func activeWALPath(db *Table) string {
+	paths, _ := filepath.Glob(filepath.Join(db.owner.dir, "wal", "*.wal"))
 	return paths[len(paths)-1]
 }
 
 // 单元测试直接检查发布前的状态，不启动后台线程。
-func newTestEngine(dir string, id uint32, kind TableKind) (*DB, error) {
+func newTestEngine(dir string, id uint32, kind TableKind) (*Table, error) {
 	if err := initTableFiles(dir, id); err != nil {
 		return nil, err
 	}
-	return openSharedTable(dir, Options{}, id, &Database{}, schemaFor(kind, 1, nil))
+	return openTable(dir, Options{}, id, &Database{}, schemaFor(kind, 1, nil))
 }

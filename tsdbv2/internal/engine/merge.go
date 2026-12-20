@@ -9,37 +9,37 @@ import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 
 // mergeIfNeeded merges the parts of one partition when there are more of
 // them than MaxParts. The caller holds mergeMu.
-func (db *DB) mergeIfNeededLocked(pid uint64) error {
+func (tbl *Table) mergeIfNeededLocked(pid uint64) error {
 	// The snapshot reference is held until the merged part is installed:
 	// an expiry running meanwhile must not free parts the merge reads.
-	snap := db.acquire()
+	snap := tbl.acquire()
 	var parts []*part
 	for _, p := range snap.parts {
 		if p.pid == pid {
 			parts = append(parts, p)
 		}
 	}
-	if len(parts) <= db.opts.MaxParts {
-		db.release(snap)
+	if len(parts) <= tbl.opts.MaxParts {
+		tbl.release(snap)
 		return nil
 	}
-	merged, written, err := db.mergeParts(pid, parts, snap.expireBefore)
+	merged, written, err := tbl.mergeParts(pid, parts, snap.expireBefore)
 	if err != nil {
-		db.release(snap)
+		tbl.release(snap)
 		return err
 	}
 	old := make(map[*part]bool, len(parts))
 	for _, p := range parts {
 		old[p] = true
 	}
-	rec := &manRecord{watermark: db.man.currentWatermark()}
+	rec := &manRecord{watermark: tbl.man.currentWatermark()}
 	for _, p := range parts {
 		rec.removes = append(rec.removes, partRef{ID: p.id, Partition: p.pid})
 	}
 	if merged != nil {
 		rec.adds = append(rec.adds, partRef{ID: merged.id, Partition: merged.pid})
 	}
-	if err := db.publishCheckpointLocked(rec, 0, func(s *snapshot) {
+	if err := tbl.publishCheckpointLocked(rec, 0, func(s *snapshot) {
 		out := make([]*part, 0, len(s.parts))
 		for _, p := range s.parts {
 			if old[p] {
@@ -54,23 +54,23 @@ func (db *DB) mergeIfNeededLocked(pid uint64) error {
 		}
 		s.parts = out
 	}); err != nil {
-		db.release(snap)
+		tbl.release(snap)
 		return err
 	}
-	db.release(snap)
-	db.addStat(func(s *Stats) { s.Merges++; s.MergeBytes += written })
+	tbl.release(snap)
+	tbl.addStat(func(s *Stats) { s.Merges++; s.MergeBytes += written })
 	return nil
 }
 
 // mergeParts rewrites parts, newest first, into one new part. Rows are
 // streamed from bounded groups, including for a single dense series.
 // A timestamp present in several parts keeps the value from the newest.
-func (db *DB) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64, error) {
-	pool := db.parts.compressionPool()
+func (tbl *Table) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64, error) {
+	pool := tbl.parts.compressionPool()
 	if pool != nil {
 		defer pool.close()
 	}
-	w := db.parts.newWriter(pid, pool)
+	w := tbl.parts.newWriter(pid, pool)
 	defer w.abort()
 	w.merged, w.groupRows = true, qvp.MergeGroupRows
 	if err := mergeRows(w, parts, cutoff); err != nil {
@@ -91,8 +91,8 @@ func (db *DB) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64,
 	return merged, w.pos + archiveHeaderSize, nil
 }
 
-func (db *DB) mergeIfNeeded(pid uint64) error {
-	db.mergeMu.Lock()
-	defer db.mergeMu.Unlock()
-	return db.mergeIfNeededLocked(pid)
+func (tbl *Table) mergeIfNeeded(pid uint64) error {
+	tbl.mergeMu.Lock()
+	defer tbl.mergeMu.Unlock()
+	return tbl.mergeIfNeededLocked(pid)
 }

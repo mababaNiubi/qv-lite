@@ -11,49 +11,48 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// recover 先按清单恢复磁盘数据，再按 WAL 恢复清单之后的行。
-// 整个过程发生在后台协程启动之前。打开失败时，由打开流程关闭已登记的句柄。
-func (db *DB) recover() error {
+// recover 先按 MANIFEST 恢复磁盘数据区，再准备共享 WAL 回放上下文。
+// 整个过程发生在表后台协程启动之前；打开失败时由调用方关闭已登记句柄。
+func (tbl *Table) recover() error {
 	var err error
-	db.man, err = readManifest(filepath.Join(db.dir, "MANIFEST"))
+	tbl.man, err = readManifest(filepath.Join(tbl.dir, "MANIFEST"))
 	if err != nil {
 		return err
 	}
-	id := db.shared.id
-	db.parts.kind = db.shared.kind
-	db.parts.schemaRevision.Store(db.shared.schema.Load().Revision)
-	db.cat, err = openCatalog(filepath.Join(db.dir, "SERIES"), id, db.man.seriesBytes)
+	tbl.parts.kind = tbl.kind
+	tbl.parts.schemaRevision.Store(tbl.schema.Load().Revision)
+	tbl.series, err = openSeriesCatalog(filepath.Join(tbl.dir, "SERIES"), tbl.id, tbl.man.seriesBytes)
 	if err != nil {
 		return err
 	}
-	if err := db.parts.archives.Discover(db.man.live); err != nil {
+	if err := tbl.parts.archives.Discover(tbl.man.live); err != nil {
 		return err
 	}
-	db.write.active = db.newActiveMemtable()
-	if err := db.restoreParts(); err != nil {
+	tbl.write.active = tbl.newActiveMemtable()
+	if err := tbl.restoreParts(); err != nil {
 		return err
 	}
-	if err := db.parts.archives.Reconcile(db.man.live); err != nil {
+	if err := tbl.parts.archives.Reconcile(tbl.man.live); err != nil {
 		return err
 	}
-	if err := db.parts.removeOrphans(); err != nil {
+	if err := tbl.parts.removeOrphans(); err != nil {
 		return err
 	}
-	return db.prepareSharedReplay()
+	return tbl.prepareReplay()
 }
 
-func (db *DB) restoreParts() error {
-	s := &snapshot{active: db.write.active, expireBefore: db.man.expireBefore}
+func (tbl *Table) restoreParts() error {
+	s := &snapshot{active: tbl.write.active, expireBefore: tbl.man.expireBefore}
 	// Check versions before changing any live manifest entry.
 	type damagedPart struct {
 		ref   partRef
 		cause error
 	}
 	var damaged []damagedPart
-	interval := db.opts.PartitionInterval
-	for ref := range db.man.live {
-		db.parts.nextID.Store(max(db.parts.nextID.Load(), ref.ID+1))
-		p, err := db.parts.open(ref)
+	interval := tbl.opts.PartitionInterval
+	for ref := range tbl.man.live {
+		tbl.parts.nextID.Store(max(tbl.parts.nextID.Load(), ref.ID+1))
+		p, err := tbl.parts.open(ref)
 		if err != nil {
 			// A missing file, an unsupported format, or an OS error may be
 			// recoverable. Only quarantine a file proven corrupt or truncated.
@@ -69,25 +68,25 @@ func (db *DB) restoreParts() error {
 				ErrPartitionInterval, interval, p.id, p.pid, p.minTs, p.maxTs)
 		}
 	}
-	if err := db.man.openAppend(); err != nil {
+	if err := tbl.man.openAppend(); err != nil {
 		return err
 	}
 	for _, d := range damaged {
-		if err := db.quarantine(d.ref, d.cause); err != nil {
+		if err := tbl.quarantine(d.ref, d.cause); err != nil {
 			return err
 		}
-		db.stats.DamagedParts++
+		tbl.stats.DamagedParts++
 	}
 	sortParts(s.parts)
-	db.installSnapshot(s)
+	tbl.installSnapshot(s)
 	return nil
 }
 
 // Save the damaged body before publishing its removal. A failure leaves the
 // manifest reference intact so the next Open can retry.
-func (db *DB) quarantine(ref partRef, cause error) error {
-	path := filepath.Join(partitionDir(db.dir, ref.Partition), partName(ref.ID))
-	span, ok := db.parts.archives.Lookup(ref)
+func (tbl *Table) quarantine(ref partRef, cause error) error {
+	path := filepath.Join(partitionDir(tbl.dir, ref.Partition), partName(ref.ID))
+	span, ok := tbl.parts.archives.Lookup(ref)
 	if !ok {
 		return os.ErrNotExist
 	}
@@ -95,11 +94,11 @@ func (db *DB) quarantine(ref partRef, cause error) error {
 	if err := preserveDamaged(source, path+".bad"); err != nil {
 		return fmt.Errorf("tsdbv2: preserve extent %v after %v: %w", ref, cause, err)
 	}
-	rec := &manRecord{watermark: db.man.currentWatermark(), removes: []partRef{ref}}
-	if err := db.man.append(rec); err != nil {
+	rec := &manRecord{watermark: tbl.man.currentWatermark(), removes: []partRef{ref}}
+	if err := tbl.man.append(rec); err != nil {
 		return err
 	}
-	delete(db.man.live, ref)
+	delete(tbl.man.live, ref)
 	return nil
 }
 

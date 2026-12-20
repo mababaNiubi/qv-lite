@@ -33,7 +33,7 @@ func TestSingleTagStall(t *testing.T) {
 	const load = 3 * time.Second
 	for _, block := range []int{2048, 512} {
 		dir := t.TempDir()
-		open := func() *DB {
+		open := func() *Table {
 			db, err := openTestTable(dir, Options{FlushInterval: -1, FloatPrecision: 2, IngestBlock: block})
 			if err != nil {
 				t.Fatal(err)
@@ -59,7 +59,7 @@ func TestSingleTagStall(t *testing.T) {
 		}
 		db = open()
 		qs := abBase + int64(points/2)*int64(time.Millisecond)
-		sid := db.cat.resolve(abTags[0]).ID
+		sid := db.series.resolve(abTags[0]).ID
 		var narrow []time.Duration
 		for i := 0; i < 21; i++ {
 			t0 := monotonicNanos()

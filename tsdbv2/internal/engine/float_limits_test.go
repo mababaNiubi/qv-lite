@@ -11,7 +11,7 @@ func TestExtremeFloatsAcrossStorage(t *testing.T) {
 		t.Run(strconv.Itoa(precision), func(t *testing.T) {
 			dir := t.TempDir()
 			opts := Options{FloatPrecision: precision, FlushInterval: -1, MaxParts: 1}
-			open := func() *DB {
+			open := func() *Table {
 				db, err := openTestTable(dir, opts)
 				if err != nil {
 					t.Fatal(err)

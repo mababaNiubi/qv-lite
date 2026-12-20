@@ -102,7 +102,7 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := activeWALPath(db)
-	db.shared.owner.journal.wal.SetSegmentBytes(1)
+	db.owner.journal.wal.SetSegmentBytes(1)
 	if err := db.Write("sensor", 2, 3); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestPeriodicSyncFailureIsReported(t *testing.T) {
 	if err := os.Remove(old); err != nil {
 		t.Fatal(err)
 	}
-	j := db.shared.owner.journal
+	j := db.owner.journal
 	j.watchers.Add(1)
 	go j.syncPeriodically(5 * time.Millisecond)
 	deadline := time.Now().Add(5 * time.Second)

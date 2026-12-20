@@ -13,8 +13,14 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// manifestRewriteAt is the record count at which Open compacts the log into
-// a single record describing the live set.
+// MANIFEST 文件格式（每张表一份追加式提交账本，小端，CRC32C）：
+//
+//	每条记录：[正文长度 u32(4B)] [正文 CRC u32(4B)] [正文]
+//	正文（全 uvarint）：
+//	  watermark | addsCount | (partID, partition)* | removesCount | (partID, partition)*
+//	  | expireBefore | seriesBytes
+//
+// 一条记录代表一次原子提交（刷盘 / 合并 / 过期）；重开时记录数超过 1024 会压缩重写为 1 条。
 const manifestRewriteAt = 1024
 
 // partRef identifies a logical extent independently of its physical archive.
@@ -40,7 +46,7 @@ func (r *manRecord) encode(dst []byte) []byte {
 		}
 	}
 	dst = binary.AppendUvarint(dst, uint64(r.expireBefore))
-	dst = binary.AppendUvarint(dst, max(r.seriesBytes, sharedSeriesHeader))
+	dst = binary.AppendUvarint(dst, max(r.seriesBytes, seriesFileHeaderSize))
 	return dst
 }
 
@@ -79,7 +85,7 @@ func (r *manRecord) decode(src []byte) error {
 		return errCorrupt
 	}
 	size, k := binary.Uvarint(src[n:])
-	if k <= 0 || n+k != len(src) || size < sharedSeriesHeader || size > math.MaxInt64 {
+	if k <= 0 || n+k != len(src) || size < seriesFileHeaderSize || size > math.MaxInt64 {
 		return errCorrupt
 	}
 	r.expireBefore, r.seriesBytes = int64(cut), size
@@ -213,7 +219,7 @@ func (m *manifest) append(rec *manRecord) error {
 	if m.appendErr != nil {
 		return m.appendErr
 	}
-	rec.seriesBytes = max(rec.seriesBytes, m.seriesBytes, sharedSeriesHeader)
+	rec.seriesBytes = max(rec.seriesBytes, m.seriesBytes, seriesFileHeaderSize)
 	rec.expireBefore = max(rec.expireBefore, m.expireBefore)
 	_, m.appendErr = m.f.Write(manifestFrame(rec))
 	if m.appendErr == nil {

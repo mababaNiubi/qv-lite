@@ -24,7 +24,7 @@ func TestConcurrentReplacementBatches(t *testing.T) {
 		}
 		return db.WriteBatch(points)
 	}
-	read := func(db *DB) (int, error) {
+	read := func(db *Table) (int, error) {
 		rows, err := db.Query("hot", 0, width-1)
 		if err != nil || len(rows) != width {
 			return 0, fmt.Errorf("range has %d rows, error %v", len(rows), err)

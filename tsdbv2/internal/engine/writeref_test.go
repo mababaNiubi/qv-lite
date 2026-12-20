@@ -214,9 +214,9 @@ func TestWriteRefManagedTables(t *testing.T) {
 	if _, err := database.CreateTable("counter", IntKind); err != nil {
 		t.Fatal(err)
 	}
-	var intTable *DB
+	var intTable *Table
 	for _, candidate := range database.open {
-		if candidate.shared != nil && candidate.shared.kind == columncodec.Int64 {
+		if candidate.kind == columncodec.Int64 {
 			intTable = candidate
 		}
 	}

@@ -19,6 +19,10 @@ type Ref struct {
 	ID, Partition uint64
 }
 
+// QVA1 分区归档文件格式（p<分区号>-<12位代号>.qvp，可连续追加多个数据区）：
+//
+//	[QVA1 封套头 32B | QVP2 正文 1] [QVA1 封套头 32B | QVP2 正文 2] ...
+//	封套头 32B："QVA1"(4B) | 正文长度 u64(8B) | partID u64(8B) | 分区号 u64(8B) | 前28B CRC(4B)
 const (
 	archiveMagic     = "QVA1"
 	HeaderSize       = 32

@@ -14,6 +14,9 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
+// WAL 段文件头（20B，小端，CRC32C；文件名 = 20 位首帧 LSN + ".wal"）：
+//
+//	"QVW2"(4B) | version=1(1B) | flags=0(1B) | reserved(2B) | firstLSN u64(8B) | 前16B CRC(4B)
 const (
 	walMagic        = "QVW2"
 	walVersion      = 1
@@ -21,8 +24,7 @@ const (
 	FrameHeaderSize = 17 // length, crc32c, type, sequence
 
 	DefaultSegmentBytes = 64 << 20
-	// coveredRotateSize is the size from which a fully committed open
-	// segment is rotated and reclaimed by the same checkpoint.
+	// CoveredRotateSize 达到该大小且已被所有表检查点覆盖的当前段会在检查点时轮转回收。
 	CoveredRotateSize = 256 << 10
 )
 

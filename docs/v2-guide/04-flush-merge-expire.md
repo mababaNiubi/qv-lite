@@ -124,7 +124,7 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 
 ### `Store.Close()` / `Database.close()` 顺序
 - `Store.Close()` 先标记自己关闭，再逐个调用已打开库的 `db.close()`，最后释放 `CATALOG` 锁。
-- `Database.close()` 先停 `dbJournal` 的压力刷出和周期同步 watcher，再逐个关已打开的表，最后关 `dbJournal`（等 `writeLoop` 退出并关共享 WAL 文件）和释放 `TABLES` 锁。
+- `Database.close()` 先停 `dbJournal` 的压力刷出和周期同步 watcher，再逐个关已打开的表（排干已入队批次），最后关 `dbJournal`（关共享 WAL 文件）和释放 `TABLES` 锁。
 
 ### `abortWorkers()`（仅测试用）
 模拟进程突然挂掉：设 `abort = true` 丢弃 `ingest` 队列里未处理的块，不封表、不刷盘、不 sync，直接停协程关句柄。

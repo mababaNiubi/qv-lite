@@ -14,12 +14,12 @@ import (
 // 本文件只管【磁盘 WAL 占盘预算】（Options.WALBudgetBytes，默认 4*64 MiB = 256 MiB）。
 //
 // 生命周期与协作：
-//   - newDBJournal 启动 2–3 个协程：writeLoop（唯一串行追加 WAL 并顺手合批）+ flushUnderPressure（软水位主动刷表）
-//     + 可选 syncPeriodically（Options.Sync == Synced）。
+//   - newDBJournal 启动 1–2 个后台协程：flushUnderPressure（软水位主动刷表）与可选 syncPeriodically（Options.Sync == Synced）。
 //   - 写入前调用方先过 admit()（硬水位 100% 时阻塞新写入；此时不持有任何表锁，不堵刷盘释放日志段）。
-//   - 表写线程通过 append() 把单表块提交进 writes channel，writeLoop 合批（最多 64 请求或 1 MiB）写盘并回填 LSN。
+//   - 表写线程通过 appendFramed() / append() 直接持 wal.Shared 内部互斥锁写盘，避免额外的 channel 交接、
+//     done channel 堆分配与跨协程唤醒开销（单表写路径与旧独立 WAL 一样原地完成追加）。
 //   - 表刷盘提交 MANIFEST 后调 checkpoint(tableID, lsn)；只有所有表水位都越过某旧段时，底层 wal.Shared 才回收该段。
-//   - 关闭顺序：stopPressure()（停压力刷盘和周期同步并唤醒阻塞写方）→ 各表 close → close()（停 writeLoop 并关 wal.Shared）。
+//   - 关闭顺序：stopPressure()（停压力刷盘和周期同步并唤醒阻塞写方）→ 各表 close（排干已入队批次）→ close()（关 wal.Shared）。
 
 // databaseWALLimits 由 WALBudgetBytes 推导三个阈值：
 //   - segment：单段轮转上限，取 min(64 MiB, hard/4)
@@ -33,22 +33,14 @@ func databaseWALLimits(opts Options) (segment, soft, hard int64) {
 	return max(1, min(wal.DefaultSegmentBytes, hard/4)), hard - hard/4, hard
 }
 
-type journalWrite struct {
-	records []wal.Record
-	done    chan error
-}
-
 // dbJournal 协调库内所有表对共享 WAL 的写入、同步、盘预算背压与段回收。
 type dbJournal struct {
 	wal        *wal.Shared
 	flush      func(uint32) error
 	soft, hard int64
-	writes     chan journalWrite
 	pressure   chan struct{}
 	stopWatch  chan struct{}
 	watchers   sync.WaitGroup
-	stopWrite  chan struct{}
-	writeDone  chan struct{}
 	stopOnce   sync.Once
 	failure    atomic.Pointer[tableFailure]
 	stopping   atomic.Bool
@@ -59,12 +51,10 @@ func newDBJournal(w *wal.Shared, opts Options, flush func(uint32) error) *dbJour
 	_, soft, hard := databaseWALLimits(opts)
 	j := &dbJournal{
 		wal: w, soft: soft, hard: hard, flush: flush,
-		writes: make(chan journalWrite), pressure: make(chan struct{}, 1),
+		pressure:  make(chan struct{}, 1),
 		stopWatch: make(chan struct{}),
-		stopWrite: make(chan struct{}), writeDone: make(chan struct{}),
 		admission: sync.NewCond(new(sync.Mutex)),
 	}
-	go j.writeLoop()
 	j.watchers.Add(1)
 	go j.flushUnderPressure()
 	if opts.Sync == Synced {
@@ -123,82 +113,33 @@ func (j *dbJournal) wakeWriters() {
 }
 
 // -----------------------------------------------------------------------------
-// 串行追加与合批写盘
+// 直写共享 WAL：无 channel 交接，由 wal.Shared 内部锁串行化多表追加
 // -----------------------------------------------------------------------------
+
+// appendFramed 在调用方已预留前 SharedFrameHeaderSize(29B) 字节的帧缓冲上零拷贝追加。
+// 注意：关库时 stopPressure() 先置 stopping=true，随后各表 close() 仍需排干已入队批次，
+// 因此此处只拦截 j.failure，不拦截 j.stopping（与旧 writeLoop 一致；wal.Close 后由 wal.Shared 返回 ErrClosed）。
+func (j *dbJournal) appendFramed(tableID, schema uint32, frame []byte) (uint64, error) {
+	if f := j.failure.Load(); f != nil {
+		return 0, f.err
+	}
+	lsn, err := j.wal.AppendFramed(tableID, schema, frame)
+	if err != nil {
+		return 0, j.fail(err)
+	}
+	j.checkPressure()
+	return lsn, nil
+}
 
 func (j *dbJournal) append(records []wal.Record) error {
 	if f := j.failure.Load(); f != nil {
 		return f.err
 	}
-	req := journalWrite{records, make(chan error, 1)}
-	select {
-	case <-j.stopWrite:
-		return ErrClosed
-	case j.writes <- req:
-		return <-req.done
+	if err := j.fail(j.wal.Append(records)); err != nil {
+		return err
 	}
-}
-
-func writeSize(req journalWrite) int {
-	n := 0
-	for _, r := range req.records {
-		n += len(r.Payload)
-	}
-	return n
-}
-
-func (j *dbJournal) writeLoop() {
-	defer close(j.writeDone)
-	var group []journalWrite
-	var records []wal.Record
-	for {
-		var first journalWrite
-		select {
-		case <-j.stopWrite:
-			return
-		case first = <-j.writes:
-		}
-		group = append(group[:0], first)
-		size := writeSize(first)
-		// 非阻塞贪心收集同时到达的请求，上限 1 MiB 或 64 个请求，合并成一次 WAL 追加减少写放大。
-	collect:
-		for size < 1<<20 && len(group) < 64 {
-			select {
-			case next := <-j.writes:
-				group = append(group, next)
-				size += writeSize(next)
-			default:
-				break collect
-			}
-		}
-		batch := first.records
-		if len(group) > 1 {
-			for _, req := range group {
-				records = append(records, req.records...)
-			}
-			batch = records
-		}
-		var err error
-		if f := j.failure.Load(); f != nil {
-			err = f.err
-		} else {
-			err = j.fail(j.wal.Append(batch))
-		}
-		if err == nil {
-			j.checkPressure()
-		}
-		for _, req := range group {
-			if len(group) > 1 {
-				// 把 wal.Append 分配的 LSN 回填到各调用方原始 records 切片。
-				copy(req.records, batch[:len(req.records)])
-				batch = batch[len(req.records):]
-			}
-			req.done <- err
-		}
-		clear(group)
-		clear(records)
-		records = records[:0]
-	}
+	j.checkPressure()
+	return nil
 }
 
 // -----------------------------------------------------------------------------
@@ -278,8 +219,6 @@ func (j *dbJournal) stopPressure() {
 
 func (j *dbJournal) close() error {
 	j.stopPressure()
-	close(j.stopWrite)
-	<-j.writeDone
 	err := j.wal.Close()
 	if f := j.failure.Load(); f != nil {
 		return errors.Join(f.err, err)

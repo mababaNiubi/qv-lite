@@ -19,7 +19,7 @@
      - 把块里每帧写进活动内存表的“未发布区” wrows（读者暂时看不到）
      - 同时把这帧编进 write.walBuf
   8. 写 WAL：
-     - 在块尾附上新 tag 名和 schemaRevision，交 dbJournal.writeLoop 合批写 wal.Shared
+     - 在 walBuf 开头预留 29B 帧头，块尾附上新 tag 名和定义区长度，经 dbJournal.appendFramed 原地填头零拷贝直写 wal.Shared
   9. WAL 写入成功 → 调 memtable.Publish()（这一刻查询才能看见！）
  10. 若活动内存表 Bytes >= MemtableBytes（默认 32 MiB）→ 调 sealLocked() 封表交给刷盘线程
  11. 更新 done += batches，唤醒 waitIngest() 里等待的查询/Flush/Sync
@@ -64,14 +64,11 @@
 - **WAL 写失败时，这批数据永远不会变成读者可见**。
 - **不会出现某条序列看到了新批、同一批里的另一条序列还没更新**。
 
-### 5. 怎么写共享 WAL？（合批写线程）
+### 5. 怎么写共享 WAL？（零拷贝直写）
 
-表写线程不直接调 `os.File.Write`，而是把整个块连同：
-- 新出现的序列名列表（放在块尾部，最后 4 字节记定义区长度）
-- 当前 `schemaRevision`
-
-封装成一条 `wal.Record`，通过无缓冲 channel 扔给 `dbJournal.writeLoop`（[database_journal.go](../../tsdbv2/internal/engine/database_journal.go)）。
-`writeLoop` 会顺手把已经在等待的其他表请求也捞进来（最多 **64** 个请求或 **1 MiB** 载荷），分配连续 LSN，一次写盘，然后逐个通过 `req.done` 通知各表写线程继续去 `Publish()`。
+表写线程在 `ingestBlock` 开头预先在 `walBuf` 留出 **29B** 共享 WAL 帧头（`wal.SharedFrameHeaderSize`），把各子帧和块尾部的新序列定义紧跟在后面拼好，然后直接调 `dbJournal.appendFramed()`（[database_journal.go](../../tsdbv2/internal/engine/database_journal.go)）：
+- 底层 `wal.Shared.AppendFramed()` 在 `wal.Shared.mu` 保护下原地填入 LSN、`tableID`、`schemaRev`、`^n` 与 CRC32C，直接一次 `Write` 落进段文件。
+- **省掉了中间 channel 交接、`make(chan error, 1)` 分配和整块 `copy`**，单表写路径与独立 WAL 一样原地完成追加；多表并发则直接由 `wal.Shared.mu` 串行化。
 
 ### 6. 写入会在哪里阻塞？（四处背压）
 

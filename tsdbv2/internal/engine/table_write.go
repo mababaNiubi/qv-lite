@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
 // 本文件串联浮点表写入主流程（队列交接见 table_ingest.go，WAL 块封装见 table_wal.go）：
@@ -107,7 +108,11 @@ func (tbl *Table) ingestBlock(blk *ingestBlock) error {
 	if profile != nil {
 		cycleStart = threadCycles()
 	}
-	// 第 1 步：把接入块里的每个完整子帧写入内存表未发布区，并追加编码到 walBuf。
+	// 第 1 步：先在 walBuf 开头预留 29B 共享 WAL 帧头，随后把各子帧写入内存表未发布区并紧跟在帧头后编码。
+	if len(blk.frameEnds) > 0 {
+		var hdr [wal.SharedFrameHeaderSize]byte
+		tbl.write.walBuf = append(tbl.write.walBuf[:0], hdr[:]...)
+	}
 	start := 0
 	for _, end := range blk.frameEnds {
 		if len(blk.texts) > 0 {
@@ -170,7 +175,8 @@ func (tbl *Table) appendBatch(m *tableBuffer, pts []ingestPoint) {
 // appendWALAndPublish 先把整块子帧追加进共享 WAL，成功后才一次性 Publish 本块触及的序列。
 // 每个序列只推进一次读前缀，确保读者不会看到“只发布了一半”的块。
 func (tbl *Table) appendWALAndPublish(m *tableBuffer) error {
-	if len(tbl.write.walBuf) == 0 {
+	if len(tbl.write.walBuf) <= wal.SharedFrameHeaderSize {
+		tbl.write.walBuf = tbl.write.walBuf[:0]
 		return nil
 	}
 	if err := tbl.appendWALBlock(m.Touched()); err != nil {

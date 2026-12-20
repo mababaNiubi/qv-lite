@@ -1,6 +1,7 @@
 package wal
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -181,5 +182,54 @@ func TestSharedWALRecoverDurableHeadBeforeUnlink(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("stale segment remains", err)
+	}
+}
+
+func TestSharedWALAppendFramedMatchesAppend(t *testing.T) {
+	dirA, dirB := t.TempDir(), t.TempDir()
+	wA, err := OpenShared(dirA, 1024, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wB, err := OpenShared(dirB, 1024, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := []byte("framed-wal-payload")
+	rec := []Record{{TableID: 3, Schema: 2, Payload: payload}}
+	if err := wA.Append(rec); err != nil {
+		t.Fatal(err)
+	}
+	frame := make([]byte, SharedFrameHeaderSize+len(payload))
+	copy(frame[SharedFrameHeaderSize:], payload)
+	lsn, err := wB.AppendFramed(3, 2, frame)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lsn != rec[0].LSN {
+		t.Fatalf("LSN = %d, want %d", lsn, rec[0].LSN)
+	}
+	if _, err := wB.AppendFramed(0, 2, frame); err == nil {
+		t.Fatal("expected error for zero tableID")
+	}
+	if _, err := wB.AppendFramed(3, 0, frame); err == nil {
+		t.Fatal("expected error for zero schema")
+	}
+	if _, err := wB.AppendFramed(3, 2, make([]byte, SharedFrameHeaderSize-1)); err == nil {
+		t.Fatal("expected error for short frame")
+	}
+	if err := errors.Join(wA.Close(), wB.Close()); err != nil {
+		t.Fatal(err)
+	}
+	rawA, err := os.ReadFile(filepath.Join(dirA, SegmentName(1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawB, err := os.ReadFile(filepath.Join(dirB, SegmentName(1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(rawA, rawB) {
+		t.Fatal("AppendFramed segment bytes differ from Append")
 	}
 }

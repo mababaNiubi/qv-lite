@@ -17,8 +17,9 @@ import (
 //
 // 额外写入 ^n（长度按位取反），防止损坏头伪造长度吞掉后续记录。
 const (
-	sharedFrameType   = 3
-	sharedFrameHeader = FrameHeaderSize + 12 // tableID(4B) + schemaRev(4B) + ^n(4B)
+	sharedFrameType       = 3
+	sharedFrameHeader     = FrameHeaderSize + 12 // tableID(4B) + schemaRev(4B) + ^n(4B)
+	SharedFrameHeaderSize = sharedFrameHeader
 )
 
 // Record 是一条属于单张表的原子共享 WAL 记录。
@@ -91,6 +92,49 @@ func (j *Shared) status() error {
 	return j.err
 }
 
+func encodeSharedFrameHeader(frame []byte, lsn uint64, tableID, schema uint32) {
+	n := uint32(len(frame) - 8)
+	binary.LittleEndian.PutUint32(frame, n)
+	frame[8] = sharedFrameType
+	binary.LittleEndian.PutUint64(frame[9:], lsn)
+	binary.LittleEndian.PutUint32(frame[17:], tableID)
+	binary.LittleEndian.PutUint32(frame[21:], schema)
+	binary.LittleEndian.PutUint32(frame[25:], ^n)
+	binary.LittleEndian.PutUint32(frame[4:], disk.CRC32C(frame[8:]))
+}
+
+// AppendFramed 在调用方已预留前 SharedFrameHeaderSize(29B) 字节的帧缓冲上原地填充头与 CRC 并追加，
+// 省去单表热路径的整块载荷拷贝与二次拼缓冲分配。返回分配的 LSN。
+func (j *Shared) AppendFramed(tableID, schema uint32, frame []byte) (uint64, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if err := j.status(); err != nil {
+		return 0, err
+	}
+	if tableID == 0 || schema == 0 || len(frame) < sharedFrameHeader || uint64(len(frame)-sharedFrameHeader) > math.MaxUint32-(sharedFrameHeader-8) {
+		return 0, fmt.Errorf("invalid shared WAL record for table %d", tableID)
+	}
+	lsn := j.log.nextSeq
+	if lsn == math.MaxUint64 {
+		return 0, ErrWALSequence
+	}
+	encodeSharedFrameHeader(frame, lsn, tableID, schema)
+	newSegment := j.log.f == nil || j.log.size >= j.log.maxSize
+	if err := j.log.Append(frame, lsn); err != nil {
+		j.err = err
+		return 0, err
+	}
+	if newSegment {
+		j.newSegment(lsn, HeaderSize)
+	}
+	s := &j.segments[len(j.segments)-1]
+	s.track(tableID, lsn)
+	j.latest[tableID] = lsn
+	j.retained.Add(int64(len(frame)))
+	s.size += int64(len(frame))
+	return lsn, nil
+}
+
 func (j *Shared) Append(records []Record) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -115,15 +159,8 @@ func (j *Shared) Append(records []Record) error {
 	offset := 0
 	for i, r := range records {
 		frame := buf[offset : offset+sharedFrameHeader+len(r.Payload)]
-		n := uint32(len(frame) - 8)
-		binary.LittleEndian.PutUint32(frame, n)
-		frame[8] = sharedFrameType
-		binary.LittleEndian.PutUint64(frame[9:], first+uint64(i))
-		binary.LittleEndian.PutUint32(frame[17:], r.TableID)
-		binary.LittleEndian.PutUint32(frame[21:], r.Schema)
-		binary.LittleEndian.PutUint32(frame[25:], ^n)
 		copy(frame[sharedFrameHeader:], r.Payload)
-		binary.LittleEndian.PutUint32(frame[4:], disk.CRC32C(frame[8:]))
+		encodeSharedFrameHeader(frame, first+uint64(i), r.TableID, r.Schema)
 		offset += len(frame)
 	}
 	newSegment := j.log.f == nil || j.log.size >= j.log.maxSize

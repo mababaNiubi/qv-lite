@@ -75,8 +75,8 @@ func appendSeriesDecl(buf []byte, s *memtable.Series) []byte {
 	return append(buf, s.Tag...)
 }
 
-// appendWALBlock 在块尾附上首次引用的序列声明与定义区长度，提交给所属库的 dbJournal 并更新 active.maxSeq。
-// 库写线程返回前，表写线程仍独占 walBuf，不得提前复用。
+// appendWALBlock 在块尾附上首次引用的序列声明与定义区长度，原地交由所属库的 dbJournal.appendFramed
+// 填充开头预留的 29B 共享 WAL 帧头并零拷贝追加，最后更新 active.maxSeq。
 func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 	buf := tbl.write.walBuf
 	start := len(buf)
@@ -105,32 +105,31 @@ func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 		buf = appendSeriesDecl(buf, s)
 		tbl.nextDeclared++
 	}
-	if uint64(len(buf))+4 > math.MaxUint32 {
+	if len(buf) < wal.SharedFrameHeaderSize || uint64(len(buf)-wal.SharedFrameHeaderSize)+4 > math.MaxUint32-(wal.SharedFrameHeaderSize-8) {
 		err := errors.New("tsdbv2: shared WAL block exceeds maximum record length")
 		tbl.fail(err)
 		return err
 	}
 	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(buf)-start))
 	revision := tbl.schema.Load().Revision
-	records := [1]wal.Record{{TableID: tbl.id, Schema: revision, Payload: buf}}
 	var startNs int64
 	if tbl.ingest.timing {
 		startNs = monotonicNanos()
 	}
-	err := tbl.owner.journal.append(records[:])
+	lsn, err := tbl.owner.journal.appendFramed(tbl.id, revision, buf)
 	if tbl.ingest.timing {
 		in := &tbl.ingest
 		in.mu.Lock()
 		in.writeNs = append(in.writeNs, monotonicNanos()-startNs)
 		in.writeN++
-		in.writeBytes += int64(len(buf))
+		in.writeBytes += int64(len(buf) - wal.SharedFrameHeaderSize)
 		in.mu.Unlock()
 	}
 	if err != nil {
 		tbl.fail(err)
 		return err
 	}
-	tbl.write.active.maxSeq = records[0].LSN
+	tbl.write.active.maxSeq = lsn
 	tbl.write.walBuf = buf
 	if qvp.VariablePayload(tbl.kind) && int64(cap(buf)) > tbl.ingestTextLimit() {
 		// 单个超大变长批可能超过 MemtableBytes；行已由内存表持有，立刻释放大构帧缓冲避免长期占内存。

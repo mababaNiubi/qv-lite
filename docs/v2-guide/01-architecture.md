@@ -33,7 +33,7 @@ flowchart TD
     Store --> Database["Database (命名库)"]
 
     Database --> RegistryT["namedRegistry (TABLES + 锁)"]
-    Database --> Journal["dbJournal (库级异步写线程 + 压力刷出 + 周期同步)"]
+    Database --> Journal["dbJournal (库级共享 WAL 协调 + 压力刷出 + 周期同步)"]
     Journal --> SharedWAL["wal.Shared (共享日志 + HEAD + 回收)"]
     Database --> Table["Table (单表引擎)"]
 
@@ -113,7 +113,7 @@ root/
 | [wal_frame_float.go](../../tsdbv2/internal/engine/wal_frame_float.go) | 浮点列式 WAL 帧编码解码与精度舍入 `roundValue` |
 | [common.go](../../tsdbv2/internal/engine/common.go) | 公共校验函数 `crc32c`、`errCorrupt`、错误别名、`MaxStructureBytes` 与回放缓冲 `scratchRows` |
 | [table_wal.go](../../tsdbv2/internal/engine/table_wal.go) | 共享 WAL 块载荷：写块尾部追加新序列名、按 LSN 回放记录与启动收尾 |
-| [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) | 库级共享 WAL 协调器：合批写线程（最多 64 请求/1 MiB）、软硬预算、压力刷出、周期同步 |
+| [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) | 库级共享 WAL 协调器：直写 `appendFramed`/`append`（零拷贝原地填 29B 头、无 channel 交接）、软硬预算、压力刷出、周期同步 |
 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) | 定长表 `WriteBufferBytes` 预算预留（`takeReusableWriteBlockLocked`/`estimateBlockNeed`/`waitForWriteBudgetLocked`）、结算、回收和压力封表 |
 | [table_mem_budget_recovery.go](../../tsdbv2/internal/engine/table_mem_budget_recovery.go) | 按整条库级记录核算定长表回放额度，空间不足先提交完整前缀 |
 

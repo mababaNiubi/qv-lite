@@ -59,7 +59,7 @@ Store（实例目录：CATALOG + 实例独占锁）
 |---|---|---|---|
 | `Store` / `databaseSlot` | 多库根目录与实例锁；`slot` 让同一库并发打开只恢复一次 | `OpenStore` → 懒打开库 → `Close` 排干全部库并放锁 | 并发首开以 `CATALOG` 为准 |
 | `Database` | 库内表定义、模式演进与共享日志生命周期 | `openDatabase`（冷表只校验 `MANIFEST`/`SERIES`，有未落盘日志才拉起 `Table`）→ `close` | 对外返回 `floatTableView`/`valueTableView`，不暴露关表权 |
-| `dbJournal` | 串行收所有表的 WAL 追加、合批、同步与回收触发 | 随库启动（`writeLoop` + 压力刷盘 + 可选周期同步）→ 关库排干 | `WALBudgetBytes` 默认 256 MiB：单段 ≤64 MiB、75% 软水位刷表、100% 硬水位堵新写（不持表锁）；合批 ≤64 请求或 1 MiB |
+| `dbJournal` | 协调所有表直写共享 WAL、软硬水位压力与回收触发 | 随库启动（压力刷盘 + 可选周期同步）→ 关库停压力后关闭 `wal.Shared` | `WALBudgetBytes` 默认 256 MiB：单段 ≤64 MiB、75% 软水位刷表、100% 硬水位堵新写（不持表锁）；`appendFramed` 预留 29B 头原地零拷贝追加 |
 | `namedRegistry` | `CATALOG`/`TABLES` 追加式 JSON 登记表兼独占锁 | 打开回放 → 仅 DDL 追加 → 关闭 | 12B 帧头独立 CRC，防止损坏长度伪装成半截尾记录 |
 | `Table` | 单表读写协调中枢，串联 7 把锁与 4 个子状态 | `openTable`（恢复 → 回放 → `finishStartup` 清空 `replay` 起后台）→ `close` | 7 把锁严格单向（见 [table.go](table.go)）；变长表禁用 `WriteBufferBytes` |
 | `seriesCatalog` | 表内 `tag ↔ sid` 映射与 `SERIES` 持久化兼表锁 | 恢复读校验 → 运行期只增不改 → `MANIFEST` 提交前必先同步 | 256 分片 map + 1024 槽无锁直映缓存；`sid` 从 0 连续递增 |

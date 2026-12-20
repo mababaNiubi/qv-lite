@@ -5,31 +5,46 @@ import (
 	"time"
 )
 
-// 本文件管理封表与后台刷盘循环：
-//   - 触发封表的入口：内存表满 MemtableBytes（table_write.go）、表龄满 FlushInterval（本文件 ageLoop）、
-//     显式 Flush()、表级内存预算压力（table_mem_budget.go）、库级 WAL 预算压力（database_journal.go）、关闭（table_close.go）。
-//   - 关键顺序：sealLocked 必须先把旧表挂进 snapshot.sealed，再放进 flush.queue，避免切换瞬间查询“把这块数据看丢”。
-//   - 队列上限 maxSealedMemtables = 2：刷盘来不及时写线程在 sealLocked 里反压等待，同时刷盘编码本身在 flush.mu 锁外执行。
+// 本文件管理“封表”与“后台刷盘循环”（tableFlush）。
+//
+// 生命周期与流转：
+//   active（tableWrite.active，可边写边发布）
+//     ──sealLocked──► snapshot.sealed（对读者立即可见）+ flush.queue（最多 maxSealedMemtables=2）
+//     ──flushLoop───► commit(m)（写入 QVP2 → MANIFEST 提交 → 从 snapshot.sealed 移出并换上新 part）
+//     ──退出引用────► 若启用 WriteBufferBytes，刷盘任务单独 Retain/Release，等最后一份引用退出才归还额度
+//
+// 触发封表的全部入口：
+//   - 活动内存表 >= MemtableBytes（table_write.go）
+//   - 活动表龄 >= FlushInterval（本文件 ageLoop）
+//   - 显式 Flush()
+//   - 表级写内存预算压力（table_mem_budget.go 的 sealForWritePressure）
+//   - 库级共享 WAL 盘预算软水位压力（database_journal.go 的 flushUnderPressure）
+//   - 正常关闭（table_close.go）
+//
+// 关键不变量：
+//   - sealLocked 必须【先】把旧表挂入 snapshot.sealed 并换上新 active，【再】放入 flush.queue。
+//     若反过来，刷盘协程可能在 snapshot 切换前完成提交并移除它，导致读者短暂看丢数据或重复可见。
+//   - flush.mu 只保护队列与 running 状态，真正的排序、压缩和写盘都在 flush.mu 锁外执行，不挡写线程。
+//
+// 阅读顺序：状态结构与等待辅助 → 封表与显式 Flush → 后台刷盘循环 flushLoop → 超龄封表协程 ageLoop。
 
-// maxSealedMemtables 是等待刷出的封存内存表上限。队列满时封表阻塞等待空位。
+// maxSealedMemtables 是等待刷盘的封存内存表队列上限。队列满时封表阻塞等待空位，向写线程传递背压。
 const maxSealedMemtables = 2
 
-// tableFlush 保存封表队列和刷出任务状态。刷出协程在 mu 内取任务，
-// 释放 mu 后再压缩和提交，使写线程可以继续追加到新的活动内存表。
+// tableFlush 保存封表队列和后台刷盘任务状态。
 type tableFlush struct {
 	mu      sync.Mutex
 	cond    *sync.Cond
-	queue   []*tableBuffer // 按封表顺序排列，最早的在前
+	queue   []*tableBuffer // 按封表顺序排列，队头最早
 	running bool
-	err     error // 首次刷出错误会结束排干等待
-	closing bool  // 通知刷出协程退出
+	err     error // 首次刷盘错误会立刻终止所有等待方
+	closing bool  // 兼作表级“是否已开始关闭”标志，见 table_close.go
 
-	scratch flushScratch // 仅刷出协程使用，打开时由回放流程独占
+	scratch flushScratch // 刷盘排序复用工作区：运行期仅 flushLoop 独占，启动阶段由回放流程独占
 	timing  flushTiming
 }
 
-// waitLocked 等待已排队和正在执行的刷出任务结束。调用者持有 mu，
-// 等待期间由 cond 释放 mu，刷出协程仍能更新结果。
+// waitLocked 等待当前队列及正在执行的刷盘任务全部完成（调用方必须持有 flush.mu）。
 func (f *tableFlush) waitLocked() error {
 	for (len(f.queue) > 0 || f.running) && f.err == nil {
 		f.cond.Wait()
@@ -37,8 +52,11 @@ func (f *tableFlush) waitLocked() error {
 	return f.err
 }
 
-// sealLocked 交换活动内存表，把旧表交给后台刷出。调用者持有 write.mu。
-// 查询快照先登记封表，刷出协程随后才能取得它。
+// -----------------------------------------------------------------------------
+// 封表与显式 Flush
+// -----------------------------------------------------------------------------
+
+// sealLocked 交换活动内存表并把旧表交给后台刷盘（调用方必须持有 write.mu）。
 func (tbl *Table) sealLocked() {
 	m := tbl.write.active
 	if m.Rows == 0 && m.maxSeq == 0 {
@@ -63,6 +81,7 @@ func (tbl *Table) sealLocked() {
 	m.sealedAt = monotonicNanos()
 	fresh := tbl.newActiveMemtable()
 	tbl.write.active = fresh
+	// 关键顺序：先更新读快照（让旧表进 sealed、新表成 active），再入 flush.queue 交给后台刷盘。
 	tbl.swap(func(s *snapshot) {
 		s.active = fresh
 		s.sealed = append([]*tableBuffer{m}, s.sealed...)
@@ -73,7 +92,7 @@ func (tbl *Table) sealLocked() {
 	tbl.flush.mu.Unlock()
 }
 
-// Flush 等待调用前已接收的批次发布，再封表并等待后台刷出。
+// Flush 等待调用前已接收的全部批次发布，再封存当前活动内存表并等待后台刷盘完成。
 func (tbl *Table) Flush() error {
 	if err := tbl.waitIngest(); err != nil {
 		return err
@@ -96,6 +115,10 @@ func (tbl *Table) sealActive() error {
 	return tbl.err()
 }
 
+// -----------------------------------------------------------------------------
+// 后台刷盘与超龄封表协程
+// -----------------------------------------------------------------------------
+
 func (tbl *Table) flushLoop() {
 	defer tbl.done.Done()
 	tbl.flush.mu.Lock()
@@ -110,7 +133,7 @@ func (tbl *Table) flushLoop() {
 			return
 		}
 		m := tbl.flush.queue[0]
-		// 队列仍持有底层数组，清空槽位以释放已取出的内存表。
+		// 队列底层数组仍会存在，显式置 nil 释放已取出内存表的指针引用。
 		tbl.flush.queue[0] = nil
 		tbl.flush.queue = tbl.flush.queue[1:]
 		tbl.flush.running = true
@@ -118,7 +141,7 @@ func (tbl *Table) flushLoop() {
 
 		start, sealedAt := monotonicNanos(), m.sealedAt
 		m.sortNanos = 0
-		// 提交会切换快照。刷出任务单独持有一份引用，直到任务结束才释放。
+		// 提交过程中会切换读快照；刷盘任务单独持有引用，确保额度在任务结束且无读者后再释放。
 		if tbl.write.budget != nil {
 			m.Retain()
 		}

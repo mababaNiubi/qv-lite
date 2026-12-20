@@ -11,8 +11,13 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// part 是一段带索引的 QVP2 正文。快照持有它直到查询完成，
-// 读取偏移从正文起算，真实文件位置由归档包约束。
+// part 是单个带稀疏目录索引的不可变 QVP2 数据区（在归档包 qvp/archive 中又称 extent）。
+//
+// 生命周期：
+//   partWriter.seal 或 partStore.open 创建 → 挂入 snapshot（refs++）
+//     → 被合并或过期换下时置 unlinked=true → 最后一个引用它的快照释放（refs 归零）时调 archives.Retire 物理退休。
+//
+// 注意：p.f 的读写偏移均从该 part 正文第 0 字节起算，真实归档文件偏移由 archive.Span 封装约束。
 type part struct {
 	kind         columncodec.Kind
 	path         string
@@ -27,7 +32,7 @@ type part struct {
 	rows         uint64
 	minTs, maxTs int64
 	refs         atomic.Int32
-	unlinked     atomic.Bool // retired by a commit; delete when the last reader leaves
+	unlinked     atomic.Bool // 已被提交移出当前读视图，等最后一个旧读者退出后再退休
 }
 
 func (s *partStore) open(ref partRef) (*part, error) {

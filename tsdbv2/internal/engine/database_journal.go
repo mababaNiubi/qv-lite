@@ -9,10 +9,22 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// databaseWALLimits 根据 WALBudgetBytes（默认 4*64 MiB = 256 MiB）推导：
-//   - segment：单段轮转阈值，取 min(64 MiB, hard/4)
-//   - soft：   软水位（75%），到达后后台 flushUnderPressure 主动刷出阻塞最老日志段的表
-//   - hard：   硬水位（100%），到达后 admit() 阻塞新写入（此时调用方不持有任何表锁，不堵刷盘）
+// 本文件实现库级共享 WAL 协调器 dbJournal（所有表共用同一份 wal/ 目录）。
+// 注意与 table_mem_budget.go 的“表级写内存预算”（Options.WriteBufferBytes）区分：
+// 本文件只管【磁盘 WAL 占盘预算】（Options.WALBudgetBytes，默认 4*64 MiB = 256 MiB）。
+//
+// 生命周期与协作：
+//   - newDBJournal 启动 2–3 个协程：writeLoop（唯一串行追加 WAL 并顺手合批）+ flushUnderPressure（软水位主动刷表）
+//     + 可选 syncPeriodically（Options.Sync == Synced）。
+//   - 写入前调用方先过 admit()（硬水位 100% 时阻塞新写入；此时不持有任何表锁，不堵刷盘释放日志段）。
+//   - 表写线程通过 append() 把单表块提交进 writes channel，writeLoop 合批（最多 64 请求或 1 MiB）写盘并回填 LSN。
+//   - 表刷盘提交 MANIFEST 后调 checkpoint(tableID, lsn)；只有所有表水位都越过某旧段时，底层 wal.Shared 才回收该段。
+//   - 关闭顺序：stopPressure()（停压力刷盘和周期同步并唤醒阻塞写方）→ 各表 close → close()（停 writeLoop 并关 wal.Shared）。
+
+// databaseWALLimits 由 WALBudgetBytes 推导三个阈值：
+//   - segment：单段轮转上限，取 min(64 MiB, hard/4)
+//   - soft：   软水位（75%），触发后台主动刷出卡住最老日志段的表
+//   - hard：   硬水位（100%），admit() 阻塞新写入直到日志段回收
 func databaseWALLimits(opts Options) (segment, soft, hard int64) {
 	hard = opts.WALBudgetBytes
 	if hard <= 0 {
@@ -26,8 +38,7 @@ type journalWrite struct {
 	done    chan error
 }
 
-// dbJournal 协调命名库内所有表对共享 WAL 的写入、同步、预算背压与回收触发。
-// 每张表最多同时有一个写请求在队列中；writeLoop 会顺手合批（最多 64 个请求或 1 MiB 载荷）。
+// dbJournal 协调库内所有表对共享 WAL 的写入、同步、盘预算背压与段回收。
 type dbJournal struct {
 	wal        *wal.Shared
 	flush      func(uint32) error
@@ -63,11 +74,29 @@ func newDBJournal(w *wal.Shared, opts Options, flush func(uint32) error) *dbJour
 	return j
 }
 
-func (j *dbJournal) fail(err error) error {
-	if err != nil && j.failure.CompareAndSwap(nil, &tableFailure{err}) {
-		j.wakeWriters()
+// -----------------------------------------------------------------------------
+// 准入控制：硬水位背压发生在拿任何表锁之前，防止反堵负责释段的刷盘任务
+// -----------------------------------------------------------------------------
+
+func (j *dbJournal) admit() error {
+	// 常见无压力路径：一次原子读跳过加锁。
+	if j.wal.RetainedSize() < j.hard {
+		return j.admissionError()
 	}
-	return err
+	j.admission.L.Lock()
+	defer j.admission.L.Unlock()
+	for {
+		if err := j.admissionError(); err != nil {
+			return err
+		}
+		size, blocker := j.wal.Pressure()
+		// blocker == 0 表示已没有可刷盘的脏表可继续推进，放行避免永久死等。
+		if size < j.hard || blocker == 0 {
+			return nil
+		}
+		j.checkPressure()
+		j.admission.Wait()
+	}
 }
 
 func (j *dbJournal) admissionError() error {
@@ -80,25 +109,11 @@ func (j *dbJournal) admissionError() error {
 	return nil
 }
 
-// A waiting caller has no ticket or table lock. Previously accepted writes
-// and the targeted flush can therefore complete without waiting on it.
-func (j *dbJournal) admit() error {
-	if j.wal.RetainedSize() < j.hard {
-		return j.admissionError()
+func (j *dbJournal) fail(err error) error {
+	if err != nil && j.failure.CompareAndSwap(nil, &tableFailure{err}) {
+		j.wakeWriters()
 	}
-	j.admission.L.Lock()
-	defer j.admission.L.Unlock()
-	for {
-		if err := j.admissionError(); err != nil {
-			return err
-		}
-		size, blocker := j.wal.Pressure()
-		if size < j.hard || blocker == 0 {
-			return nil
-		}
-		j.checkPressure()
-		j.admission.Wait()
-	}
+	return err
 }
 
 func (j *dbJournal) wakeWriters() {
@@ -106,6 +121,10 @@ func (j *dbJournal) wakeWriters() {
 	j.admission.Broadcast()
 	j.admission.L.Unlock()
 }
+
+// -----------------------------------------------------------------------------
+// 串行追加与合批写盘
+// -----------------------------------------------------------------------------
 
 func (j *dbJournal) append(records []wal.Record) error {
 	if f := j.failure.Load(); f != nil {
@@ -141,6 +160,7 @@ func (j *dbJournal) writeLoop() {
 		}
 		group = append(group[:0], first)
 		size := writeSize(first)
+		// 非阻塞贪心收集同时到达的请求，上限 1 MiB 或 64 个请求，合并成一次 WAL 追加减少写放大。
 	collect:
 		for size < 1<<20 && len(group) < 64 {
 			select {
@@ -169,6 +189,7 @@ func (j *dbJournal) writeLoop() {
 		}
 		for _, req := range group {
 			if len(group) > 1 {
+				// 把 wal.Append 分配的 LSN 回填到各调用方原始 records 切片。
 				copy(req.records, batch[:len(req.records)])
 				batch = batch[len(req.records):]
 			}
@@ -180,9 +201,12 @@ func (j *dbJournal) writeLoop() {
 	}
 }
 
+// -----------------------------------------------------------------------------
+// 水位检查、同步与关闭
+// -----------------------------------------------------------------------------
+
 func (j *dbJournal) checkPressure() {
-	size := j.wal.RetainedSize()
-	if size >= j.soft {
+	if j.wal.RetainedSize() >= j.soft {
 		select {
 		case j.pressure <- struct{}{}:
 		default:

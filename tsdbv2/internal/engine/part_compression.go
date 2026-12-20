@@ -16,8 +16,10 @@ type compressJob struct {
 	done   chan struct{}
 }
 
-// One flush can write many partitions. Workers only compress bytes. The
-// submitting goroutine writes completed frames in order across all writers.
+// 本文件实现单次刷盘或合并期间的并发帧压缩池 compressPool。
+// 职责分工：工作协程只负责纯 CPU 的字节压缩；提交协程按提交顺序（FIFO）等待最老任务完成并写入各 partWriter，
+// 保证多个分区共用压缩算力同时每个 part 的帧顺序严格不变。
+// 并发限制：同一时刻跨所有分区最多只有 cap(pending)（= CompressWorkers）个完整未压缩帧在途。
 type compressPool struct {
 	jobs    chan *compressJob
 	pending []*compressJob
@@ -47,8 +49,7 @@ func (p *compressPool) worker() {
 	}
 }
 
-// submit transfers ownership of raw until the frame has been written. At
-// most cap(p.pending) full frames are in flight across all partitions.
+// submit 把 raw 的所有权暂交给工作协程直至该帧写盘完毕；返回可复用的空切片（达到并发上限时先写出队头）。
 func (p *compressPool) submit(w *partWriter, raw []byte) []byte {
 	job := &compressJob{writer: w, raw: raw, fast: w.fastFrame, done: make(chan struct{})}
 	p.jobs <- job

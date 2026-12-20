@@ -5,18 +5,19 @@ import (
 	"sync/atomic"
 )
 
-// For a bounded miss, row.Tms is an upper bound on this series in the
-// committed extents. Only an exact entry supplies a value to a reader.
+// committedEntry 保存单条序列在已提交磁盘 part 中的缓存项。
+// 当 boundOnly=true 时，row.Tms 只代表“已确认不超过该时间的上界”（未查到更晚值，或变长表不缓存正文字节）；
+// 只有 boundOnly=false 时才可直接向读者返回 row 的精确值。
 type committedEntry struct {
 	row       wordSample
 	boundOnly bool
 }
 
-// committedCache 使用无锁 seq-lock 保存每条序列在某个快照代次（commitGen）下的归档末值或时间上界：
-//   - seq 为 0 表示空缓存；奇数表示有读者正在更新；偶数表示可读一致状态。
-//   - 读者在读前后核对 seq 未变且仍为偶数即可确认读到一致元组，无需为高频 QueryLatest 加互斥锁。
+// committedCache 用无锁 seq-lock 保存序列在某快照代次（commitGen）下的磁盘末值或上界：
+//   - seq 为 0 表示空；奇数表示正有协程写入；偶数表示可读的一致状态。
+//   - 读者在读取前后核对 seq 未变且仍为偶数即可确认数据一致，避免高频 QueryLatest 争抢互斥锁。
 type committedCache struct {
-	seq       atomic.Uint32 // zero if empty, odd while updating
+	seq       atomic.Uint32
 	boundOnly atomic.Bool
 	TS        atomic.Int64
 	val       atomic.Uint64

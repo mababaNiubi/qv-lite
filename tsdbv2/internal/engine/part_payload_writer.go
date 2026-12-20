@@ -41,8 +41,8 @@ func (pw *partWriter) addMemPayload(sid uint32, rows []row, buf *flushScratch, s
 	return nil
 }
 
-// addText joins adjacent input slices for a series from either flush or
-// merge. A single oversized-for-target value gets its own group and frame.
+// addPayload 合并来自刷盘或合并的同序列相邻变长切片。
+// 若单个值本身就超过行组目标大小，则让它独占一个行组和帧。
 func (pw *partWriter) addPayload(sid uint32, ts []int64, values []string) error {
 	if len(ts) != len(values) || !qvp.VariablePayload(pw.store.kind) {
 		return errCorrupt

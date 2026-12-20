@@ -40,8 +40,8 @@ func groupAt(d *qvp.Directory, i int) groupRef {
 	return groupRef{frame: d.Frame[i], off: d.Off[i], rawLen: d.RawLen[i]}
 }
 
-// A partReader retains one decoded frame across adjacent groups. Its buffer
-// belongs to one query or one merge cursor.
+// partReader 在读取同一 part 的相邻行组时复用同一帧解压缓冲；
+// 底层 readBuf 归单次查询或单个合并游标独占。
 type partReader struct {
 	part  *part
 	buf   *readBuf
@@ -138,8 +138,7 @@ func (p *part) readText(sid uint32, start, end int64, dst []payloadSample, b *re
 }
 
 func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) ([]S, error) {
-	// For a fully covered single-series extent the index knows the exact
-	// count. Bound speculative allocation even when reading a damaged file.
+	// 单序列完全覆盖时索引已知精确行数；仍用 32 MiB 上限封顶，防止损坏文件头诱导一次性巨量分配。
 	if p.dir.SingleSeries(sid) && start <= p.minTs && end >= p.maxTs {
 		maxReserveRows := uint64((32 << 20) / 16)
 		if qvp.VariablePayload(p.kind) {

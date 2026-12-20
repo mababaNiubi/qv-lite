@@ -12,19 +12,26 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
+// 本文件负责单张表与库级共享 WAL（dbJournal）之间的记录封装、回放解码与启动交接。
+//
+// 单条库级 WAL 记录的载荷布局（对应一整块 ingestBlock，所有整数小端）：
+//
+//	[len u32 | 子帧 1][len u32 | 子帧 2]...    // 各子帧保留列式时间/值编码
+//	[序列定义: sid u32 | tagLen u32 | tag]*    // 本块首次引用的序列名称
+//	[定义区长度 u32]                            // 放末尾：写端顺写不用回填头；回放先读尾部还原 tag→sid 再解子帧
+//
+// 关键不变量：
+//   - 序列定义必须按 sid 连续递增声明。PrepareTag(s) 可能提前分配了未写入的 sid，因此 appendWALBlock
+//     遇到跳号时必须把中间未声明的名称一并补齐，否则恢复时 restoreSeriesNames 会判定目录损坏。
+//   - 即使某条记录里的行已全部过期，回放仍必须推进 active.maxSeq，使下次检查点覆盖这条 LSN。
+//
+// 阅读顺序：启动衔接（prepareReplay / finishStartup）→ 写入封装（finishBlockFrame / appendWALBlock）→ 恢复回放（applyWALRecord / decodeRecord / restoreSeriesNames）。
+
 // initialSchemaRevision 是建表时的初始模式版本号（标量表固定为 1）。
 const initialSchemaRevision uint32 = 1
 
-// 库级 WAL 单条记录的载荷布局（整张表的一个 ingest block，所有整数小端）：
-//
-//	[len u32 | 子帧 1][len u32 | 子帧 2]...   // 每个子帧保留时间/值列编码
-//	[序列定义: sid u32 | tagLen u32 | tag]*   // 本块首次引用的序列名
-//	[定义区长度 u32]                           // 放在末尾，恢复时先读尾部还原 tag→sid 再解子帧
-//
-// 之所以把序列定义放到块尾，是为了写端顺序构帧时不必回填帧头。
-
 func (tbl *Table) prepareReplay() error {
-	// 上一进程可能在写完 SERIES 后、同步前崩溃；先同步再回放，确保现有 ID 可依赖。
+	// 上一进程可能在写完 SERIES 记录后、同步前崩溃；先 Sync 确保恢复所依赖的既有 ID 已落盘。
 	if err := tbl.series.f.Sync(); err != nil {
 		return err
 	}
@@ -35,7 +42,7 @@ func (tbl *Table) prepareReplay() error {
 	return nil
 }
 
-// finishStartup 在库级 WAL 扫描回放全部完成后调用，释放临时状态并启动表后台协程。
+// finishStartup 在共享 WAL 扫描回放全部完成后调用：释放临时回放状态、初始化 nextDeclared 并启动后台协程。
 func (tbl *Table) finishStartup() error {
 	cutoff := tbl.replay.cutoff
 	tbl.replay = nil
@@ -48,6 +55,10 @@ func (tbl *Table) finishStartup() error {
 	tbl.startWorkers()
 	return nil
 }
+
+// -----------------------------------------------------------------------------
+// 写入封装：把子帧列表和首次引用的序列声明拼成一条共享 WAL 记录并交给 dbJournal
+// -----------------------------------------------------------------------------
 
 // finishBlockFrame 把一个列式浮点子帧追加到 dst，并在开头写入子帧字节长度。
 func (f *frameBuilder) finishBlockFrame(dst []byte, scale int) []byte {
@@ -64,8 +75,8 @@ func appendSeriesDecl(buf []byte, s *memtable.Series) []byte {
 	return append(buf, s.Tag...)
 }
 
-// appendWALBlock 在块尾附上首次引用的序列定义和模式版本，写入所属库的共享 WAL 并记录分配的 LSN。
-// 库写线程返回前，表写线程仍拥有构帧缓冲，不能复用它。
+// appendWALBlock 在块尾附上首次引用的序列声明与定义区长度，提交给所属库的 dbJournal 并更新 active.maxSeq。
+// 库写线程返回前，表写线程仍独占 walBuf，不得提前复用。
 func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 	buf := tbl.write.walBuf
 	start := len(buf)
@@ -75,7 +86,7 @@ func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 		if s.ID < tbl.nextDeclared {
 			continue
 		}
-		// PrepareTag(s) 可能提前分配了 ID；回放按 ID 连续重建目录，因此需补齐中间未写过的名称。
+		// PrepareTag(s) 可能提前分配了更高 sid；为满足回放时 sid 严格连续递增，补声明中间所有未写过的 tag。
 		if s.ID > tbl.nextDeclared {
 			if byID == nil {
 				byID = tbl.series.byID()
@@ -121,20 +132,25 @@ func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 	}
 	tbl.write.active.maxSeq = records[0].LSN
 	tbl.write.walBuf = buf
-	if qvp.VariablePayload(tbl.kind) && int64(cap(buf)) > tbl.opts.MemtableBytes {
-		// 单个完整批可能超出封表目标；行已由内存表持有，此处可释放大构帧缓冲。
+	if qvp.VariablePayload(tbl.kind) && int64(cap(buf)) > tbl.ingestTextLimit() {
+		// 单个超大变长批可能超过 MemtableBytes；行已由内存表持有，立刻释放大构帧缓冲避免长期占内存。
 		tbl.write.walBuf = nil
 		tbl.write.frame = frameBuilder{}
 	}
 	return nil
 }
 
+// -----------------------------------------------------------------------------
+// 恢复回放：先读尾部还原序列声明，再按表类型逐子帧解码还原
+// -----------------------------------------------------------------------------
+
 func (tbl *Table) applyWALRecord(lsn uint64, payload []byte) error {
 	return tbl.decodeRecord(lsn, payload, tbl.schema.Load(), false)
 }
 
 // decodeRecord 解析一条共享 WAL 记录。
-// validateOnly=true 用于有界内存表的首轮扫描：只还原序列目录并校验行，避免尾部仍可能损坏时提前提交前缀。
+// validateOnly=true 仅供启用 WriteBufferBytes 的首轮扫描（见 table_mem_budget_recovery.go）：
+// 只验证尾部序列声明、行数不超 maxBatchRows 及每帧编码合法性，避免尾部仍可能损坏时提前提交前缀。
 func (tbl *Table) decodeRecord(lsn uint64, payload []byte, schema *tableSchema, validateOnly bool) error {
 	rp := tbl.replay
 	if lsn <= tbl.man.watermark || lsn <= tbl.write.active.maxSeq || len(payload) < 4 {
@@ -204,11 +220,13 @@ func (tbl *Table) decodeRecord(lsn uint64, payload []byte, schema *tableSchema, 
 	if b := tbl.write.budget; b != nil {
 		b.add(tbl.write.active.Settle())
 	}
-	// 即使整块数据都已过期，也要推进 maxSeq，使下次检查点覆盖这条 LSN。
+	// 即使本块全部数据都已过期，也要推进 maxSeq，使下次检查点覆盖这条 LSN。
 	tbl.write.active.maxSeq = lsn
 	return nil
 }
 
+// restoreSeriesNames 还原记录尾部的序列定义区。
+// 若 ID 已存在则校验名称一致；若是新 ID 则强制要求严格等于 nextID 且名称未重复（防跳号/串名）。
 func (tbl *Table) restoreSeriesNames(defs []byte) error {
 	for len(defs) > 0 {
 		if len(defs) < 8 {

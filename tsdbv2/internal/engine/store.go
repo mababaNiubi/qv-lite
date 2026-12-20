@@ -10,8 +10,19 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// Store 管理多库根目录及 CATALOG 文件（同时充当实例独占锁）。
-// Close 会排干所有已打开的数据库并释放实例锁。
+// 本文件是整个 V2 存储实例的顶层入口（Store）。
+//
+// 对象职责与生命周期：
+//   - Store：管理多库根目录与 CATALOG 登记表（该文件兼作整个实例的独占进程锁）。
+//     OpenStore 初始化或读取 CATALOG → 按需 CreateDatabase / Database 懒打开 → Close 排干所有已打开库并放锁。
+//   - databaseSlot：为单个数据库提供独立初始化锁，使多个协程并发打开同一库时只执行一次恢复，
+//     同时不阻塞其他库的打开。
+//
+// 关键不变量：
+//   - 每个新建数据库生成 16B 随机 Identity，同时写入父 CATALOG 记录和子 TABLES 文件头；
+//     防止把无关库恢复进相同数字目录（如 db-1）时因表 ID 相同而串库。
+//   - 已发布数据库的目录必含 wal/ 子目录；缺失说明拷贝不完整，必须拒开，绝不新建空日志掩盖数据丢失。
+
 type Store struct {
 	mu       sync.Mutex
 	dir      string
@@ -21,14 +32,13 @@ type Store struct {
 	closed   bool
 }
 
-// databaseSlot 保证并发打开同一个库时共享一次恢复结果，同时不阻塞其他库的打开。
 type databaseSlot struct {
 	mu     sync.Mutex
 	db     *Database
 	closed bool
 }
 
-// OpenStore 打开多库多表根目录；若目录为空则初始化新的 CATALOG。
+// OpenStore 打开多库多表根目录；若目录为空则初始化新的 CATALOG 文件。
 func OpenStore(dir string, opts Options) (*Store, error) {
 	if opts.WriteBufferBytes != 0 && opts.WriteBufferBytes < 64<<10 {
 		return nil, ErrWriteBufferOptions
@@ -55,8 +65,7 @@ func OpenStore(dir string, opts Options) (*Store, error) {
 				reg, err = openNamedRegistry(dir, "CATALOG", false, nil)
 			}
 		} else {
-			// A racing first Open may have installed the catalog between our
-			// initial lookup and ReadDir. An unrelated nonempty root still fails.
+			// 初次探测到 ReadDir 之间，另一并发 Open 可能刚建好了 CATALOG；若仍是不相关非空目录则继续报错。
 			reg, err = openNamedRegistry(dir, "CATALOG", false, nil)
 		}
 	}
@@ -66,7 +75,7 @@ func OpenStore(dir string, opts Options) (*Store, error) {
 	return &Store{dir: dir, opts: opts, registry: reg, open: make(map[uint32]*databaseSlot)}, nil
 }
 
-// CreateDatabase durably publishes a new empty, named database.
+// CreateDatabase 持久化发布一个新的空命名数据库（子目录、TABLES 与共享 WAL 目录就绪后才写入 CATALOG）。
 func (s *Store) CreateDatabase(name string) (*Database, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -77,8 +86,7 @@ func (s *Store) CreateDatabase(name string) (*Database, error) {
 	if err != nil {
 		return nil, err
 	}
-	// An unrelated database restored into this numeric directory may have
-	// the same table IDs. Bind both catalogs before recovery touches any data.
+	// 生成随机 Identity 绑定父 CATALOG 与子 TABLES，防止目录替换后表 ID 撞号误认。
 	d.Identity = make([]byte, 16)
 	if _, err = rand.Read(d.Identity); err != nil {
 		return nil, err
@@ -102,7 +110,7 @@ func (s *Store) CreateDatabase(name string) (*Database, error) {
 	return db, nil
 }
 
-// Database opens an existing database. Other databases remain unopened.
+// Database 按名称懒打开已存在的数据库（其他数据库保持未打开状态）。
 func (s *Store) Database(name string) (*Database, error) {
 	s.mu.Lock()
 	if s.closed {
@@ -120,6 +128,7 @@ func (s *Store) Database(name string) (*Database, error) {
 		s.open[d.ID] = slot
 	}
 	s.mu.Unlock()
+
 	slot.mu.Lock()
 	defer slot.mu.Unlock()
 	if slot.closed {
@@ -133,8 +142,7 @@ func (s *Store) Database(name string) (*Database, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A published database always owns this directory. Missing storage is
-	// evidence of an incomplete copy and must never create a fresh journal.
+	// 已发布数据库必须有 wal/ 目录；缺失说明目录拷贝残缺，绝不新建空 WAL。
 	info, err := os.Stat(filepath.Join(dir, "wal"))
 	if err == nil && !info.IsDir() {
 		err = errCorrupt
@@ -151,7 +159,7 @@ func (s *Store) Database(name string) (*Database, error) {
 	return db, nil
 }
 
-// Close drains writes before releasing the shared logs and store lock.
+// Close 先排干所有已打开数据库的写入与共享日志，最后释放 Store 实例锁。
 func (s *Store) Close() error {
 	s.mu.Lock()
 	if s.closed {

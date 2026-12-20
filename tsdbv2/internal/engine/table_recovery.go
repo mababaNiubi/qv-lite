@@ -11,14 +11,18 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// recover 按以下固定顺序恢复单张表（发生在启动后台协程与共享 WAL 回放之前）：
-//  1. 读 MANIFEST（获取生效 part 集合、水位、过期线、SERIES 持久长度）
-//  2. 读并校验 SERIES（截断末尾半条记录，验证 QVS1 头与 tableID）
-//  3. archives.Discover 只读扫描 data/*.qvp，建立 partID → 文件偏移映射（此时不删不截，防止误伤）
-//  4. restoreParts 校验每个生效 part 的头尾/版本/分区间隔；仅确认损坏/截断的区另存为 *.bad 并记入 MANIFEST 移除，
-//     缺失文件、不支持的版本或分区间隔冲突直接报错拒开，保留现场
-//  5. archives.Reconcile 修剪归档尾部未认领字节；removeOrphans 删除残留 .qv-extent-*.tmp
-//  6. prepareReplay 同步 SERIES 并计算本次回放过期下界 cutoff
+// 本文件负责单张表的启动恢复（在所属 Database 回放共享 WAL 与启动后台协程之前执行）。
+//
+// 固定恢复顺序（每一步都依赖前一步的校验结果）：
+//  1. readManifest       读取 MANIFEST，取得生效 part 集合、水位、过期线与 SERIES 持久长度（此时不改盘）。
+//  2. openSeriesCatalog  读取并校验 SERIES 头、tableID 与必要前缀，截断末尾半条记录。
+//  3. archives.Discover  只读扫描 data/*.qvp 建立 partID → 偏移映射（先不删不截，防止误伤现场）。
+//  4. restoreParts       逐个校验生效 part 的索引/版本/分区间隔：
+//                        - 仅确认损坏/截断（errCorrupt / EOF / UnexpectedEOF）的区先另存为 *.bad 再从 MANIFEST 移出；
+//                        - 缺失文件、不支持的版本、OS 错误或分区间隔冲突直接报错拒开，保留原现场。
+//  5. archives.Reconcile 裁掉归档尾部未被 MANIFEST 认领的字节；removeOrphans 删除残留 .qv-extent-*.tmp。
+//  6. prepareReplay      先 Sync SERIES，再计算本次共享 WAL 回放过期下界 cutoff。
+
 func (tbl *Table) recover() error {
 	var err error
 	tbl.man, err = readManifest(filepath.Join(tbl.dir, "MANIFEST"))
@@ -49,19 +53,19 @@ func (tbl *Table) recover() error {
 
 func (tbl *Table) restoreParts() error {
 	s := &snapshot{active: tbl.write.active, expireBefore: tbl.man.expireBefore}
-	// Check versions before changing any live manifest entry.
 	type damagedPart struct {
 		ref   partRef
 		cause error
 	}
 	var damaged []damagedPart
 	interval := tbl.opts.PartitionInterval
+	// 先检查全部生效 part 的版本与分区间隔，确认无不可恢复错误后才修改 MANIFEST。
 	for ref := range tbl.man.live {
 		tbl.parts.nextID.Store(max(tbl.parts.nextID.Load(), ref.ID+1))
 		p, err := tbl.parts.open(ref)
 		if err != nil {
-			// A missing file, an unsupported format, or an OS error may be
-			// recoverable. Only quarantine a file proven corrupt or truncated.
+			// 文件缺失、未知格式版本或系统 I/O 错误可能是人为/环境问题，必须拒开；
+			// 仅当确认正文已损坏或截断时才隔离为 *.bad。
 			if !errors.Is(err, errCorrupt) && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 				return fmt.Errorf("tsdbv2: open extent %d in partition %d: %w", ref.ID, ref.Partition, err)
 			}
@@ -88,8 +92,8 @@ func (tbl *Table) restoreParts() error {
 	return nil
 }
 
-// Save the damaged body before publishing its removal. A failure leaves the
-// manifest reference intact so the next Open can retry.
+// quarantine 先完整保存损坏的 QVP2 正文到 *.bad 并同步，再向 MANIFEST 追加移除记录；
+// 若中途失败，MANIFEST 引用保持不动，下次 Open 可安全重试。
 func (tbl *Table) quarantine(ref partRef, cause error) error {
 	path := filepath.Join(partitionDir(tbl.dir, ref.Partition), partName(ref.ID))
 	span, ok := tbl.parts.archives.Lookup(ref)
@@ -108,7 +112,7 @@ func (tbl *Table) quarantine(ref partRef, cause error) error {
 	return nil
 }
 
-// 归档已完成对账，只清理写入中断的暂存文件。
+// removeOrphans 在归档对账完成后删除写入中断遗留的暂存文件（.qv-extent-*.tmp）。
 func (s *partStore) removeOrphans() error {
 	root := filepath.Join(s.root, "data")
 	entries, err := os.ReadDir(root)
@@ -125,8 +129,6 @@ func (s *partStore) removeOrphans() error {
 	return nil
 }
 
-// Preserve only this damaged QVP2 body. Defer changing the manifest until
-// the copy is complete, so recovery can safely retry after an interruption.
 func preserveDamaged(r io.Reader, path string) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {

@@ -17,6 +17,13 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
+// 本文件实现实例级 CATALOG 与库级 TABLES 共用的追加式 JSON 登记表（namedRegistry）。
+//
+// 生命周期与限制：
+//   - openNamedRegistry 获取文件独占锁（兼作实例锁或库锁）→ 创建文件头或全量回放（截断半截尾记录）；
+//   - 运行期仅 DDL（建库 / 建表 / AddFields）会同步追加；
+//   - 关闭由持有者直接释放 owner 锁（Store.Close / Database.close）。
+//
 // 文件格式（所有整数均为小端，校验和均为 CRC32C）：
 //
 //	CATALOG（实例级，登记数据库）：
@@ -28,7 +35,7 @@ import (
 //	每条记录（CATALOG 与 TABLES 共用）：
 //	  [正文长度 u32(4B)] [正文 CRC u32(4B)] [前8B帧头 CRC u32(4B)] [JSON 正文]
 //
-// 单独校验前 8B 帧头，避免损坏的长度字段伪装成“写了一半的尾记录”而截断后续合法记录。
+// 单独校验前 8B 帧头，避免损坏的长度字段伪装成“写了一半的尾记录”而误截后续合法记录。
 const (
 	catalogHeaderMagic       = "QVDB0002"
 	tablesHeaderMagic        = "QVTB0002"

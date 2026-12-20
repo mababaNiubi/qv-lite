@@ -14,10 +14,9 @@ var (
 	queryThreadCycleTimeP = kernel32P.NewProc("QueryThreadCycleTime")
 )
 
-// threadCPUNanos is the CPU time, user and kernel, of the calling OS
-// thread. The worker is locked to one thread, so this is what it costs.
+// threadCPUNanos 返回当前调用 OS 线程累计的用户态+内核态 CPU 时间（写线程已锁 OS 线程）。
 func threadCPUNanos() int64 {
-	// The current thread's pseudo-handle is (HANDLE)-2.
+	// 当前线程伪句柄在 Windows 上固定为 (HANDLE)-2。
 	const currentThread = ^uintptr(1)
 	var creation, exit, kernel, user syscall.Filetime
 	r, _, _ := getThreadTimesP.Call(currentThread, uintptr(unsafe.Pointer(&creation)), uintptr(unsafe.Pointer(&exit)),
@@ -31,11 +30,8 @@ func threadCPUNanos() int64 {
 	return (ticks(kernel) + ticks(user)) * int64(time.Nanosecond)
 }
 
-// threadCycles is the cycle count of the calling OS thread, as the processor
-// books it while the thread runs. Unlike the CPU time it is not quantised to
-// the clock interrupt's 15.625 ms, so a short run can be measured; it does
-// not convert to nanoseconds exactly, since the rate is not the core's
-// frequency at the time. threadCyclesPerSecond calibrates it.
+// threadCycles 返回当前 OS 线程的 CPU 周期计数（不受 15.625ms 时钟中断量化影响，适合测量短批）。
+// 因核心动态调频，不能精确换算纳秒，需由测试侧 threadCyclesPerSecond 标定。
 func threadCycles() uint64 {
 	const currentThread = ^uintptr(1)
 	var cycles uint64

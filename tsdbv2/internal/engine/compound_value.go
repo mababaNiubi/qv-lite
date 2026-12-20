@@ -13,6 +13,10 @@ import (
 	"github.com/mababaNiubi/variant"
 )
 
+// 本文件把外部 Variant 编码成 Unknown / Structure 表的紧凑字节载荷（解码与校验见 compound_read.go）。
+// 关键不变量：字段按父结构内声明顺序编成 1-based 永久 ID，并在写入载荷时按 ID 升序排列；
+// 嵌套子对象先预留 1B 长度前缀，仅在正文 >= 128B 时后移字节填入更宽的 varint 长度。
+
 var ErrStructureTooLong = errors.New("tsdbv2: packed structure exceeds maximum stored byte length")
 var ErrUnknownField = errors.New("tsdbv2: undeclared structure field")
 
@@ -125,8 +129,8 @@ func (enc *compoundEncoder) object(dst []byte, v variant.Variant, fields []Field
 	if v.Type() != variant.TypeMap {
 		return nil, ErrValueType
 	}
-	// Even a null needs one byte each for its ordinal, length and qvp.Cell tag.
-	// Reject an impossible wide value before growing or sorting its scratch.
+	// 即便 null 字段也要占“序号 + 长度 + Cell 标签”共 3 字节；
+	// 在扩张切片或排序之前先拒绝不可能装进 MaxStructureBytes 的过宽对象。
 	if v.Len() > (enc.maxEnd-len(dst)-1)/3 {
 		return nil, ErrStructureTooLong
 	}
@@ -175,8 +179,7 @@ func (enc *compoundEncoder) object(dst []byte, v variant.Variant, fields []Field
 			}
 			dst = qvp.AppendFieldCell(dst, p.id, c)
 		} else {
-			// Reserve the common one-byte length. Only a nested object of
-			// 128 bytes or more needs to shift its body for a wider prefix.
+			// 常见子对象 < 128B，先预留 1B 长度前缀；仅 >= 128B 时把正文后移以填入更宽 varint。
 			dst = binary.AppendUvarint(dst, uint64(p.id))
 			pos := len(dst)
 			dst = append(dst, 0)

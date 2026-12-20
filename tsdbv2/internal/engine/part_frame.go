@@ -6,8 +6,8 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// readBuf carries frame and row-group scratch across the extents of one
-// query. Merge cursors own separate buffers and bypass the query cache.
+// readBuf 在单次查询访问多个 part 时复用压缩/解压帧和行组解码缓冲。
+// 合并游标持有独立 readBuf 并置 cache=nil，绕过前台查询帧缓存。
 type readBuf struct {
 	cache     *frameCache
 	comp, raw []byte
@@ -46,17 +46,14 @@ func (p *part) frame(i int, b *readBuf) ([]byte, error) {
 	if off < qvp.HeaderSize || off+qvp.FrameHeaderSize > p.dirOff {
 		return nil, errCorrupt
 	}
-	// The directory holds every frame's compressed length, so the end of
-	// this frame is known: it is the next frame's offset, or the
-	// directory's.
+	// 目录保存了每帧压缩长度，因此帧尾就是下一帧起点（或目录起点）。
 	end := p.dirOff
 	if i+1 < len(p.foff) {
 		end = p.foff[i+1]
 	}
 	n := end - off
 	if n < qvp.FrameHeaderSize || n > 1<<20 {
-		// Whole groups can cross the frame target. Reject impossible lengths
-		// before growing the compressed read buffer.
+		// 整组可能略超帧目标，但在扩张压缩读缓冲前先拒绝明显非法的帧长度。
 		return nil, errCorrupt
 	}
 	if cap(b.comp) < int(n) {

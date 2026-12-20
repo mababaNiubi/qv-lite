@@ -23,9 +23,9 @@ type partWriter struct {
 	groupRows      int
 	merged         bool
 	pos            int64
-	raw            []byte // current frame, before compression
+	raw            []byte // 当前尚未封帧压缩的原始字节
 	comp           []byte
-	fastFrame      bool // previous completed frame saved less than 1/16 at the outer layer
+	fastFrame      bool // 上一帧原长 >= 4 KiB 且外层压缩节省不足 1/16，本帧先切快速档
 	compLens       []int32
 	frames         int
 	g              qvp.Group
@@ -52,8 +52,7 @@ func (pw *partWriter) groupRoom() int {
 	return pw.groupRows - pw.g.Rows()
 }
 
-// addMemRows transposes just the rows that will go into the next group.
-// addRun on the group consumes both columns before either is reused.
+// addMemRows 只把能放进当前行组的那一段行转置到暂存切片（qvp.Group.AddWords 会立刻消费这两列）。
 func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
 	if qvp.VariablePayload(pw.store.kind) {
 		return pw.addMemPayload(sid, rows, buf, source)
@@ -72,8 +71,7 @@ func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, sour
 	return nil
 }
 
-// closeGroup appends the row group to the current frame, opening a new
-// frame first when it would not fit.
+// closeGroup 把当前行组追加进待压缩帧 raw；若会超过帧目标大小则先发出上一帧。
 func (pw *partWriter) closeGroup() {
 	g := &pw.g
 	if g.Runs() == 0 {
@@ -102,7 +100,7 @@ func (pw *partWriter) emitFrame() {
 		pw.raw = pw.raw[:0]
 		return
 	}
-	pw.frames++ // directory entries use submission order, even while earlier jobs are in flight
+	pw.frames++ // 目录项按提交顺序编号，即便启用了并发压缩池也严格保序
 	if pw.pool != nil {
 		pw.raw = pw.pool.submit(pw, pw.raw)
 		return
@@ -113,8 +111,7 @@ func (pw *partWriter) emitFrame() {
 }
 
 func (pw *partWriter) writeFrame(raw, comp []byte) {
-	// Nearby row groups usually have a similar value distribution. Still
-	// compress each frame, so a change of series can immediately save space.
+	// 相邻行组通常数值分布接近，但仍逐帧尝试压缩，一旦序列切换立刻能省空间。
 	pw.fastFrame = len(raw) >= 4<<10 && len(raw)-len(comp) < len(raw)/16
 	codec := pw.store.frameCodec()
 	if len(comp) >= len(raw) {
@@ -126,7 +123,7 @@ func (pw *partWriter) writeFrame(raw, comp []byte) {
 	pw.write(comp)
 }
 
-// finish completes the extent before publishing its bytes to the archive.
+// finish 刷完暂存载荷、最后行组与压缩任务，写出稀疏目录、文件尾并回填文件头。
 func (pw *partWriter) finish() error {
 	if err := pw.flushPayload(); err != nil {
 		return err
@@ -168,8 +165,7 @@ func (pw *partWriter) seal() (*part, error) {
 	if err := pw.image.Close(); err != nil {
 		return nil, err
 	}
-	// The writer is finished. Its directory is now owned by the immutable
-	// part, and readers open the archive lazily at their first data frame.
+	// 写入已结束，直接把内存里的稀疏目录交给不可变 part，读者首次读数据帧时再懒打开归档文件。
 	p := pw.store.archivedPart(ref, span)
 	p.dir = pw.dir
 	if err := p.indexFrames(pw.layout, pw.compLens); err != nil {

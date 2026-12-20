@@ -13,27 +13,35 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// MANIFEST 文件格式（每张表一份追加式提交账本，小端，CRC32C）：
+// 本文件实现表级提交账本 MANIFEST（每张表一份，决定哪些 part 正式生效）。
+//
+// 生命周期与关键不变量：
+//   - 打开先调 readManifest（只读扫描重建 live/watermark/expireBefore/seriesBytes，不改盘，
+//     防止后续发现缺失 part 或未知 QVP2 版本时误改写原现场）。
+//   - 全部校验通过后再调 openAppend：清理 .tmp、截断半截尾记录 tornAt、超过 manifestRewriteAt(1024) 条时
+//     原子重写压缩为 1 条记录，最后以 O_APPEND 打开供运行期追加。
+//   - 一条记录代表一次原子提交（刷盘 / 合并 / 过期）；append 必须同步 fsync 成功，它也是库级 WAL 回收的唯一依据。
+//   - 若 append 中途失败（appendErr != nil），后续追加全部快速失败，必须重启恢复。
+//
+// 文件格式（小端，CRC32C）：
 //
 //	每条记录：[正文长度 u32(4B)] [正文 CRC u32(4B)] [正文]
 //	正文（全 uvarint）：
 //	  watermark | addsCount | (partID, partition)* | removesCount | (partID, partition)*
 //	  | expireBefore | seriesBytes
-//
-// 一条记录代表一次原子提交（刷盘 / 合并 / 过期）；重开时记录数超过 1024 会压缩重写为 1 条。
+
 const manifestRewriteAt = 1024
 
-// partRef identifies a logical extent independently of its physical archive.
+// partRef 逻辑标识一个 part（与它所在的物理归档文件解耦）。
 type partRef = archive.Ref
 
-// manRecord is one atomic commit: the parts it adds, the parts it retires
-// and the WAL sequence up to which everything is now on disk.
+// manRecord 描述一次原子提交：新增/退休的 part 集合、已落盘的最高共享 WAL 水位、过期线与 SERIES 持久长度。
 type manRecord struct {
 	watermark    uint64
 	adds         []partRef
 	removes      []partRef
-	expireBefore int64  // 过期下界，每条记录都携带
-	seriesBytes  uint64 // durable length of a table's SERIES at checkpoint
+	expireBefore int64  // 单调不减的过期下界，每条记录都携带
+	seriesBytes  uint64 // 检查点时刻 SERIES 文件必须达到的最小字节长度
 }
 
 func (r *manRecord) encode(dst []byte) []byte {
@@ -92,25 +100,21 @@ func (r *manRecord) decode(src []byte) error {
 	return nil
 }
 
-// manifest is the append-only log of committed records. Each record is
-// length-prefixed and checksummed; replay stops at the first bad one. One
-// record is one atomic commit: a part exists for readers exactly when a
-// record naming it is in this log.
+// manifest 维护表的追加式提交账本。
 type manifest struct {
 	path         string
 	f            *os.File
 	records      int
 	live         map[partRef]struct{}
 	mu           sync.Mutex
-	watermark    uint64 // highest committed WAL sequence
+	watermark    uint64 // 已持久化提交的最高共享 WAL LSN
 	seriesBytes  uint64
 	expireBefore int64
-	tornAt       int64 // first incomplete record, or -1
-	appendErr    error // a partial append or an uncertain sync requires recovery
+	tornAt       int64 // 末尾半条记录的起始偏移；无截断时为 -1
+	appendErr    error // 一旦出现部分写入或同步结果不确定，后续追加一律拒绝
 }
 
-// Read the visible set without modifying the log. A missing extent or
-// unsupported QVP2 version must leave even a compactable manifest intact.
+// readManifest 只读解析 MANIFEST，不修改文件（防止发现缺区或版本冲突时破坏原账本）。
 func readManifest(path string) (*manifest, error) {
 	m := &manifest{path: path, tornAt: -1}
 	data, err := os.ReadFile(path)
@@ -169,7 +173,7 @@ func (m *manifest) openAppend() error {
 	return nil
 }
 
-// compact replaces the log with one record that adds the live set.
+// compact 把当前所有生效 part、水位、过期线与 SERIES 长度重写为单条记录，原子替换原 MANIFEST。
 func (m *manifest) compact() error {
 	refs := make([]partRef, 0, len(m.live))
 	for r := range m.live {
@@ -212,7 +216,7 @@ func manifestFrame(rec *manRecord) []byte {
 	return buf
 }
 
-// 清单是库级 WAL 回收的依据，写入成功必须包含文件同步。
+// append 同步追加一条提交记录。清单是库级 WAL 回收依据，返回 nil 必须包含 fsync 成功。
 func (m *manifest) append(rec *manRecord) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -235,9 +239,7 @@ func (m *manifest) append(rec *manRecord) error {
 	return nil
 }
 
-// currentWatermark returns the WAL sequence up to which everything is on
-// disk. Records that do not flush anything, such as merges and expiry,
-// carry it unchanged.
+// currentWatermark 返回已落盘数据覆盖的最高 WAL LSN；合并、过期等不刷盘的提交原样携带该值。
 func (m *manifest) currentWatermark() uint64 {
 	m.mu.Lock()
 	defer m.mu.Unlock()

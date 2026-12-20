@@ -14,15 +14,23 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
 )
 
-// SERIES 文件格式（每张表一份，小端，CRC32C；兼作该表的进程独占锁）：
+// 本文件维护单张表的序列目录（tag ↔ sid）及其持久化文件 SERIES（兼作该表的进程独占锁）。
+//
+// 生命周期与关键不变量：
+//   - 建表时由 initTableFiles 写入 16B 文件头；打开时 openSeriesCatalog 校验 tableID 与 MANIFEST 要求的最小字节前缀 required，
+//     并截断末尾半条未写完的记录。
+//   - 运行期只增不改：sid 从 0 严格连续递增（同时等于当前序列总数）；
+//     热路径查 1024 槽起跳的无锁直映缓存（冲突回退查 256 分片 RWMutex map），超过 1/4 负载时扩容重建缓存（上限 2^26 槽）。
+//   - 新建序列先暂存 pending，必须在 MANIFEST 检查点提交前调 flushPending + sync 落盘，
+//     保证共享 WAL 旧段回收后仍能通过 sid 还原 tag 名。
+//
+// SERIES 文件格式（小端，CRC32C）：
 //
 //	[16B 文件头: "\x00\x00\x00\x00QVS1"(8B) | tableID u32(4B) | 前12B CRC(4B)]
 //	[记录 1][记录 2]...
 //
 //	每条记录：
 //	  [正文长度 u32(4B) = 4+len(tag)] [正文 CRC u32(4B)] [sid u32(4B)] [tag 字节]
-//
-// 新序列记录在 MANIFEST 检查点前同步落盘，保证 WAL 回收后仍能通过 sid 还原 tag 名。
 const (
 	seriesFileMagic      = "\x00\x00\x00\x00QVS1"
 	seriesFileHeaderSize = 16

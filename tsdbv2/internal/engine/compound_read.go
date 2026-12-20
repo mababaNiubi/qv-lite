@@ -11,8 +11,8 @@ func unpackTableValue(schema *tableSchema, packed string) (variant.Variant, erro
 	return readTableCell(schema, packed, true)
 }
 
-// WAL replay validates stored types and field IDs against the schema revision
-// carried by that record. It can install the already packed bytes directly.
+// 本文件解码并校验 Unknown / Structure 表的紧凑字节载荷（编码见 compound_value.go）。
+// readTableCell 在 materialize=false 时仅按记录携带的历史模式校验类型与字段 ID（WAL 回放复用原字节）。
 func readTableCell(schema *tableSchema, packed string, materialize bool) (variant.Variant, error) {
 	if schema == nil {
 		return variant.Variant{}, errCorrupt

@@ -10,8 +10,7 @@ import (
 
 const interprocessTableLock = false
 
-// On ports without a native writer lock here, protect concurrent DBs in
-// this process. Cross-process writers require a platform with a native lock.
+// 在缺少原生写锁的平台上仅做进程内互斥；跨进程并发写需要原生文件锁支持。
 var localTables = struct {
 	sync.Mutex
 	owners map[*localTable]os.FileInfo

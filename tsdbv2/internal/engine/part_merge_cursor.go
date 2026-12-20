@@ -4,34 +4,32 @@ import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 
 import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 
-// mergeRun is one series' rows inside the row group a cursor has loaded.
+// mergeRun 表示当前已解码行组中属于某一条序列的连续行区间。
 type mergeRun struct {
 	sid    uint32
 	off, n int
 }
 
-// partCursor walks a part in (series, timestamp) order, one row group at a
-// time. Parts are written in that order, so the walk is sequential.
+// partCursor 按 (sid, timestamp) 顺序逐行组流式遍历一个 part（part 写入时即按该顺序排列）。
 type partCursor struct {
 	reader partReader
 	decode qvp.MergeScratch
-	entry  int        // next directory entry to load
-	runs   []mergeRun // runs of the loaded row group
-	TS     []int64    // their rows, concatenated
+	entry  int        // 下一个待加载的目录项下标
+	runs   []mergeRun // 当前已加载行组内的各序列 run
+	TS     []int64    // 当前行组拼接后的时间戳切片
 	val    columncodec.Column
-	pos    int // consumed rows in the current run
-	cur    int // run handed out next
+	pos    int // 当前 run 已消费行数
+	cur    int // 当前正在吐出的 run 下标
 }
 
-// load makes the next run available, reading the next row group, and the
-// next frame when the group needs one.
+// load 确保当前有可消费的 run；需要时读取下一行组或下一压缩帧。
 func (c *partCursor) load() error {
 	dir := &c.reader.part.dir
 	for c.cur >= len(c.runs) {
 		if c.entry >= dir.N {
 			return nil
 		}
-		clear(c.val.Text) // allow strings from the previous group to be collected
+		clear(c.val.Text) // 清空旧字符串指针，使上一行组的文本可被 GC 回收
 		c.val.Words, c.val.Text = c.val.Words[:0], c.val.Text[:0]
 		c.runs, c.TS = c.runs[:0], c.TS[:0]
 		group := groupAt(dir, c.entry)

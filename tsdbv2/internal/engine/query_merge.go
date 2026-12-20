@@ -5,12 +5,19 @@ import (
 	"slices"
 )
 
+// 本文件实现查询多来源归并（mergeSamples），来源切片按“新 → 旧”传入（priority 越小越新）。
+//
+// 优化要点：
+//   - 常规堆归并每吐出 1 个点都要下沉堆；这里每次取堆顶来源 s 和竞争对手最小首时间戳 next，
+//     一口气把 s 中所有严格小于 next 的整段前缀直接 append 到 out（只做一次二分找截点）。
+//   - 若 s 的首行时间戳等于 out 末尾（说明更优先的较新来源已经吐出过该时间戳），直接跳过 s[0]。
+
 type timestamped interface{ timestamp() int64 }
 
 type sampleSource[S timestamped] struct {
 	rows     []S
 	first    int64
-	priority int // smaller is newer
+	priority int // 下标越小越新，同时间戳时优先保留
 }
 
 func compareSource[S timestamped](a, b sampleSource[S]) int {
@@ -20,8 +27,7 @@ func compareSource[S timestamped](a, b sampleSource[S]) int {
 	return cmp.Compare(a.priority, b.priority)
 }
 
-// Only the earliest source advances. Place its successor under the
-// smaller child until the root heap order is restored.
+// replaceEarliest 仅在堆顶来源推进后重新维护最小堆序（无需完整 pop + push）。
 func replaceEarliest[S timestamped](h []sampleSource[S], s sampleSource[S]) {
 	i := 0
 	for child := 1; child < len(h); child = 2*i + 1 {
@@ -37,9 +43,7 @@ func replaceEarliest[S timestamped](h []sampleSource[S], s sampleSource[S]) {
 	h[i] = s
 }
 
-// mergeSamples 归并多个已经各自有序且去重的查询来源（sources 下标越小越新）。
-// 优化点：每次看堆顶来源和下一个竞争来源的起始时间戳 next，一口气整段追加所有 < next 的前缀行，
-// 避免逐点出堆/入堆；若首行时间戳等于已输出最后一行，直接跳过（较新来源已在前面输出）。
+// mergeSamples 归并多个各自有序且去重的查询来源（sources 下标越小越新）。
 func mergeSamples[S timestamped](sources [][]S) []S {
 	h := make([]sampleSource[S], 0, len(sources))
 	total := 0
@@ -49,13 +53,15 @@ func mergeSamples[S timestamped](sources [][]S) []S {
 			total += len(rows)
 		}
 	}
-	slices.SortFunc(h, compareSource[S]) // a sorted slice also satisfies heap order
+	// 完全升序的切片本身就是合法的最小堆，省去额外 heapify。
+	slices.SortFunc(h, compareSource[S])
 	out := make([]S, 0, total)
 	for len(h) > 0 {
 		s := h[0]
 		rows := s.rows
 		n := len(rows)
 		if len(h) > 1 {
+			// 堆顶的直接子节点 h[1]（及 h[2]）中必含除 h[0] 外首时间戳最小的来源。
 			next := h[1].first
 			if len(h) > 2 {
 				next = min(next, h[2].first)

@@ -12,10 +12,60 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
+// 本文件是单表引擎 Table 的总览入口：数据结构、文件索引、锁顺序契约、建表初始化与后台协程启动。
+//
+// Table 生命周期：
+//   openTable（取表锁 → 恢复 MANIFEST/SERIES/归档 → 建空内存表与回放状态 replay）
+//     → 所属 Database 扫描共享 WAL 并回调 decodeRecord
+//     → finishStartup（table_wal.go：释放 replay、按 Retention 推过期线、startWorkers 启动 3 个后台协程）
+//     → 正常读写（调用方线程 / ingestLoop / flushLoop / ageLoop）
+//     → close（table_close.go：排干入队 → 封尾表 → 排干刷盘 → 停协程 → 同步 → 关闭句柄）
+//
+// Table 的方法按子流程拆在 table_*.go 中（各文件顶部都有职责/生命周期说明）：
+//
+//	写入路径：
+//	  table_write.go               浮点入口 (Write/WriteBatch)、写线程主步骤 (ingestBlock/appendWALAndPublish)
+//	  table_write_prepared.go      预解析句柄快路径 (PrepareTag/PrepareTags/WriteRef/WriteBatchRefs)
+//	  table_write_scalar.go        ValueTable 入口分发 (writeValueBatch) 与 Int/Bool 子帧编解码
+//	  table_write_payload.go       变长载荷表 (String/Unknown/Structure) 入队、子帧编解码与回放
+//	  table_ingest.go              调用方到写线程的有界接入队列 (reserveBatch/acceptBatch/ingestLoop/waitIngest)
+//	  table_wal.go                 共享 WAL 记录封装与尾随序列声明 (appendWALBlock/decodeRecord/restoreSeriesNames)
+//	  table_mem_budget.go          表级写内存预算 (WriteBufferBytes 预留、结算、归还与压力封表)
+//	  table_mem_budget_recovery.go 有界内存表的两阶段恢复回放
+//
+//	刷盘、合并与过期：
+//	  table_flush.go               封表触发与后台刷盘循环 (sealLocked/Flush/flushLoop/ageLoop)
+//	  table_flush_rows.go          内存表按分区拆分与有序 run 归并去重
+//	  table_commit.go              原子提交流程 (SERIES 同步 → 写 QVP2 → 同步 WAL → MANIFEST → 换快照 → 回收 WAL)
+//	  table_merge.go               单分区生效 part 数 > MaxParts 时流式合并为 1 个
+//	  table_expire.go              单调推进过期下界并退休整分区
+//
+//	查询与视图：
+//	  table_query.go               范围查询 Query 与内存表 run 二分
+//	  table_latest.go              末值查询 QueryLatest 与内存优先短路
+//	  table_snapshot.go            无锁读快照的引用计数与视图切换
+//	  table_memtable.go            对 memtable.Table 的轻量封装 (tableBuffer)
+//	  table_view.go                对外 ValueTable 视图与值类型转换边界
+//
+//	生命周期：
+//	  table_recovery.go            表级启动恢复、损坏 part 隔离 (*.bad) 与暂存文件清理
+//	  table_close.go               正常关闭排干 (close) 与测试用模拟崩溃 (abortWorkers)
+//
+// 锁顺序约定（严禁反序加锁，避免死锁）：
+//  1. closeMu     只串行化 close 与 PrepareTag(s)
+//  2. filesMu     读锁保护查询和 Sync，写锁仅供 closeFiles 销毁句柄
+//  3. mergeMu     串行发布 publishFlush / mergeIfNeeded / Expire（内含 view.mu）
+//  4. write.mu    串行化写线程 ingestBlock 与封表 sealLocked（内可拿 flush.mu 和 view.mu）
+//  5. ingest.mu   只保护接入队列、seq/done 和表内存预算；等待 cond 时会释放，绝不在持有它时拿 write.mu/flush.mu
+//  6. flush.mu    只保护封表队列和 running 状态；真正压缩与写盘都在锁外执行
+//  7. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
+//
+// 共享 WAL 的写入、同步与段回收统一由所属 Database 的 dbJournal 协调。
+
 // Point 是写入浮点表的单个采样点。
 type Point struct {
 	Tag       string
-	Timestamp int64 // Unix 纪元起的纳秒时间戳
+	Timestamp int64 // Unix 纪元起的非负纳秒时间戳
 	Value     float64
 }
 
@@ -34,69 +84,30 @@ var (
 	ErrNegativeTime = errors.New("tsdbv2: timestamp before the Unix epoch")
 )
 
-// Stats 统计刷盘提交、合并和写入字节数。一次刷盘会在内存表涉及的每个分区各写一个 data part。
+// Stats 统计刷盘提交、合并与写入字节数。一次刷盘会在内存表涉及的每个分区各写一个 part。
 type Stats struct {
 	Commits      int
 	PartsWritten int
 	Merges       int
 	PartBytes    int64
 	MergeBytes   int64
-	// DamagedParts 记录恢复时确认损坏并隔离到 *.bad 的数据区数量。
+	// DamagedParts 记录恢复时确认损坏并另存为 *.bad 的数据区数量。
 	DamagedParts int
 }
 
-// Table 是单张表的存储引擎。为了便于按职责追踪，Table 的方法按子流程拆放在 table_*.go 中：
-//
-//	写入路径：
-//	  table_write.go              浮点入口 (Write/WriteBatch)、写线程主步骤 (ingestBlock/appendWALAndPublish)
-//	  table_write_prepared.go     预解析句柄快路径 (PrepareTag/PrepareTags/WriteRef/WriteBatchRefs)
-//	  table_write_scalar.go       ValueTable 入口分发 (writeValueBatch) 与 Int/Bool 子帧编解码
-//	  table_write_payload.go      变长载荷表 (String/Unknown/Structure) 入队、子帧编解码与回放
-//	  table_ingest.go             调用方到写线程的有界接入队列 (coalescedFrameRows=256 拼帧、ingestLoop、waitIngest)
-//	  table_wal.go                共享 WAL 块载荷与尾随序列声明 (appendWALBlock/decodeRecord/restoreSeriesNames)
-//	  table_mem_budget.go         表级写内存预算 (WriteBufferBytes 预留、结算、归还与压力封表)
-//	  table_mem_budget_recovery.go 有界内存表的两阶段恢复回放
-//
-//	刷盘、合并与过期：
-//	  table_flush.go              封表条件与后台刷盘循环 (sealLocked/Flush/flushLoop/ageLoop)
-//	  table_flush_rows.go         内存表按分区拆分及有序 run 归并去重
-//	  table_commit.go             六步原子提交协议 (SERIES 同步 → 写 QVP2 → 同步 WAL → MANIFEST → 换快照 → 回收 WAL)
-//	  table_merge.go              超过 MaxParts 时触发单分区流式合并
-//	  table_expire.go             单调推进过期下界并淘汰整分区
-//
-//	查询与视图：
-//	  table_query.go              范围查询 Query 与内存表 run 二分
-//	  table_latest.go             末值查询 QueryLatest 与内存优先短路
-//	  table_snapshot.go           无锁读快照的引用计数与视图切换
-//	  table_memtable.go           对 memtable.Table 的轻量封装 (tableBuffer)
-//	  table_view.go               对外 ValueTable 视图与类型转换
-//
-//	生命周期：
-//	  table_recovery.go           表级启动恢复、损坏区隔离 (*.bad) 与暂存文件清理
-//	  table_close.go              正常关闭排干 (close) 与测试用模拟崩溃 (abortWorkers)
-//
-// 锁顺序约定（严禁反序加锁，避免死锁）：
-//  1. closeMu     只串行化 close 与 PrepareTag(s)
-//  2. filesMu     读锁保护查询和 Sync，写锁仅供 closeFiles 销毁句柄
-//  3. mergeMu     串行发布 publishFlush / mergeIfNeeded / Expire（内含 view.mu）
-//  4. write.mu    串行化写线程 ingestBlock 与封表 sealLocked（内可拿 flush.mu 和 view.mu）
-//  5. ingest.mu   只保护接入队列、seq/done 和内存预算；等待 cond 时会释放，绝不在持有它时拿 write.mu/flush.mu
-//  6. flush.mu    只保护封表队列和 running 状态；真正压缩与写盘都在锁外执行
-//  7. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
-//
-// WAL 的写入、同步与回收统一由所属 Database 的 journal 协调。
+// Table 是单张表的存储引擎。
 type Table struct {
 	dir   string
 	opts  Options
 	owner *Database // 所属命名库
-	lock  io.Closer // 持有表目录 SERIES 的进程独占锁
+	lock  io.Closer // 持有表目录 SERIES 文件的进程独占锁
 
 	id           uint32
 	kind         columncodec.Kind
 	schema       atomic.Pointer[tableSchema]
-	schemaGate   sync.RWMutex // 保证结构表一次写批使用同一个不可变模式版本
-	nextDeclared uint32       // 已分配且按序随 WAL 块声明的下一个序列 ID
-	replay       *replayState // 仅启动回放阶段使用，start 后置空释放
+	schemaGate   sync.RWMutex // 确保结构表单次写批全程使用同一个不可变模式版本
+	nextDeclared uint32       // 下一个尚未随 WAL 块声明过的序列 ID（用于连续声明校验）
+	replay       *replayState // 仅启动回放阶段使用，finishStartup 后置 nil 释放
 
 	series *seriesCatalog
 	man    *manifest
@@ -111,11 +122,11 @@ type Table struct {
 	failed     atomic.Pointer[tableFailure]
 	now        func() int64
 
-	closeMu sync.Mutex   // 串行关闭入口与 PrepareTag(s)
+	closeMu sync.Mutex   // 串行化 close 与 PrepareTag(s)
 	filesMu sync.RWMutex // 查询和显式 Sync 期间保活底层句柄
-	mergeMu sync.Mutex   // 串行发布刷出、合并和过期结果
+	mergeMu sync.Mutex   // 串行化刷盘发布、合并与过期提交
 
-	// CommitHook 在提交阶段之间注入错误，用于模拟崩溃边界。
+	// CommitHook 在提交各阶段之间注入错误，仅供崩溃边界测试使用。
 	CommitHook func(CommitStep) error
 
 	quit chan struct{}
@@ -125,7 +136,7 @@ type Table struct {
 	stats   Stats
 }
 
-// replayState 保存启动回放期间的临时工作区，回放结束后立即清空。
+// replayState 保存启动回放期间的临时工作区，finishStartup 后立即清空。
 type replayState struct {
 	byID    map[uint32]*series
 	scratch scratchRows
@@ -137,7 +148,7 @@ func openTable(dir string, opts Options, id uint32, owner *Database, definition 
 	if err != nil {
 		return nil, err
 	}
-	// 变长表按实际载荷封表；定长槽位预算只覆盖 Float、Int、Bool。
+	// 定长槽位内存预算只覆盖 Float/Int/Bool；变长载荷表禁用该预算，改用 MemtableBytes 约束单块文本体积。
 	if qvp.VariablePayload(kind) {
 		opts.WriteBufferBytes = 0
 	}
@@ -165,6 +176,7 @@ func openTable(dir string, opts Options, id uint32, owner *Database, definition 
 	tbl.flush.cond = sync.NewCond(&tbl.flush.mu)
 	tbl.ingest.profile = opts.profile
 	tbl.ingest.cond = sync.NewCond(&tbl.ingest.mu)
+	// 接入队列固定最多 1 个已冻结块等待写线程取走（reserveBatch 依赖此前提确保换块 freezeLocked 不溢队列）。
 	tbl.ingest.blockPoints, tbl.ingest.maxQueued = opts.IngestBlock, 1
 	if budget != nil {
 		tbl.ingest.blockPoints = min(tbl.ingest.blockPoints, budget.maxBatchRows)
@@ -191,8 +203,8 @@ func (tbl *Table) startWorkers() {
 	}
 }
 
-// Sync 等待已接收批次发布，再同步所属库的共享 WAL。
-// 仍留在内存表里的行可以通过 WAL 恢复。
+// Sync 等待此前已接收的批次发布，再同步所属库的共享 WAL。
+// 此时仍留在内存表里的行，崩溃后可通过共享 WAL 重放恢复。
 func (tbl *Table) Sync() error {
 	tbl.filesMu.RLock()
 	defer tbl.filesMu.RUnlock()
@@ -207,7 +219,7 @@ func (tbl *Table) Sync() error {
 	return err
 }
 
-// err returns the first fatal error recorded since table startup.
+// err 返回表启动以来记录的首个致命错误（关表末尾也会置入 ErrClosed）。
 func (tbl *Table) err() error {
 	if f := tbl.failed.Load(); f != nil {
 		return f.err
@@ -217,7 +229,7 @@ func (tbl *Table) err() error {
 
 type tableFailure struct{ err error }
 
-// fail 仅记录首次致命错误，并唤醒等待写预算的调用方。
+// fail 只记录首个致命错误，并唤醒等待写内存预算的调用方避免永久挂起。
 func (tbl *Table) fail(err error) {
 	if err != nil && tbl.failed.CompareAndSwap(nil, &tableFailure{err}) {
 		tbl.notifyWriteBuffer()
@@ -230,18 +242,17 @@ func (tbl *Table) addStat(f func(*Stats)) {
 	tbl.statsMu.Unlock()
 }
 
-// DamagedParts returns how many parts recovery found unreadable and set
-// aside; damaged bodies are copied to *.part.bad.
+// DamagedParts 返回启动恢复时确认损坏并另存为 *.bad 的数据区数量。
 func (tbl *Table) DamagedParts() int { return tbl.stats.DamagedParts }
 
-// Stats returns the commit and merge counters.
+// Stats 返回累计提交、合并与写入字节统计。
 func (tbl *Table) Stats() Stats {
 	tbl.statsMu.Lock()
 	defer tbl.statsMu.Unlock()
 	return tbl.stats
 }
 
-// PartCount returns the number of live parts.
+// PartCount 返回当前读视图中生效的 part 数量。
 func (tbl *Table) PartCount() int {
 	return len(tbl.view.current.Load().parts)
 }

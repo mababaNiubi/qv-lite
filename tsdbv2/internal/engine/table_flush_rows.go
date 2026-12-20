@@ -9,14 +9,33 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// 本文件把已封存内存表里的行按分区拆分并送入 partWriter。
-// 关键设计：正常序列大多按时间递增，偶尔插入一两个迟到点时会拆成少量有序 run。
-// 最多 8 个有序 run（maxMergeRuns）走多路归并 mergeRuns（每行只需一次比较，比全量 SortStableFunc 快得多）；
-// 超过 8 个 run 或没有跟踪 run 时退回稳定排序 sortedRows。
-// 相同时间戳“后到者赢”：mergeRuns 选最小头时从最后一个 run 倒着遍历（r = k-1; r >= 0）。
+// 本文件把已封存内存表里的各序列行按分区拆分，并有序送入 partWriter 生成待提交的 QVP2 数据区。
 //
-// writeMemtableParts 生成待提交的数据区。临时写入器和压缩协程在此释放，
-// 返回的数据区由提交过程接管，直到进入视图或在失败时关闭。
+// 为什么不直接全量排序？
+//   - 正常序列大多按时间递增，偶尔插入迟到点时会拆成少量有序 run。
+//   - 当 run 数不超过 maxMergeRuns(8) 时走多路归并 mergeRuns：每行只需少量比较，比对 200 万行做全量 SortStableFunc 快得多；
+//     无重叠的绕回写入甚至退化成线性复制。
+//   - 同时间戳“后到者赢”：mergeRuns 每轮选最小头时从最后一个 run 倒序扫描（r = k-1; r >= 0），严格小于才替换。
+//   - 排序绝不原地修改内存表底层切片，因为并发旧查询快照可能仍在读取同一批行。
+//
+// 阅读顺序：入口 writeMemtableParts → 按分区拆流 encodeMemtable → 序列排序与过期裁剪 rowsForFlush → 归并/排序辅助。
+
+// maxMergeRuns 是走多路归并的 run 数上限。实测 200 万行三种分布下 ≤8 个 run 均快于稳定排序。
+const maxMergeRuns = 8
+
+// maxFlushSortRows 限制排序复用缓冲区的最大留存容量：默认 32 MiB 内存表可能超出阈值一个接入块（2048 行）。
+// 更大的单序列仍可正常刷盘，只是用完不撑大缓存。
+const maxFlushSortRows = (32<<20)/16 + 2048
+
+type flushScratch struct {
+	ordered []row
+	TS      []int64
+	val     []uint64
+	text    []string
+}
+
+// writeMemtableParts 把已封存内存表编码为各分区的待提交 part。
+// 临时压缩协程池和写入器在本函数结束时释放；返回的 part 由 table_commit.go 接管直至提交或失败清理。
 func (tbl *Table) writeMemtableParts(m *tableBuffer) ([]*part, error) {
 	pool := tbl.parts.compressionPool()
 	if pool != nil {
@@ -55,7 +74,7 @@ func abortWriters(writers []*partWriter) {
 	}
 }
 
-// encodeMemtable 按分区分流，并按序列 ID 向各分区写入器送入有序行。
+// encodeMemtable 按序列 ID 遍历内存表，排序去重后按时间分区切段送入对应分区的 partWriter。
 func (tbl *Table) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWriter, error) {
 	interval := tbl.opts.PartitionInterval
 	cutoff := tbl.view.current.Load().expireBefore
@@ -75,6 +94,7 @@ func (tbl *Table) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWri
 		for i := 0; i < len(rows); {
 			pid := partitionOf(rows[i].TS, interval)
 			j := len(rows)
+			// 首尾同分区时整段直接送入，跳过逐行分区计算。
 			if partitionOf(rows[len(rows)-1].TS, interval) != pid {
 				j = i + 1
 				for j < len(rows) && partitionOf(rows[j].TS, interval) == pid {
@@ -110,34 +130,12 @@ func (m *tableBuffer) rowsForFlush(b *seriesBuf, cutoff int64, buf *flushScratch
 	return rows
 }
 
-// The merge looks at each run head when it switches runs. Up to eight
-// runs beat stable sorting on all three measured two-million-row shapes.
-const maxMergeRuns = 8
+// -----------------------------------------------------------------------------
+// 有序 run 归并与稳定排序回退（绝不原地修改输入 rows）
+// -----------------------------------------------------------------------------
 
-// A default 32 MiB memtable can overshoot its seal threshold by the last
-// ingest block. Larger series can be flushed but do not set the cache size.
-const maxFlushSortRows = (32<<20)/16 + 2048
-
-type flushScratch struct {
-	ordered []row
-	TS      []int64
-	val     []uint64
-	text    []string
-}
-
-// orderedRows returns the rows in timestamp order with equal timestamps
-// resolved newest-wins, as a copy, the way sortedRows does, for a buffer
-// whose runs are tracked. The runs are each in order, so merging them
-// costs a compare per row where a stable sort of two million rows of a
-// dense series with one late point cost tens of milliseconds of every
-// commit. Once a run has the lowest head, its rows follow until another
-// run's head draws level, so a writer that wrapped around, whose runs do
-// not overlap, costs no more than a copy.
-//
-// Among equal timestamps the row that arrived last wins: a head loses to
-// the head of a later run with the same timestamp, and to the rows behind
-// it in its own run. A buffer with more runs than the merge is good for,
-// or with none tracked, is sorted.
+// orderedRows 返回按时间戳升序排列、同时间戳保留最后到达者的新副本。
+// 当未跟踪 run（乱序切换过多）或 run 数超过 maxMergeRuns 时退回稳定排序。
 func (s *flushScratch) orderedRows(rows []row, runs []int32, unordered bool) []row {
 	out := s.ordered[:0]
 	if n := len(rows); n > cap(out) {
@@ -156,8 +154,8 @@ func (s *flushScratch) orderedRows(rows []row, runs []int32, unordered bool) []r
 	return mergeRuns(out, rows, runs, cur[:k], end[:k])
 }
 
-// cur and end have one entry per run. The cost test supplies a larger
-// workspace to compare candidate cutoffs with the same merge loop.
+// mergeRuns 对 k 个各自有序的 run 做多路归并；cur 与 end 长度等于 run 数 k。
+// 测试会传入更大的 cur/end 切片以复用同一循环评估不同阈值。
 func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 	k := len(runs) + 1
 	cur[0] = 0
@@ -165,12 +163,10 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 		cur[r], end[r-1] = int(runs[r-1]), int(runs[r-1])
 	}
 	end[k-1] = len(rows)
-	last := -1 // the index, in rows, of the one out ends with
+	last := -1 // out 末尾那一行在原数组 rows 中的下标（越大表示到达越晚）
 	for {
-		// The run with the lowest head, and the lowest head of the
-		// others. From the last run back, on a strictly smaller
-		// timestamp: among equal heads the latest run stays, its row
-		// having arrived last.
+		// 从最后一个 run 倒序找最小时间戳头，且记下其余 run 头部最小值 limit。
+		// 严格小于才替换 best，确保等时间戳时优先保留下标更大（到达更晚）的 run。
 		best, limit := -1, int64(math.MaxInt64)
 		for r := k - 1; r >= 0; r-- {
 			if cur[r] >= end[r] {
@@ -189,9 +185,7 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 		if best < 0 {
 			return out
 		}
-		// Its head, then its rows below every other head. A row that
-		// shares the timestamp of the last one put out replaces it if it
-		// arrived later, and is dropped if it arrived earlier.
+		// 连续吐出 best 中严格小于 limit 的行；若与 out 末尾同时间戳，仅当原下标 i > last（到达更晚）才覆盖。
 		start := cur[best]
 		var i int
 		for i = start; i < end[best] && (i == start || rows[i].TS < limit); i++ {
@@ -208,9 +202,7 @@ func mergeRuns(out, rows []row, runs []int32, cur, end []int) []row {
 	}
 }
 
-// sortedRows returns a copy in timestamp order with equal timestamps
-// resolved newest-wins. The memtable itself is never modified: readers may
-// be looking at it.
+// sortedRows 做稳定排序并去重（等时间戳保留后者），返回副本不改输入。
 func sortedRows(dst, rows []row) []row {
 	out := append(dst[:0], rows...)
 	slices.SortStableFunc(out, func(a, b row) int { return cmp.Compare(a.TS, b.TS) })
@@ -226,8 +218,7 @@ func sortedRows(dst, rows []row) []row {
 	return out[:n]
 }
 
-// partitionOf is a floor division, so negative timestamps get their own
-// partitions.
+// partitionOf 对时间戳做向下取整除法，保证负时间戳拥有独立分区而非向零截断并入 0 号分区。
 func partitionOf(ts int64, interval time.Duration) uint64 {
 	i := int64(interval)
 	q := ts / i

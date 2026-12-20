@@ -2,14 +2,16 @@ package engine
 
 import "sort"
 
-// 本文件实现末值查询 QueryLatest：
+// 本文件实现末值查询 QueryLatest（Float / Int / Bool / String / Unknown / Structure 共用泛型入口 latestFor）：
 //
-//  1. 开场同样是 filesMu.RLock() → waitIngest() → resolve(tag) → acquire snapshot
-//  2. 先扫内存表（active + sealed），每个递增 run 只需看最后一行，得到 best 与磁盘下界 after = max(expireBefore-1, best.Tms)
-//     （因为同时间戳内存赢磁盘，所以磁盘只有存在严格 > after 的行才有机会赢）
-//  3. 若 snap.maxPartTs <= after 则直接跳过磁盘；否则先查每序列的 committedCache（按 commitGen 校验，seq-lock 无锁读）
-//     — 文本/复合表只缓存时间上界 boundOnly=true，避免末值缓存钉死大字符串或帧内存
-//  4. 未命中缓存则从最新分区倒查（同分区按 part.id 降序），找到一个更晚的值立刻抬高 lower，命中即停，不再扫更老分区
+//  1. 同样按 filesMu.RLock() → errClosed() → waitIngest() → resolve(tag) → acquire(snapshot) 执行。
+//  2. 先查内存表（active + sealed）：每个单调递增 run 只需看最后一行，得到内存候选 best 与磁盘下界 after。
+//     因为同时间戳内存赢磁盘，所以磁盘只有出现【严格大于 after】的行才可能覆盖内存结果。
+//  3. 若 snap.maxPartTs <= after 直接返回内存结果；否则查序列级无锁缓存 committedCache（按 commitGen 校验）。
+//     变长表只缓存时间上界（boundOnly=true），防止末值缓存钉死所有序列的大字符串或解码帧内存。
+//  4. 缓存未命中时从最新分区倒查（同分区内 part.id 降序），命中更晚时间戳立刻抬高下界 lower，命中分区即止。
+
+// QueryLatest 返回 tag 最新可见的采样点（若全部过期或无数据则 ok=false）。
 func (tbl *Table) QueryLatest(tag string) (Sample, bool, error) {
 	row, ok, err := tbl.queryLatestWord(tag)
 	return row.floatSample(), ok, err
@@ -42,6 +44,7 @@ func latestFor[S any](tbl *Table, tag string, memory func(wordSample, *tableBuff
 	snap := tbl.acquire()
 	defer tbl.release(snap)
 	best, source := latestMemorySource(snap, s.ID)
+	// expireBefore 是包含下界；无内存候选时设 after = expireBefore-1，配合后面磁盘查询 lower+1 恰好从 expireBefore 开始。
 	after := snap.expireBefore - 1
 	if source != nil {
 		after = max(after, best.Tms)
@@ -58,6 +61,10 @@ func latestFor[S any](tbl *Table, tag string, memory func(wordSample, *tableBuff
 	return memory(best, source), true, nil
 }
 
+// -----------------------------------------------------------------------------
+// 磁盘末值查询与无锁缓存
+// -----------------------------------------------------------------------------
+
 func (tbl *Table) committedAfter(snap *snapshot, s *series, after int64) (wordSample, bool, error) {
 	if entry, ok := s.last.load(snap.commitGen); ok {
 		if entry.row.Tms <= after {
@@ -73,6 +80,7 @@ func (tbl *Table) committedAfter(snap *snapshot, s *series, after int64) (wordSa
 	if err == nil {
 		entry := committedEntry{row: row}
 		if !found {
+			// 未查到 > after 的行时记录时间上界，后续同代次查询只要 after 不变即可直接短路。
 			entry = committedEntry{row: wordSample{Tms: after}, boundOnly: true}
 		}
 		s.last.store(snap.commitGen, entry)
@@ -80,8 +88,7 @@ func (tbl *Table) committedAfter(snap *snapshot, s *series, after int64) (wordSa
 	return row, found, err
 }
 
-// Cache only a time bound for text. A last-value read must not pin every
-// series' last string or the frame from which it was decoded.
+// committedTextAfter 只为变长表缓存“时间上界”，不缓存字符串内容，防止末值查询常驻钉住全表大字符串。
 func (tbl *Table) committedTextAfter(snap *snapshot, s *series, after int64) (payloadSample, bool, error) {
 	if e, ok := s.last.load(snap.commitGen); ok && e.row.Tms <= after {
 		return payloadSample{}, false, nil
@@ -98,8 +105,8 @@ func (tbl *Table) committedTextAfter(snap *snapshot, s *series, after int64) (pa
 	return r, found, err
 }
 
-// Time partitions are disjoint. Within the newest matching partition,
-// inspect extents newest first so an equal timestamp keeps its last write.
+// latestCommitted 从最新分区倒查（各分区时间互不相交，命中一个更晚的分区即可直接返回）。
+// 同分区内 part 按 id 降序排列（最新写入在前），遇到同时间戳时先看到的必为最新值。
 func latestCommitted[S timestamped](s *snapshot, sid uint32, after int64, b *readBuf, read func(*part, uint32, int64, *readBuf) (S, bool, error)) (S, bool, error) {
 	var zero S
 	for end := len(s.parts); end > 0; {
@@ -112,7 +119,7 @@ func latestCommitted[S timestamped](s *snapshot, sid uint32, after int64, b *rea
 			if p.maxTs <= lower {
 				continue
 			}
-			// p.maxTs > lower, so the inclusive bound fits even at MaxInt64.
+			// 上一行已保证 p.maxTs > lower（含 lower == MaxInt64-1），因此 lower+1 绝不会溢出 int64。
 			r, ok, err := read(p, sid, lower+1, b)
 			if err != nil {
 				return zero, false, err
@@ -129,6 +136,10 @@ func latestCommitted[S timestamped](s *snapshot, sid uint32, after int64, b *rea
 	return zero, false, nil
 }
 
+// -----------------------------------------------------------------------------
+// 内存末值候选查找
+// -----------------------------------------------------------------------------
+
 func latestInMemtables(snap *snapshot, sid uint32) (wordSample, bool) {
 	r, owner := latestMemorySource(snap, sid)
 	return r, owner != nil
@@ -144,6 +155,7 @@ func latestMemorySource(snap *snapshot, sid uint32) (wordSample, *tableBuffer) {
 	}
 	for _, m := range snap.sealed {
 		if rows, runs, unordered, _, found := m.Lookup(sid, false); found {
+			// active 优于 sealed，sealed 内最新在前；只有严格更大的时间戳才覆盖当前候选。
 			if r, has := lastRow(rows, runs, unordered); has && (owner == nil || r.Tms > best.Tms) {
 				best, owner = r, m
 			}
@@ -152,11 +164,8 @@ func latestMemorySource(snap *snapshot, sid uint32) (wordSample, *tableBuffer) {
 	return best, owner
 }
 
-// lastRow returns the newest row of a buffer: the latest of those with the
-// highest timestamp, which is the last row of the run that arrived last
-// among them. Each run rises, so only its last row can be a buffer's
-// newest, and the runs are looked at in arrival order. A buffer whose runs
-// are not tracked is read row by row.
+// lastRow 返回单个内存表里“时间戳最大且到达最晚”的行。
+// 每个 run 内部单调递增，因此只需检查每个 run 的尾行（按到达顺序）；乱序未跟踪 run 时才退化全扫。
 func lastRow(rows []row, runs []int32, unordered bool) (wordSample, bool) {
 	if len(rows) == 0 {
 		return wordSample{}, false
@@ -172,7 +181,7 @@ func lastRow(rows []row, runs []int32, unordered bool) (wordSample, bool) {
 			consider(i)
 		}
 	} else {
-		// The row before each run's first row, then the buffer's last.
+		// 每个 run 的最后一行下标 = 下一个 run 的起始下标 - 1，再加上整个切片最后一行。
 		for _, r := range runs {
 			consider(int(r) - 1)
 		}

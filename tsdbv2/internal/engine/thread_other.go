@@ -2,9 +2,7 @@
 
 package engine
 
-// threadCPUNanos cannot be read per thread here; the worker's CPU time is
-// then simply not reported.
+// 非 Windows 平台暂不上报单线程 CPU 时间与周期数。
 func threadCPUNanos() int64 { return 0 }
 
-// threadCycles is not available here either.
 func threadCycles() uint64 { return 0 }

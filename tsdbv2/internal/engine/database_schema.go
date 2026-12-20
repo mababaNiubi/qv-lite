@@ -11,8 +11,15 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// Field is an optional declared field. Its position within its parent is its
-// permanent 1-based ID. A nested Structure uses Fields to declare its children.
+// 本文件管理结构表的模式定义、历史修订号重建（atRevision）与在线追加字段（AddFields）。
+//
+// 核心不变量：
+//   - 字段在父结构内的下标决定它永久的 1-based 编号（只增不删不重排），保证旧数据无需重写。
+//   - 每个 Field 内部记录引入修订号 introduced（来源为 TABLES 追加历史），仅在 WAL 恢复遇到旧修订号时按需重建快照。
+//   - AddFields 通过单表 schemaGate 写锁排干旧版本在途批次，再同步写 TABLES 并切换原子指针；
+//     只挡这一张表，不影响同库其他表或压力刷盘。
+
+// Field 描述结构表的一个可选字段（下标 + 1 为永久字段 ID；嵌套 Structure 用 Fields 声明子字段）。
 type Field struct {
 	Name       string    `json:"name"`
 	Kind       TableKind `json:"kind"`
@@ -21,8 +28,7 @@ type Field struct {
 	introduced uint32
 }
 
-// TableDefinition describes the current durable schema. The order of Fields
-// and each nested Fields slice gives the stable 1-based field IDs.
+// TableDefinition 是对外返回的持久化模式副本（不含内部 introduced 字段）。
 type TableDefinition struct {
 	Name              string
 	Kind              TableKind
@@ -32,8 +38,7 @@ type TableDefinition struct {
 	Fields            []Field
 }
 
-// DescribeTable returns an independent copy of the catalog entry without
-// opening the table or waiting for writes, checkpoints or compaction.
+// DescribeTable 返回表定义的独立副本，无需打开表，也不等待写入、刷盘或合并。
 func (d *Database) DescribeTable(name string) (TableDefinition, error) {
 	d.mu.Lock()
 	if d.closed {
@@ -45,7 +50,11 @@ func (d *Database) DescribeTable(name string) (TableDefinition, error) {
 	if !ok {
 		return TableDefinition{}, ErrCatalogNotFound
 	}
-	return TableDefinition{Name: def.Name, Kind: TableKind(def.Kind), Revision: def.Schema, FloatPrecision: def.Precision, PartitionInterval: def.Partition, Fields: publicFields(def.Fields)}, nil
+	return TableDefinition{
+		Name: def.Name, Kind: TableKind(def.Kind), Revision: def.Schema,
+		FloatPrecision: def.Precision, PartitionInterval: def.Partition,
+		Fields: publicFields(def.Fields),
+	}, nil
 }
 
 func publicFields(fields []Field) []Field {
@@ -76,8 +85,7 @@ func schemaFor(kind TableKind, revision uint32, fields []Field) *tableSchema {
 	return s
 }
 
-// introduced comes from the catalog's append-only history. Only live WAL
-// revisions need a historical lookup, and the replay dispatcher caches them.
+// atRevision 按引入版本号重建某个历史修订号的不可变模式（仅 WAL 回放遇到旧修订号时调用）。
 func (s *tableSchema) atRevision(rev uint32) *tableSchema {
 	if rev == 0 || rev > s.Revision {
 		return nil
@@ -87,9 +95,11 @@ func (s *tableSchema) atRevision(rev uint32) *tableSchema {
 	}
 	return schemaFor(s.Kind, rev, fieldsAt(s.Fields, rev))
 }
+
 func fieldsAt(fields []Field, rev uint32) []Field {
 	var out []Field
 	for _, f := range fields {
+		// 字段按追加顺序存放，遇到 introduced > rev 即可提前停止。
 		if f.introduced > rev {
 			break
 		}
@@ -104,8 +114,7 @@ func extendFields(old, added []Field, rev uint32) ([]Field, error) {
 }
 
 func appendFieldsAt(old, added []Field, rev uint32, depth int, active map[*Field]bool) ([]Field, error) {
-	// encoding/json's decoder supports at most 10,000 nesting levels. The
-	// registry object costs one; each field adds an array and an object.
+	// 标准库 encoding/json 解码上限为 10000 层嵌套；登记表顶层占 1 层，每层结构占数组+对象共 2 层。
 	if len(added) > 0 && depth >= maxStructureDepth {
 		return nil, fmt.Errorf("%w: schema exceeds catalog nesting limit", ErrFieldDefinition)
 	}
@@ -159,8 +168,7 @@ func appendFieldsAt(old, added []Field, rev uint32, depth int, active map[*Field
 	return out, nil
 }
 
-// CreateStructureTable persists a fixed schema before returning a write handle.
-// An empty schema accepts empty objects and may be extended with AddFields.
+// CreateStructureTable 在返回写句柄前持久化初始结构模式（允许空模式，后续再 AddFields 扩展）。
 func (d *Database) CreateStructureTable(name string, fields []Field) (ValueTable, error) {
 	initial, err := extendFields(nil, fields, 1)
 	if err != nil {
@@ -175,11 +183,11 @@ func (d *Database) CreateStructureTable(name string, fields []Field) (ValueTable
 
 // AddFields 在线给结构表追加可选字段（嵌套结构传原有父字段名并只填新增子字段）。
 //
-// 关键顺序（保证旧 WAL 记录和已存在数据区不会串用新字段编号）：
-//  1. 拿 schemaGate.Lock() 阻止新的结构写批进来（已有写批拿的是 RLock）
-//  2. 调 waitIngest() 等所有使用旧模式版本的批次写完 WAL 并发布
-//  3. 把增量字段同步追加进 TABLES 并递增 Revision
-//  4. 最后原子更新 partStore.schemaRevision 和 Table.schema，释放写锁
+// 关键顺序（确保旧 WAL 记录与旧数据区绝不串用新字段编号）：
+//  1. 拿单表 schemaGate.Lock() 阻止新的结构写批进入（不影响同库其他表与压力刷盘）；
+//  2. 调 waitIngest() 等所有旧版本批次写完 WAL 并发布；
+//  3. 同步追加增量记录到 TABLES 并递增 Revision；
+//  4. 原子更新 partStore.schemaRevision 与 Table.schema，释放写锁。
 func (d *Database) AddFields(name string, fields []Field) error {
 	if len(fields) == 0 {
 		return fmt.Errorf("%w: empty addition", ErrFieldDefinition)
@@ -200,8 +208,6 @@ func (d *Database) AddFields(name string, fields []Field) error {
 		return err
 	}
 	next := schemaFor(StructureKind, rev, merged)
-	// Stop admission of this table while its old blocks finish WAL append.
-	// Database-level pressure and other tables must remain able to progress.
 	if err = t.waitIngest(); err != nil {
 		return err
 	}

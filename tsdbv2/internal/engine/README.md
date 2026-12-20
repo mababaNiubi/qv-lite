@@ -1,42 +1,102 @@
 # V2 源码导航
 
-应用使用 [tsdbv2](../../tsdbv2.go)。`OpenStore` 打开多库多表实例。公开时间戳使用 Unix 纳秒。完整用法见 [V2 手册](../../../docs/v2/usage.md)。
+应用层入口在 [tsdbv2](../../tsdbv2.go)（对外公开 `OpenStore`、`Store`、`Database`、`FloatTable`、`ValueTable` 等，时间戳统一使用 Unix 纳秒；用法见 [V2 手册](../../../docs/v2/usage.md)）。
 
 ```text
 tsdbv2
 └── internal
-    ├── engine      库表、写入队列、快照、提交、恢复和查询归并
-    ├── wal         日志段、文件同步、连续性校验和回收
-    ├── memtable    内存行、序列槽、读前缀、引用与容量结算
-    ├── qvp         数据区头尾、索引、帧与行组、值列
-    │   └── archive 分区文件追加、换代、句柄与物理回收
+    ├── engine      库表生命周期、写入队列、快照视图、提交合并、恢复与查询归并
+    ├── wal         库级共享日志段、同步、连续性校验与回收
+    ├── memtable    内存表行存储、序列槽位、无锁读前缀、引用计数与容量结算
+    ├── qvp         数据区 QVP2 头尾、稀疏目录、行组帧与值列
+    │   └── archive 分区归档容器 QVA1：追加、换代、句柄与物理回收
     ├── columncodec V2 的 QVC 值列编解码
-    └── disk        校验、目录同步和两个文件格式共用的时间块
+    └── disk        CRC32C、目录同步与共用时间块编码
 ```
 
-引擎从上面直接调用存储组件。`wal` 和 `memtable` 各自管理资源。`qvp` 通过V2 私有的 [columncodec](../columncodec/README.md) 编码值列。持久化组件收到序列号、正文范围、类型或回调，通过这些参数就能工作。
+---
 
-## 从哪里读（按架构层级命名）
+## 一、系统概念总图（先看整体再进代码）
 
-| 要查什么 | 入口与后续代码 |
+```text
+Store（实例目录：CATALOG + 实例独占锁）
+ └── Database（命名库：TABLES + 库独占锁 + 16B 随机 Identity）
+      ├── dbJournal（库级共享 WAL：所有表共用日志段、写队列与盘预算 WALBudgetBytes）
+      └── Table（单张表：SERIES + 表独占锁 + MANIFEST + partStore）
+           │
+           │  ① 写入交接（table_write* → table_ingest → table_wal）
+           │  调用方线程 ──► ingestBlock（active → queue[≤1]）──► 表写线程
+           │                                                       │
+           │                   写入内存表未发布区 + 组装 WAL 块 ◄───┘
+           │                                │
+           │                                ▼
+           │                        dbJournal 追加并拿 LSN
+           │                                │（成功后才 Publish，失败对读者不可见）
+           │                                ▼
+           │  ② 内存累积与封表（table_memtable → table_flush）
+           │  tableBuffer(active) ──seal──► sealed 队列(≤2) ──► 后台刷盘协程
+           │                                                       │
+           │  ③ 六步提交与合并（table_flush_rows → table_commit → part_* → table_merge）
+           │  同步 SERIES → partWriter 编 QVP2 → 追加 .qvp 归档 → syncThrough(LSN)
+           │       → 写 MANIFEST（原子提交点）→ swap(snapshot) → journal.checkpoint
+           │       → 单分区 part 数 > MaxParts(32) 时流式 merge 成 1 个新 part
+           │
+           │  ④ 无锁读视图（table_snapshot → table_query / table_latest）
+           └── snapshot{ active, sealed[], parts[], expireBefore, commitGen }
+                查询 acquire(refs++) → waitIngest 等已入队批发布 → 新→旧读/归并 → release(refs--)
+```
+
+三类持久化文件各自只管一件事：
+- **目录与元数据**：`CATALOG`（有哪些库）、`TABLES`（有哪些表与结构版本）、`SERIES`（`tag ↔ sid`）、`MANIFEST`（哪批 `part` 生效、WAL 水位、过期线）。
+- **未刷盘数据**：库级共享 `wal/`。
+- **已刷盘数据**：表下 `data/` 的 `.qvp` 归档文件（按偏移保存多个 `part` 正文）。
+
+---
+
+## 二、核心对象、生命周期与关键限制
+
+| 对象 | 职责（干什么） | 生命周期 | 关键限制 / 不变量 |
+|---|---|---|---|
+| `Store` / `databaseSlot` | 多库根目录与实例锁；`slot` 让同一库并发打开只恢复一次 | `OpenStore` → 懒打开库 → `Close` 排干全部库并放锁 | 并发首开以 `CATALOG` 为准 |
+| `Database` | 库内表定义、模式演进与共享日志生命周期 | `openDatabase`（冷表只校验 `MANIFEST`/`SERIES`，有未落盘日志才拉起 `Table`）→ `close` | 对外返回 `floatTableView`/`valueTableView`，不暴露关表权 |
+| `dbJournal` | 串行收所有表的 WAL 追加、合批、同步与回收触发 | 随库启动（`writeLoop` + 压力刷盘 + 可选周期同步）→ 关库排干 | `WALBudgetBytes` 默认 256 MiB：单段 ≤64 MiB、75% 软水位刷表、100% 硬水位堵新写（不持表锁）；合批 ≤64 请求或 1 MiB |
+| `namedRegistry` | `CATALOG`/`TABLES` 追加式 JSON 登记表兼独占锁 | 打开回放 → 仅 DDL 追加 → 关闭 | 12B 帧头独立 CRC，防止损坏长度伪装成半截尾记录 |
+| `Table` | 单表读写协调中枢，串联 7 把锁与 4 个子状态 | `openTable`（恢复 → 回放 → `finishStartup` 清空 `replay` 起后台）→ `close` | 7 把锁严格单向（见 [table.go](table.go)）；变长表禁用 `WriteBufferBytes` |
+| `seriesCatalog` | 表内 `tag ↔ sid` 映射与 `SERIES` 持久化兼表锁 | 恢复读校验 → 运行期只增不改 → `MANIFEST` 提交前必先同步 | 256 分片 map + 1024 槽无锁直映缓存；`sid` 从 0 连续递增 |
+| `manifest` | 表级原子提交账本（刷盘/合并/过期） | 打开重建 `live` → 追加提交（原子点）→ 重开超 1024 条自动重写为 1 条 | 未进入 `MANIFEST` 的 `part` 对重启不可见 |
+| `ingestBlock` | 调用方 → 表写线程的批搬运单元（可打包多个完整用户批） | `active` 攒批 → `queue` 冻结待取 → 消费并移交预算 → 回收 `free` 或丢弃 | `maxQueued = 1`；小批 ≤256 行合进同一 WAL 子帧，大批绝不拆；变长表借 `MemtableBytes` 作软上限 |
+| `writeBufferBudget` | 仅定长表（Float/Int/Bool）的**内存**准入账本 | 建表初始化（≥64 KiB）→ 写入预留 → `Settle` 移交内存表 → 引用归零归还 | **与 `WALBudgetBytes`（盘）完全无关**；`workspace = min(limit/16, 512 KiB)`；预留计入一块未满槽位余量 `slotSlack` |
+| `tableBuffer` | 内存表封装（行 + WAL 水位 `maxSeq` + 封表时刻） | `active`（边写边发布）→ `sealed`（只读待刷盘）→ `Detach` → `refs==0` 归还额度 | 封表必须**先挂 `snapshot.sealed` 再进 `flush.queue`**，防切换瞬间丢读 |
+| `snapshot` | 某时刻不可变读视图 | `installSnapshot`（`refs=1`）→ `acquire`（`refs++`）→ 被 `swap` 换下 → `refs==0` 释放旧 `part` 和受预算内存表 | 绝不原地改切片；`closeFiles` 换入空快照而非 `nil`，防并发 `writeCutoff()` 解引用空指针 |
+| `partStore` / `partWriter` / `part` | QVP2 编码、帧缓存、索引与只读读取 | `newWriter` → 攒行组封帧压缩 → `finish` → `seal` 转 `part` → 挂入 `snapshot` → `unlinked` + `refs==0` 调 `archives.Retire` | 目录压缩限 `[1 KiB, 1 MiB]`；帧目标 `16 KiB`（普通刷盘且 run<16）/ `64 KiB`；分区 `part > MaxParts(32)` 才合并 |
+
+---
+
+## 三、容易混淆的概念对照
+
+1. **`part` 与 `extent`**：指的是**同一种逻辑对象**（单个 QVP2 数据区）。`engine` 内部统一叫 `part`；底层归档包 `qvp/archive` 及部分历史报错/临时文件 `.qv-extent-*.tmp` 中沿用了 `extent` 一词。
+2. **两套“预算”完全独立**：
+   - `WALBudgetBytes`（[database_journal.go](database_journal.go)）：库级**磁盘**日志上限，管共享 `wal/` 占用。
+   - `WriteBufferBytes`（[table_mem_budget.go](table_mem_budget.go)）：表级**内存**上限，仅对 Float/Int/Bool 定长表生效，管接入块、WAL 工作区及仍被引用的内存表。
+3. **`MemtableBytes` 的三重用途**：它主责是活动内存表封表阈值（[table_write.go](table_write.go)）；在变长表里它还被复用为单个接入块的字节软上限（[table_ingest.go](table_ingest.go) 的 `ingestTextLimit()`）以及大 WAL 构帧缓冲的释放阈值（[table_wal.go](table_wal.go)）。
+4. **三套“关闭/失败”状态各自管什么**：
+   - `Table.failed`（`tbl.err()`）：写入/刷盘/同步记录的**首个致命错误**（关表末尾也会写入 `ErrClosed` 唤醒等待预算的调用方）。
+   - `flush.closing`（`tbl.isClosing()` / `tbl.errClosed()`）：表是否已开始关闭或中止，供查询/过期入口快速拒绝。
+   - `ingest.err` / `ingest.fail` / `ingest.closing` / `ingest.abort`：只在 `ingest.mu` 下保护接入队列自身；`fail` 只记写线程真实错误（不含正常关表的 `ErrClosed`），让 `stopIngest()` 在排干后仍能区分“正常关闭”和“写入失败”。
+
+---
+
+## 四、推荐阅读顺序（顺着数据流往下读）
+
+| 阶段 | 文件 |
 |---|---|
-| 实例、库与登记表 | [store.go](store.go) → [database.go](database.go) · [database_journal.go](database_journal.go) · [database_schema.go](database_schema.go) · [registry.go](registry.go)（`CATALOG`/`TABLES`）· [file_lock.go](file_lock.go) |
-| 表总览与锁顺序 | [table.go](table.go)（内含全部 `table_*.go` 索引）· [series_catalog.go](series_catalog.go)（`SERIES`）· [manifest.go](manifest.go) |
-| 写入与接入队列 | [table_write.go](table_write.go) · [table_write_prepared.go](table_write_prepared.go) · [table_write_scalar.go](table_write_scalar.go) · [table_write_payload.go](table_write_payload.go) → [table_ingest.go](table_ingest.go) → [table_wal.go](table_wal.go) → [memtable](../memtable/table.go) |
-| 表级内存预算与回放 | [table_mem_budget.go](table_mem_budget.go) · [table_mem_budget_recovery.go](table_mem_budget_recovery.go) → [内存表容量](../memtable/budget.go) → [table_snapshot.go](table_snapshot.go) |
-| 封表、提交、合并与过期 | [table_flush.go](table_flush.go) · [table_flush_rows.go](table_flush_rows.go) → [table_commit.go](table_commit.go) → [table_merge.go](table_merge.go) · [table_expire.go](table_expire.go) |
-| 范围、末值与视图 | [table_query.go](table_query.go) · [query_merge.go](query_merge.go) · [table_latest.go](table_latest.go) · [latest_cache.go](latest_cache.go) · [table_view.go](table_view.go) |
-| 恢复与关闭 | [table_recovery.go](table_recovery.go) · [table_close.go](table_close.go) · [共享日志恢复](../wal/shared_wal_recovery.go) |
-| 分区数据区 `part` | [part.go](part.go) · [part_store.go](part_store.go) · [part_writer.go](part_writer.go) · [part_payload_writer.go](part_payload_writer.go) · [part_reader.go](part_reader.go) · [part_frame.go](part_frame.go) · [part_frame_cache.go](part_frame_cache.go) · [part_merge_cursor.go](part_merge_cursor.go) · [part_merge_rows.go](part_merge_rows.go) |
-| 底层格式与编解码 | [QVP2 正文](../qvp/part_format.go) · [行组](../qvp/rowgroup.go) · [QVA1 容器](../qvp/archive/store.go) · [WAL](../wal/shared_wal.go) · [浮点 WAL 子帧](wal_frame_float.go) |
+| 1. 实例、库、登记表 | [store.go](store.go) → [database.go](database.go) → [database_journal.go](database_journal.go) · [database_schema.go](database_schema.go) → [registry.go](registry.go) |
+| 2. 表总览与元数据 | [table.go](table.go) → [options.go](options.go) → [series_catalog.go](series_catalog.go) → [manifest.go](manifest.go) |
+| 3. 写入、接入与预算 | [table_write.go](table_write.go) · [table_write_prepared.go](table_write_prepared.go) · [table_write_scalar.go](table_write_scalar.go) · [table_write_payload.go](table_write_payload.go) → [table_ingest.go](table_ingest.go) · [table_mem_budget.go](table_mem_budget.go) → [table_wal.go](table_wal.go) · [wal_frame_float.go](wal_frame_float.go) |
+| 4. 封表、提交、合并与过期 | [table_memtable.go](table_memtable.go) → [table_flush.go](table_flush.go) → [table_flush_rows.go](table_flush_rows.go) → [table_commit.go](table_commit.go) → [table_merge.go](table_merge.go) · [table_expire.go](table_expire.go) |
+| 5. 查询、视图与缓存 | [table_snapshot.go](table_snapshot.go) → [table_query.go](table_query.go) → [query_merge.go](query_merge.go) · [table_latest.go](table_latest.go) → [latest_cache.go](latest_cache.go) · [table_view.go](table_view.go) |
+| 6. 恢复与关闭 | [table_recovery.go](table_recovery.go) · [table_mem_budget_recovery.go](table_mem_budget_recovery.go) · [table_close.go](table_close.go) |
+| 7. 分区数据区 `part` | [part.go](part.go) → [part_store.go](part_store.go) · [part_compression.go](part_compression.go) → [part_writer.go](part_writer.go) · [part_payload_writer.go](part_payload_writer.go) → [part_reader.go](part_reader.go) · [part_frame.go](part_frame.go) · [part_frame_cache.go](part_frame_cache.go) → [part_merge_cursor.go](part_merge_cursor.go) · [part_merge_rows.go](part_merge_rows.go) |
+| 8. 值转换与复合值 | [value_parse_int.go](value_parse_int.go) · [compound_value.go](compound_value.go) · [compound_read.go](compound_read.go) |
 
-## 生命周期
-
-1. **接收和发布。** 调用线程校验并复制整批。写线程从队列取一个块，暂存行、组装 WAL 载荷并追加日志。追加成功后调用内存表的 `Publish`。活动内存表的可读前缀可以继续变长，旧读者已经拿到的行保持原样。同步完成前，已发布的批次仍可能只在操作系统缓存中。
-2. **封表和提交。** 表交换活动内存表，并把封表交给后台。刷出过程按分区和序列整理行，写入 QVP 正文，追加到归档。表随后提交清单并切换读视图，再推进 WAL 回收。库级 WAL 按各表检查点共同确定可回收的日志段。
-3. **引用和回收。** 查询开始时获取快照，结束时释放。刷出任务也持有内存表引用。最后一份引用释放时才归还内存额度。旧磁盘范围同样等最后一个读者退出后再撤销，归档包判断物理文件何时可删除。
-4. **回放。** WAL 扫描确认日志头、连续性和 CRC。表用清单水位筛掉已经覆盖的记录，再按表类型和模式版本解释载荷。定长表有预算时先验证，回放期间可以提交已恢复的完整前缀，读完日志后再回收。
-
-接入队列的锁保护准入与额度。写入状态的锁串行化追加和封表。刷出队列的锁只保护任务状态，编码和磁盘提交在队列锁外完成。快照的锁保护引用取得和视图切换，提交、合并与过期通过同一把锁串行发布。具体锁与资源交接的中文注释在对应类型及函数旁。
-
-在仓库根目录执行 `go test ./tsdbv2/...`。应用示例执行 `go run ./docs/v2/example`。高基数容量与分区暂存诊断见 [write_budget](../../testdata/batchdiag/write_budget/README.md)。历史原型按实验记录里的提交复现。
+运行测试：`go test ./tsdbv2/...`；运行示例：`go run ./docs/v2/example`。高基数容量与分区暂存诊断见 [write_budget](../../testdata/batchdiag/write_budget/README.md)。

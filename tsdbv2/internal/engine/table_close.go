@@ -10,22 +10,27 @@ var ErrClosed = wal.ErrClosed
 
 // 本文件实现表的正常关闭（close）与模拟崩溃停止（abortWorkers）。
 //
-// 正常关闭顺序（每一步都依赖前一步完成）：
-//  1. 拿 closeMu（阻止与 PrepareTag(s) 并发创建新序列）
-//  2. stopIngest()：拒收新批并把已入队批次全部跑完、写 WAL、发布
-//  3. sealLocked()：封存最后一张活动内存表
-//  4. flush.waitLocked()：等所有封表刷盘完成，再置 flush.closing 通知刷盘协程退出
-//  5. close(quit) + done.Wait()：等后台协程全部退出
-//  6. 若 Sync != SyncOff，执行 syncAll()；标记 fail(ErrClosed)
-//  7. closeFiles()：拿 filesMu 写锁与 mergeMu，确保没有在途查询/同步后关闭所有句柄
+// 正常关闭必须按以下依赖顺序执行（严禁调换）：
+//  1. 拿 closeMu：阻止 PrepareTag(s) 在关表关闭 SERIES 后仍注册新序列。
+//  2. stopIngest()：拒收新写入并排干此前已接收的全部批次（写 WAL + Publish）。
+//  3. sealLocked()：封存最后一张活动内存表。
+//  4. flush.waitLocked()：等所有封表刷盘完成，再置 flush.closing 通知刷盘协程退出。
+//  5. close(quit) + done.Wait()：等写线程、刷盘协程与 ageLoop 全部退出。
+//  6. 若 Sync != SyncOff，执行 syncAll()；随后记 tbl.fail(ErrClosed) 唤醒可能等待预算的写方。
+//  7. closeFiles()：拿 filesMu 写锁与 mergeMu，保证没有在途查询/同步后关闭所有句柄。
+//
+// 表级关闭/失败状态分工（三套标记不要混淆）：
+//   - flush.closing（isClosing / errClosed）：查询与过期入口用于快速拒绝已关闭表；
+//   - failed（tbl.err）：记录首个致命错误，关闭末尾也会置为 ErrClosed；
+//   - ingest.err / ingest.fail（见 table_ingest.go）：只在接入队列锁内拦截新写入。
+
 func (tbl *Table) close() error {
 	tbl.closeMu.Lock()
 	defer tbl.closeMu.Unlock()
 	if tbl.isClosing() {
 		return ErrClosed
 	}
-	// From here on WriteBatch refuses points, and the worker finishes the
-	// batches already handed over.
+	// 此后新 WriteBatch 都会被拒绝，表写线程把之前已接收的批次全部处理完再退出。
 	err := tbl.stopIngest()
 	tbl.write.mu.Lock()
 	tbl.sealLocked()
@@ -55,8 +60,7 @@ func (tbl *Table) close() error {
 	return err
 }
 
-// errClosed is ErrClosed once Close or abandon has run. The files of a
-// closed database are gone, so a read must not reach them.
+// errClosed 在 close 或 abortWorkers 已开始后返回 ErrClosed，防止查询触碰即将关闭的文件句柄。
 func (tbl *Table) errClosed() error {
 	if tbl.isClosing() {
 		return ErrClosed
@@ -64,16 +68,15 @@ func (tbl *Table) errClosed() error {
 	return nil
 }
 
-// isClosing reports whether Close or abandon already stopped the DB.
+// isClosing 报告当前表是否已进入关闭或中止状态。
 func (tbl *Table) isClosing() bool {
 	tbl.flush.mu.Lock()
 	defer tbl.flush.mu.Unlock()
 	return tbl.flush.closing
 }
 
-// abandon stops the background goroutines and releases the files without
-// flushing anything, which is what a crash leaves behind. It exists for
-// crash-injection tests and must not run while a flush is in progress.
+// abortWorkers 不刷盘直接停掉后台协程并释放文件句柄，用于模拟进程崩溃现场。
+// 仅供崩溃注入/启动回滚使用，调用时不应有正在进行中的刷盘需要保留。
 func (tbl *Table) abortWorkers() {
 	in := &tbl.ingest
 	in.mu.Lock()
@@ -112,8 +115,8 @@ func (tbl *Table) closeFiles() error {
 	var err error
 	if s := tbl.view.current.Load(); s != nil {
 		if tbl.write.budget != nil {
-			// Keep a terminal view for writes that raced with Close before
-			// they reach admission. Retire the engine's ownership of rows.
+			// 换入空快照而不是置 nil：写入入口 writeCutoff() 不持有 filesMu 就会读取 view.current.expireBefore。
+			// 同时 Detach 内存表，解除引擎对行的引用。
 			tbl.swap(func(next *snapshot) {
 				next.active, next.sealed, next.parts = nil, nil, nil
 			})

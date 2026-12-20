@@ -2,17 +2,25 @@ package engine
 
 import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 
-// 本文件管理单分区合并。V2 的合并策略非常朴素，只有一个触发条件：
-//   - 每次刷盘提交后检查碰到的分区，仅当某分区生效 part 数 > MaxParts（默认 32）时，
-//     把该分区的全部生效 part 流式重写为 1 个新 part（绕过查询帧缓存）。
+// 本文件管理单分区合并（触发与提交；流式归并见 part_merge_cursor.go / part_merge_rows.go）。
+//
+// 触发条件与限制：
+//   - 仅在刷盘提交后检查本次新增的分区：当某分区生效 part 数 > MaxParts（默认 32）时，
+//     将该分区全部生效 part 流式重写为 1 个新 part（绕过前台查询帧缓存）。
 //   - 普通 Flush() 和 close() 不会强制合并到终态。
 //
-// 合并期间一直持有快照引用 snap，防止并发 Expire 在归并读取中途退休旧 part；
-// 旧 part 在快照切换后仅标记 unlinked=true，等最后一个旧读者退出后才真正从归档删除。
+// 资源安全不变量：
+//   - 合并全程持有快照引用 snap，防止并发 Expire 在归并读取中途退休旧 part。
+//   - 合并提交后旧 part 仅置 unlinked=true，直到最后一个引用它的旧查询快照退出才物理退休。
+
+func (tbl *Table) mergeIfNeeded(pid uint64) error {
+	tbl.mergeMu.Lock()
+	defer tbl.mergeMu.Unlock()
+	return tbl.mergeIfNeededLocked(pid)
+}
 
 // mergeIfNeededLocked 在持有 mergeMu 时检查并执行单分区合并。
 func (tbl *Table) mergeIfNeededLocked(pid uint64) error {
-	// 持有快照引用直到合并结果生效，避免中途并发 Expire 把正在读的旧 part 删掉。
 	snap := tbl.acquire()
 	var parts []*part
 	for _, p := range snap.parts {
@@ -63,9 +71,8 @@ func (tbl *Table) mergeIfNeededLocked(pid uint64) error {
 	return nil
 }
 
-// mergeParts rewrites parts, newest first, into one new part. Rows are
-// streamed from bounded groups, including for a single dense series.
-// A timestamp present in several parts keeps the value from the newest.
+// mergeParts 按新到旧顺序把同分区多个 part 流式重写为 1 个新 part；同时间戳保留较新 part 的值。
+// 哪怕只有一条高密度序列，也会按有界行组（qvp.MergeGroupRows）流式输出。
 func (tbl *Table) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, int64, error) {
 	pool := tbl.parts.compressionPool()
 	if pool != nil {
@@ -78,8 +85,7 @@ func (tbl *Table) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, in
 		return nil, 0, err
 	}
 	if w.rows == 0 && w.g.Rows() == 0 {
-		// The cutoff advanced within this partition before the merge. All
-		// inputs can retire in one record without creating an empty part.
+		// 合并前过期线已覆盖整个分区：直接在一条 MANIFEST 记录里退休全部旧 part，不生成空 part。
 		return nil, 0, nil
 	}
 	if err := w.finish(); err != nil {
@@ -90,10 +96,4 @@ func (tbl *Table) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, in
 		return nil, 0, err
 	}
 	return merged, w.pos + archiveHeaderSize, nil
-}
-
-func (tbl *Table) mergeIfNeeded(pid uint64) error {
-	tbl.mergeMu.Lock()
-	defer tbl.mergeMu.Unlock()
-	return tbl.mergeIfNeededLocked(pid)
 }

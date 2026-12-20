@@ -12,7 +12,19 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// FloatTable 是命名库内浮点表的对外句柄。写入、预解析句柄、同步和查询语义均由底层 Table 实现。
+// 本文件管理命名数据库 Database：持有 TABLES 登记表、共享日志协调器 dbJournal 与已打开的表。
+//
+// 生命周期与关键设计：
+//   - openDatabase 启动恢复只需扫描一次共享 WAL：
+//     - 冷表（没有未落盘日志）只校验 MANIFEST 与 SERIES 文件头，不加载 part 索引也不起后台协程；
+//     - 只有共享 WAL 中仍有未落盘记录的表才会按需 d.load(def) 打开引擎；
+//     - 若其中有启用 WriteBufferBytes 的定长表，首轮仅 validateOnly 校验，随后交由 replayBounded 二次有界回放。
+//   - 对外返回的 floatTableView / valueTableView 仅暴露表操作，不暴露 close 权；
+//     表的关闭与共享 WAL 的排干统一由 Database.close() 控制。
+//
+// 阅读顺序：公开接口与视图 → openDatabase 恢复流程 → 表加载与建表/取表 → 压力刷盘回调与 close。
+
+// FloatTable 是命名库内浮点表的对外操作句柄（语义由底层 Table 实现）。
 type FloatTable interface {
 	Write(tag string, ts int64, val float64) error
 	WriteRef(ref SeriesRef, ts int64, val float64) error
@@ -30,11 +42,10 @@ type FloatTable interface {
 	PartCount() int
 }
 
-// A view exposes only table operations; the shared journal's lifetime belongs
-// to the database, including when a caller keeps an old handle past Close.
+// floatTableView 仅暴露 FloatTable 接口方法，防止调用方绕过 Database 直接关闭共享日志依赖的表。
 type floatTableView struct{ FloatTable }
 
-// Database 代表一个命名数据库：持有 TABLES 登记表、共享 WAL 协调器 journal 以及已打开的表。
+// Database 代表一个命名数据库。
 type Database struct {
 	mu       sync.Mutex
 	dir      string
@@ -45,7 +56,10 @@ type Database struct {
 	closed   bool
 }
 
-// openDatabase 只需扫描一次共享 WAL，只为仍有未落盘记录的表打开 Table 引擎（冷表仅校验 MANIFEST 与 SERIES）。
+// -----------------------------------------------------------------------------
+// 打开数据库与共享 WAL 恢复
+// -----------------------------------------------------------------------------
+
 func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, error) {
 	d := &Database{dir: dir, opts: opts, registry: reg, open: make(map[uint32]*Table)}
 	started := make(map[uint32]bool)
@@ -74,8 +88,8 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 	marks := make(map[uint32]uint64, len(reg.entries))
 	for _, def := range reg.entries {
 		td := catalogChild(dir, "t", def.ID)
-		// A published table always has its identity marker and manifest.
-		// Validate even a cold table before using its checkpoint to retire WAL.
+		// 即使表没有未落盘日志（冷表），也先校验 MANIFEST 与 SERIES 完整性，
+		// 再允许用它的水位作为共享 WAL 旧段回收依据。
 		watermark, err := catalogTableWatermark(td, def.ID)
 		if err != nil {
 			return nil, err
@@ -88,7 +102,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		return nil, err
 	}
 	size, _, _ := databaseWALLimits(opts)
-	// Compile historical layouts only for revisions still needed by the WAL.
+	// 只为共享 WAL 仍引用到的历史模式修订号按需编译 structureLayout，并缓存复用。
 	type catalogRevision struct{ table, revision uint32 }
 	history := make(map[catalogRevision]*tableSchema)
 	bounded := false
@@ -122,8 +136,8 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 			return nil, err
 		}
 	}
-	// The coordinator can request a flush before the first foreground caller.
-	// Serialize requests with finishing recovery and starting table workers.
+	// dbJournal 启动后可能在首个前台请求到来前就触发压力刷盘；
+	// 在 d.mu 锁下统一完成 finishStartup 和表后台协程启动，避免回调看到半启动状态。
 	d.mu.Lock()
 	d.journal = newDBJournal(log, opts, d.flushTableByID)
 	for id, t := range d.open {
@@ -184,8 +198,12 @@ func (d *Database) load(def catalogDefinition) (*Table, error) {
 	return t, nil
 }
 
-// CreateFloatTable creates a float table with zero (lossless) or 1–19 decimal
-// places. Precision and partition duration are recovered from the catalog.
+// -----------------------------------------------------------------------------
+// 建表与取表
+// -----------------------------------------------------------------------------
+
+// CreateFloatTable 创建浮点表；precision 为 0 表示无损，1–19 表示十进制小数位。
+// 精度与分区时长会持久化到 TABLES 并在重开时恢复。
 func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, error) {
 	t, err := d.createTable(name, FloatKind, precision, nil)
 	if err != nil {
@@ -194,8 +212,7 @@ func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, err
 	return floatTableView{t}, nil
 }
 
-// CreateTable creates a managed scalar table. Float tables created here use
-// the store's V2 precision setting; CreateFloatTable accepts an explicit one.
+// CreateTable 创建任意标量/动态表；浮点表会沿用 Store 的 Options.FloatPrecision（需显式指定请用 CreateFloatTable）。
 func (d *Database) CreateTable(name string, logical TableKind) (ValueTable, error) {
 	kind, err := logical.codecKind()
 	if err != nil {
@@ -235,8 +252,8 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 	if err != nil {
 		return nil, err
 	}
-	// Empty metadata files and marker must exist before the table name can
-	// appear in a synced catalog. No client or log writer sees this ID yet.
+	// 先确保空的 SERIES / MANIFEST 与表目录落盘，再把表名写入 TABLES；
+	// 此时外界和共享 WAL 都还看不到这个表 ID。
 	if err = t.series.sync(); err == nil {
 		err = t.man.sync()
 	}
@@ -257,7 +274,7 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 	return t, nil
 }
 
-// FloatTable obtains a handle to an existing table.
+// FloatTable 打开已存在的浮点表句柄。
 func (d *Database) FloatTable(name string) (FloatTable, error) {
 	t, err := d.table(name, FloatKind)
 	if err != nil {
@@ -266,7 +283,7 @@ func (d *Database) FloatTable(name string) (FloatTable, error) {
 	return floatTableView{t}, nil
 }
 
-// Table obtains a handle which returns values with the declared table type.
+// Table 打开已存在的表句柄（返回值类型跟随建表时的声明类型）。
 func (d *Database) Table(name string) (ValueTable, error) {
 	t, err := d.table(name, "")
 	if err != nil {
@@ -303,13 +320,17 @@ func (d *Database) table(name string, want TableKind) (*Table, error) {
 	return t, nil
 }
 
+// -----------------------------------------------------------------------------
+// 压力刷盘回调与关库
+// -----------------------------------------------------------------------------
+
 func (d *Database) flushTableByID(id uint32) error {
 	d.mu.Lock()
 	t := d.open[id]
 	closed := d.closed
 	d.mu.Unlock()
 	if closed {
-		// Shutdown owns the flush once it has stopped this pressure callback.
+		// 关库停止压力回调后，由 close 统一负责排干和刷出各表。
 		return nil
 	}
 	if t == nil {
@@ -323,6 +344,7 @@ func (d *Database) close() error {
 	d.closed = true
 	tables := d.open
 	d.mu.Unlock()
+	// 先停掉压力刷盘与周期同步协程，再依次关闭各表，最后关共享日志和 TABLES 锁。
 	d.journal.stopPressure()
 	var err error
 	for _, t := range tables {

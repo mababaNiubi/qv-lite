@@ -2,8 +2,7 @@ package engine
 
 import "sync/atomic"
 
-// Only a profiled worker accesses the OS thread clock. The worker owns
-// the start times, and the cost tests sample the cumulative counters.
+// 仅启用 CPU 周期探针的写线程会访问 OS 线程时钟；起止时刻由写线程独占，测试侧只读原子累计计数。
 type ingestProfile struct {
 	turnStart, workStart, worked uint64
 	cpuStart                     int64

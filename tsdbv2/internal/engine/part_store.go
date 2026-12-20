@@ -14,8 +14,8 @@ import (
 
 const archiveHeaderSize = archive.HeaderSize
 
-// partStore 持有一张表的 QVP2 编码器、解码器、缓存和归档入口。
-// 清单决定引擎认哪些数据区，archive.Store 管理这些数据区所在的文件和句柄。
+// partStore 持有一张表所有 part 共用的 QVP2 编码器池、Zstd 解码器、前台帧缓存与归档入口。
+// 职责分工：MANIFEST 决定引擎认哪些 part；archive.Store 管理这些 part 所在的物理 .qvp 文件与句柄回收。
 type partStore struct {
 	schemaRevision atomic.Uint32
 	kind           columncodec.Kind
@@ -28,7 +28,7 @@ type partStore struct {
 	fastEncoders   sync.Pool
 	workers        int
 	valueOptions   columncodec.Options
-	noCompress     bool // raw-frame benchmark
+	noCompress     bool // 仅用于原始帧基准测试，关闭外层 Zstd 压缩
 }
 
 func openPartStore(dir string, opts Options) (*partStore, error) {
@@ -79,6 +79,6 @@ func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 		pw.schemaRevision = s.schemaRevision.Load()
 	}
 	pw.g = qvp.NewGroup(s.kind, s.valueOptions)
-	pw.write(make([]byte, qvp.HeaderSize)) // placeholder, written for real by finish
+	pw.write(make([]byte, qvp.HeaderSize)) // 文件头占位，由 finish 算完目录与校验后回填
 	return pw
 }

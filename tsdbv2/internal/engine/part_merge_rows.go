@@ -36,8 +36,8 @@ func (h *cursorHeap) Pop() any {
 	return c
 }
 
-// Take the whole run when possible. At an overlap consume through the
-// last timestamp strictly before the next cursor; ties take one row.
+// prefix 计算当前堆顶 run 可一次整段消费的长度：
+// 无重叠时直接吐完整个 run；发生重叠时消费到严格早于次小游标首时间戳为止（同时间戳每次只吐 1 行以便去重）。
 func (h cursorHeap) prefix(ts []int64) int {
 	if len(h) == 1 {
 		return len(ts)
@@ -99,7 +99,7 @@ func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 	return out.flush()
 }
 
-// Join adjacent slices of the same series into one QVC column per group.
+// mergeOutput 把同一序列的相邻碎片拼成整段后送入行组，避免每吐一小段就拆出多余的 QVC 列 run。
 type mergeOutput struct {
 	w    *partWriter
 	sid  uint32
@@ -112,9 +112,8 @@ type mergeOutput struct {
 
 func (o *mergeOutput) flush() error {
 	if len(o.TS) == 0 {
-		// A short variable-width run can still belong to the writer's byte
-		// staging buffer. Publish it to the group before mergeParts decides
-		// whether every input row expired.
+		// 较短的变长 run 可能仍留在 partWriter 的字节暂存区；
+		// 必须先刷入行组，否则 mergeParts 会误判“所有输入行都已过期”。
 		return o.w.flushPayload()
 	}
 	err := o.w.g.AddWords(o.sid, o.TS, o.val)

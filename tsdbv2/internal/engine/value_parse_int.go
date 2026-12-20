@@ -7,10 +7,9 @@ import (
 	"strings"
 )
 
-// Keep the V1 numeric-string grammar and truncation toward zero. ParseFloat
-// validates that grammar, but its rounded value cannot distinguish adjacent
-// integers above 2^53. Accumulate the integer digits directly instead. A
-// million-place exponent never allocates a million-place intermediate integer.
+// parseIntegerText 把数字字符串按向零截断规则解析为 int64（兼容 V1 数值字符串语法）。
+// 先用 ParseFloat 校验语法，但 >2^53 的相邻整数经 float64 舍入后会无法区分，因此改为直接逐位累加整数位；
+// 超大指数也不会分配百万位的临时大整数。
 func parseIntegerText(s string) (int64, error) {
 	if i, err := strconv.ParseInt(s, 10, 64); err == nil {
 		return i, nil
@@ -37,8 +36,7 @@ func parseIntegerText(s string) (int64, error) {
 	if neg {
 		limit++
 	}
-	// A decimal position is one digit. A hex position is four bits and the
-	// exponent shifts by single bits (so a shift may split a hex digit).
+	// 十进制每位占 1 个位置；十六进制每位占 4 bit，而 p/P 指数按单 bit 移动（可能劈开半字节）。
 	expChars := "eE"
 	width, base := int64(1), uint64(10)
 	if strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X") {
@@ -75,7 +73,7 @@ func parseIntegerText(s string) (int64, error) {
 		}
 		mult := base
 		if positions < width {
-			// Only hex input can have a fractional digit inside the last nibble.
+			// 只有十六进制输入的最后一个半字节可能同时含整数位与小数位。
 			shift := width - positions
 			fraction = fraction || digit&((1<<shift)-1) != 0
 			digit >>= shift
@@ -87,7 +85,7 @@ func parseIntegerText(s string) (int64, error) {
 		value = value*mult + digit
 		positions -= width
 	}
-	// A positive exponent can supply implicit zeros after the last digit.
+	// 正指数可能在最后一位数字后补出隐含的零。
 	for positions > 0 {
 		mult := base
 		if positions < width {

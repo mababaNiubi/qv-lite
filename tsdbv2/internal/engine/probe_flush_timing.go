@@ -2,22 +2,17 @@ package engine
 
 import "sync"
 
-// flushTiming is what the cost tests read about the flush pipeline. It is
-// always kept, because it is written once per memtable: how long the
-// worker waited for room in the queue of sealed memtables, how long a
-// sealed memtable waited for its flush, how long each commit took and how
-// much of it went into sorting out-of-order series. The last few waits
-// and commits are also kept as intervals, so that slow queries can be
-// lined up against them.
+// flushTiming 记录刷盘流水线耗时（供性能诊断测试读取）：每次封表仅写一次，开销极低。
+// 同时保留最近 64 次队列等待与提交区间，方便与慢查询时间窗口对齐排查。
 type flushTiming struct {
 	mu         sync.Mutex
 	sealCalls  int
-	sealWait   tally // the worker, in sealLocked, waiting for room
-	queueWait  tally // a sealed memtable, waiting for the flush goroutine
-	commit     tally // one commit, from encode to WAL truncation
-	sort       tally // per commit, the sorting of out-of-order series
-	waits      ring  // the times the worker waited for room
-	commits    ring  // the commits
+	sealWait   tally // 写线程在 sealLocked 中等待刷盘队列空位的耗时
+	queueWait  tally // 已封存内存表在 flush.queue 中排队等待刷盘的耗时
+	commit     tally // 单次刷盘提交总耗时（从编码到 WAL 回收上报）
+	sort       tally // 单次提交中乱序序列排序/归并耗时
+	waits      ring  // 最近 64 次封表阻塞等待区间
+	commits    ring  // 最近 64 次提交执行区间
 	commitsAll int
 }
 
@@ -33,11 +28,10 @@ func (t *tally) add(d int64) {
 	t.max = max(t.max, d)
 }
 
-// span is an interval on the monotonic clock: when it began and how long
-// it lasted, both in nanoseconds.
+// span 表示单调时钟上的一个时间区间（起点与持续时长均为纳秒）。
 type span struct{ start, dur int64 }
 
-// ring keeps the last intervals it was given.
+// ring 保存最近 64 个区间样本。
 type ring struct {
 	a [64]span
 	i int
@@ -69,8 +63,7 @@ func (f *flushTiming) sealed(start int64, blocked bool) {
 	f.mu.Unlock()
 }
 
-// flushed records one commit of a memtable sealed at sealedAt and taken
-// by the flush goroutine at start.
+// flushed 记录一张在 sealedAt 封存、于 start 开始刷盘提交的内存表耗时。
 func (f *flushTiming) flushed(sealedAt, start int64, sortNanos int64) {
 	d := monotonicNanos() - start
 	f.mu.Lock()

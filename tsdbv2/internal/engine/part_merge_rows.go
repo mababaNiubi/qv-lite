@@ -8,8 +8,9 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// Cursors are ordered by series, timestamp, and newest extent on ties.
-// Each cursor owns only its current group and a decompression buffer.
+// cursorHeap 实现多路流式合并：按 (sid 升序, 当前时间戳升序, part.id 降序) 排成小顶堆，
+// 因此同时间戳下堆顶永远是较新刷出的那个 part。
+// 每个游标只持有当前解码的行组，避免把稠密长序列整条载入内存。
 type cursorHeap []*partCursor
 
 func (h cursorHeap) Len() int      { return len(h) }

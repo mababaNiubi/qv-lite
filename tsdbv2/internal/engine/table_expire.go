@@ -5,9 +5,9 @@ import (
 	"slices"
 )
 
-// Expire hides rows with timestamps below t from new reads and drops parts
-// in fully expired partitions. It returns the number of parts retired.
-// The cutoff survives reopen even if no part can be retired yet.
+// Expire 单调推进过期下界 expireBefore（ts < t 的行不可见，ts == t 仍保留），
+// 并直接退休整个分区都落在 t 之前的 part。跨过 t 的分区只改查询/刷盘过滤边界，等后续合并再物理清除。
+// 即使此刻没有任何 part 被删除，新的 expireBefore 也会持久化进 MANIFEST，防止重启回放旧日志时过期点重新可见。
 func (tbl *Table) Expire(t int64) (int, error) {
 	tbl.mergeMu.Lock()
 	defer tbl.mergeMu.Unlock()

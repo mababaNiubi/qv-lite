@@ -2,16 +2,17 @@ package engine
 
 import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 
-// Parts are stacked sorted runs. A reader merges them on the fly, so a
-// merge is only needed to keep the number of runs a partition holds small:
-// when a partition holds more than MaxParts parts, they are rewritten into
-// one. Nothing else is merged.
+// 本文件管理单分区合并。V2 的合并策略非常朴素，只有一个触发条件：
+//   - 每次刷盘提交后检查碰到的分区，仅当某分区生效 part 数 > MaxParts（默认 32）时，
+//     把该分区的全部生效 part 流式重写为 1 个新 part（绕过查询帧缓存）。
+//   - 普通 Flush() 和 close() 不会强制合并到终态。
+//
+// 合并期间一直持有快照引用 snap，防止并发 Expire 在归并读取中途退休旧 part；
+// 旧 part 在快照切换后仅标记 unlinked=true，等最后一个旧读者退出后才真正从归档删除。
 
-// mergeIfNeeded merges the parts of one partition when there are more of
-// them than MaxParts. The caller holds mergeMu.
+// mergeIfNeededLocked 在持有 mergeMu 时检查并执行单分区合并。
 func (tbl *Table) mergeIfNeededLocked(pid uint64) error {
-	// The snapshot reference is held until the merged part is installed:
-	// an expiry running meanwhile must not free parts the merge reads.
+	// 持有快照引用直到合并结果生效，避免中途并发 Expire 把正在读的旧 part 删掉。
 	snap := tbl.acquire()
 	var parts []*part
 	for _, p := range snap.parts {

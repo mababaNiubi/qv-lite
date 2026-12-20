@@ -10,7 +10,7 @@ import (
 )
 
 // 本文件是 ValueTable 的写入分发入口（writeValueBatch），并负责定长标量表（Int64 / Bool）的
-// WAL 子帧编解码；变长表（String / Unknown / Structure）会在校验后转交 payload_ingest.go。
+// WAL 子帧编解码；变长表（String / Unknown / Structure）会在校验后转交 table_write_payload.go。
 //
 // writeValueBatch 在分配队列空间和序列 ID 前完成整批转换。
 // 任一值不符合表定义就返回错误，调用方可以修正后重交整批。

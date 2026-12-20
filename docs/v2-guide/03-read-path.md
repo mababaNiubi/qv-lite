@@ -1,6 +1,6 @@
 # 03 查询全流程
 
-V2 只提供两类查询：**按时间闭区间查范围 `Query(tag, start, end)`** 和 **查最新一条 `QueryLatest(tag)`**。代码非常集中，主要在 [query.go](../../tsdbv2/internal/engine/query.go)、[query_merge.go](../../tsdbv2/internal/engine/query_merge.go)、[latest.go](../../tsdbv2/internal/engine/latest.go)、[part_reader.go](../../tsdbv2/internal/engine/part_reader.go) 和 [snapshot.go](../../tsdbv2/internal/engine/snapshot.go)。
+V2 只提供两类查询：**按时间闭区间查范围 `Query(tag, start, end)`** 和 **查最新一条 `QueryLatest(tag)`**。代码非常集中，主要在 [table_query.go](../../tsdbv2/internal/engine/table_query.go)、[query_merge.go](../../tsdbv2/internal/engine/query_merge.go)、[table_latest.go](../../tsdbv2/internal/engine/table_latest.go)、[part_reader.go](../../tsdbv2/internal/engine/part_reader.go) 和 [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go)。
 
 ## 1. 两类查询共享的开场 4 步
 
@@ -20,7 +20,7 @@ V2 只提供两类查询：**按时间闭区间查范围 `Query(tag, start, end)
 
 ## 2. 范围查询 `Query(tag, start, end)` 怎么走
 
-代码里用泛型 `rangeProjection` 让 Float、Int/Bool、String/Compound 共用同一套查询主干（[query.go](../../tsdbv2/internal/engine/query.go#L34-L147)）。
+代码里用泛型 `rangeProjection` 让 Float、Int/Bool、String/Compound 共用同一套查询主干（[table_query.go](../../tsdbv2/internal/engine/table_query.go#L34-L147)）。
 
 ```text
 start = max(start, snap.expireBefore)     // 裁掉过期线以前的数据
@@ -39,7 +39,7 @@ if start > end → 直接返回 nil, nil
 
 ### 内存表里怎么快速切片？
 
-不是每次都从头扫到尾！看 [memtable/table.go](../../tsdbv2/internal/memtable/table.go#L57-L84) 和 [query.go](../../tsdbv2/internal/engine/query.go#L164-L223)：
+不是每次都从头扫到尾！看 [memtable/table.go](../../tsdbv2/internal/memtable/table.go#L57-L84) 和 [table_query.go](../../tsdbv2/internal/engine/table_query.go#L164-L223)：
 - 正常写入时间戳是递增的，整个序列只有 1 个 run，直接二分找 `[start, end]`。
 - 偶尔来一条乱序/迟到点（时间戳比上一条小），内存表就在 `runs` 数组里记下“从哪个下标开始是新的一段递增 run”。查询对每个 run 各自二分找窗口，**一条迟到点只多一次二分**，不用把整条稠密序列扫一遍。
 - 如果乱序太猛，run 数超过 `MaxRuns = 64`，内存表放弃跟踪（`wWild = true`），查询退化为逐行扫描。
@@ -55,7 +55,7 @@ if start > end → 直接返回 nil, nil
    - 如果这个 `part` 只含这一条序列（`SingleSeries(sid)`），**直接按行组的 `TsLo`/`TsHi` 二分**（因为单序列数据区的行组时间不重叠且递增）。
    - 否则是多序列混存，按 `SidHi >= sid` 二分，扫到 `SidLo > sid` 就停，逐个核对时间区间是否相交。
 4. **读帧（带缓存）**：
-   - 先查表的 LRU `frameCache`（[frame_cache.go](../../tsdbv2/internal/engine/frame_cache.go)，默认原始载荷上限 **4 MiB**、最多 **4096** 项；`FrameCacheBytes < 0` 关闭）。
+   - 先查表的 LRU `frameCache`（[part_frame_cache.go](../../tsdbv2/internal/engine/part_frame_cache.go)，默认原始载荷上限 **4 MiB**、最多 **4096** 项；`FrameCacheBytes < 0` 关闭）。
    - 没命中就按 `foff[i]` 到 `foff[i+1]` 算出压缩帧总长度，**一次 `ReadAt`** 把 13B 帧头 + 压缩载荷全读进来，Zstd 解压并校验 `CRC32C`（不匹配直接报错）。
    - 相邻行组如果在同一个帧里，`partReader` 会留着刚解出来的帧，**不会重复解压**。
 5. **只解命中的那个 run**：行组里按 `sid` 排序，遇到 `run.SID < sid` 直接跳过不解，遇到 `run.SID > sid` 马上 `break`。只把命中序列的时间块和 QVC 值列解出来。
@@ -70,7 +70,7 @@ if start > end → 直接返回 nil, nil
 
 ## 3. 末值查询 `QueryLatest(tag)` 怎么走
 
-代码在 [latest.go](../../tsdbv2/internal/engine/latest.go) 和 [latest_cache.go](../../tsdbv2/internal/engine/latest_cache.go)。目标很简单：**能不碰磁盘就不碰磁盘，要碰也只碰可能给出更新值的那个数据区。**
+代码在 [table_latest.go](../../tsdbv2/internal/engine/table_latest.go) 和 [latest_cache.go](../../tsdbv2/internal/engine/latest_cache.go)。目标很简单：**能不碰磁盘就不碰磁盘，要碰也只碰可能给出更新值的那个数据区。**
 
 ```text
 1. 先看内存表（snap.active 和所有 snap.sealed）：
@@ -102,10 +102,10 @@ if start > end → 直接返回 nil, nil
 
 | 现象 | 原因 | 去哪确认 |
 |---|---|---|
-| 写线程正卡在 WAL 同步/大块写入，查询跟着等 | 查询开场要 `waitIngest()` 等前面批次发布 | [query.go](../../tsdbv2/internal/engine/query.go#L79) |
+| 写线程正卡在 WAL 同步/大块写入，查询跟着等 | 查询开场要 `waitIngest()` 等前面批次发布 | [table_query.go](../../tsdbv2/internal/engine/table_query.go#L79) |
 | 查 4 个点却读了几十 KiB 数据 | 最小压缩和读取单位是**帧**（16 KiB 或 64 KiB），而且多序列短组混在同一帧里 | [part_writer.go](../../tsdbv2/internal/engine/part_writer.go#L77-L83) |
-| 第一次查一千个冷序列末值慢 | `committedCache` 还没热起来，每个序列要倒序扫 `part` 直到找到自己或验证完上界 | [latest.go](../../tsdbv2/internal/engine/latest.go#L97-L124) |
-| 刚刷盘完，原本热的末值缓存全失效 | `publishFlush` 和 `Expire` 会让 `snap.commitGen++`，缓存按代次重新填充 | [commit.go](../../tsdbv2/internal/engine/commit.go#L117) |
-| 同一个冷点查完重复命中还是慢 | 检查是不是 `FrameCacheBytes < 0` 关了缓存，或者工作集远超默认 4 MiB | [frame_cache.go](../../tsdbv2/internal/engine/frame_cache.go) |
+| 第一次查一千个冷序列末值慢 | `committedCache` 还没热起来，每个序列要倒序扫 `part` 直到找到自己或验证完上界 | [table_latest.go](../../tsdbv2/internal/engine/table_latest.go#L97-L124) |
+| 刚刷盘完，原本热的末值缓存全失效 | `publishFlush` 和 `Expire` 会让 `snap.commitGen++`，缓存按代次重新填充 | [table_commit.go](../../tsdbv2/internal/engine/table_commit.go#L117) |
+| 同一个冷点查完重复命中还是慢 | 检查是不是 `FrameCacheBytes < 0` 关了缓存，或者工作集远超默认 4 MiB | [part_frame_cache.go](../../tsdbv2/internal/engine/part_frame_cache.go) |
 | 内存表乱序写得很散导致查变慢 | 单序列乱序超过 `MaxRuns=64` 退化为全表扫描 | [memtable/table.go](../../tsdbv2/internal/memtable/table.go#L64-L76) |
-| 磁盘上有 30 多个未合并的 `part` | 默认 `MaxParts=32`，超过才合并，查询要同时开多个 `part` 归并 | [merge.go](../../tsdbv2/internal/engine/merge.go#L22) |
+| 磁盘上有 30 多个未合并的 `part` | 默认 `MaxParts=32`，超过才合并，查询要同时开多个 `part` 归并 | [table_merge.go](../../tsdbv2/internal/engine/table_merge.go#L22) |

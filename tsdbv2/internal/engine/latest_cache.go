@@ -12,8 +12,9 @@ type committedEntry struct {
 	boundOnly bool
 }
 
-// One entry per series, filled by concurrent readers. The sequence lock
-// publishes the value, bound flag and commit generation together.
+// committedCache 使用无锁 seq-lock 保存每条序列在某个快照代次（commitGen）下的归档末值或时间上界：
+//   - seq 为 0 表示空缓存；奇数表示有读者正在更新；偶数表示可读一致状态。
+//   - 读者在读前后核对 seq 未变且仍为偶数即可确认读到一致元组，无需为高频 QueryLatest 加互斥锁。
 type committedCache struct {
 	seq       atomic.Uint32 // zero if empty, odd while updating
 	boundOnly atomic.Bool

@@ -16,19 +16,19 @@ tsdbv2
 
 引擎从上面直接调用存储组件。`wal` 和 `memtable` 各自管理资源。`qvp` 通过V2 私有的 [columncodec](../columncodec/README.md) 编码值列。持久化组件收到序列号、正文范围、类型或回调，通过这些参数就能工作。
 
-## 从哪里读
+## 从哪里读（按架构层级命名）
 
 | 要查什么 | 入口与后续代码 |
 |---|---|
-| 打开实例、库或一张表 | [store.go](store.go) → [database.go](database.go) → [table.go](table.go) |
-| 实例/库登记表与序列目录 | [registry.go](registry.go)（`CATALOG`/`TABLES`）· [series_catalog.go](series_catalog.go)（`SERIES`）· [file_lock.go](file_lock.go) |
-| 一批点如何接收与发布 | [write.go](write.go) → [payload_ingest.go](payload_ingest.go) / [scalar_ingest.go](scalar_ingest.go) → [ingest.go](ingest.go) → [wal_block.go](wal_block.go) → [memtable](../memtable/table.go) |
-| WAL 如何写、同步、轮转 | [日志段](../wal/wal.go) · [库级共享](../wal/shared_wal.go) · [分组同步](../wal/wal_sync.go) |
-| 为什么还有写入额度被占用 | [表级内存预算](mem_budget.go) → [内存表容量](../memtable/budget.go) → [快照释放](snapshot.go) |
-| 封表怎样变成磁盘数据 | [flush.go](flush.go) → [commit.go](commit.go) → [按分区组织行](flush_rows.go) → [QVP 行组和帧](../qvp/rowgroup.go) |
-| 范围和末值如何查 | [query.go](query.go) · [latest.go](latest.go) → 内存行与 [读取磁盘范围](part_reader.go) → [归并结果](query_merge.go) |
-| 重启与检查点如何衔接 | [表恢复](recovery.go) · [有界回放](mem_budget_recovery.go) · [日志段命名与错误](../wal/wal_recovery.go) · [共享日志恢复](../wal/shared_wal_recovery.go) |
-| 哪些字节落到分区文件 | [QVP2 正文](../qvp/part_format.go) · [帧头](../qvp/frame.go) · [稀疏目录](../qvp/part_directory.go) · [QVA1 容器](../qvp/archive/store.go) |
+| 实例、库与登记表 | [store.go](store.go) → [database.go](database.go) · [database_journal.go](database_journal.go) · [database_schema.go](database_schema.go) · [registry.go](registry.go)（`CATALOG`/`TABLES`）· [file_lock.go](file_lock.go) |
+| 表总览与锁顺序 | [table.go](table.go)（内含全部 `table_*.go` 索引）· [series_catalog.go](series_catalog.go)（`SERIES`）· [manifest.go](manifest.go) |
+| 写入与接入队列 | [table_write.go](table_write.go) · [table_write_prepared.go](table_write_prepared.go) · [table_write_scalar.go](table_write_scalar.go) · [table_write_payload.go](table_write_payload.go) → [table_ingest.go](table_ingest.go) → [table_wal.go](table_wal.go) → [memtable](../memtable/table.go) |
+| 表级内存预算与回放 | [table_mem_budget.go](table_mem_budget.go) · [table_mem_budget_recovery.go](table_mem_budget_recovery.go) → [内存表容量](../memtable/budget.go) → [table_snapshot.go](table_snapshot.go) |
+| 封表、提交、合并与过期 | [table_flush.go](table_flush.go) · [table_flush_rows.go](table_flush_rows.go) → [table_commit.go](table_commit.go) → [table_merge.go](table_merge.go) · [table_expire.go](table_expire.go) |
+| 范围、末值与视图 | [table_query.go](table_query.go) · [query_merge.go](query_merge.go) · [table_latest.go](table_latest.go) · [latest_cache.go](latest_cache.go) · [table_view.go](table_view.go) |
+| 恢复与关闭 | [table_recovery.go](table_recovery.go) · [table_close.go](table_close.go) · [共享日志恢复](../wal/shared_wal_recovery.go) |
+| 分区数据区 `part` | [part.go](part.go) · [part_store.go](part_store.go) · [part_writer.go](part_writer.go) · [part_payload_writer.go](part_payload_writer.go) · [part_reader.go](part_reader.go) · [part_frame.go](part_frame.go) · [part_frame_cache.go](part_frame_cache.go) · [part_merge_cursor.go](part_merge_cursor.go) · [part_merge_rows.go](part_merge_rows.go) |
+| 底层格式与编解码 | [QVP2 正文](../qvp/part_format.go) · [行组](../qvp/rowgroup.go) · [QVA1 容器](../qvp/archive/store.go) · [WAL](../wal/shared_wal.go) · [浮点 WAL 子帧](wal_frame_float.go) |
 
 ## 生命周期
 

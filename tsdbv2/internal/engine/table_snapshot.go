@@ -7,8 +7,12 @@ import (
 	"sync/atomic"
 )
 
-// tableView 持有当前查询快照。mu 串行切换快照与读者取得引用，
-// 使读者获取的视图在释放以前一直有效。
+// 本文件管理查询快照 snapshot 的引用计数与原子切换：
+//   - view.mu 只保护 snapshot 指针切换与 refs++，持锁时间极短，不阻塞并发查询。
+//   - 最后一个读者调 release 使 refs 归零时，才在锁外归还旧 part（可能触发物理删除）和受预算管理的内存表额度。
+//   - 刷盘/合并/过期都通过 swap 复制出新切片，绝不原地修改旧快照正在使用的 slice。
+
+// tableView 持有当前查询快照。
 type tableView struct {
 	mu      sync.Mutex
 	current atomic.Pointer[snapshot]

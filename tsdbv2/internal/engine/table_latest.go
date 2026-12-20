@@ -2,8 +2,14 @@ package engine
 
 import "sort"
 
-// QueryLatest waits for previously accepted writes, then returns the
-// newest visible sample. Memory wins ties with archived samples.
+// 本文件实现末值查询 QueryLatest：
+//
+//  1. 开场同样是 filesMu.RLock() → waitIngest() → resolve(tag) → acquire snapshot
+//  2. 先扫内存表（active + sealed），每个递增 run 只需看最后一行，得到 best 与磁盘下界 after = max(expireBefore-1, best.Tms)
+//     （因为同时间戳内存赢磁盘，所以磁盘只有存在严格 > after 的行才有机会赢）
+//  3. 若 snap.maxPartTs <= after 则直接跳过磁盘；否则先查每序列的 committedCache（按 commitGen 校验，seq-lock 无锁读）
+//     — 文本/复合表只缓存时间上界 boundOnly=true，避免末值缓存钉死大字符串或帧内存
+//  4. 未命中缓存则从最新分区倒查（同分区按 part.id 降序），找到一个更晚的值立刻抬高 lower，命中即停，不再扫更老分区
 func (tbl *Table) QueryLatest(tag string) (Sample, bool, error) {
 	row, ok, err := tbl.queryLatestWord(tag)
 	return row.floatSample(), ok, err

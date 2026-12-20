@@ -45,7 +45,46 @@ type Stats struct {
 	DamagedParts int
 }
 
-// Table 是单张表的存储引擎。WAL 的追加、同步和回收统一由所属 Database 的 journal 协调。
+// Table 是单张表的存储引擎。为了便于按职责追踪，Table 的方法按子流程拆放在 table_*.go 中：
+//
+//	写入路径：
+//	  table_write.go              浮点入口 (Write/WriteBatch)、写线程主步骤 (ingestBlock/appendWALAndPublish)
+//	  table_write_prepared.go     预解析句柄快路径 (PrepareTag/PrepareTags/WriteRef/WriteBatchRefs)
+//	  table_write_scalar.go       ValueTable 入口分发 (writeValueBatch) 与 Int/Bool 子帧编解码
+//	  table_write_payload.go      变长载荷表 (String/Unknown/Structure) 入队、子帧编解码与回放
+//	  table_ingest.go             调用方到写线程的有界接入队列 (coalescedFrameRows=256 拼帧、ingestLoop、waitIngest)
+//	  table_wal.go                共享 WAL 块载荷与尾随序列声明 (appendWALBlock/decodeRecord/restoreSeriesNames)
+//	  table_mem_budget.go         表级写内存预算 (WriteBufferBytes 预留、结算、归还与压力封表)
+//	  table_mem_budget_recovery.go 有界内存表的两阶段恢复回放
+//
+//	刷盘、合并与过期：
+//	  table_flush.go              封表条件与后台刷盘循环 (sealLocked/Flush/flushLoop/ageLoop)
+//	  table_flush_rows.go         内存表按分区拆分及有序 run 归并去重
+//	  table_commit.go             六步原子提交协议 (SERIES 同步 → 写 QVP2 → 同步 WAL → MANIFEST → 换快照 → 回收 WAL)
+//	  table_merge.go              超过 MaxParts 时触发单分区流式合并
+//	  table_expire.go             单调推进过期下界并淘汰整分区
+//
+//	查询与视图：
+//	  table_query.go              范围查询 Query 与内存表 run 二分
+//	  table_latest.go             末值查询 QueryLatest 与内存优先短路
+//	  table_snapshot.go           无锁读快照的引用计数与视图切换
+//	  table_memtable.go           对 memtable.Table 的轻量封装 (tableBuffer)
+//	  table_view.go               对外 ValueTable 视图与类型转换
+//
+//	生命周期：
+//	  table_recovery.go           表级启动恢复、损坏区隔离 (*.bad) 与暂存文件清理
+//	  table_close.go              正常关闭排干 (close) 与测试用模拟崩溃 (abortWorkers)
+//
+// 锁顺序约定（严禁反序加锁，避免死锁）：
+//  1. closeMu     只串行化 close 与 PrepareTag(s)
+//  2. filesMu     读锁保护查询和 Sync，写锁仅供 closeFiles 销毁句柄
+//  3. mergeMu     串行发布 publishFlush / mergeIfNeeded / Expire（内含 view.mu）
+//  4. write.mu    串行化写线程 ingestBlock 与封表 sealLocked（内可拿 flush.mu 和 view.mu）
+//  5. ingest.mu   只保护接入队列、seq/done 和内存预算；等待 cond 时会释放，绝不在持有它时拿 write.mu/flush.mu
+//  6. flush.mu    只保护封表队列和 running 状态；真正压缩与写盘都在锁外执行
+//  7. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
+//
+// WAL 的写入、同步与回收统一由所属 Database 的 journal 协调。
 type Table struct {
 	dir   string
 	opts  Options

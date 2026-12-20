@@ -7,12 +7,19 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 )
 
+// 本文件提供高频轮询同一批浮点 tag 时的预解析句柄快路径（PrepareTag(s) / WriteRef / WriteBatchRefs）。
+//
+// 关键设计：
+//   - 返回的 SeriesRef 直接持有 *series 指针，写入时跳过 tag 哈希计算和 seriesCatalog 查找；
+//     仅支持浮点表，关表或重开目录后失效（绝不能跨表/跨重启复用）。
+//   - PrepareTag(s) 持 closeMu 防止与 close() 并发在目录关闭后创建新序列。
+//   - 注意：若提前 Prepare 大量暂时不写的 tag，首个引用更高 ID 的写入块会在 table_wal.go 中
+//     按连续 ID 顺序补声明中间所有未写过的 tag 名称，可能放大首个 WAL 块。
+
 var (
-	// ErrInvalidSeriesRef rejects a zero handle, a handle from another table,
-	// and a handle used after its table was reopened.
+	// ErrInvalidSeriesRef 拒绝零值句柄、跨表句柄以及关表/重开后的旧句柄。
 	ErrInvalidSeriesRef = errors.New("tsdbv2: invalid or foreign series reference")
-	// ErrPreparedNotFloat rejects the prepared path on scalar, bool, text and
-	// compound tables; those tables take ValuePoint batches instead.
+	// ErrPreparedNotFloat 拒绝在非浮点表上使用预解析写入入口（其他类型请使用 ValueTable）。
 	ErrPreparedNotFloat = errors.New("tsdbv2: prepared series writes require a float table")
 )
 

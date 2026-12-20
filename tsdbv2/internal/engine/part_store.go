@@ -57,6 +57,21 @@ func partitionDir(root string, pid uint64) string {
 	return filepath.Join(root, "data", "p="+strconv.FormatUint(pid, 10))
 }
 
+// storeDirectory 编码稀疏行组目录。
+// 仅在原始长度处于 [1 KiB, 1 MiB]（解码器解压上限）且 Zstd 默认档压缩后严格变小时才存压缩字节；
+// 返回 rawLen=0 表示原样存储。
+func (s *partStore) storeDirectory(d *qvp.Directory, compLens []int32) (stored []byte, rawLen uint32) {
+	raw := qvp.EncodeDirectory(d, compLens)
+	if s.noCompress || len(raw) < 1024 || len(raw) > qvp.DirectoryLimit {
+		return raw, 0
+	}
+	compressed := s.compress(raw, nil, false)
+	if len(compressed) >= len(raw) {
+		return raw, 0
+	}
+	return compressed, uint32(len(raw))
+}
+
 func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
 	id := s.nextID.Add(1) - 1
 	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: s.archives.NewImage(), groupRows: qvp.FlushGroupRows}

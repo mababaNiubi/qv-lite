@@ -9,6 +9,10 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
+// databaseWALLimits 根据 WALBudgetBytes（默认 4*64 MiB = 256 MiB）推导：
+//   - segment：单段轮转阈值，取 min(64 MiB, hard/4)
+//   - soft：   软水位（75%），到达后后台 flushUnderPressure 主动刷出阻塞最老日志段的表
+//   - hard：   硬水位（100%），到达后 admit() 阻塞新写入（此时调用方不持有任何表锁，不堵刷盘）
 func databaseWALLimits(opts Options) (segment, soft, hard int64) {
 	hard = opts.WALBudgetBytes
 	if hard <= 0 {

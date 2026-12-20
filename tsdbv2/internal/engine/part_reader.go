@@ -12,7 +12,9 @@ import (
 
 type groupRef struct{ frame, off, rawLen int32 }
 
-// hits returns the row groups that may hold rows of sid in [start, end].
+// hits 根据稀疏行组目录找出可能包含 sid 在 [start, end] 内行的行组列表。
+// 若整个 part 只含这一条序列（SingleSeries），行组时间区间严格不重叠且递增，直接二分 TsLo/TsHi；
+// 否则按 SidHi >= sid 二分定位起点，扫到 SidLo > sid 即停，逐个核对时间交集。
 func (p *part) hits(sid uint32, start, end int64, dst []groupRef) []groupRef {
 	d := &p.dir
 	first, last := 0, d.N

@@ -5,7 +5,13 @@ import (
 	"time"
 )
 
-// maxSealedMemtables 是等待刷出的内存表上限。队列满时，封表等待有空位。
+// 本文件管理封表与后台刷盘循环：
+//   - 触发封表的入口：内存表满 MemtableBytes（table_write.go）、表龄满 FlushInterval（本文件 ageLoop）、
+//     显式 Flush()、表级内存预算压力（table_mem_budget.go）、库级 WAL 预算压力（database_journal.go）、关闭（table_close.go）。
+//   - 关键顺序：sealLocked 必须先把旧表挂进 snapshot.sealed，再放进 flush.queue，避免切换瞬间查询“把这块数据看丢”。
+//   - 队列上限 maxSealedMemtables = 2：刷盘来不及时写线程在 sealLocked 里反压等待，同时刷盘编码本身在 flush.mu 锁外执行。
+
+// maxSealedMemtables 是等待刷出的封存内存表上限。队列满时封表阻塞等待空位。
 const maxSealedMemtables = 2
 
 // tableFlush 保存封表队列和刷出任务状态。刷出协程在 mu 内取任务，

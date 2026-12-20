@@ -7,8 +7,13 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// partWriter 暂存一个数据区，按有序序列攒行组和帧。
-// finish 补齐索引和校验，seal 将字节追加到分区文件并把目录移交给只读 part。
+// partWriter 暂存单个待提交数据区（QVP2）：按有序 (sid, ts) 逐行攒行组、封帧、压缩并写入归档镜像 Image。
+// finish 补齐稀疏目录、文件尾和文件头；seal 追加进 .qvp 并把内存目录直接交给只读 part（无需重读磁盘索引）。
+//
+// 封帧与压缩策略：
+//   - 普通刷盘且组内 run < 16 时帧目标 16 KiB（减小短序列查询读放大），其余及合并时帧目标 64 KiB。
+//   - 自适应 Zstd：从默认档起步；若上一帧原长 >= 4 KiB 且节省字节 < 1/16，则切换快速档。
+//   - 压缩后不比原样更小（含打平）时直接存原样载荷（PlainFrame），避免无收益解压。
 type partWriter struct {
 	schemaRevision uint32
 	store          *partStore

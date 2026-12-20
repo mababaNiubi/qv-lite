@@ -173,9 +173,13 @@ func (d *Database) CreateStructureTable(name string, fields []Field) (ValueTable
 	return valueTableView{t, qvp.Structure}, nil
 }
 
-// AddFields appends optional fields. To extend a nested structure, supply
-// its existing name and StructureKind, containing only the new descendants.
-// An existing handle sees the new definition when this call returns.
+// AddFields 在线给结构表追加可选字段（嵌套结构传原有父字段名并只填新增子字段）。
+//
+// 关键顺序（保证旧 WAL 记录和已存在数据区不会串用新字段编号）：
+//  1. 拿 schemaGate.Lock() 阻止新的结构写批进来（已有写批拿的是 RLock）
+//  2. 调 waitIngest() 等所有使用旧模式版本的批次写完 WAL 并发布
+//  3. 把增量字段同步追加进 TABLES 并递增 Revision
+//  4. 最后原子更新 partStore.schemaRevision 和 Table.schema，释放写锁
 func (d *Database) AddFields(name string, fields []Field) error {
 	if len(fields) == 0 {
 		return fmt.Errorf("%w: empty addition", ErrFieldDefinition)

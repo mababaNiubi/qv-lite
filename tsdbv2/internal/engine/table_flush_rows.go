@@ -9,6 +9,12 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
+// 本文件把已封存内存表里的行按分区拆分并送入 partWriter。
+// 关键设计：正常序列大多按时间递增，偶尔插入一两个迟到点时会拆成少量有序 run。
+// 最多 8 个有序 run（maxMergeRuns）走多路归并 mergeRuns（每行只需一次比较，比全量 SortStableFunc 快得多）；
+// 超过 8 个 run 或没有跟踪 run 时退回稳定排序 sortedRows。
+// 相同时间戳“后到者赢”：mergeRuns 选最小头时从最后一个 run 倒着遍历（r = k-1; r >= 0）。
+//
 // writeMemtableParts 生成待提交的数据区。临时写入器和压缩协程在此释放，
 // 返回的数据区由提交过程接管，直到进入视图或在失败时关闭。
 func (tbl *Table) writeMemtableParts(m *tableBuffer) ([]*part, error) {

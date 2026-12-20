@@ -66,7 +66,7 @@
 
 ## 4. `QVP2` 正文里面长什么样？
 
-代码在 [part_format.go](../../tsdbv2/internal/qvp/part_format.go)、[part_directory.go](../../tsdbv2/internal/qvp/part_directory.go)、[frame.go](../../tsdbv2/internal/qvp/frame.go) 和 [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go)。所有偏移都从 `QVP2` 正文开头算起：
+代码在 [part_format.go](../../tsdbv2/internal/qvp/part_format.go)、[part_directory.go](../../tsdbv2/internal/qvp/part_directory.go)、[wal_frame_float.go](../../tsdbv2/internal/qvp/frame.go) 和 [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go)。所有偏移都从 `QVP2` 正文开头算起：
 
 ```text
 [80B 文件头] [帧 0] [帧 1] ... [帧 k-1] [稀疏行组目录(可选 Zstd)] [32B 文件尾]
@@ -96,7 +96,7 @@
 - 封帧目标：普通刷盘且组内少于 16 个 run 时为 **16 KiB**，其余（以及合并）为 **64 KiB**（`FrameTarget`）。
 - 单帧解压上限：**256 KiB**（`FrameLimit = 4 * FrameTarget`）。
 - 外层 Zstd 自适应档位：默认档开始；如果上一帧原长 `>= 4 KiB` 且省下来的字节 `< 1/16`，下一帧改用快速档。压缩后没变小（包括打平）就存原样载荷（[part_writer.go](../../tsdbv2/internal/engine/part_writer.go)、[part_compression.go](../../tsdbv2/internal/engine/part_compression.go)）。
-- 稀疏目录压缩：目录原始大小在 `1 KiB..1 MiB` 之间才试 Zstd 默认档，真的变小才用（[directory_compression.go](../../tsdbv2/internal/engine/directory_compression.go)）。
+- 稀疏目录压缩：目录原始大小在 `1 KiB..1 MiB` 之间才试 Zstd 默认档，真的变小才用（[part_store.go](../../tsdbv2/internal/engine/part_store.go)）。
 
 > **为什么时间向量放行组共享区？** 物联网设备经常同一采集周期齐刷刷报几百个测点。这几百条序列时间戳一模一样，共享一份 `TimeBlock` 能直接把时间开销压掉一大半。
 

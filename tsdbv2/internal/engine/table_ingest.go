@@ -6,30 +6,38 @@ import (
 	"sync"
 )
 
-// Small complete API batches share a WAL frame. Larger batches keep their
-// natural column boundaries and are never split, even across a rotation.
+// 本文件实现“调用方 → 表写线程”的有界接入队列（ingest）：
+//
+//	调用方：reserveBatch（拿 ingest.mu 并等队列空位/表内存预算）→ 解析 tag 并复制点 → acceptBatch（递增 seq、满阈值冻结入队、唤醒写线程、解锁）
+//	写线程：ingestLoop 醒来后一把搬走队列中全部冻结块并立即 Broadcast 腾出空位 → 逐块调 ingestBlock → 更新 done 并唤醒 waitIngest
+//
+// 关键设计：
+//  1. 为什么把 tag 哈希解析与切片复制放在调用方线程？多协程并发写时可并行做哈希查找，避免卡住单核写线程。
+//  2. 为什么 coalescedFrameRows = 256？连续的小批只要累计不超过 256 行就合进同一 WAL 子帧以摊薄帧头，大批则绝不拆批。
+//  3. 为什么用 busy 标志？写线程每次休眠前都会再看一次 active 块并 freezeLocked，因此写线程醒着时调用方无需重复 Signal。
+//  4. 为什么查询要先 waitIngest()？接收入队时 seq 已递增，但写线程尚未写 WAL 和 Publish；等 done >= target 才能读到自己的写入。
 const coalescedFrameRows = 256
 
-// ingestPoint is a point on its way to the worker: the series is resolved
-// already, so the worker does no hash lookup. The points are copied,
-// because a caller reuses its slice as soon as WriteBatch returns.
+// ingestPoint 是传给写线程的单个点：序列指针已解析好，写线程不再做哈希查找。
+// 调用方在 WriteBatch 返回后可能立即复用切片，因此这里必须复制数值。
 type ingestPoint struct {
 	s    *series
 	TS   int64
 	Word uint64
 }
 
-// ingestBlock 是写线程接收的一次工作。它可以包含多个完整用户批次。
-// 调用者复制完输入后移交给队列，写线程处理完才回收或复用这个块。
+// ingestBlock 是写线程一次处理的单位，可打包多个完整用户批次。
 type ingestBlock struct {
 	pts       []ingestPoint
-	texts     []string // string tables only; parallel to pts until the worker publishes
-	textBytes int64    // retained text bytes and per-point storage at admission
-	frameEnds []int    // exclusive ends in pts
-	batches   int      // admission acknowledgements carried by this block
-	reserved  int64    // budget owned by this block, excluding bytes transferred to the table
+	texts     []string // 仅变长载荷表（String/Unknown/Structure）使用，与 pts 一一对应
+	textBytes int64    // 准入时估算的文本字节与每点切片开销，决定是否允许继续拼批
+	frameEnds []int    // pts 中每个 WAL 子帧的结束下标（左闭右开）
+	batches   int      // 本块承载的用户批次确认数（处理完后累加到 ingest.done）
+	reserved  int64    // 仍归本块持有的表级内存预算（已移交内存表的部分会扣掉）
 }
 
+// endBatch 在一个完整用户批次追加完 pts 后记录帧边界：
+// 若并入上一个子帧后总行数仍 <= 256，则扩展上一帧；否则新开一帧，保证大批绝不被拆开。
 func (b *ingestBlock) endBatch() {
 	end := len(b.pts)
 	n := len(b.frameEnds)
@@ -45,43 +53,37 @@ func (b *ingestBlock) endBatch() {
 	b.batches++
 }
 
-// ingest 管理调用线程到表写线程的有界队列。调用线程完成校验、解析和复制，
-// 写线程按块构帧、追加日志再发布。等待准入时由条件变量释放队列锁。
-// 查询捕获当前接收批号 seq，等已发布的 done 追上后才开始读。
+// ingest 管理调用线程到表写线程的有界交接队列。
+// 等待准入或发布时通过 cond 释放 mu；seq 与 done 单调递增构成查询的读己所写屏障。
 type ingest struct {
 	mu          sync.Mutex
 	cond        *sync.Cond
 	blockPoints int
 	maxQueued   int
 	active      *ingestBlock
-	queue       []*ingestBlock // frozen, oldest first
+	queue       []*ingestBlock // 已冻结待写线程取走的块，队头最老
 	free        []*ingestBlock
-	pending     int            // points handed over and not yet dealt with
-	seq         uint64         // batches handed over so far
-	done        uint64         // batches whose frame is in the WAL and whose rows are published
-	err         error          // what writers and waiters get: the worker's failure, or ErrClosed
-	fail        error          // the worker's first failure
-	closing     bool           // no more batches are accepted; the worker exits once the queue is empty
-	abort       bool           // and what is still queued is dropped, as in a crash
-	busy        bool           // the worker is awake and will look at the queue before it sleeps
-	profile     *ingestProfile // supplied only by worker CPU cost tests
-	hook        func()         // test seam, called with blocks taken and before they are processed
+	pending     int            // 已入队但尚未处理完的点数
+	seq         uint64         // 累计已接收的用户批次数
+	done        uint64         // 已完成 WAL 追加且对读者发布的用户批次数
+	err         error          // 对外返回错误（写线程首个失败或 ErrClosed）
+	fail        error          // 写线程首个失败错误
+	closing     bool           // 不再接收新批；写线程排干队列后退出
+	abort       bool           // 模拟崩溃：直接丢弃队列里未处理的块
+	busy        bool           // true 表示写线程醒着，休眠前一定会再次检查队列
+	profile     *ingestProfile // 仅写线程 CPU 周期探针测试启用
+	hook        func()         // 测试钩子：取走块后、处理前调用
 
-	// Per-block wall times, recorded only when a test sets timing. They
-	// answer how long a query can wait behind one block, which the cycles
-	// cannot: they leave out the time the OS did not run the thread.
+	// 以下 wall time 字段仅在测试开启 timing 时记录，用于衡量查询被单个接入块阻塞的墙钟耗时。
 	timing     bool
-	blockNs    []int64 // wall time of each hand-off block
-	writeNs    []int64 // and of the WAL write at its end
+	blockNs    []int64
+	writeNs    []int64
 	writeBytes int64
 	writeN     int
 }
 
-// enqueue resolves the tags and copies pts into the active block. Like
-// v1's appendPoint it runs on the caller's thread, which has time to
-// spare: the worker only appends. The batch is accepted as a whole or
-// refused as a whole: backpressure is waited for before anything is
-// copied.
+// enqueue 在调用方线程解析 tag 并整批复制进当前 active 接入块。
+// 背压等待发生在复制之前，保证整批要么全接收要么全拒绝。
 func (tbl *Table) enqueue(pts []Point) error {
 	blk, err := tbl.reserveBatch(len(pts), 0)
 	if err != nil {
@@ -103,8 +105,8 @@ func (tbl *Table) resolveSeries(tag string) *series {
 	return s
 }
 
-// reserveBatch 成功时把持有的接入队列锁交给调用者。调用者复制整批数据，
-// 最后由 acceptBatch 更新接收批号并解锁。失败时此函数已经释放锁。
+// reserveBatch 成功时把已加锁的 ingest.mu 一并交给调用方；
+// 调用方复制完整批后调用 acceptBatch 更新批号并解锁。失败时函数内部已释放锁。
 func (tbl *Table) reserveBatch(n int, textBytes int64) (*ingestBlock, error) {
 	in := &tbl.ingest
 	in.mu.Lock()

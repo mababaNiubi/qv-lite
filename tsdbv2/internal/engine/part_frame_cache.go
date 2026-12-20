@@ -15,8 +15,8 @@ type cacheEntry struct {
 	payload []byte
 }
 
-// The query cache owns immutable, CRC-checked raw frames. Merge readers
-// bypass it. Both payload and entry count are bounded for very small frames.
+// frameCache 缓存已完成解压且通过 CRC32C 校验的不可变原始帧（LRU）。
+// 同时限制总字节数（默认 4 MiB）和条目数上限（4096，防止海量极小帧撑爆链表元数据）；合并游标绕过此缓存。
 type frameCache struct {
 	mu          sync.Mutex
 	limit, used int

@@ -1,6 +1,6 @@
 # 04 刷盘、合并、过期与关闭
 
-这篇讲后台怎么把内存表变成磁盘上的 `.qvp` 文件、怎么原子生效、什么时候触发合并和过期、以及 `Close()` 到底干了什么。主要代码在 [flush.go](../../tsdbv2/internal/engine/flush.go)、[flush_rows.go](../../tsdbv2/internal/engine/flush_rows.go)、[commit.go](../../tsdbv2/internal/engine/commit.go)、[merge.go](../../tsdbv2/internal/engine/merge.go)、[expiry.go](../../tsdbv2/internal/engine/expiry.go) 和 [close.go](../../tsdbv2/internal/engine/close.go)。
+这篇讲后台怎么把内存表变成磁盘上的 `.qvp` 文件、怎么原子生效、什么时候触发合并和过期、以及 `Close()` 到底干了什么。主要代码在 [table_flush.go](../../tsdbv2/internal/engine/table_flush.go)、[table_flush_rows.go](../../tsdbv2/internal/engine/table_flush_rows.go)、[table_commit.go](../../tsdbv2/internal/engine/table_commit.go)、[table_merge.go](../../tsdbv2/internal/engine/table_merge.go)、[table_expire.go](../../tsdbv2/internal/engine/table_expire.go) 和 [table_close.go](../../tsdbv2/internal/engine/table_close.go)。
 
 ## 1. 什么时候封表（Seal）？
 
@@ -10,11 +10,11 @@
 
 | 触发条件 | 默认阈值 / 入口 | 代码 |
 |---|---|---|
-| 活动内存表写满 | `m.Bytes >= MemtableBytes`（默认 32 MiB） | [write.go](../../tsdbv2/internal/engine/write.go) |
-| 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [flush.go](../../tsdbv2/internal/engine/flush.go) |
-| 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [flush.go](../../tsdbv2/internal/engine/flush.go) |
-| 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) |
-| 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go)、[close.go](../../tsdbv2/internal/engine/close.go) |
+| 活动内存表写满 | `m.Bytes >= MemtableBytes`（默认 32 MiB） | [table_write.go](../../tsdbv2/internal/engine/table_write.go) |
+| 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
+| 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
+| 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) |
+| 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go)、[table_close.go](../../tsdbv2/internal/engine/table_close.go) |
 
 注意两个细节：
 - **空表不封**：`m.Rows == 0 && m.maxSeq == 0` 直接跳过。只有过期点但推进了 `maxSeq` 的表仍会封表推进检查点。
@@ -23,7 +23,7 @@
 
 ## 2. 一次刷盘的 6 步原子提交（崩溃窗口一目了然）
 
-`flushLoop` 取出封表后调用 `commitMemtable(m, true)`（[commit.go](../../tsdbv2/internal/engine/commit.go)）。代码里甚至内置了 `CommitHook(CommitStep)` 用于崩溃测试。
+`flushLoop` 取出封表后调用 `commitMemtable(m, true)`（[table_commit.go](../../tsdbv2/internal/engine/table_commit.go)）。代码里甚至内置了 `CommitHook(CommitStep)` 用于崩溃测试。
 
 ```text
   [1. StepSealed]            内存表已封存，磁盘还没动
@@ -72,7 +72,7 @@
 | `[4]` 之后、`[5]` 之前 | `MANIFEST` 已经认领了新 `part` 且水位推进到 `m.maxSeq`。重启直接加载新 `part`，跳过 `<= watermark` 的旧 WAL | 不丢不重 |
 | `[5]` 之后、`[6]` 之前 | 新 `part` 已生效，旧 WAL 还没删完。重启同样跳过 `<= watermark` 的旧日志，不影响结果 | 不丢不重 |
 
-> 顺带记住：`publishFlush`、`mergeIfNeededLocked` 和 `Expire` **共用同一个提交函数** `publishCheckpointLocked`（[commit.go](../../tsdbv2/internal/engine/commit.go)），都是在 `mergeMu` 下“先写 `MANIFEST`，再 `swap` 快照”。
+> 顺带记住：`publishFlush`、`mergeIfNeededLocked` 和 `Expire` **共用同一个提交函数** `publishCheckpointLocked`（[table_commit.go](../../tsdbv2/internal/engine/table_commit.go)），都是在 `mergeMu` 下“先写 `MANIFEST`，再 `swap` 快照”。
 
 ### 刷盘时的并行压缩（`CompressWorkers`）
 
@@ -80,7 +80,7 @@
 
 ## 3. 分区合并（`mergeIfNeeded`）
 
-代码在 [merge.go](../../tsdbv2/internal/engine/merge.go)、[merge_rows.go](../../tsdbv2/internal/engine/merge_rows.go) 和 [merge_cursor.go](../../tsdbv2/internal/engine/merge_cursor.go)。
+代码在 [table_merge.go](../../tsdbv2/internal/engine/table_merge.go)、[part_merge_rows.go](../../tsdbv2/internal/engine/part_merge_rows.go) 和 [part_merge_cursor.go](../../tsdbv2/internal/engine/part_merge_cursor.go)。
 
 V2 的合并策略非常朴素，**只有一个触发条件**：
 - 每次刷盘提交完，检查它碰到的每个分区。
@@ -98,7 +98,7 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 
 ## 4. 数据过期 `Expire(t)`
 
-代码在 [expiry.go](../../tsdbv2/internal/engine/expiry.go)。
+代码在 [table_expire.go](../../tsdbv2/internal/engine/table_expire.go)。
 
 - 过期边界 `expireBefore` 是**单调递增**的：`t <= snap.expireBefore` 直接返回 `0, nil`（不能把已经过期的时间再“复活”）。
 - 语义是**闭区间保留**：`ts == expireBefore` 仍可见，`ts < expireBefore` 不可见。
@@ -110,7 +110,7 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 
 ## 5. 关闭 `Close()` 和模拟崩溃 `abandon()`
 
-代码在 [close.go](../../tsdbv2/internal/engine/close.go) 和 [store.go](../../tsdbv2/internal/engine/store.go)。
+代码在 [table_close.go](../../tsdbv2/internal/engine/table_close.go) 和 [store.go](../../tsdbv2/internal/engine/store.go)。
 
 ### `Store.Close()` 内部如何关闭单张表
 1. 拿 `closeMu`（防止和 `PrepareTag`/`PrepareTags` 撞车）。

@@ -37,9 +37,9 @@ func replaceEarliest[S timestamped](h []sampleSource[S], s sampleSource[S]) {
 	h[i] = s
 }
 
-// Each source already holds unique ordered timestamps for this series.
-// Copy its whole prefix before the next competing timestamp in one pass.
-// On ties the newest source is consumed first.
+// mergeSamples 归并多个已经各自有序且去重的查询来源（sources 下标越小越新）。
+// 优化点：每次看堆顶来源和下一个竞争来源的起始时间戳 next，一口气整段追加所有 < next 的前缀行，
+// 避免逐点出堆/入堆；若首行时间戳等于已输出最后一行，直接跳过（较新来源已在前面输出）。
 func mergeSamples[S timestamped](sources [][]S) []S {
 	h := make([]sampleSource[S], 0, len(sources))
 	total := 0

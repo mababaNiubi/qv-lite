@@ -11,8 +11,14 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// recover 先按 MANIFEST 恢复磁盘数据区，再准备共享 WAL 回放上下文。
-// 整个过程发生在表后台协程启动之前；打开失败时由调用方关闭已登记句柄。
+// recover 按以下固定顺序恢复单张表（发生在启动后台协程与共享 WAL 回放之前）：
+//  1. 读 MANIFEST（获取生效 part 集合、水位、过期线、SERIES 持久长度）
+//  2. 读并校验 SERIES（截断末尾半条记录，验证 QVS1 头与 tableID）
+//  3. archives.Discover 只读扫描 data/*.qvp，建立 partID → 文件偏移映射（此时不删不截，防止误伤）
+//  4. restoreParts 校验每个生效 part 的头尾/版本/分区间隔；仅确认损坏/截断的区另存为 *.bad 并记入 MANIFEST 移除，
+//     缺失文件、不支持的版本或分区间隔冲突直接报错拒开，保留现场
+//  5. archives.Reconcile 修剪归档尾部未认领字节；removeOrphans 删除残留 .qv-extent-*.tmp
+//  6. prepareReplay 同步 SERIES 并计算本次回放过期下界 cutoff
 func (tbl *Table) recover() error {
 	var err error
 	tbl.man, err = readManifest(filepath.Join(tbl.dir, "MANIFEST"))

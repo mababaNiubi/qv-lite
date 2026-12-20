@@ -8,7 +8,16 @@ import (
 
 var ErrClosed = wal.ErrClosed
 
-// Close 停止接收，排干写入和刷出任务，按配置同步，再关闭文件。
+// 本文件实现表的正常关闭（close）与模拟崩溃停止（abortWorkers）。
+//
+// 正常关闭顺序（每一步都依赖前一步完成）：
+//  1. 拿 closeMu（阻止与 PrepareTag(s) 并发创建新序列）
+//  2. stopIngest()：拒收新批并把已入队批次全部跑完、写 WAL、发布
+//  3. sealLocked()：封存最后一张活动内存表
+//  4. flush.waitLocked()：等所有封表刷盘完成，再置 flush.closing 通知刷盘协程退出
+//  5. close(quit) + done.Wait()：等后台协程全部退出
+//  6. 若 Sync != SyncOff，执行 syncAll()；标记 fail(ErrClosed)
+//  7. closeFiles()：拿 filesMu 写锁与 mergeMu，确保没有在途查询/同步后关闭所有句柄
 func (tbl *Table) close() error {
 	tbl.closeMu.Lock()
 	defer tbl.closeMu.Unlock()

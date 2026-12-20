@@ -9,6 +9,15 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
+// 本文件实现范围查询 Query（Float / Int / Bool / String / Unknown / Structure 共用一套泛型主干 rangeProjection）：
+//
+//  1. 拿 filesMu.RLock() 保活句柄，检查未关闭
+//  2. 调 waitIngest() 等此前接收的批次全部写完 WAL 并发布（读己所写）
+//  3. 查 seriesCatalog 拿到 sid，获取 snapshot 引用（之后完全不碰写锁）
+//  4. 按“新 → 旧”依次收集 active 内存表、sealed 内存表、时间相交的磁盘 part
+//  5. 来源 0 个返回 nil；1 个直接返回零拷贝；多个交由 query_merge.go 的最小堆按段归并，同时间戳取较新来源
+//
+// 特殊设计：内存表按单调递增 run 记录边界，查询对每个 run 各自二分；只有乱序 run 超过 MaxRuns(64) 才退化为全扫。
 type wordSample struct {
 	Tms int64
 	V   uint64

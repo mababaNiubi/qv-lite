@@ -8,7 +8,14 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// 一条库级记录只有一个 LSN。先累计其中所有列帧的行数，不能按帧分别提交。
+// 本文件实现开启表级写内存预算（WriteBufferBytes）后的两阶段有界 WAL 回放：
+//  1. 首次扫描（database.go 的 wal.OpenShared）：调用 decodeRecord(..., validateOnly=true)，
+//     先确认所有日志段 CRC、连续性与单条记录行数不超 maxBatchRows，期间绝不提交任何前缀。
+//  2. 二次扫描（本文件 replayBounded）：先 Sync 日志，再逐条按需预留额度（不够则同步刷盘腾空间，
+//     且传 retireWAL=false 避免删掉正在读的段）；全部段读完后才统一上报检查点水位。
+
+// replayRows 统计一条共享 WAL 记录里所有列帧的总行数。
+// 因为整条库级记录只有一个 LSN，必须按整条记录核算额度，不能按子帧分别提交。
 func (tbl *Table) replayRows(frames []byte) (int, error) {
 	total := 0
 	for len(frames) > 0 {

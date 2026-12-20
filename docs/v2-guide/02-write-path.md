@@ -1,6 +1,6 @@
 # 02 写入全流程
 
-这篇追着一批数据走完从 `WriteBatch` 进去、到能被查到、再到最终落盘的每一步。代码主线在 [write.go](../../tsdbv2/internal/engine/write.go)、[ingest.go](../../tsdbv2/internal/engine/ingest.go) 和 [db_journal.go](../../tsdbv2/internal/engine/db_journal.go)。
+这篇追着一批数据走完从 `WriteBatch` 进去、到能被查到、再到最终落盘的每一步。代码主线在 [table_write.go](../../tsdbv2/internal/engine/table_write.go)、[table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) 和 [database_journal.go](../../tsdbv2/internal/engine/database_journal.go)。
 
 ## 一张图看懂写入接力
 
@@ -30,14 +30,14 @@
 ### 1. 谁干什么活？（为什么分“调用线程”和“后台写线程”）
 
 - **解析 tag 哈希和复制切片**放在**调用线程**（`enqueue`）。因为多个业务协程可以并发解析，避免把单核的后台写线程卡在 map 查表上。
-- 如果是高频轮询同一组浮点 tag，用 [prepared.go](../../tsdbv2/internal/engine/prepared.go) 的 `PrepareTags` / `PrepareTag` 提前拿到 `SeriesRef`，之后 `WriteBatchRefs` / `WriteRef` 直接塞指针，跳过哈希查表。
+- 如果是高频轮询同一组浮点 tag，用 [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) 的 `PrepareTags` / `PrepareTag` 提前拿到 `SeriesRef`，之后 `WriteBatchRefs` / `WriteRef` 直接塞指针，跳过哈希查表。
   - 注意：`SeriesRef` 只在**当前打开的这张表**有效，关表或重开必须重新准备；只支持浮点表。
-  - 托管表提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[wal_block.go](../../tsdbv2/internal/engine/wal_block.go)），所以不要一次性准备大量空 tag。
+  - 托管表提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[table_wal.go](../../tsdbv2/internal/engine/table_wal.go)），所以不要一次性准备大量空 tag。
 - **真正写内存表、构帧、追加 WAL、发布**全都串行落在**每表 1 个 `ingestLoop`** 上，所以不需要每写一个点抢一次内存表写锁。
 
 ### 2. 小批次怎么合并成 WAL 帧？
 
-看 [ingest.go](../../tsdbv2/internal/engine/ingest.go) 的 `endBatch()`：
+看 [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) 的 `endBatch()`：
 - 常数 `coalescedFrameRows = 256`。
 - 连续的几个小批，只要累计行数 `<= 256`，就会合并成同一个 WAL 帧（共用 `frameEnds` 的最后一段），减少帧头开销。
 - 大批（> 256 点）保持自己完整的边界，**绝不拆批**。
@@ -52,7 +52,7 @@
 | String | `ValueTable.Write`/`WriteBatch` | 调用线程转字符串并 `strings.Clone`（防引用业务大 buffer），超 `65,536B` 拒 | `Row{TS, 文本下标}` + 独立追加 `wtexts []string` |
 | Unknown / Structure | `ValueTable.Write`/`WriteBatch` | 调用线程拿 `schemaGate.RLock()`（防和 `AddFields` 抢修订号），打包成紧凑 Cell 字节串（结构上限 `131,072B`） | 同 String，存打包后的 Cell 字符串 |
 
-> 浮点精度小陷阱：浮点表支持 `0–19`。因为浮点 WAL 的定标字段只支持 `0–7`（`maxScale = 7`），所以精度 `8–19` 时，写线程会先用 `10^precision` 舍入好，再把舍入后的 64 位原样塞进 WAL 的 `raw` 区，重放读回完全一致（[write.go](../../tsdbv2/internal/engine/write.go)）。
+> 浮点精度小陷阱：浮点表支持 `0–19`。因为浮点 WAL 的定标字段只支持 `0–7`（`maxScale = 7`），所以精度 `8–19` 时，写线程会先用 `10^precision` 舍入好，再把舍入后的 64 位原样塞进 WAL 的 `raw` 区，重放读回完全一致（[table_write.go](../../tsdbv2/internal/engine/table_write.go)）。
 
 ### 4. 发布屏障：为什么写完不会“查到一半”？
 
@@ -70,7 +70,7 @@
 - 新出现的序列名列表（放在块尾部，最后 4 字节记定义区长度）
 - 当前 `schemaRevision`
 
-封装成一条 `wal.Record`，通过无缓冲 channel 扔给 `dbJournal.writeLoop`（[db_journal.go](../../tsdbv2/internal/engine/db_journal.go)）。
+封装成一条 `wal.Record`，通过无缓冲 channel 扔给 `dbJournal.writeLoop`（[database_journal.go](../../tsdbv2/internal/engine/database_journal.go)）。
 `writeLoop` 会顺手把已经在等待的其他表请求也捞进来（最多 **64** 个请求或 **1 MiB** 载荷），分配连续 LSN，一次写盘，然后逐个通过 `req.done` 通知各表写线程继续去 `Publish()`。
 
 ### 6. 写入会在哪里阻塞？（三处背压）
@@ -79,10 +79,10 @@
 
 | 背压位置 | 适用范围 | 触发条件 | 怎么解除 | 代码 |
 |---|---|---|---|---|
-| **接入队列满** | 所有表 | `len(in.queue) >= maxQueued`（固定为 `1`） | 写线程取走当前块，马上 `Broadcast` | [ingest.go](../../tsdbv2/internal/engine/ingest.go) |
-| **库级 WAL 预算** | 托管表 | 共享日志保留字节 >= `WALBudgetBytes`（默认 256 MiB；软水位 75% 即 192 MiB 就开始让后台刷最老日志段的阻塞表） | 阻塞最老段的那张表完成 `Flush` 并推进检查点、删除旧段 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go) |
-| **表级写内存预算** | Float、Int、Bool 表（开启 `WriteBufferBytes` >= 64 KiB） | 剩余额度不够装下整批（含行预留、槽位余量、ingest 缓冲） | 标记 `pressure=true` 唤醒写线程提前封表；等刷盘结束且**最后一个旧查询快照释放**归还额度 | [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) |
-| **封表队列满（间接）** | 所有表 | 写线程要封表时，发现 `len(flush.queue) >= maxSealedMemtables`（固定为 `2`） | 等后台 `flushLoop` 刷完一张封表 | [flush.go](../../tsdbv2/internal/engine/flush.go) |
+| **接入队列满** | 所有表 | `len(in.queue) >= maxQueued`（固定为 `1`） | 写线程取走当前块，马上 `Broadcast` | [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) |
+| **库级 WAL 预算** | 托管表 | 共享日志保留字节 >= `WALBudgetBytes`（默认 256 MiB；软水位 75% 即 192 MiB 就开始让后台刷最老日志段的阻塞表） | 阻塞最老段的那张表完成 `Flush` 并推进检查点、删除旧段 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) |
+| **表级写内存预算** | Float、Int、Bool 表（开启 `WriteBufferBytes` >= 64 KiB） | 剩余额度不够装下整批（含行预留、槽位余量、ingest 缓冲） | 标记 `pressure=true` 唤醒写线程提前封表；等刷盘结束且**最后一个旧查询快照释放**归还额度 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) |
+| **封表队列满（间接）** | 所有表 | 写线程要封表时，发现 `len(flush.queue) >= maxSealedMemtables`（固定为 `2`） | 等后台 `flushLoop` 刷完一张封表 | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
 
 > 托管表调用 `waitWALBudget()` 时还没拿任何表锁，所以老批次和负责回收 WAL 的那次刷盘不会被堵死。
 

@@ -10,7 +10,12 @@ import (
 )
 
 // 本文件实现“表级写内存预算”（Options.WriteBufferBytes，仅定长表 Float/Int/Bool 生效）。
-// 注意与 db_journal.go 的“库级共享 WAL 占盘预算”（Options.WALBudgetBytes）区分。
+// 注意与 database_journal.go 的“库级共享 WAL 占盘预算”（Options.WALBudgetBytes）区分。
+//
+// 核心机制：
+//   - 预留计入：行本身 + 暂存工作区 + 新接入块预留 + 一块未填满槽位块的余量 slotSlack，防止高基数短序列超发。
+//   - 压力封表：额度不足时置 pressure=true 唤醒写线程；若后台已有刷盘正在跑或排队，不再提前封碎表，等其释放额度。
+//   - 额度归还：内存表只有在【刷盘结束且最后一个旧查询快照释放】后（writeRefs 归零）才真正归还额度并 Broadcast 唤醒等待者。
 var (
 	ErrWriteBufferOptions = errors.New("tsdbv2: write-buffer budget requires at least 64 KiB")
 	ErrWriteBatchTooLarge = errors.New("tsdbv2: batch exceeds write-buffer capacity")

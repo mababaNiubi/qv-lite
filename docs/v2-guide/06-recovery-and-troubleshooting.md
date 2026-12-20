@@ -1,6 +1,6 @@
 # 06 启动恢复、锁与排查手册
 
-这篇回答三件事：**重启打开时到底按什么顺序干活、哪些损坏能自动修好而哪些会直接拒开、线上出症状去哪个文件找原因。** 代码主线在 [store.go](../../tsdbv2/internal/engine/store.go)、[database.go](../../tsdbv2/internal/engine/database.go)、[recovery.go](../../tsdbv2/internal/engine/recovery.go)、[mem_budget_recovery.go](../../tsdbv2/internal/engine/mem_budget_recovery.go)、[wal_recovery.go](../../tsdbv2/internal/wal/wal_recovery.go) 和 [shared_wal_recovery.go](../../tsdbv2/internal/wal/shared_wal_recovery.go)。
+这篇回答三件事：**重启打开时到底按什么顺序干活、哪些损坏能自动修好而哪些会直接拒开、线上出症状去哪个文件找原因。** 代码主线在 [store.go](../../tsdbv2/internal/engine/store.go)、[database.go](../../tsdbv2/internal/engine/database.go)、[table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go)、[table_mem_budget_recovery.go](../../tsdbv2/internal/engine/table_mem_budget_recovery.go)、[wal_recovery.go](../../tsdbv2/internal/wal/wal_recovery.go) 和 [shared_wal_recovery.go](../../tsdbv2/internal/wal/shared_wal_recovery.go)。
 
 ## 1. 打开与恢复
 
@@ -29,13 +29,13 @@ V2 对损坏采取“**能确定边界就安全自愈，有歧义或可能丢数
 | WAL 帧序号跳号 / 重复 / 检查点超过日志尾 | **拒绝打开**（`ErrWALSequence`） | 无法确定中间是不是缺了段 | 同上 |
 | WAL 版本或活动帧类型不认识 | **拒绝打开**（`ErrUnsupportedWALFormat`） | 防止拿旧二进制踩坏新格式 | 同上 |
 | `.qvp` 末尾多出 `MANIFEST` 没认领的数据 | `Reconcile` 时直接 `Truncate` 掉 | 属于上次刷盘没来得及写清单的残尾 | [archive/recovery.go](../../tsdbv2/internal/qvp/archive/recovery.go) |
-| 已认领 `part` 的正文索引损坏/截断 | 把坏正文拷出来存为 `*.part.bad`，写入 `MANIFEST` 移除记录，计数 `DamagedParts++`，其余区正常打开 | 坏区范围精确可隔离，不拖垮整张表 | [recovery.go](../../tsdbv2/internal/engine/recovery.go)、[L148-L170](../../tsdbv2/internal/engine/recovery.go) |
-| 已认领 `part` **文件缺失** 或 **版本不支持** | **拒绝打开**，保留原文件 | 可能是备份漏拷或二进制太旧，补齐/升级后还能救回来 | [recovery.go](../../tsdbv2/internal/engine/recovery.go) |
+| 已认领 `part` 的正文索引损坏/截断 | 把坏正文拷出来存为 `*.part.bad`，写入 `MANIFEST` 移除记录，计数 `DamagedParts++`，其余区正常打开 | 坏区范围精确可隔离，不拖垮整张表 | [table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go)、[L148-L170](../../tsdbv2/internal/engine/table_recovery.go) |
+| 已认领 `part` **文件缺失** 或 **版本不支持** | **拒绝打开**，保留原文件 | 可能是备份漏拷或二进制太旧，补齐/升级后还能救回来 | [table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go) |
 | 已有表漏拷了 `MANIFEST` 或 `SERIES` | **拒绝打开**（报缺失路径） | 绝不静默把老表当空表重建 | [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) |
-| 重开传的 `PartitionInterval` 和已有数据对不上 | **拒绝打开**（`ErrPartitionInterval`） | 改回建表时的间隔即可重试 | [recovery.go](../../tsdbv2/internal/engine/recovery.go) |
+| 重开传的 `PartitionInterval` 和已有数据对不上 | **拒绝打开**（`ErrPartitionInterval`） | 改回建表时的间隔即可重试 | [table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go) |
 | 运行时查询命中了坏帧 | `Query`/`QueryLatest` 返回损坏错误（不返回假数据） | CRC 校验失败直接暴露 | [qvp/frame.go](../../tsdbv2/internal/qvp/frame.go) |
 | 托管表 `MANIFEST` 损坏 | **拒绝打开** | 托管表检查点关系到共享 WAL 能否回收，更严格 | [manifest.go](../../tsdbv2/internal/engine/manifest.go) |
-| 未完成的 `.qv-extent-*.tmp` | 启动时自动删除 | 属于上次未完成写入或未删完的垃圾 | [recovery.go](../../tsdbv2/internal/engine/recovery.go) |
+| 未完成的 `.qv-extent-*.tmp` | 启动时自动删除 | 属于上次未完成写入或未删完的垃圾 | [table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go) |
 
 ## 3. 进程锁（防止双开写坏数据）
 
@@ -52,18 +52,18 @@ V2 对损坏采取“**能确定边界就安全自愈，有歧义或可能丢数
 | 你遇到的现象 | 最可能原因 | 第一时间去哪看 |
 |---|---|---|
 | 打开报错 `ErrTableInUse` | 另一个进程/句柄还没关掉该目录 | [file_lock.go](../../tsdbv2/internal/engine/file_lock.go) |
-| 打开报错 `ErrPartitionInterval` | 重开时 `Options.PartitionInterval` 和建表时不一致 | [recovery.go](../../tsdbv2/internal/engine/recovery.go) |
-| 打开报错 `ErrWriteBufferOptions` | `WriteBufferBytes` 非零且小于 64 KiB | [store.go](../../tsdbv2/internal/engine/store.go)、[mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go) |
-| 写入卡住不动（托管表） | 共享 WAL 保留量到了 `WALBudgetBytes`，正在等阻塞最老段的那张表刷盘 | [db_journal.go](../../tsdbv2/internal/engine/db_journal.go)、[shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go) |
-| 写入卡住不动（定长表开预算） | `WriteBufferBytes` 额度被未刷内存表或**未释放的旧查询快照**占满 | [mem_budget.go](../../tsdbv2/internal/engine/mem_budget.go)、`Table.WriteBufferStats()` |
+| 打开报错 `ErrPartitionInterval` | 重开时 `Options.PartitionInterval` 和建表时不一致 | [table_recovery.go](../../tsdbv2/internal/engine/table_recovery.go) |
+| 打开报错 `ErrWriteBufferOptions` | `WriteBufferBytes` 非零且小于 64 KiB | [store.go](../../tsdbv2/internal/engine/store.go)、[table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) |
+| 写入卡住不动（托管表） | 共享 WAL 保留量到了 `WALBudgetBytes`，正在等阻塞最老段的那张表刷盘 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go)、[shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go) |
+| 写入卡住不动（定长表开预算） | `WriteBufferBytes` 额度被未刷内存表或**未释放的旧查询快照**占满 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go)、`Table.WriteBufferStats()` |
 | 写入一直返回同一个老错误 | 后台曾发生一次持久化错误，`tbl.fail(err)` 锁死报错 | [table.go](../../tsdbv2/internal/engine/table.go) |
-| `Write` 返回成功但刚写完进程崩了却丢点 | 只进了 `ingest` 队列还没落 WAL，或只进 OS 缓存没 `Sync` | [write.go](../../tsdbv2/internal/engine/write.go)、[table.go](../../tsdbv2/internal/engine/table.go) |
+| `Write` 返回成功但刚写完进程崩了却丢点 | 只进了 `ingest` 队列还没落 WAL，或只进 OS 缓存没 `Sync` | [table_write.go](../../tsdbv2/internal/engine/table_write.go)、[table.go](../../tsdbv2/internal/engine/table.go) |
 | 某张表刷完了，共享 WAL 却不缩水 | 同库**另一张表**在那个老日志段里还有未刷盘的记录 | [shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go) |
-| 合并或过期完，旧 `.qvp` 文件还在磁盘 | 还有查询拿着旧 `snapshot`，或者 Windows 上删文件暂被占用（留进 `pending`/`undone` 下次重试） | [snapshot.go](../../tsdbv2/internal/engine/snapshot.go)、[archive/store.go](../../tsdbv2/internal/qvp/archive/store.go) |
-| `Close()` 后分区里还有好几个 `part` | 正常行为：合并只由 `> MaxParts`（默认 32）触发，关库不会强合 | [merge.go](../../tsdbv2/internal/engine/merge.go) |
-| `PrepareTags` 之后托管表首个 WAL 变很大 | 提前准备了大量还没写的 tag，首个高 ID 写入块按顺序补声明了中间名字 | [wal_block.go](../../tsdbv2/internal/engine/wal_block.go) |
-| 浮点数小数位和想象中差一点 | `FloatPrecision` 支持 `0–19`；写路径按 `math.Round(v * 10^p) / 10^p` 舍入 | [frame.go](../../tsdbv2/internal/engine/frame.go)、[options.go](../../tsdbv2/internal/engine/options.go) |
-| `Query` 返回 `ErrTagNotFound` | 该 tag 从未写入（或只查了别的库/表），或 `PrepareTag` 也没调用过 | [query.go](../../tsdbv2/internal/engine/query.go) |
+| 合并或过期完，旧 `.qvp` 文件还在磁盘 | 还有查询拿着旧 `snapshot`，或者 Windows 上删文件暂被占用（留进 `pending`/`undone` 下次重试） | [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go)、[archive/store.go](../../tsdbv2/internal/qvp/archive/store.go) |
+| `Close()` 后分区里还有好几个 `part` | 正常行为：合并只由 `> MaxParts`（默认 32）触发，关库不会强合 | [table_merge.go](../../tsdbv2/internal/engine/table_merge.go) |
+| `PrepareTags` 之后托管表首个 WAL 变很大 | 提前准备了大量还没写的 tag，首个高 ID 写入块按顺序补声明了中间名字 | [table_wal.go](../../tsdbv2/internal/engine/table_wal.go) |
+| 浮点数小数位和想象中差一点 | `FloatPrecision` 支持 `0–19`；写路径按 `math.Round(v * 10^p) / 10^p` 舍入 | [wal_frame_float.go](../../tsdbv2/internal/engine/wal_frame_float.go)、[options.go](../../tsdbv2/internal/engine/options.go) |
+| `Query` 返回 `ErrTagNotFound` | 该 tag 从未写入（或只查了别的库/表），或 `PrepareTag` 也没调用过 | [table_query.go](../../tsdbv2/internal/engine/table_query.go) |
 | 结构表写入报 `ErrUnknownField` / `ErrStructureTooLong` | 写了未声明字段（需先 `AddFields`），或打包超过 `131,072 B` | [compound_value.go](../../tsdbv2/internal/engine/compound_value.go) |
 
 ## 5. 备份与迁移避坑

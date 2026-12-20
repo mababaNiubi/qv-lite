@@ -9,8 +9,8 @@ import (
 
 var reopenWAL = syscall.NewLazyDLL("kernel32.dll").NewProc("ReOpenFile")
 
-// ReOpenFile creates a distinct Windows file object for the same file.
-// A duplicated handle would still serialize I/O on the writer's object.
+// ReOpenFile 为同一文件创建独立的 Windows 内核文件对象；
+// 普通 DuplicateHandle 仍会在同一个写对象上串行化 I/O，无法并发刷盘。
 func openWALSyncHandle(writer *os.File) (*os.File, error) {
 	raw, err := writer.SyscallConn()
 	if err != nil {
@@ -38,8 +38,7 @@ func openWALSyncHandle(writer *os.File) (*os.File, error) {
 func syncActiveWAL(writer *os.File) error {
 	f, err := openWALSyncHandle(writer)
 	if err != nil {
-		// A filesystem that refuses another handle can still flush the
-		// writer. Its Sync result is authoritative in that case.
+		// 若文件系统拒绝创建第二个句柄，退回直接同步写句柄本身（其结果仍具权威性）。
 		return writer.Sync()
 	}
 	err = f.Sync()

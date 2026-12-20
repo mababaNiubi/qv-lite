@@ -15,8 +15,7 @@ func (w *segmentLog) syncFiles(syncSegments func([]walSegment, *os.File) error) 
 	through := w.nextSeq - 1
 	var closed []walSegment
 	if current != nil {
-		// Appends only change the last segment. syncMu keeps these closed
-		// segments live, and rotateLocked hands us ownership of current.
+		// 追加只修改最后一段；syncMu 保证已关闭段不会被提前回收，rotateLocked 会把 current 的关闭权交给我们。
 		closed = w.segments[:len(w.segments)-1]
 		w.syncing = current
 	}

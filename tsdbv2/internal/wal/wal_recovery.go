@@ -6,11 +6,10 @@ import (
 	"strings"
 )
 
-// ErrWALSequence reports a gap or repetition in the uncommitted frame history.
+// ErrWALSequence 表示未提交 WAL 帧历史存在缺号或重复。
 var ErrWALSequence = errors.New("tsdbv2: discontinuous WAL history")
 
-// ErrUnsupportedWALFormat reports a checksummed WAL version or live frame type
-// the reader does not understand.
+// ErrUnsupportedWALFormat 表示遇到校验合法但当前读取器不支持的 WAL 版本或帧类型。
 var ErrUnsupportedWALFormat = errors.New("tsdbv2: unsupported WAL format")
 
 func IsSegmentName(name string) bool {

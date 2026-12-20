@@ -35,7 +35,7 @@ type archiveFile struct {
 	end            int64
 	broken         bool
 	brokenAt       int64
-	extents        int // includes extents still pinned by old snapshots
+	extents        int // 包含仍被旧快照钉住的待回收数据区
 	reader, writer *archiveHandle
 }
 
@@ -54,7 +54,7 @@ func (f *archiveFile) ReadAt(p []byte, off int64) (n int, err error) {
 // Span 是分区文件中的一个不可变字节范围，偏移从正文开始。
 type Span struct {
 	file      *archiveFile
-	off, size int64 // QVP2 body, offsets inside it are relative to off
+	off, size int64 // QVP2 正文范围，内部偏移均相对于 off
 }
 
 func (s Span) Reader() *io.SectionReader { return io.NewSectionReader(s.file, s.off, s.size) }
@@ -65,7 +65,7 @@ func (s Span) Size() int64  { return s.size }
 // Store 独占分区归档文件、追加边界及固定容量的句柄槽。
 // 调用方按自己的提交和快照时序发布与撤销数据区。
 type Store struct {
-	mu      sync.Mutex // protects file selection, append boundaries and reclamation
+	mu      sync.Mutex // 保护文件选择、追加边界与物理回收
 	dir     string
 	roll    int64
 	minBody int64
@@ -74,7 +74,7 @@ type Store struct {
 	active  map[uint64]*archiveFile
 	files   map[string]*archiveFile
 	index   map[Ref]Span
-	pending map[*archiveFile]struct{} // retired files held open outside the DB
+	pending map[*archiveFile]struct{} // 已退休但暂时被外部占用删不掉的文件，下次追加/关闭重试
 }
 
 // New 创建归档所有者。rollBytes 为零时使用默认的文件换代目标。
@@ -143,7 +143,7 @@ func (a *Store) Append(ref Ref, img *Image, fresh, durable bool) (Span, error) {
 		err = disk.SyncDir(a.dir)
 	}
 	if err != nil {
-		// Recovery trims any unpublished suffix before allowing the next append.
+		// 恢复流程会在下次追加前裁掉未发布的残缺尾部。
 		return Span{}, err
 	}
 	span := Span{file: f, off: start + HeaderSize, size: size}

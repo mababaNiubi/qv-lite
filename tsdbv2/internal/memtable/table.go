@@ -7,14 +7,11 @@ import (
 	"sync/atomic"
 )
 
-// Row is one point of a Table: 16 bytes and no pointer. A Series keeps
-// its rows in one array rather than in two columns, so that appending a
-// point is one append instead of two. On the worker's path that was a
-// tenth of the worker's cost at a thousand tags and a fifth at a hundred
-// thousand with the tags arriving in any order.
+// Row 是内存表中的单行定宽数据（16B、无指针，GC 零扫描）。
+// 同序列把 TS 和 Word 放在同一结构数组里，追加一次即可完成，避免两列分别 append 拖慢写线程。
 type Row struct {
 	TS   int64
-	Word uint64 // float bits, signed integer bits, or a boolean 0/1
+	Word uint64 // float64 位、int64 位、bool 0/1，或变长表的 wtexts 下标
 }
 
 func (r Row) Float64() float64 { return math.Float64frombits(r.Word) }
@@ -25,21 +22,21 @@ func (r Row) Float64() float64 { return math.Float64frombits(r.Word) }
 type Buffer struct {
 	id uint32
 	s  *Series
-	m  *Table // owner used to validate the Series' current buffer after a seal
+	m  *Table // 所属内存表，用于校验封表后 Series.cur 缓存指针是否已过期
 
-	// Published view, changed only under the Table lock.
+	// 已发布视图（仅在 Table.mu 写锁下更新）。
 	rows      []Row
-	runs      []int32 // the first Row of every run after the first, while they are tracked
-	unordered bool    // some published timestamp went backwards
-	dup       bool    // two published rows carry the same timestamp
+	runs      []int32 // 首个 run 之后每个新递增 run 的起始下标（未超 MaxRuns 时维护）
+	unordered bool    // 是否出现过时间戳回退
+	dup       bool    // 是否出现过相邻同时间戳
 
-	// Worker-private: guarded by DB.write.mu, and only the worker writes.
+	// 写线程私有状态（由 Table.write.mu 串行化，仅写线程或单线程恢复修改）。
 	wrows      []Row
 	wruns      []int32
-	wWild      bool // too many runs to track: readers scan the rows one by one
+	wWild      bool // 乱序 run 超过 MaxRuns(64)，放弃跟踪，读者退化为逐行扫描
 	wUnordered bool
 	wDup       bool
-	block      uint32 // the block of the last publish
+	block      uint32 // 上次登记入 pubTouched 的块号
 }
 
 func (b *Buffer) appendRow(r Row) {
@@ -54,18 +51,11 @@ func (b *Buffer) appendRow(r Row) {
 	}
 }
 
-// A Series' rows arrive in runs: timestamps rise until one goes backwards,
-// which starts the next run. A buffer keeps where each run begins, so that
-// a query finds its window in every run by binary search: one late Row
-// costs a query one more search, not a look at every Row appended since.
-// Beyond maxRuns a buffer gives up and readers scan it, as a search per
-// run would cost more than the scan. The flags and the list are published
-// with the rows and never change for a published range.
+// MaxRuns 限制单序列跟踪的时间递增 run 数量。
+// 超过 64 个 run 时逐个二分的开销高于直接全扫，放弃跟踪并置 wWild=true。
 const MaxRuns = 64
 
-// noteBreak records that the Row about to be appended at index n goes
-// backwards. It is the worker's and the replay's bookkeeping, kept apart
-// from the hot loop of appendBatch only by being called so rarely.
+// noteBreak 记录即将追加在下标 n 的行发生时间戳回退（开启新 run）。
 func (b *Buffer) noteBreak(n int) {
 	b.wUnordered = true
 	if b.wWild {
@@ -83,10 +73,7 @@ func (b *Buffer) noteBreak(n int) {
 	}
 }
 
-// publishedRuns is the list of runs to publish with len(wrows) rows: every
-// run start lies inside those rows, and the three-index slice keeps the
-// worker's later appends to the list out of the readers' sight, as with
-// the rows.
+// publishedRuns 返回与当前已发布行数对应的三下标只读 run 切片，防止写线程后续扩容覆盖旧读者视图。
 func (b *Buffer) publishedRuns() []int32 {
 	if b.wWild || len(b.wruns) == 0 {
 		return nil
@@ -103,17 +90,17 @@ func (b *Buffer) publishedRuns() []int32 {
 type Table struct {
 	mu         sync.RWMutex
 	bufs       memSeries
-	pubTouched []*Buffer // Series of the current block, reused
-	wtexts     []string  // append-only values owned by the writer; Row.Word is the index
-	texts      []string  // prefix published together with its rows, guarded by mu
+	pubTouched []*Buffer // 当前接入块触及的序列缓冲，复用切片
+	wtexts     []string  // 写线程独占追加的文本池；Row.Word 存下标
+	texts      []string  // 随行前缀同步发布的只读文本切片（受 mu 保护）
 	Rows       int
 	Bytes      int64
 	block      uint32
 
-	writeChunkSlots int          // zero uses the ordinary slot allocator
-	writeRefs       atomic.Int32 // snapshots plus a flusher during commit, if budgeted
-	writeAlloc      int64        // slot chunks and retained Row or ordering capacity
-	writeBytes      int64        // settled reservation, read on final release
+	writeChunkSlots int          // 为 0 时走普通槽位分配策略；>0 表示启用表级内存预算
+	writeRefs       atomic.Int32 // 启用预算时的引用计数（读快照 + 正在刷盘的 commit）
+	writeAlloc      int64        // 已分配槽位块及溢出 Row / run 的内存账
+	writeBytes      int64        // 最近一次 Settle 结算后的总预留（最后一份引用释放时归还）
 }
 
 func New(slotLimit int) Table {
@@ -127,9 +114,8 @@ type Series struct {
 	cur atomic.Pointer[Buffer]
 }
 
-// lookup returns the published view of a Series' buffer. With locked set the
-// Table may be receiving writes, so the index and the published fields are
-// read under the read lock.
+// Lookup 返回指定序列已发布的只读前缀与顺序标记。
+// locked=true 用于仍在接收写入的活动内存表，在读锁下取得索引与前缀快照后即可无锁读取。
 func (m *Table) Lookup(sid uint32, locked bool) (rows []Row, runs []int32, unordered, dup, ok bool) {
 	if locked {
 		m.mu.RLock()
@@ -142,8 +128,8 @@ func (m *Table) Lookup(sid uint32, locked bool) (rows []Row, runs []int32, unord
 	return b.rows, b.runs, b.unordered, b.dup, true
 }
 
-// publishAll 在一次加锁中发布本块修改的全部序列。
-// 写线程在 WAL 追加成功后调用。字符串前缀及其行索引同时可见。
+// Publish 在一次加锁中发布本块修改的全部序列。
+// 写线程在共享 WAL 追加成功后调用，使字符串前缀、行前缀与顺序标记原子可见。
 func (m *Table) Publish() {
 	m.mu.Lock()
 	if m.wtexts != nil {
@@ -152,24 +138,22 @@ func (m *Table) Publish() {
 	for _, b := range m.pubTouched {
 		n := len(b.wrows)
 		b.rows, b.runs = b.wrows[:n:n], b.publishedRuns()
-		// A flag, once set by any block, stays set.
+		// 顺序/重复标记一旦在某个块置位就保持为 true，避免历史已发布前缀失去标记。
 		b.unordered = b.unordered || b.wUnordered
 		b.dup = b.dup || b.wDup
 	}
 	m.mu.Unlock()
 }
 
-// Call after capturing the rows. The writer may have published further
-// values, but never changes the bytes or indices of the captured prefix.
+// Texts 在取得行前缀后调用，返回对应的只读文本表；后续写入只会追加，不会改动已捕获下标的正文。
 func (m *Table) Texts() []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.texts
 }
 
-// buffer returns the Table's buffer for s.ID, creating it on first use.
-// The Series remembers its current buffer, which saves the writer a random
-// map lookup for every point. Only the writer calls it.
+// buffer 获取或首次创建 s 对应的序列缓冲（仅写线程调用）。
+// cache=true 时优先读 Series.cur 原子缓存指针，避免高频写入每个点都做索引查找。
 func (m *Table) buffer(s *Series, cache bool) *Buffer {
 	if cache {
 		if b := s.cur.Load(); b != nil && b.m == m {
@@ -190,15 +174,14 @@ func (m *Table) buffer(s *Series, cache bool) *Buffer {
 	return b
 }
 
-// detach 移除序列到本表写缓冲的缓存指针。比较交换保留已经切到新表的缓存。
+// Detach 清除序列指向本表写缓冲的缓存指针；CAS 保留已经切换到新表的缓存。
 func (m *Table) Detach() {
 	for b := range m.bufs.buffers {
 		b.s.cur.CompareAndSwap(b, nil)
 	}
 }
 
-// append restores a WAL Row. Recovery is single-threaded, so the Row and
-// its ordering flags can be published as soon as it is stored.
+// RestoreFloat / Restore 用于单线程启动回放，写入行后立即可直接发布读前缀与顺序标记。
 func (m *Table) RestoreFloat(s *Series, ts int64, val float64) {
 	m.Restore(s, ts, math.Float64bits(val))
 }
@@ -224,8 +207,8 @@ func (m *Table) Restore(s *Series, ts int64, word uint64) {
 	m.Bytes += 16
 }
 
-// appendUnpublished 写入一行并记录本块修改的序列。相同的序列只登记一次。
-// 内存表中的读视图由 publishAll 一次发布，WAL 出错的块不会进入读视图。
+// Append 把一行写入写线程私有区 wrows 并记入本块触及集合（每块每序列只记一次）。
+// 读视图由 Publish 一次性切换，确保共享 WAL 失败的块永不可见。
 func (m *Table) Append(s *Series, r Row, cache bool) {
 	b := m.buffer(s, cache)
 	if n := len(b.wrows); n > 0 {

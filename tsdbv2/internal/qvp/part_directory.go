@@ -31,14 +31,12 @@ func (d *Directory) TimeRange() (lo, hi int64) {
 	return lo, hi
 }
 
-// Each frame holds consecutive whole groups. Check the directory ordinals
-// against their physical ordering before a query can use their offsets.
+// ValidateFrames 在查询使用目录偏移前校验每个帧内行组的连续性与单序列严格递增不变量。
 func (d *Directory) ValidateFrames(count int) error {
 	frame := -1
 	var next int64
 	for i := range d.N {
-		// Within a single-series extent both ends of the group time ranges
-		// increase. A point query uses them for binary search.
+		// 单序列 part 内行组时间区间严格不重叠且递增，点查询依赖这一前提做二分查找。
 		if i > 0 && d.SidLo[0] == d.SidHi[d.N-1] && d.TsLo[i] <= d.TsHi[i-1] {
 			return disk.ErrCorrupt
 		}
@@ -59,8 +57,7 @@ func (d *Directory) ValidateFrames(count int) error {
 	return nil
 }
 
-// The shared frame decoder has a 1 MiB expansion limit. Bigger directories
-// remain readable in their plain representation.
+// DirectoryLimit 对应共享 Zstd 解码器的 1 MiB 内存上限；更大的目录直接以未压缩原样存放。
 const DirectoryLimit = 1 << 20
 
 func (d *Directory) Add(sidLo, sidHi uint32, tsLo, tsHi int64, rows, frame, off, rawLen int) {
@@ -99,8 +96,7 @@ func EncodeDirectory(d *Directory, compLens []int32) []byte {
 	return buf
 }
 
-// DecodeDirectory parses the directory and returns the compressed length of
-// every frame, from which the frame offsets follow.
+// DecodeDirectory 解析稀疏行组目录并返回每帧的压缩长度列表（据此累加即可得每帧偏移）。
 func DecodeDirectory(buf []byte, d *Directory) ([]int32, error) {
 	n, k := binary.Uvarint(buf)
 	if k <= 0 || n > uint64(len(buf))/8 {

@@ -9,8 +9,7 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// Each part writer owns a columnEncoder. Its scratch may be reused as
-// soon as Append has copied the encoded run into the row group's value area.
+// 每个 partWriter 独占一份 columnEncoder；编码后的 run 复制进当前行组值区后即可复用暂存缓冲。
 type columnEncoder struct {
 	kind    columncodec.Kind
 	options columncodec.Options

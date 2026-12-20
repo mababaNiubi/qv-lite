@@ -14,7 +14,7 @@ type Scratch struct {
 	val []float64
 }
 
-// Floats interprets word lanes as exact float bits using the query's scratch.
+// Floats 将 64 位字切片按 IEEE 754 位模式解释为 float64（复用查询 scratch）。
 func (s *Scratch) Floats(words []uint64) []float64 {
 	s.val = FloatValues(s.val, words)
 	return s.val
@@ -79,8 +79,7 @@ func (g *GroupReader) Next() (Run, error) {
 	}
 	rows, toff, tlen := fields[0], fields[1], fields[2]
 	voff, vlen := g.valueOffset, fields[3]
-	// A run is decoded into scratch at once. Bound it before expanding
-	// either the timestamp vector or the QVC column.
+	// 整条 run 会一次性解进 scratch；在展开时间向量或 QVC 列前先校验行数上限。
 	if rows == 0 || rows > MergeGroupRows || rows > g.rowsLeft ||
 		toff > uint64(len(g.vectors)) || tlen > uint64(len(g.vectors))-toff ||
 		voff > uint64(len(g.values)) || vlen > uint64(len(g.values))-voff {
@@ -96,7 +95,7 @@ func (g *GroupReader) Next() (Run, error) {
 	return Run{SID: g.sid, Rows: int(rows), Times: g.vectors[toff : toff+tlen], Values: g.values[voff : voff+vlen]}, nil
 }
 
-// FloatVisitor receives scratch slices valid until the next decoded run.
+// FloatVisitor 接收借用的 scratch 切片，仅在下一次解码前有效。
 type FloatVisitor func(sid uint32, ts []int64, val []float64)
 type WordVisitor func(sid uint32, ts []int64, val []uint64)
 

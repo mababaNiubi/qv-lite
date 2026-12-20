@@ -52,7 +52,7 @@ func (g *Group) reset() {
 	clear(g.vecIndex)
 }
 
-// rawLen is an upper bound of the group's encoded size.
+// RawLen 返回当前行组编码后的保守上界长度。
 func (g *Group) RawLen() int {
 	return 48 + len(g.runTab) + len(g.vecs) + len(g.vals)
 }
@@ -65,8 +65,7 @@ func hashInt64s(ts []int64) uint64 {
 	return h
 }
 
-// stash copies a timestamp vector into the group's arena so that sharing
-// checks never look at memory the caller reuses.
+// stash 把时间戳向量复制进组内 arena，避免去重比对引用到调用方会被复用的切片。
 func (g *Group) stash(ts []int64) []int64 {
 	off := len(g.tsArena)
 	g.tsArena = append(g.tsArena, ts...)
@@ -74,7 +73,7 @@ func (g *Group) stash(ts []int64) []int64 {
 }
 
 func (g *Group) addVector(ts []int64) (int, int) {
-	// The usual case: the next series was polled at the same instants.
+	// 常见情况：相邻两条序列在同一批轮询时刻采样，直接复用上一份时间向量。
 	if g.runs > 0 && len(g.lastTs) == len(ts) && slices.Equal(g.lastTs, ts) {
 		return g.lastOff, g.lastLen
 	}
@@ -93,8 +92,7 @@ func (g *Group) addVector(ts []int64) (int, int) {
 	return off, n
 }
 
-// addRun appends one run. Series ids must arrive strictly increasing and
-// timestamps must increase within the run.
+// AddFloats 追加一条序列 run（要求 sid 严格递增且 run 内时间戳升序）。
 func (g *Group) AddFloats(sid uint32, ts []int64, val []float64) error {
 	values, err := g.valueEncoder.append(g.vals, val)
 	if err != nil {
@@ -141,8 +139,7 @@ func (g *Group) finishRun(sid uint32, ts []int64, values []byte) {
 	g.rows += len(ts)
 }
 
-// appendTo writes the finished group to *dst and returns its offset and
-// length there. The builder is reset.
+// AppendTo 将当前行组写出到 *dst，返回起始偏移与写入长度，并重置构建器供下一组复用。
 func (g *Group) AppendTo(dst *[]byte) (off, n int) {
 	off = len(*dst)
 	*dst = binary.AppendVarint(*dst, g.base)

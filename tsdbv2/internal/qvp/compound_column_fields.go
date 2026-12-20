@@ -9,12 +9,11 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 )
 
-// Deeply nested legal rows use the packed fallback. This caps the transient
-// cost of reconstructing nested column buffers without limiting user schemas.
+// 合法但嵌套极深的行走 packedCells 回退，限制重建嵌套列缓冲的瞬时开销而不限制用户模式。
 const maxColumnarDepth = 32
 
 type fieldCells struct {
-	present, valid []int // valid positions are relative to the present list
+	present, valid []int // valid 中的下标相对于 present 列表
 	values         []Cell
 }
 
@@ -74,9 +73,8 @@ func (b *compoundBuilder) fields(objects []Cell, depth int) error {
 	return nil
 }
 
-// Field IDs are already ordered. A single wide row needs neither a field
-// map nor a sort. Its minimum wire size can prove that encoding thousands
-// of one-value QVC columns would exceed the remaining frame capacity.
+// 字段 ID 已按序排列，单行宽对象无需建 map 或排序；
+// 按最小编码长度即可提前判定数千个单值 QVC 列是否会超出剩余帧容量。
 func (b *compoundBuilder) singleObject(object Cell, depth int) error {
 	count, lower := 0, 1
 	err := WalkFields(object.Text, func(_ uint32, c Cell) error {
@@ -104,7 +102,7 @@ func (b *compoundBuilder) singleObject(object Cell, depth int) error {
 		}
 		b.out = binary.AppendUvarint(b.out, uint64(id-prev))
 		prev = id
-		b.out = append(b.out, 1) // one present row
+		b.out = append(b.out, 1) // 存在 1 行
 		if c.Kind == CellNull {
 			b.out = append(b.out, 0)
 			return nil
@@ -117,7 +115,7 @@ func (b *compoundBuilder) singleObject(object Cell, depth int) error {
 func (r *compoundReader) fields(n, depth int) ([]Cell, error) {
 	if depth >= maxColumnarDepth || r.charge(n) != nil {
 		return nil, disk.ErrCorrupt
-	} // one packed structure tag per row
+	} // 每行 1 字节打包结构标签
 	num, err := r.count(min(len(r.data)/3, r.budget/3))
 	if err != nil {
 		return nil, err
@@ -171,8 +169,7 @@ func (r *compoundReader) fields(n, depth int) ([]Cell, error) {
 
 func uvarintBytes(v uint64) int { return max(1, (bits.Len64(v)+6)/7) }
 
-// Empty and full sets need only a count. Otherwise encode the cheaper
-// of row gaps and a bitmap; the number of present rows bounds decoding.
+// 全空与全满集合只需写总数；否则在行间距 varint 与位图之间取更短的一种（解码由存在行数界定）。
 func appendRowPositions(dst []byte, total int, rows []int) []byte {
 	dst = binary.AppendUvarint(dst, uint64(len(rows)))
 	if len(rows) == 0 || len(rows) == total {

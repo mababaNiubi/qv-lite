@@ -21,8 +21,8 @@ const (
 	sharedFrameHeader = FrameHeaderSize + 12 // tableID(4B) + schemaRev(4B) + ^n(4B)
 )
 
-// Payload belongs to the caller through append. During recovery it is borrowed
-// for the duration of the callback. One frame is one table's atomic batch.
+// Record 是一条属于单张表的原子共享 WAL 记录。
+// Payload 在 Append 返回前归调用方持有；恢复回调期间仅在回调内借用。
 type Record struct {
 	TableID, Schema uint32
 	LSN             uint64
@@ -46,8 +46,7 @@ func (s *sharedSegment) track(table uint32, lsn uint64) {
 	s.tables[table] = span
 }
 
-// blocker returns a table with outstanding work in this segment. Metadata
-// scales with table/segment pairs, regardless of the number of small writes.
+// blocker 返回本段内仍有未检查点记录的最老表 ID（元数据按“表 × 段”缩放，与小批数量无关）。
 func (s *sharedSegment) blocker(checkpoints map[uint32]uint64) uint32 {
 	var table uint32
 	var oldest uint64
@@ -60,11 +59,13 @@ func (s *sharedSegment) blocker(checkpoints map[uint32]uint64) uint32 {
 }
 
 // Shared 为同库各表分配连续 LSN 并跟踪各表检查点。
-// 只有所有相关表都覆盖了一个日志段，才推进持久 HEAD 并删除该段。
+// 只有所有相关表的水位都覆盖某个旧段后，才先同步后继段、再持久更新 HEAD，最后删除该旧段。
+//
+// 锁顺序：retire / barrier 在外，mu 在内；Close 先拿 retire、barrier 再拿 mu。
 type Shared struct {
-	mu                       sync.Mutex // sequence allocation and segment summaries
-	retire                   sync.Mutex // orders durable head changes and close
-	barrier                  sync.Mutex // coalesces overlapping sync requests
+	mu                       sync.Mutex // 保护 LSN 分配、段摘要与状态字段
+	retire                   sync.Mutex // 串行化 HEAD 持久化、段回收与 Close
+	barrier                  sync.Mutex // 合并重叠的 Sync / SyncThrough 请求
 	log                      *segmentLog
 	segments                 []sharedSegment
 	checkpoints, latest      map[uint32]uint64
@@ -74,7 +75,7 @@ type Shared struct {
 	err                      error
 	closed                   bool
 	dirEpoch, syncedDirEpoch uint64
-	durableLSN               uint64 // captured tail covered by both file and directory sync, under barrier
+	durableLSN               uint64 // 在 barrier 下确认“数据与目录项都已同步”的最高 LSN
 }
 
 func (j *Shared) newSegment(first uint64, size int64) {
@@ -142,7 +143,7 @@ func (j *Shared) Append(records []Record) error {
 	}
 	j.retained.Add(int64(len(buf)))
 	s.size += int64(len(buf))
-	// An unusually large client batch must not pin its assembly buffer.
+	// 单次超大客户端批次不长期钉住拼帧缓冲（上限 1 MiB）。
 	if len(buf) <= 1<<20 {
 		j.buf = buf[:0]
 	}
@@ -173,8 +174,8 @@ func (j *Shared) DurableThrough() uint64 {
 	return j.durableLSN
 }
 
-// Zero requests a barrier for the current tail. A checkpoint needs only its
-// sealed memtable's last LSN, which another table may have already synced.
+// SyncThrough 在 required==0 时同步当前日志尾；指定 required>0 时仅确保该 LSN 已同步
+// （若其他表刚刚触发的同步已覆盖 required，可直接短路返回）。
 func (j *Shared) SyncThrough(required uint64) error {
 	j.barrier.Lock()
 	defer j.barrier.Unlock()
@@ -204,15 +205,14 @@ func (j *Shared) SyncThrough(required uint64) error {
 		j.err = err
 		j.mu.Unlock()
 	} else {
-		// An append can rotate after the capture. Claim only the tail for
-		// which the captured directory epoch is known to be durable.
+		// 捕获 tail 之后可能已发生新段轮转；这里只声明已知目录代次已落盘的那个 tail。
 		j.durableLSN = tail
 	}
 	return err
 }
 
-// checkpoint is called only after this table's SERIES, data and MANIFEST
-// cover through. Database head persistence precedes physical prefix removal.
+// Checkpoint 只能在对应表的 SERIES、数据区与 MANIFEST 都已落盘覆盖 through 后调用。
+// 必须先持久化新的 HEAD 起点，才能物理删除前缀日志段。
 func (j *Shared) Checkpoint(table uint32, through uint64) error {
 	j.retire.Lock()
 	defer j.retire.Unlock()
@@ -253,8 +253,7 @@ func (j *Shared) Checkpoint(table uint32, through uint64) error {
 	first := j.segments[cut].first
 	j.mu.Unlock()
 
-	// Persist the successor before making it the recovery root. The prefix
-	// is already durable in the table checkpoints and can be discarded.
+	// 先同步新的头段并推进 HEAD，再回收旧前缀（前缀数据已由各表检查点持久化）。
 	err := j.syncHeadSegment(first)
 	if err == nil {
 		err = j.persistHead(first)

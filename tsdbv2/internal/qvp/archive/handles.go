@@ -34,8 +34,7 @@ func (h *archiveHandle) use(path string, flags int, idleWriter *archiveHandle, o
 	return op(h.f)
 }
 
-// Keep the existing read/write descriptor in the reader slot. A subsequent
-// append can open its writer without delaying reads of the committed prefix.
+// take 把空闲写槽里的读写句柄移交给读槽，使后续追加可另开写句柄而不阻塞已提交前缀的读取。
 func (h *archiveHandle) take(path string) *os.File {
 	if !h.mu.TryLock() {
 		return nil
@@ -49,7 +48,7 @@ func (h *archiveHandle) take(path string) *os.File {
 	return f
 }
 
-// A busy or evicted slot is a cache miss. A read error is returned as-is.
+// readIfOpen 尝试走已缓存的读句柄快路径；槽位繁忙或未命中返回 ok=false，真实读错原样返回。
 func (h *archiveHandle) readIfOpen(path string, p []byte, off int64) (int, error, bool) {
 	if !h.mu.TryRLock() {
 		return 0, nil, false

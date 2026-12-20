@@ -15,8 +15,7 @@ const (
 	packedCells      = 0xff
 )
 
-// The logical tag remains separate from the physical column kind. Int64 QVC
-// accepts every 64-bit word, including the high half of the unsigned range.
+// 逻辑标签与物理列类型解耦：Int64 的 QVC 列能无损容纳任意 64 位字（包括 uint64 高半区）。
 func physicalCellKind(k byte) columncodec.Kind {
 	switch k {
 	case CellInt, CellUInt:
@@ -39,9 +38,8 @@ func validRootCell(kind columncodec.Kind, tag byte) bool {
 	return kind == Dynamic && physicalCellKind(tag) != 0
 }
 
-// The input strings are canonical WAL cells. Columnize all regular runs.
-// An unusually wide structure can have more column headers than a frame fits.
-// The bounded tuple form is reversible and keeps the extent readable.
+// 输入为 WAL 规范化单元格字节。常规 run 全部列化（QCX1）；
+// 极宽结构可能出现列头超出帧上限，此时回退为有界可逆的元组形式（packedCells），保证区可读。
 func (e *columnEncoder) appendCompound(dst []byte, rows []string, room int) ([]byte, error) {
 	cells := make([]Cell, len(rows))
 	total := 0
@@ -140,7 +138,7 @@ func (b *compoundBuilder) lane(kind byte, values []Cell, depth int) error {
 	if kind == CellStruct {
 		return b.fields(values, depth)
 	}
-	// Null is stored by the field validity stream, not a scalar column.
+	// Null 由字段有效性位流记录，不单独占标量列。
 	q := columncodec.Column{Kind: physicalCellKind(kind)}
 	if q.Kind == 0 {
 		return disk.ErrCorrupt
@@ -170,8 +168,7 @@ func (b *compoundBuilder) lane(kind byte, values []Cell, depth int) error {
 
 type compoundReader struct {
 	data []byte
-	// Charge every reconstructed tag, value and field header before copying
-	// it. A tiny corrupt dictionary cannot expand into a large array of rows.
+	// 在复制前对每个重建的标签、值与字段头计费，防止微小损坏字典放大成巨量行数组。
 	budget int
 }
 
@@ -331,8 +328,7 @@ func (r *compoundReader) lane(kind byte, n, depth int) ([]Cell, error) {
 	return out, nil
 }
 
-// Validate tuple fallback rows before exposing their fields. The stack holds
-// views into the input, so a deeply nested object does not copy its envelope.
+// ValidatePackedTree 在暴露字段前校验元组回退行；栈只保存输入视图切片，深层嵌套也不复制外层封套。
 func ValidatePackedTree(root Cell) error {
 	if root.Kind != CellStruct {
 		return nil

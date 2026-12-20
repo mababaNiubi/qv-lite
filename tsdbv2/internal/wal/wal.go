@@ -20,8 +20,8 @@ import (
 const (
 	walMagic        = "QVW2"
 	walVersion      = 1
-	HeaderSize      = 20 // magic, version, flags, reserved, first sequence, crc
-	FrameHeaderSize = 17 // length, crc32c, type, sequence
+	HeaderSize      = 20 // magic(4) + version(1) + flags(1) + reserved(2) + firstLSN(8) + crc(4)
+	FrameHeaderSize = 17 // length(4) + crc32c(4) + type(1) + lsn(8)
 
 	DefaultSegmentBytes = 64 << 20
 	// CoveredRotateSize 达到该大小且已被所有表检查点覆盖的当前段会在检查点时轮转回收。
@@ -35,29 +35,28 @@ func SegmentName(seq uint64) string { return fmt.Sprintf("%020d.wal", seq) }
 
 type walSegment struct {
 	name   string
-	maxSeq uint64 // highest frame sequence in the segment, 0 when empty
+	maxSeq uint64 // 本段最高帧 LSN；空段为 0
 }
 
-// segmentLog 保存编号并带校验的追加帧。当前文件可写，其他文件供同步和回放使用。
-// 表提交后提供检查点，已被水位完整覆盖的旧文件才具备回收条件。
-// 同步、回收和关闭先获取 syncMu 再获取 mu，追加只使用 mu。
+// segmentLog 保存编号并带校验的追加帧。当前段可写，其余段供同步和回放使用。
+// 表提交后提供检查点，已被水位完整覆盖的旧段才具备回收条件。
+// 锁顺序：同步、回收和关闭先拿 syncMu 再拿 mu；追加只拿 mu。
 type segmentLog struct {
-	syncMu        sync.Mutex // acquired before mu by group sync, segment retirement and close
-	mu            sync.Mutex // the flush goroutine retires segments while writers append
+	syncMu        sync.Mutex // 分组同步、段回收与关闭先于 mu 获取
+	mu            sync.Mutex // 保护段列表与写入句柄（后台回收与前台追加并发）
 	dir           string
 	maxSize       int64
 	f             *os.File
-	syncing       *os.File // an active sync owns this writer if it rotates
+	syncing       *os.File // 轮转发生时，由正在同步它的协程负责最终 Close
 	size          int64
-	nextSeq       uint64       // first unwritten frame, also the start of the next worker hand-off
-	syncedThrough uint64       // highest frame covered by a successful WAL sync
-	segments      []walSegment // oldest first; the last one is open for append
-	undone        []walSegment // retired segments whose file could not be removed yet
+	nextSeq       uint64       // 下一帧待分配 LSN
+	syncedThrough uint64       // 最近一次成功 Sync 覆盖的最高 LSN
+	segments      []walSegment // 最老在前；最后一段为当前追加段
+	undone        []walSegment // 已退休但暂时删不掉（例如仍被占用）的段，留待下次重试
 	dirty         atomic.Bool
 }
 
-// The worker hands over contiguous frames in one write. nextSeq names the
-// segment if it rotates here; lastSeq is the watermark for retiring it.
+// Append 一次写入一批连续帧。若在此发生轮转，nextSeq 为新段名，lastSeq 用作回收水位。
 func (w *segmentLog) Append(frames []byte, lastSeq uint64) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()

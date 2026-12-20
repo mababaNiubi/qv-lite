@@ -68,8 +68,7 @@ func readSharedHead(dir string) (uint64, int, error) {
 	if slot >= 0 {
 		return first, slot, nil
 	}
-	// The first creation may have stopped before writing a complete slot.
-	// Recovery will require history to start at one in this case.
+	// 首次创建 HEAD 时可能在写完完整槽前崩溃；此时历史必须从 LSN=1 开始。
 	if len(b) < sharedHeadSlot {
 		return 1, -1, nil
 	}
@@ -101,8 +100,8 @@ func (j *Shared) persistHead(first uint64) error {
 	return err
 }
 
-// checkpoints includes all registered tables, including tables without any
-// checkpoint. A new empty directory has no open append file until first use.
+// OpenShared 打开并校验库级共享 WAL。checkpoints 必须包含全部已登记表（含无检查点的冷表）。
+// 新建空目录在首次写入前不会提前创建段文件。
 func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay func(Record) error) (*Shared, error) {
 	if maxSize <= 0 {
 		maxSize = DefaultSegmentBytes
@@ -180,8 +179,7 @@ func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay
 	}
 	if truncatePath != "" {
 		if truncateTo == 0 {
-			// Recreate the header in place. Keeping the directory entry also
-			// preserves a durable HEAD that points specifically to this segment.
+			// 原地重写头段文件，保留目录项以维护仍指向该段的持久 HEAD。
 			hdr := make([]byte, HeaderSize)
 			copy(hdr, walMagic)
 			hdr[4] = walVersion
@@ -203,7 +201,7 @@ func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay
 		if err != nil {
 			return nil, err
 		}
-		j.log.dirty.Store(true) // reopened bytes may only be in the OS cache
+		j.log.dirty.Store(true) // 重开时尚未同步的末尾字节可能仅存在于操作系统缓存中
 	}
 	for _, name := range obsolete {
 		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {

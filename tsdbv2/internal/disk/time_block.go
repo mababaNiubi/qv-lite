@@ -6,13 +6,12 @@ import (
 
 const MaxBlockRows = 1 << 32
 
-// Time-block flags. A block holds the timestamps of one run. The first
-// timestamp is stored relative to a base, so runs from the same collection
-// cycle cost one byte each.
+// 时间块编码标记：一个块保存单个 run 的全部时间戳。
+// 首时间戳相对于组基准 base 存储，使同一采集周期内的多个 run 只需 1 字节。
 const (
-	timeDeltas = 0 // rows, first, then one signed delta per further row
-	timeRLE    = 1 // rows, first, one constant delta
-	timeSingle = 2 // first
+	timeDeltas = 0 // rows uvarint | first varint | 后续逐行差值 varint
+	timeRLE    = 1 // rows uvarint | first varint | 恒定步长 delta varint
+	timeSingle = 2 // 仅 1 行：first varint
 )
 
 func AppendTimeBlock(dst []byte, ts []int64, base int64) []byte {
@@ -66,7 +65,7 @@ func DecodeTimeBlock(src []byte, base int64, rows int, dst []int64) ([]int64, []
 		return dst, src, ErrCorrupt
 	}
 	n, kn := binary.Uvarint(src)
-	// Every row after the first costs at least one byte in the delta form.
+	// 差分编码中首行后的每一行至少占 1 字节。
 	if kn <= 0 || n == 0 || n > MaxBlockRows || n != uint64(rows) || (flag == timeDeltas && n > uint64(len(src))) {
 		return dst, src, ErrCorrupt
 	}
@@ -105,5 +104,4 @@ func DecodeTimeBlock(src []byte, base int64, rows int, dst []int64) ([]int64, []
 	return dst, src, nil
 }
 
-// Float-block codec ids. The codec is recorded per value block, so a new
-// encoder is a new id and never a format change.
+// 浮点块编码 ID 记录在每个值块内部，新增编码器只需分配新 ID，不改动外层格式。

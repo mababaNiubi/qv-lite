@@ -33,11 +33,11 @@ const (
 	ZstdFrame       = 1
 	FlushGroupRows  = 512
 	MergeGroupRows  = 4096
-	GroupTarget     = 32 << 10 // a row group closes at this encoded size
-	FrameTarget     = 64 << 10 // the compression unit
+	GroupTarget     = 32 << 10 // 单个行组编码长度达到该阈值后封组
+	FrameTarget     = 64 << 10 // 单个压缩帧的目标未压缩长度
 )
 
-// ErrUnsupportedPartVersion leaves the file available to a compatible reader.
+// ErrUnsupportedPartVersion 表示遇到头校验合法但版本/类型不支持的区（保留原文件供兼容读取器使用）。
 var ErrUnsupportedPartVersion = errors.New("tsdbv2: unsupported part version")
 
 type Layout struct {
@@ -48,7 +48,7 @@ type Layout struct {
 	DirOff         int64
 	DirLen         uint32
 	DirCRC         uint32
-	DirRawLen      uint32 // zero for an uncompressed directory
+	DirRawLen      uint32 // 0 表示目录原样未压缩
 }
 
 func (l Layout) Header(ref archive.Ref, codec byte, d *Directory) []byte {
@@ -97,8 +97,7 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 	if string(h[:4]) != Magic || le.Uint32(h[76:]) != disk.CRC32C(h[:76]) {
 		return Layout{}, disk.ErrCorrupt
 	}
-	// The magic, version and header checksum form the common QVP2 envelope.
-	// Trust the version only after verifying it was read intact.
+	// magic、version 与头校验构成公共 QVP2 封套；确认头部完整后才信任版本号。
 	if h[4] != Version {
 		return Layout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}

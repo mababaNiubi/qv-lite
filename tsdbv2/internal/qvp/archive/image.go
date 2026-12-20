@@ -15,7 +15,7 @@ type Image struct {
 	dir   string
 	buf   []byte
 	spill *os.File
-	size  int64 // includes the archive prefix
+	size  int64 // 总长度（包含开头预留的归档封套 HeaderSize）
 }
 
 func newImage(dir string) *Image {

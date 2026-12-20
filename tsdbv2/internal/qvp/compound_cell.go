@@ -17,8 +17,7 @@ const (
 	CellStruct
 )
 
-// A packed Cell is owned by an ingest block or memtable. When parsing,
-// text borrows the immutable input; for a structure it is the field list.
+// 打包后的 Cell 归接入块或内存表所有；解析时 Text 直接借用不可变输入（对结构而言是字段列表正文）。
 type Cell struct {
 	Kind byte
 	Word uint64
@@ -97,8 +96,7 @@ func AppendFieldCell(dst []byte, id uint32, c Cell) []byte {
 	return AppendCell(dst, c)
 }
 
-// IDs are strictly increasing within each object. Omitted IDs encode missing
-// fields. An explicit null and an empty object both have their own Cell tag.
+// 对象内字段 ID 严格递增；缺省 ID 表示字段缺失，显式 null 与空对象各自拥有独立的 Cell 标签。
 func WalkFields(body string, visit func(uint32, Cell) error) error {
 	var last uint64
 	for len(body) > 0 {

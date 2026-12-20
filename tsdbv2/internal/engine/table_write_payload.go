@@ -14,7 +14,7 @@ import (
 // 本文件处理所有变长载荷表（String / Unknown / Structure）的入队、WAL 子帧编码与回放。
 //
 // 存储表示与关键限制：
-//   - 内存表行（memtable.Row）定宽，因此 Row.Word 只存 texts 切片下标，真正字节追加在 tableBuffer.texts 中；
+//   - 内存表行（memtable.Row）定宽，因此 Row.Word 只存文本池下标，真正字节追加在 memtable.Table 内部的 wtexts/texts 中；
 //   - 变长表禁用 WriteBufferBytes（见 table.go），改用 MemtableBytes 限制单个接入块体积（ingestTextLimit）；
 //   - String 载荷入队时必须 strings.Clone，防止调用方切片截出的小字符串一直钉死背后巨大的底层缓冲区。
 //

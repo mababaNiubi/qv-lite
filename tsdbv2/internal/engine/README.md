@@ -67,7 +67,7 @@ Store（实例目录：CATALOG + 实例独占锁）
 | `ingestBlock` | 调用方 → 表写线程的批搬运单元（可打包多个完整用户批） | `active` 攒批 → `queue` 冻结待取 → 消费并移交预算 → 回收 `free` 或丢弃 | `maxQueued = 1`；小批 ≤256 行合进同一 WAL 子帧，大批绝不拆；变长表借 `MemtableBytes` 作软上限 |
 | `writeBufferBudget` | 仅定长表（Float/Int/Bool）的**内存**准入账本 | 建表初始化（≥64 KiB）→ 写入预留 → `Settle` 移交内存表 → 引用归零归还 | **与 `WALBudgetBytes`（盘）完全无关**；`workspace = min(limit/16, 512 KiB)`；预留计入一块未满槽位余量 `slotSlack` |
 | `tableBuffer` | 内存表封装（行 + WAL 水位 `maxSeq` + 封表时刻） | `active`（边写边发布）→ `sealed`（只读待刷盘）→ `Detach` → `refs==0` 归还额度 | 封表必须**先挂 `snapshot.sealed` 再进 `flush.queue`**，防切换瞬间丢读 |
-| `snapshot` | 某时刻不可变读视图 | `installSnapshot`（`refs=1`）→ `acquire`（`refs++`）→ 被 `swap` 换下 → `refs==0` 释放旧 `part` 和受预算内存表 | 绝不原地改切片；`closeFiles` 换入空快照而非 `nil`，防并发 `writeCutoff()` 解引用空指针 |
+| `snapshot` | 某时刻不可变读视图 | `installSnapshot`（`refs=1`）→ `acquire`（`refs++`）→ 被 `swap` 换下 → `refs==0` 释放旧 `part` 和受预算内存表 | 绝不原地改切片；`closeFiles` 保持 `view.current` 非空（启用预算时换入空快照并 `Detach` 旧内存表），防并发 `writeCutoff()` 解引用空指针 |
 | `partStore` / `partWriter` / `part` | QVP2 编码、帧缓存、索引与只读读取 | `newWriter` → 攒行组封帧压缩 → `finish` → `seal` 转 `part` → 挂入 `snapshot` → `unlinked` + `refs==0` 调 `archives.Retire` | 目录压缩限 `[1 KiB, 1 MiB]`；帧目标 `16 KiB`（普通刷盘且 run<16）/ `64 KiB`；分区 `part > MaxParts(32)` 才合并 |
 
 ---

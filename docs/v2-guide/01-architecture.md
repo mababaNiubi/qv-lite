@@ -35,7 +35,7 @@ flowchart TD
     Database --> RegistryT["namedRegistry (TABLES + 锁)"]
     Database --> Journal["dbJournal (库级异步写线程 + 压力刷出 + 周期同步)"]
     Journal --> SharedWAL["wal.Shared (共享日志 + HEAD + 回收)"]
-    Database --> Table["Table (单表引擎，原 DB)"]
+    Database --> Table["Table (单表引擎)"]
 
     Table --> Series["seriesCatalog (tag <-> sid, SERIES + 锁)"]
     Table --> Man["manifest (MANIFEST 提交账本)"]
@@ -67,7 +67,7 @@ root/
     │   ├── HEAD                     双槽 16B 交替文件，记录共享日志回收起点
     │   └── 00000000000000000001.wal 共享日志段（以首条 LSN 命名）
     └── t-1/                         表 ID=1 的目录
-        ├── SERIES                   16B 托管头(QVS1) + tag→sid 记录（兼表级关联标识）
+        ├── SERIES                   16B 文件头(QVS1) + tag→sid 记录（兼表独占锁）
         ├── MANIFEST                 提交账本（生效数据区、检查点水位、过期线、SERIES 前缀长度）
         └── data/
             ├── p472222-000000000001.qvp  分区 472222 第 1 代归档文件（QVA1 壳 + QVP2 正文）
@@ -91,11 +91,10 @@ root/
 |---|---|
 | [store.go](../../tsdbv2/internal/engine/store.go) | `OpenStore`、`CreateDatabase`、`Database`、`Close`；按库粒度用 `databaseSlot` 并发打开 |
 | [database.go](../../tsdbv2/internal/engine/database.go) | `openDatabase`（扫描一次共享 WAL 恢复热表）、`CreateFloatTable`、`CreateTable`、`FloatTable`、`Table` |
-| [registry.go](../../tsdbv2/internal/engine/registry.go) | 读写 `CATALOG`（魔数 `QVDB0001`）和 `TABLES`（魔数 `QVTB0001` + 库 ID + 16B 随机身份） |
+| [registry.go](../../tsdbv2/internal/engine/registry.go) | 读写 `CATALOG`（魔数 `QVDB0002`）和 `TABLES`（魔数 `QVTB0002` + 库 ID + 16B 随机身份） |
 | [database_schema.go](../../tsdbv2/internal/engine/database_schema.go) | `CreateStructureTable`、`AddFields`、`DescribeTable`、历史版本 `atRevision` |
-| [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 表内 `tag <-> sid` 映射（256 分片 map + 无锁直映缓存 `seriesCache`）、`SERIES` 文件初始化/追加与 `QVS1` 头校验 |
+| [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 表内 `tag <-> sid` 映射（256 分片 map + 无锁直映缓存 `seriesCache`）、`SERIES` 初始化/追加与 `QVS1` 头校验（防止旧表漏拷被误当空表重建） |
 | [manifest.go](../../tsdbv2/internal/engine/manifest.go) | `MANIFEST` 编码解码、截尾、满 1024 条重开时压成一条（`compact`） |
-| [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 防止已有表漏拷 `MANIFEST`/`SERIES` 后被当空表静默重建 |
 | [file_lock.go](../../tsdbv2/internal/engine/file_lock.go) | 跨进程锁入口；具体实现在 [Windows](../../tsdbv2/internal/engine/file_lock_windows.go)（字节范围锁 `LockFile`）和 [Unix](../../tsdbv2/internal/engine/file_lock_unix.go)（`Flock`） |
 
 ### 写入与背压
@@ -104,10 +103,10 @@ root/
 |---|---|
 | [table_write.go](../../tsdbv2/internal/engine/table_write.go) | 浮点 `Write`/`WriteBatch`、写线程核心 `ingestBlock`、`appendBatch`、`appendWALAndPublish` |
 | [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) | 浮点预解析句柄 `PrepareTag`/`PrepareTags`/`WriteRef`/`WriteBatchRefs`（跳过每点哈希查表） |
-| [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) | 调用方→写线程的接入队列 `ingest`、`coalescedFrameRows=256` 拼帧、`ingestLoop`、`waitIngest`、`stopIngest` |
+| [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) | 调用方→写线程的接入队列 `ingest`、`reserveBatch`/`acceptBatch`、`needNewIngestBlock`/`shouldFreezeIngestBlock`、`ingestTextLimit`、`coalescedFrameRows=256` 拼帧、`ingestLoop`、`waitIngest`、`stopIngest` |
 | [table_view.go](../../tsdbv2/internal/engine/table_view.go) | 6 种逻辑表类型（Float/Int/Bool/String/Unknown/Structure）的转换入口与 `ValueTable` 句柄 |
 | [value_parse_int.go](../../tsdbv2/internal/engine/value_parse_int.go) | 整数表接收数字字符串时的精确解析（避免 >2^53 浮点精度丢失） |
-| [table_write_scalar.go](../../tsdbv2/internal/engine/table_write_scalar.go) | 托管表 Int/Bool 写入校验与 WAL 帧编解码 |
+| [table_write_scalar.go](../../tsdbv2/internal/engine/table_write_scalar.go) | Int/Bool 写入校验与 WAL 帧编解码（`ValueTable` 入口分发） |
 | [table_write_payload.go](../../tsdbv2/internal/engine/table_write_payload.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |
 | [compound_value.go](../../tsdbv2/internal/engine/compound_value.go) | Dynamic/Structure 打包成二进制 Cell（字段按编号排序，检查大小与未声明字段） |
 | [compound_read.go](../../tsdbv2/internal/engine/compound_read.go) | 按指定模式版本解析/校验打包的 Cell |
@@ -115,7 +114,7 @@ root/
 | [common.go](../../tsdbv2/internal/engine/common.go) | 公共校验函数 `crc32c`、`errCorrupt`、错误别名、`MaxStructureBytes` 与回放缓冲 `scratchRows` |
 | [table_wal.go](../../tsdbv2/internal/engine/table_wal.go) | 共享 WAL 块载荷：写块尾部追加新序列名、按 LSN 回放记录与启动收尾 |
 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) | 库级共享 WAL 协调器：合批写线程（最多 64 请求/1 MiB）、软硬预算、压力刷出、周期同步 |
-| [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) | 定长表 `WriteBufferBytes` 预算预留、结算、回收和压力封表 |
+| [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) | 定长表 `WriteBufferBytes` 预算预留（`takeReusableWriteBlockLocked`/`estimateBlockNeed`/`waitForWriteBudgetLocked`）、结算、回收和压力封表 |
 | [table_mem_budget_recovery.go](../../tsdbv2/internal/engine/table_mem_budget_recovery.go) | 按整条库级记录核算定长表回放额度，空间不足先提交完整前缀 |
 
 ### 刷盘、合并、过期、查询、恢复
@@ -129,7 +128,7 @@ root/
 | [table_merge.go](../../tsdbv2/internal/engine/table_merge.go) | 超过 `MaxParts` 时触发单分区合并，重写为一个新 `part` |
 | [part_merge_rows.go](../../tsdbv2/internal/engine/part_merge_rows.go) / [part_merge_cursor.go](../../tsdbv2/internal/engine/part_merge_cursor.go) | 流式堆归并多个 `part`（按 `sid, ts, id 新旧`），每次只解当前行组 |
 | [table_expire.go](../../tsdbv2/internal/engine/table_expire.go) | `Expire(t)` 推进单调截止线、整分区淘汰 |
-| [table_close.go](../../tsdbv2/internal/engine/table_close.go) | `Close` 排干写入和刷盘并关闭句柄；`abandon` 模拟崩溃直接停 |
+| [table_close.go](../../tsdbv2/internal/engine/table_close.go) | `close` 排干写入和刷盘并关闭句柄；`abortWorkers` 模拟崩溃直接停 |
 | [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go) | `snapshot` 引用计数、`swap`、`acquire`、`release` |
 | [table_query.go](../../tsdbv2/internal/engine/table_query.go) | 泛型范围查询 `rangeProjection`（Float/Word/Text 共用一套索引和去重逻辑） |
 | [query_merge.go](../../tsdbv2/internal/engine/query_merge.go) | 查询多源最小堆归并（按段批量拷贝，同时间取较新源） |
@@ -145,8 +144,8 @@ root/
 | `internal/wal` | [wal.go](../../tsdbv2/internal/wal/wal.go) / [wal_recovery.go](../../tsdbv2/internal/wal/wal_recovery.go) / [wal_sync.go](../../tsdbv2/internal/wal/wal_sync.go) | `QVW2` 日志段追加、轮转、恢复扫描、分组同步、回收 |
 | `internal/wal` | [shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go) / [shared_wal_recovery.go](../../tsdbv2/internal/wal/shared_wal_recovery.go) | 多表共享 WAL：29B 帧头、按段跟踪各表 LSN、双槽 `HEAD`、找阻塞最老段的表 |
 | `internal/memtable` | [table.go](../../tsdbv2/internal/memtable/table.go) / [index.go](../../tsdbv2/internal/memtable/index.go) / [budget.go](../../tsdbv2/internal/memtable/budget.go) | 16B `Row`、内联 4 行槽位、首段切片+稀疏分页索引、引用计数与额度结算 |
-| `internal/qvp` | [part_format.go](../../tsdbv2/internal/qvp/part_format.go) / [part_directory.go](../../tsdbv2/internal/qvp/part_directory.go) / [wal_frame_float.go](../../tsdbv2/internal/qvp/frame.go) / [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go) / [rowgroup_reader.go](../../tsdbv2/internal/qvp/rowgroup_reader.go) / [merge_reader.go](../../tsdbv2/internal/qvp/merge_reader.go) / [value_column.go](../../tsdbv2/internal/qvp/value_column.go) | `QVP2` 正文格式、目录校验与编解码、帧头校验、行组共享时间向量、合并复用解包缓冲 |
+| `internal/qvp` | [part_format.go](../../tsdbv2/internal/qvp/part_format.go) / [part_directory.go](../../tsdbv2/internal/qvp/part_directory.go) / [frame.go](../../tsdbv2/internal/qvp/frame.go) / [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go) / [rowgroup_reader.go](../../tsdbv2/internal/qvp/rowgroup_reader.go) / [merge_reader.go](../../tsdbv2/internal/qvp/merge_reader.go) / [value_column.go](../../tsdbv2/internal/qvp/value_column.go) | `QVP2` 正文格式、目录校验与编解码、帧头校验、行组共享时间向量、合并复用解包缓冲 |
 | `internal/qvp` | [value_layout.go](../../tsdbv2/internal/qvp/value_layout.go) / [compound_cell.go](../../tsdbv2/internal/qvp/compound_cell.go) / [compound_column.go](../../tsdbv2/internal/qvp/compound_column.go) / [compound_column_fields.go](../../tsdbv2/internal/qvp/compound_column_fields.go) | 动态值和固定结构的 `Cell` 打包与 `QCX1` 列式压缩（含超宽回退） |
-| `internal/qvp/archive` | [store.go](../../tsdbv2/internal/qvp/archive/store.go) / [image.go](../../tsdbv2/internal/qvp/archive/image.go) / [table_recovery.go](../../tsdbv2/internal/qvp/archive/recovery.go) / [handles.go](../../tsdbv2/internal/qvp/archive/handles.go) | `QVA1` 追加、>4 MiB 溢盘 `.tmp`、恢复扫描与修剪、32 读 / 8 写句柄槽复用 |
+| `internal/qvp/archive` | [store.go](../../tsdbv2/internal/qvp/archive/store.go) / [image.go](../../tsdbv2/internal/qvp/archive/image.go) / [recovery.go](../../tsdbv2/internal/qvp/archive/recovery.go) / [handles.go](../../tsdbv2/internal/qvp/archive/handles.go) | `QVA1` 追加、>4 MiB 溢盘 `.tmp`、恢复扫描与修剪、32 读 / 8 写句柄槽复用 |
 | `internal/columncodec` | [codec.go](../../tsdbv2/internal/columncodec/codec.go) / [frame_ticks.go](../../tsdbv2/internal/columncodec/frame_ticks.go) / [numbers.go](../../tsdbv2/internal/columncodec/numbers.go) / [states.go](../../tsdbv2/internal/columncodec/states.go) / [float.go](../../tsdbv2/internal/columncodec/float.go) | QVC 值列编解码，详见 [FORMAT.md](../../tsdbv2/internal/columncodec/FORMAT.md) |
 | `internal/disk` | [checksum.go](../../tsdbv2/internal/disk/checksum.go) / [directory.go](../../tsdbv2/internal/disk/directory.go) / [time_block.go](../../tsdbv2/internal/disk/time_block.go) | CRC32C、目录 `SyncDir`（Windows 空操作，靠文件句柄 `FlushFileBuffers`）、时间块编解码 |

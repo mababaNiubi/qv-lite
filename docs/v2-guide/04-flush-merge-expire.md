@@ -14,11 +14,11 @@
 | 活动内存表放太久 | `ageLoop` 每隔 `max(FlushInterval/4, 1ms)` 检查，表龄 `>= FlushInterval`（默认 120s；设负数关闭） | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
 | 用户手动调 `Flush()` | 先 `waitIngest()` 等前面批发布，再封表并等 `flush.queue` 排干 | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
 | 定长表写预算紧张 | `sealForWritePressure()`：当前没有正在刷/排队的任务时提前封表腾额度 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) |
-| 托管表库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`Close()` 也会封表排干 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go)、[table_close.go](../../tsdbv2/internal/engine/table_close.go) |
+| 库级 WAL 紧张 / 正常关闭 | `dbJournal` 保留字节 `>= 75% WALBudgetBytes` 时刷最老段阻塞表；`close()` 也会封表排干 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go)、[table_close.go](../../tsdbv2/internal/engine/table_close.go) |
 
 注意两个细节：
 - **空表不封**：`m.Rows == 0 && m.maxSeq == 0` 直接跳过。只有过期点但推进了 `maxSeq` 的表仍会封表推进检查点。
-- **先挂快照，再进刷出队列**：`sealLocked()` 先 `db.swap` 把封表放进 `snapshot.sealed`，再塞进 `flush.queue`，保证查询不会在交换瞬间“把这块数据看丢”。
+- **先挂快照，再进刷出队列**：`sealLocked()` 先 `tbl.swap` 把封表放进 `snapshot.sealed`，再塞进 `flush.queue`，保证查询不会在交换瞬间“把这块数据看丢”。
 - **封表队列最多积压 2 张**（`maxSealedMemtables = 2`），满了写线程就会在 `sealLocked()` 里等刷盘腾位。
 
 ## 2. 一次刷盘的 6 步原子提交（崩溃窗口一目了然）
@@ -51,7 +51,7 @@
              调 publishCheckpointLocked()：
                a) 往 MANIFEST 追加一条记录（adds 新 part + watermark=m.maxSeq + expireBefore + seriesBytes）并 fsync
   [4. StepManifestCommitted] ★ 原子提交点！过了这里数据就算正式生效了
-               b) db.swap()：从 snapshot.sealed 移除 m，加入新 parts，commitGen++
+               b) tbl.swap()：从 snapshot.sealed 移除 m，加入新 parts，commitGen++
           │
           ▼  m.Detach()（清理 series.cur 写缓存里仍指向旧表的指针）
   [5. StepSnapshotSwapped]   读者已看见新 part，不再看这张旧内存表
@@ -108,23 +108,23 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 - **跨过截止线的分区**不会立刻重写，由查询、刷盘和后续合并按 `expireBefore` 过滤，等以后触发合并时才真正清除过期字节。
 - 注意：哪怕此刻一个 `part` 都没删，`expireBefore` 也已经落进 `MANIFEST`，重启后依然生效（避免旧日志重放让过期点诈尸）。
 
-## 5. 关闭 `Close()` 和模拟崩溃 `abandon()`
+## 5. 关闭 `close()` 和模拟崩溃 `abortWorkers()`
 
 代码在 [table_close.go](../../tsdbv2/internal/engine/table_close.go) 和 [store.go](../../tsdbv2/internal/engine/store.go)。
 
-### `Store.Close()` 内部如何关闭单张表
+### `Table.close()` 如何关闭单张表
 1. 拿 `closeMu`（防止和 `PrepareTag`/`PrepareTags` 撞车）。
 2. `stopIngest()`：拒绝新写入，把队列里已经接收的批次全跑完并发布。
 3. `sealLocked()`：把最后一张活动内存表封表。
 4. `flush.waitLocked()`：等所有已封存内存表刷盘完成；再设 `flush.closing = true` 退出刷盘协程。
-5. `close(db.quit)` + `db.done.Wait()`：等 `ingestLoop`、`flushLoop`、`ageLoop` 全部退出。
+5. `close(tbl.quit)` + `tbl.done.Wait()`：等 `ingestLoop`、`flushLoop`、`ageLoop` 全部退出。
 6. 若 `opts.Sync != SyncOff`，调用 `syncAll()`（同步 `SERIES`、`MANIFEST`、WAL）。
-7. 标记 `db.fail(ErrClosed)`。
-8. `closeFiles()`：拿 `filesMu.Lock()` 和 `mergeMu.Lock()`（确保没有在途查询或同步），释放预算工作区，关闭`SERIES`、`MANIFEST`、`partStore` 和目录锁。
+7. 标记 `tbl.fail(ErrClosed)`。
+8. `closeFiles()`：拿 `filesMu.Lock()` 和 `mergeMu.Lock()`（确保没有在途查询或同步），释放预算工作区，关闭 `SERIES`、`MANIFEST`、`partStore` 和目录锁。
 
 ### `Store.Close()` / `Database.close()` 顺序
 - `Store.Close()` 先标记自己关闭，再逐个调用已打开库的 `db.close()`，最后释放 `CATALOG` 锁。
 - `Database.close()` 先停 `dbJournal` 的压力刷出和周期同步 watcher，再逐个关已打开的表，最后关 `dbJournal`（等 `writeLoop` 退出并关共享 WAL 文件）和释放 `TABLES` 锁。
 
-### `abandon()`（仅测试用）
+### `abortWorkers()`（仅测试用）
 模拟进程突然挂掉：设 `abort = true` 丢弃 `ingest` 队列里未处理的块，不封表、不刷盘、不 sync，直接停协程关句柄。

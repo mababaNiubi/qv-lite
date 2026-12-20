@@ -115,8 +115,8 @@ func (tbl *Table) closeFiles() error {
 	var err error
 	if s := tbl.view.current.Load(); s != nil {
 		if tbl.write.budget != nil {
-			// 换入空快照而不是置 nil：写入入口 writeCutoff() 不持有 filesMu 就会读取 view.current.expireBefore。
-			// 同时 Detach 内存表，解除引擎对行的引用。
+			// 启用表级预算时换入空快照并 Detach 旧内存表以释放行引用；
+			// 无论是否启用预算，view.current 都保持非空，避免不持 filesMu 就读 expireBefore 的 writeCutoff() 空指针解引用。
 			tbl.swap(func(next *snapshot) {
 				next.active, next.sealed, next.parts = nil, nil, nil
 			})

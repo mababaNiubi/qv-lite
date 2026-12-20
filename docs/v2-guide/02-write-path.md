@@ -6,11 +6,11 @@
 
 ```text
 调用线程（用户 goroutine）
-  1. 检查 db.err() 是否已出错/关闭
-  2. 托管表先过库级 WAL 预算准入（waitWALBudget）
+  1. 检查 tbl.err() 是否已出错/关闭
+  2. 先过库级 WAL 预算准入（waitWALBudget）
   3. 整批校验（过期线、负时间、tag 长度、类型转换/字段校验）
-  4. 进 ingest 队列：拿锁 → 等队列空位/定长表预算 → 解析 tag 拿 *series → 复制点到 active 块
-  5. 记批号 seq++ → 满 blockPoints(默认2048)就冻结入队 → 唤醒后台写线程 → 返回 nil
+  4. 进 ingest 队列：reserveBatch 拿锁并等队列空位/定长表预算 → needNewIngestBlock 按需换块 → 解析 tag 拿 *series → 复制点到 active 块
+  5. acceptBatch(blk, n, textBytes)：批号 seq++ → shouldFreezeIngestBlock 满阈值就冻结入队 → 唤醒后台写线程 → 解锁并返回 nil
                                  │
                                  ▼
 后台写线程（每张表 1 个 ingestLoop）
@@ -32,7 +32,7 @@
 - **解析 tag 哈希和复制切片**放在**调用线程**（`enqueue`）。因为多个业务协程可以并发解析，避免把单核的后台写线程卡在 map 查表上。
 - 如果是高频轮询同一组浮点 tag，用 [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) 的 `PrepareTags` / `PrepareTag` 提前拿到 `SeriesRef`，之后 `WriteBatchRefs` / `WriteRef` 直接塞指针，跳过哈希查表。
   - 注意：`SeriesRef` 只在**当前打开的这张表**有效，关表或重开必须重新准备；只支持浮点表。
-  - 托管表提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[table_wal.go](../../tsdbv2/internal/engine/table_wal.go)），所以不要一次性准备大量空 tag。
+  - 提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[table_wal.go](../../tsdbv2/internal/engine/table_wal.go)），所以不要一次性准备大量空 tag。
 - **真正写内存表、构帧、追加 WAL、发布**全都串行落在**每表 1 个 `ingestLoop`** 上，所以不需要每写一个点抢一次内存表写锁。
 
 ### 2. 小批次怎么合并成 WAL 帧？
@@ -64,27 +64,27 @@
 - **WAL 写失败时，这批数据永远不会变成读者可见**。
 - **不会出现某条序列看到了新批、同一批里的另一条序列还没更新**。
 
-### 5. 托管表怎么写共享 WAL？（合批写线程）
+### 5. 怎么写共享 WAL？（合批写线程）
 
-托管表不直接调 `os.File.Write`，而是把整个块连同：
+表写线程不直接调 `os.File.Write`，而是把整个块连同：
 - 新出现的序列名列表（放在块尾部，最后 4 字节记定义区长度）
 - 当前 `schemaRevision`
 
 封装成一条 `wal.Record`，通过无缓冲 channel 扔给 `dbJournal.writeLoop`（[database_journal.go](../../tsdbv2/internal/engine/database_journal.go)）。
 `writeLoop` 会顺手把已经在等待的其他表请求也捞进来（最多 **64** 个请求或 **1 MiB** 载荷），分配连续 LSN，一次写盘，然后逐个通过 `req.done` 通知各表写线程继续去 `Publish()`。
 
-### 6. 写入会在哪里阻塞？（三处背压）
+### 6. 写入会在哪里阻塞？（四处背压）
 
-排查“写入突然卡住/变慢”，十有八九卡在这三处之一：
+排查“写入突然卡住/变慢”，十有八九卡在这四处之一：
 
 | 背压位置 | 适用范围 | 触发条件 | 怎么解除 | 代码 |
 |---|---|---|---|---|
 | **接入队列满** | 所有表 | `len(in.queue) >= maxQueued`（固定为 `1`） | 写线程取走当前块，马上 `Broadcast` | [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) |
-| **库级 WAL 预算** | 托管表 | 共享日志保留字节 >= `WALBudgetBytes`（默认 256 MiB；软水位 75% 即 192 MiB 就开始让后台刷最老日志段的阻塞表） | 阻塞最老段的那张表完成 `Flush` 并推进检查点、删除旧段 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) |
+| **库级 WAL 预算** | 所有表 | 共享日志保留字节 >= `WALBudgetBytes`（默认 256 MiB；软水位 75% 即 192 MiB 就开始让后台刷最老日志段的阻塞表） | 阻塞最老段的那张表完成 `Flush` 并推进检查点、删除旧段 | [database_journal.go](../../tsdbv2/internal/engine/database_journal.go) |
 | **表级写内存预算** | Float、Int、Bool 表（开启 `WriteBufferBytes` >= 64 KiB） | 剩余额度不够装下整批（含行预留、槽位余量、ingest 缓冲） | 标记 `pressure=true` 唤醒写线程提前封表；等刷盘结束且**最后一个旧查询快照释放**归还额度 | [table_mem_budget.go](../../tsdbv2/internal/engine/table_mem_budget.go) |
 | **封表队列满（间接）** | 所有表 | 写线程要封表时，发现 `len(flush.queue) >= maxSealedMemtables`（固定为 `2`） | 等后台 `flushLoop` 刷完一张封表 | [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) |
 
-> 托管表调用 `waitWALBudget()` 时还没拿任何表锁，所以老批次和负责回收 WAL 的那次刷盘不会被堵死。
+> 调用 `waitWALBudget()` 时还没拿任何表锁，所以老批次和负责回收 WAL 的那次刷盘不会被堵死。
 
 ## 7. `Sync()` 到底保证了什么？
 
@@ -94,7 +94,7 @@
    - `tbl.owner.journal.sync()`——`SyncThrough(0)` 同步日志和目录项（`dirEpoch` 有变化才 `SyncDir`）。
 3. 如果启用了 `Options.Sync == Synced`，后台按 `SyncInterval`（默认 1 秒）自动周期做分组同步（库级任务 `dbJournal.syncPeriodically`）。
 
-注意：写路径只要出现一次持久化错误（WAL 写失败、Sync 失败、刷盘失败），`db.fail(err)` 会把首个致命错误存进 `db.failed` 原子指针，后续写入都会直接返回这个错，防止带着坏状态继续写。
+注意：写路径只要出现一次持久化错误（WAL 写失败、Sync 失败、刷盘失败），`tbl.fail(err)` 会把首个致命错误存进 `tbl.failed` 原子指针，后续写入都会直接返回这个错，防止带着坏状态继续写。
 
 ## 8. 锁的顺序（改代码千万别死锁）
 

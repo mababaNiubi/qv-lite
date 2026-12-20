@@ -9,10 +9,10 @@
 | `CATALOG` | 实例 `Store` | 有哪些库、库 ID、16B 随机身份；兼实例独占锁 | 8B 头 `QVDB0002` + 记录（`len u32 \| bodyCRC u32 \| hdrCRC u32 \| JSON`） | [registry.go](../../tsdbv2/internal/engine/registry.go) |
 | `TABLES` | 库 `Database` | 有哪些表、表 ID、类型、精度、分区时长、结构字段与 DDL 增量；兼库锁 | 32B 头（`QVTB0002` + `dbID u32` + `identity 16B` + `crc u32`）+ 同上 JSON 记录 | [registry.go](../../tsdbv2/internal/engine/registry.go) |
 | `SERIES` | 表 `Table` | `tag <-> sid` 映射；兼表锁 | 固定 16B 头（`\0\0\0\0QVS1` + `tableID u32` + `crc u32`）。每条记录：`len u32 \| crc u32 \| sid u32 \| tag` | [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) |
-| `MANIFEST` | 表 `Table` | 生效 `part` 集合、检查点水位、过期线、托管表 `SERIES` 持久长度 | 记录：`len u32 \| crc u32 \| body`；`body` 依次是 `watermark`、`adds[]`、`removes[]`、`expireBefore`、`seriesBytes`（全是 `uvarint`）。重开超过 1024 条自动压成 1 条 | [manifest.go](../../tsdbv2/internal/engine/manifest.go) |
+| `MANIFEST` | 表 `Table` | 生效 `part` 集合、检查点水位、过期线、`SERIES` 持久长度 | 记录：`len u32 \| crc u32 \| body`；`body` 依次是 `watermark`、`adds[]`、`removes[]`、`expireBefore`、`seriesBytes`（全是 `uvarint`）。重开超过 1024 条自动压成 1 条 | [manifest.go](../../tsdbv2/internal/engine/manifest.go) |
 | `HEAD` | 库共享 WAL | 共享日志的回收起点（告诉重启从哪个段开始扫） | 两个交替的 16B 槽，每槽：`QJH1` + `firstLSN u64` + `crc u32`。写新槽不会毁坏旧槽 | [shared_wal_recovery.go](../../tsdbv2/internal/wal/shared_wal_recovery.go) |
 
-> `TABLES` 里特意绑定了 `CATALOG` 分配的 16B 随机 `Identity`，而托管表 `SERIES` 里绑定了 `tableID`。这样做是防止备份/拷贝错目录时，把 A 库的表误认到 B 库里去。
+> `TABLES` 里特意绑定了 `CATALOG` 分配的 16B 随机 `Identity`，而 `SERIES` 里绑定了 `tableID`。这样做是防止备份/拷贝错目录时，把 A 库的表误认到 B 库里去。
 
 ## 2. WAL 日志文件（`.wal`）
 
@@ -25,7 +25,7 @@
 
 ### 库级记录与表内子帧
 
-- **托管表共享 WAL 帧（29B 头）**（[shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go)）：
+- **共享 WAL 帧（29B 头）**（[shared_wal.go](../../tsdbv2/internal/wal/shared_wal.go)）：
   ```text
   n u32 | crc u32 | type=3 | lsn u64 | tableID u32 | schemaRev u32 | ^n u32 | payload
   ```
@@ -42,7 +42,7 @@
     - `String` / `Dynamic` / `Structure`：同上，值区每行存 `uvarint 长度 + 原始文本/打包 Cell`。
 
 ### 轮转与回收规则
-- 默认单段阈值 **64 MiB**（托管库如果 `WALBudgetBytes` 较小，段阈值会缩为 `min(64 MiB, hard/4)`）。
+- 默认单段阈值 **64 MiB**（如果 `WALBudgetBytes` 较小，段阈值会缩为 `min(64 MiB, hard/4)`）。
 - 当一个已经刷完检查点的活动段大小 `>= 256 KiB`（`CoveredRotateSize`），检查点时会主动切到新段并删掉老段，免得空跑时白留几十 MB 旧日志。
 - 只有当某段里**每一张出现过的表**的检查点都覆盖了它，才会先 `fsync` 后继段、更新双槽 `HEAD`，最后删旧段。
 
@@ -66,7 +66,7 @@
 
 ## 4. `QVP2` 正文里面长什么样？
 
-代码在 [part_format.go](../../tsdbv2/internal/qvp/part_format.go)、[part_directory.go](../../tsdbv2/internal/qvp/part_directory.go)、[wal_frame_float.go](../../tsdbv2/internal/qvp/frame.go) 和 [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go)。所有偏移都从 `QVP2` 正文开头算起：
+代码在 [part_format.go](../../tsdbv2/internal/qvp/part_format.go)、[part_directory.go](../../tsdbv2/internal/qvp/part_directory.go)、[frame.go](../../tsdbv2/internal/qvp/frame.go) 和 [rowgroup.go](../../tsdbv2/internal/qvp/rowgroup.go)。所有偏移都从 `QVP2` 正文开头算起：
 
 ```text
 [80B 文件头] [帧 0] [帧 1] ... [帧 k-1] [稀疏行组目录(可选 Zstd)] [32B 文件尾]

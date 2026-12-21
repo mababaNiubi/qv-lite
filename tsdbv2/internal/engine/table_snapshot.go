@@ -120,11 +120,14 @@ func insertParts(parts []*part, added []*part) []*part {
 	return out
 }
 
-// sortParts 按分区号升序排列；同分区内按 part.id 降序（最新在前）。
+// sortParts 按分区号升序排列；同分区内按逻辑顺序号 seq 降序、再按 part.id 降序（最新在前）。
 func sortParts(parts []*part) {
 	slices.SortFunc(parts, func(a, b *part) int {
 		if a.pid != b.pid {
 			return cmp.Compare(a.pid, b.pid)
+		}
+		if a.seq != b.seq {
+			return cmp.Compare(b.seq, a.seq)
 		}
 		return cmp.Compare(b.id, a.id)
 	})

@@ -101,8 +101,12 @@ func (tbl *Table) Flush() error {
 		return err
 	}
 	tbl.flush.mu.Lock()
-	defer tbl.flush.mu.Unlock()
-	return tbl.flush.waitLocked()
+	err := tbl.flush.waitLocked()
+	tbl.flush.mu.Unlock()
+	if err == nil {
+		err = tbl.mergeErr()
+	}
+	return err
 }
 
 func (tbl *Table) sealActive() error {
@@ -145,9 +149,13 @@ func (tbl *Table) flushLoop() {
 		if tbl.write.budget != nil {
 			m.Retain()
 		}
-		err := tbl.commit(m)
+		pids, err := tbl.commit(m)
+		// 提交 L0 后立即释放内存表预算引用，再按需等待硬上限背压，避免合并期间干等额度。
 		if tbl.write.budget != nil {
 			tbl.releaseWriteMemtable(m)
+		}
+		if err == nil {
+			err = tbl.waitMergeBackpressure(pids)
 		}
 		tbl.flush.timing.flushed(sealedAt, start, m.sortNanos)
 

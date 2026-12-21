@@ -25,7 +25,7 @@ func TestMergeDirectWriteNoTempFileAndPowerLossRecovery(t *testing.T) {
 	}
 
 	// 验证 merged writer 确实走 DirectWriter 而非 archive.Image。
-	mw := tbl.parts.newMergedWriter(0, nil)
+	mw := tbl.parts.newMergedWriter(0, nil, true)
 	if mw.direct == nil || mw.image != nil || !mw.merged || mw.groupRows != qvp.MergeGroupRows {
 		mw.abort()
 		t.Fatalf("unexpected merged writer state: direct=%v image=%v merged=%v groupRows=%d",

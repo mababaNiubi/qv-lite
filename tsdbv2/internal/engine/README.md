@@ -61,14 +61,14 @@ Store（实例目录：CATALOG + 实例独占锁）
 | `Database` | 库内表定义、模式演进与共享日志生命周期 | `openDatabase`（冷表只校验 `MANIFEST`/`SERIES`，有未落盘日志才拉起 `Table`）→ `close` | 对外返回 `floatTableView`/`valueTableView`，不暴露关表权 |
 | `dbJournal` | 协调所有表直写共享 WAL、软硬水位压力与回收触发 | 随库启动（压力刷盘 + 可选周期同步）→ 关库停压力后关闭 `wal.Shared` | `WALBudgetBytes` 默认 256 MiB：单段 ≤64 MiB、75% 软水位刷表、100% 硬水位堵新写（不持表锁）；`appendFramed` 预留 29B 头原地零拷贝追加 |
 | `namedRegistry` | `CATALOG`/`TABLES` 追加式 JSON 登记表兼独占锁 | 打开回放 → 仅 DDL 追加 → 关闭 | 12B 帧头独立 CRC，防止损坏长度伪装成半截尾记录 |
-| `Table` | 单表读写协调中枢，串联 7 把锁与 4 个子状态 | `openTable`（恢复 → 回放 → `finishStartup` 清空 `replay` 起后台）→ `close` | 7 把锁严格单向（见 [table.go](table.go)）；变长表禁用 `WriteBufferBytes` |
+| `Table` | 单表读写协调中枢，串联 8 把锁与 5 个子状态 | `openTable`（恢复 → 回放 → `finishStartup` 清空 `replay` 起后台）→ `close` | 8 把锁严格单向（见 [table.go](table.go)）；变长表禁用 `WriteBufferBytes` |
 | `seriesCatalog` | 表内 `tag ↔ sid` 映射与 `SERIES` 持久化兼表锁 | 恢复读校验 → 运行期只增不改 → `MANIFEST` 提交前必先同步 | 256 分片 map + 1024 槽无锁直映缓存；`sid` 从 0 连续递增 |
-| `manifest` | 表级原子提交账本（刷盘/合并/过期） | 打开重建 `live` → 追加提交（原子点）→ 重开超 1024 条自动重写为 1 条 | 未进入 `MANIFEST` 的 `part` 对重启不可见 |
+| `manifest` | 表级原子提交账本（刷盘/合并/过期） | 打开重建 `live`（含 `seq`）→ 追加提交（原子点）→ 重开超 1024 条自动重写为 1 条 | `adds` 持久化 `(ID, Partition, Seq)`；未进入 `MANIFEST` 的 `part` 对重启不可见 |
 | `ingestBlock` | 调用方 → 表写线程的批搬运单元（可打包多个完整用户批） | `active` 攒批 → `queue` 冻结待取 → 消费并移交预算 → 回收 `free` 或丢弃 | `maxQueued = 1`；小批 ≤256 行合进同一 WAL 子帧，大批绝不拆；变长表借 `MemtableBytes` 作软上限 |
 | `writeBufferBudget` | 仅定长表（Float/Int/Bool）的**内存**准入账本 | 建表初始化（≥64 KiB）→ 写入预留 → `Settle` 移交内存表 → 引用归零归还 | **与 `WALBudgetBytes`（盘）完全无关**；`workspace = min(limit/16, 512 KiB)`；预留计入一块未满槽位余量 `slotSlack` |
 | `tableBuffer` | 内存表封装（行 + WAL 水位 `maxSeq` + 封表时刻） | `active`（边写边发布）→ `sealed`（只读待刷盘）→ `Detach` → `refs==0` 归还额度 | 封表必须**先挂 `snapshot.sealed` 再进 `flush.queue`**，防切换瞬间丢读 |
 | `snapshot` | 某时刻不可变读视图 | `installSnapshot`（`refs=1`）→ `acquire`（`refs++`）→ 被 `swap` 换下 → `refs==0` 释放旧 `part` 和受预算内存表 | 绝不原地改切片；`closeFiles` 保持 `view.current` 非空（启用预算时换入空快照并 `Detach` 旧内存表），防并发 `writeCutoff()` 解引用空指针 |
-| `partStore` / `partWriter` / `part` | QVP2 编码、帧缓存、索引与只读读取 | `newWriter`（刷盘走 `archive.Image`）/ `newMergedWriter`（合并走 `archive.DirectWriter` 懒创建直写新 `.qvp`）→ 攒行组封帧压缩 → `finish` → `seal` 转 `part` → 挂入 `snapshot` → `unlinked` + `refs==0` 调 `archives.Retire` | 目录压缩限 `[1 KiB, 1 MiB]`；帧目标 `16 KiB`（普通刷盘且 run<16）/ `64 KiB`；分区 `part > MaxParts(32)` 才合并 |
+| `partStore` / `partWriter` / `part` | QVP2 编码、帧缓存、索引与只读读取 | `newWriter`（刷盘走 `archive.Image`）/ `newMergedWriter`（合并走 `archive.DirectWriter` 懒创建直写新 `.qvp`）→ 攒行组封帧压缩 → `finish` → `seal` 转 `part` → 挂入 `snapshot` → `unlinked` + `refs==0` 调 `archives.Retire` | 目录压缩限 `[1 KiB, 1 MiB]`；帧目标 `16 KiB`（普通刷盘且 run<16）/ `64 KiB`；`MaxParts>=8` 走异步可取消 `tier-k8-r8` 分层合并（产物不设为 `active[pid]`），`<8` 整分区折叠 |
 
 ---
 

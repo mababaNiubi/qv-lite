@@ -122,11 +122,11 @@ root/
 | 文件 | 干什么 |
 |---|---|
 | [table.go](../../tsdbv2/internal/engine/table.go) | `Table` 结构（含表 ID、类型、schema 及锁）、`openTable`、启动后台协程 `startWorkers`、`Sync`、致命错误记录 `failed` |
-| [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) | 封表 `sealLocked`、队列上限 `maxSealedMemtables=2`、`Flush`、`flushLoop`、`ageLoop` |
+| [table_flush.go](../../tsdbv2/internal/engine/table_flush.go) | 封表 `sealLocked`、队列上限 `maxSealedMemtables=2`、`Flush`、`flushLoop`（提交后先还内存预算再检背压）、`ageLoop` |
 | [table_flush_rows.go](../../tsdbv2/internal/engine/table_flush_rows.go) | 把内存表行按分区拆分；最多 8 个有序 run 走多路归并去重，否则稳定排序 |
-| [table_commit.go](../../tsdbv2/internal/engine/table_commit.go) | 6 步提交协议 `commitMemtable`、统一提交账本+换快照 `publishCheckpointLocked` |
-| [table_merge.go](../../tsdbv2/internal/engine/table_merge.go) | 超过 `MaxParts` 时触发单分区合并，重写为一个新 `part` |
-| [part_merge_rows.go](../../tsdbv2/internal/engine/part_merge_rows.go) / [part_merge_cursor.go](../../tsdbv2/internal/engine/part_merge_cursor.go) | 流式堆归并多个 `part`（按 `sid, ts, id 新旧`），每次只解当前行组 |
+| [table_commit.go](../../tsdbv2/internal/engine/table_commit.go) | 6 步提交协议 `commitMemtable`（异步调度 `scheduleMerge`）、统一提交账本+换快照 `publishCheckpointLocked` |
+| [table_merge.go](../../tsdbv2/internal/engine/table_merge.go) | 单协程可取消异步 `mergeLoop` + `tier-k8-r8` 连续分层合并（`MaxParts<8` 整分区折叠），提交前复核并发 `Expire` |
+| [part_merge_rows.go](../../tsdbv2/internal/engine/part_merge_rows.go) / [part_merge_cursor.go](../../tsdbv2/internal/engine/part_merge_cursor.go) | 流式堆归并多个 `part`（按 `sid, ts, seq desc, id desc`），支持无重叠紧凑堆、长段值列直搬与 `frameTicks` 整数刻度直通 |
 | [table_expire.go](../../tsdbv2/internal/engine/table_expire.go) | `Expire(t)` 推进单调截止线、整分区淘汰 |
 | [table_close.go](../../tsdbv2/internal/engine/table_close.go) | `close` 排干写入和刷盘并关闭句柄；`abortWorkers` 模拟崩溃直接停 |
 | [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go) | `snapshot` 引用计数、`swap`、`acquire`、`release` |

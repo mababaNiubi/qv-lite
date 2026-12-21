@@ -98,8 +98,9 @@ func (w *DirectWriter) PatchHeader(p []byte) error {
 }
 
 // Commit 补齐归档封套、按掉电安全顺序同步并登记进 Store。
-// 登记时保留 a.active[ref.Partition] = af，与 Store.Append 行为一致。
-func (w *DirectWriter) Commit(durable bool) (Span, error) {
+// activate 为 true 时把新文件设为该分区的活跃追加目标；分层合并（L1+）传 false，
+// 避免后续 L0 刷盘追加进长寿合并文件而钉死已淘汰字节。
+func (w *DirectWriter) Commit(durable, activate bool) (Span, error) {
 	size := w.size - HeaderSize
 	hdr := encodeArchiveHeader(w.ref, size)
 	if w.f == nil {
@@ -154,7 +155,9 @@ func (w *DirectWriter) Commit(durable bool) (Span, error) {
 	span := Span{file: af, off: HeaderSize, size: size}
 	w.store.index[w.ref] = span
 	w.store.files[af.path] = af
-	w.store.active[w.ref.Partition] = af
+	if activate {
+		w.store.active[w.ref.Partition] = af
+	}
 	w.committed = true
 	w.store.mu.Unlock()
 	return span, nil

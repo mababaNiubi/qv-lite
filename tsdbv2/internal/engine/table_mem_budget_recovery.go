@@ -115,5 +115,6 @@ func (tbl *Table) flushReplayMemtable() error {
 	defer tbl.releaseWriteMemtable(m)
 	tbl.write.active = tbl.newActiveMemtable()
 	tbl.swap(func(s *snapshot) { s.active = tbl.write.active })
-	return tbl.commitMemtable(m, false)
+	_, err := tbl.commitMemtable(m, false)
+	return err
 }

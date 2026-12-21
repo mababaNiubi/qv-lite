@@ -21,7 +21,7 @@ import (
 type part struct {
 	kind         columncodec.Kind
 	path         string
-	id, pid      uint64
+	id, pid, seq uint64 // seq 为 MANIFEST 持久化的逻辑顺序号（异步合并按 seq desc, id desc 判新旧）
 	f            io.ReaderAt
 	size         int64
 	store        *partStore

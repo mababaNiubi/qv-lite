@@ -51,7 +51,7 @@ func TestDirectWriterSmallAndLargeRoundTrip(t *testing.T) {
 				t.Fatal("DirectWriter registered extent before Commit")
 			}
 
-			span, err := dw.Commit(true)
+			span, err := dw.Commit(true, true)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -164,7 +164,7 @@ func TestDirectWriterPowerLossStates(t *testing.T) {
 		if _, err := dw.Write(payload); err != nil {
 			t.Fatal(err)
 		}
-		span, err := dw.Commit(true)
+		span, err := dw.Commit(true, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -235,5 +235,27 @@ func TestDirectWriterPowerLossStates(t *testing.T) {
 	}
 	if int64(binary.LittleEndian.Uint64(raw[4:]))+HeaderSize != st.Size() {
 		t.Fatalf("envelope size mismatch: file=%d", st.Size())
+	}
+
+	// 验证 activate=false 不会覆盖已有分区活跃追加目标。
+	s2 := New(t.TempDir(), 16, 0)
+	defer s2.Close()
+	dw1 := s2.NewDirectWriter(Ref{ID: 10, Partition: 5})
+	if _, err := dw1.Write(bytes.Repeat([]byte{1}, 64)); err != nil {
+		t.Fatal(err)
+	}
+	sp1, err := dw1.Commit(true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dw2 := s2.NewDirectWriter(Ref{ID: 11, Partition: 5})
+	if _, err := dw2.Write(bytes.Repeat([]byte{2}, 64)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dw2.Commit(true, false); err != nil {
+		t.Fatal(err)
+	}
+	if s2.active[5] == nil || s2.active[5].path != sp1.Path() {
+		t.Fatalf("activate=false overwrote active archive: got=%v want=%s", s2.active[5], sp1.Path())
 	}
 }

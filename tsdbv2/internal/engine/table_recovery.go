@@ -35,14 +35,15 @@ func (tbl *Table) recover() error {
 	if err != nil {
 		return err
 	}
-	if err := tbl.parts.archives.Discover(tbl.man.live); err != nil {
+	if err := tbl.parts.archives.Discover(tbl.man.liveRefs()); err != nil {
 		return err
 	}
 	tbl.write.active = tbl.newActiveMemtable()
 	if err := tbl.restoreParts(); err != nil {
 		return err
 	}
-	if err := tbl.parts.archives.Reconcile(tbl.man.live); err != nil {
+	// restoreParts 内的 quarantine 可能已从 tbl.man.live 移除损坏区，这里必须重新取 liveRefs。
+	if err := tbl.parts.archives.Reconcile(tbl.man.liveRefs()); err != nil {
 		return err
 	}
 	if err := tbl.parts.removeOrphans(); err != nil {
@@ -60,7 +61,7 @@ func (tbl *Table) restoreParts() error {
 	var damaged []damagedPart
 	interval := tbl.opts.PartitionInterval
 	// 先检查全部生效 part 的版本与分区间隔，确认无不可恢复错误后才修改 MANIFEST。
-	for ref := range tbl.man.live {
+	for ref, seq := range tbl.man.live {
 		tbl.parts.nextID.Store(max(tbl.parts.nextID.Load(), ref.ID+1))
 		p, err := tbl.parts.open(ref)
 		if err != nil {
@@ -72,6 +73,7 @@ func (tbl *Table) restoreParts() error {
 			damaged = append(damaged, damagedPart{ref, err})
 			continue
 		}
+		p.seq = seq
 		s.parts = append(s.parts, p)
 		if p.rows > 0 && (partitionOf(p.minTs, interval) != p.pid || partitionOf(p.maxTs, interval) != p.pid) {
 			return fmt.Errorf("%w: interval %s, extent %d in partition %d covers [%d, %d]",

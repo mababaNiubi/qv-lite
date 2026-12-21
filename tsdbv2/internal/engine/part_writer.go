@@ -20,9 +20,10 @@ type partWriter struct {
 	store          *partStore
 	pool           *compressPool
 	pid, id        uint64
-	image          *archive.Image
-	direct         *archive.DirectWriter
-	groupRows      int
+	image           *archive.Image
+	direct          *archive.DirectWriter
+	activateArchive bool // true 时允许后续同分区 L0 追加到该新归档；分层合并产物置 false
+	groupRows       int
 	merged         bool
 	pos            int64
 	raw            []byte // 当前尚未封帧压缩的原始字节
@@ -190,7 +191,7 @@ func (pw *partWriter) seal() (*part, error) {
 		err  error
 	)
 	if pw.direct != nil {
-		span, err = pw.direct.Commit(true)
+		span, err = pw.direct.Commit(true, pw.activateArchive)
 	} else {
 		span, err = pw.store.archives.Append(ref, pw.image, pw.merged, true)
 	}

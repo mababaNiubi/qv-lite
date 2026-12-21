@@ -54,11 +54,12 @@ import (
 // 锁顺序约定（严禁反序加锁，避免死锁）：
 //  1. closeMu     只串行化 close 与 PrepareTag(s)
 //  2. filesMu     读锁保护查询和 Sync，写锁仅供 closeFiles 销毁句柄
-//  3. mergeMu     串行发布 publishFlush / mergeIfNeeded / Expire（内含 view.mu）
+//  3. mergeMu     串行发布 publishFlush / 合并提交 / Expire（内含 view.mu）；后台合并读写均在锁外执行
 //  4. write.mu    串行化写线程 ingestBlock 与封表 sealLocked（内可拿 flush.mu 和 view.mu）
 //  5. ingest.mu   只保护接入队列、seq/done 和表内存预算；等待 cond 时会释放，绝不在持有它时拿 write.mu/flush.mu
 //  6. flush.mu    只保护封表队列和 running 状态；真正压缩与写盘都在锁外执行
-//  7. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
+//  7. merge.mu    只保护异步合并待处理分区集、running/closing 与背压条件变量；绝不在持有它时拿 mergeMu/filesMu/write.mu/ingest.mu/flush.mu
+//  8. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
 //
 // 共享 WAL 的写入、同步与段回收统一由所属 Database 的 dbJournal 协调。
 
@@ -116,6 +117,7 @@ type Table struct {
 	ingest ingest
 	write  tableWrite
 	flush  tableFlush
+	merge  tableMerge
 	view   tableView
 
 	noBufCache bool // 测试开关：强制跳过序列缓冲指针缓存，走索引查找
@@ -174,6 +176,8 @@ func openTable(dir string, opts Options, id uint32, owner *Database, definition 
 	}
 	tbl.schema.Store(definition)
 	tbl.flush.cond = sync.NewCond(&tbl.flush.mu)
+	tbl.merge.cond = sync.NewCond(&tbl.merge.mu)
+	tbl.merge.pending = make(map[uint64]struct{})
 	tbl.ingest.profile = opts.profile
 	tbl.ingest.cond = sync.NewCond(&tbl.ingest.mu)
 	// 接入队列固定最多 1 个已冻结块等待写线程取走（reserveBatch 依赖此前提确保换块 freezeLocked 不溢队列）。
@@ -193,6 +197,11 @@ func openTable(dir string, opts Options, id uint32, owner *Database, definition 
 }
 
 func (tbl *Table) startWorkers() {
+	tbl.merge.mu.Lock()
+	tbl.merge.started = true
+	tbl.merge.mu.Unlock()
+	tbl.done.Add(1)
+	go tbl.mergeLoop()
 	tbl.done.Add(1)
 	go tbl.flushLoop()
 	tbl.done.Add(1)

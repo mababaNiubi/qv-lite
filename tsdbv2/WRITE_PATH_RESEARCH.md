@@ -111,7 +111,41 @@ Windows amd64、Go 1.26.5、`Synced`、`FlushInterval=-1`、`MaxParts=32`、`tag
   - **两轮直搬并未把 R2 压到 R1 远下方**：即使 `hist` 的值列跳过了解码和重编码，全量 `60M` 行仍需解/重编时间戳（`DecodeTimeBlock` / `AppendTimeBlock`）、解压/重压 Zstd 帧及 `memmove`（`prec=0` 还要受 `~483 MB` 读写 + `fsync` 制约）。若要让“历史冷区”在后续合并中接近零成本，需要**第三批（改 `MANIFEST` 增 `maxSeq` + 单协程可取消异步分级合并 `tier-k8-r8`）**避免频繁重写历史大区。
 - **下一项待评估**：第三批（异步 `mergeLoop` + `tier-k8-r8` + 合并产物不设为 `a.active[pid]` + 四点/末值/全范围查询 P99 实测）。
 
-[合并触发与提交](internal/engine/table_merge.go) · [直写归档](internal/qvp/archive/direct_writer.go) · [刻度直通编解码](internal/columncodec/frame_ticks_merge.go) · [归档写入与回收](internal/qvp/archive/store.go) · [临时镜像溢盘](internal/qvp/archive/image.go) · [启动对账](internal/qvp/archive/recovery.go) · [表恢复流程](internal/engine/table_recovery.go) · [提交账本](internal/engine/manifest.go)
+### 第三批落地与复测（`MANIFEST` `seq` + 异步可取消 `mergeLoop` + `tier-k8-r8` 分层 + 归档物理分代）
+
+改动内容：
+- **`MANIFEST` 持久化逻辑顺序号 `seq`**（`internal/engine/manifest.go`、`part.go`、`table_snapshot.go`、`table_recovery.go`、`table_commit.go`）：`adds` 记录 `(partID, partition, seq)`，重开与 `manifest.compact()` 完整保留；`sortParts` 与 `cursorHeap.Less` 统一按 `(seq desc, id desc)` 判新旧，确保后台合完的旧区（ID 较大）不会盖过并发新刷出的新区。
+- **单协程可取消异步 `mergeLoop` + `tier-k8-r8`**（`internal/engine/table_merge.go`、`table.go`、`table_flush.go`、`table_close.go`、`part_merge_rows.go`）：
+  - `MaxParts >= 8` 时按连续 8 区窗口 `w[7] <= 4*w[3]` 选中（抗 1–3 个极小碎区毒化，不拉入大区），超硬上限 `MaxParts` 退化为总行数最小连续窗口兜底；`MaxParts < 8` 保留整分区折叠语义以兼容既有小阈值测试。
+  - `flushLoop` 提交 L0 后**立即**调 `releaseWriteMemtable(m)` 归还 `WriteBufferBytes`，再调 `waitMergeBackpressure`（仅超硬上限 `MaxParts` 才等）。
+  - 归并读写全在 `mergeMu` 锁外执行并持有旧 `snapshot`；提交前短持 `mergeMu` 核对全部 `selected` 仍在 `cur.parts` 中且复查 `expireBefore`（防并发 `Expire` 复活）；`Close()` / `abortWorkers()` 置 `cancel=true` 快速中止并清理未提交 `.qvp`。
+  - 修复过程中暴露的 1 处恢复缺陷：`table_recovery.go` 中 `Reconcile` 须在 `restoreParts()`（含 `quarantine`）**之后**重新取 `tbl.man.liveRefs()`，否则已隔离损坏区的文件不会被物理删除（已被 `TestCorruptionIsDetected/directory` 捕获并回归）。
+- **L0 / L1+ 归档物理分代**（`internal/qvp/archive/direct_writer.go`、`part_writer.go`）：`DirectWriter.Commit(durable, activate)` 在分层模式传 `activate=false`，合并产物不再设为 `a.active[pid]`，避免后续 L0 追加进长寿 L1/L2 文件导致旧字节无法回收。
+
+验证：`go vet ./tsdbv2/...`、`go test -race`（`archive` 及 `engine` 专项/合并/崩溃/过期/预算/恢复测试）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [merge_async_test.go](internal/engine/merge_async_test.go)）。
+
+在线写入对比（`tags=50000`、`MaxParts=32`、单分区；第三批取单独复跑值，另附首轮含竞态后热噪声数据供参考）：
+
+| 场景 | 基线 → 第三批 `flush` | 基线 → 第三批 `commit max` | 第三批 `ingest` / `settle` / `total_fg` | `merges` / `liveParts` / `mergeMB` |
+|---|---|---|---|---|
+| **A（薄区，13M，`memMB=8`）** | `0.169s` → `0.266s` | `1.005s` → **`0.169s`（−83.2%）** | `3.964s` / `0.021s` / `4.229s`（3.07 M/s） | `7` / `9` / `3.26` |
+| **B（可压缩，60M，`memMB=32`）** | `2.115s` → **`0.123s`（−94.2%）** | `2.099s` → **`0.258s`（−87.7%）** | `9.339s` / `0.124s` / **`9.461s`（6.34 M/s）** | `4` / `6` / **`4.33`**（基线 `7.19`） |
+| **C（高熵噪声，60M，`memMB=32`）** | `4.613s` → **`1.003s`（−78.3%）** | `3.822s` → **`0.407s`（−89.4%）** | `10.077s` / `0.166s` / **`11.080s`（5.42 M/s，总 +29.7%）** | `4` / `6` / **`467.43`**（基线 `477.25`） |
+| **D（`WriteBufferBytes=64 MiB`，30M）** | — → **`0.079s`** | — → **`0.317s`** | `7.453s` / `0.006s` / `7.532s`（3.98 M/s，`sealWait=0`，`wbPeak=64.0 MiB`） | `5` / `18` / `2.71` |
+
+*注：首轮紧接竞态测试后的采样中 B/C `ingest` 曾抖动至 `13.243s` / `12.101s`；单独复跑回落至 `9.339s` / `10.077s`（同时 B `commit` 总量由 `6.382s` 降至 `4.700s`），`flush` 与 `commit max` 两轮高度一致。*
+
+冷重开查询 P99 与读放大（`60M` 点、5 万序列、`prec=2`、默认 `4 MiB` 帧缓存，对比 `tier-k8-r8` 稳态 6 区与强制压实 1 区）：
+
+| 查询类型 | `tier-k8-r8`（`6` 区） | 强制压实（`1` 区） | 对比 |
+|---|---:|---:|---|
+| **四点（4,096 次）** | `4,174` 读 / **`9.03 MB`** / P99 **`1.127 ms`** | `4,241` 读 / `16.24 MB` / P99 `1.353 ms` | 字节 **−44.4%**、P99 更低 |
+| **首次末值（1,000 序列）** | **`46` 读 / `0.28 MB`** / P99 **`0.000 ms`** | `1,000` 读 / `3.84 MB` / P99 `1.398 ms` | 字节 **−92.8%** |
+| **全范围（256 次）** | `1,338` 读 / `2.94 MB` / P99 **`1.327 ms`** | **`264` 读 / `1.00 MB`** / P99 `1.507 ms` | 仅 **2.9×** 字节，P99 仍持平略优 |
+
+- **结论与适用条件**：三批全部完成后，**合并停摆（`commit max`）降低 83%–89%、场景 C 总写入吞吐提高 29.7%、临时占盘峰值减半、无格式退化**；`tier-k8-r8` 在 6 区态不仅没有出现 `latest16` 的 10–13× 读放大，反而因短 L0/L1 行组和时间剪枝在四点与末值查询上显著少读字节（全范围仅 2.9×）。后续若在 2–4 核极低算力设备或持续多百 MB 写入下发现 `mergeLoop` 争用明显，可再评估限速/让步或更高 `memtable` 配置。
+
+[异步分层合并](internal/engine/table_merge.go) · [合并触发与提交](internal/engine/table_commit.go) · [提交账本](internal/engine/manifest.go) · [直写归档](internal/qvp/archive/direct_writer.go) · [刻度直通编解码](internal/columncodec/frame_ticks_merge.go) · [归档写入与回收](internal/qvp/archive/store.go) · [临时镜像溢盘](internal/qvp/archive/image.go) · [启动对账](internal/qvp/archive/recovery.go) · [表恢复流程](internal/engine/table_recovery.go)
 
 ## 2026-12-11　多场景写入、瓶颈与归并评估
 

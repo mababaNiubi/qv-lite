@@ -27,7 +27,7 @@ import (
 //
 //	每条记录：[正文长度 u32(4B)] [正文 CRC u32(4B)] [正文]
 //	正文（全 uvarint）：
-//	  watermark | addsCount | (partID, partition)* | removesCount | (partID, partition)*
+//	  watermark | addsCount | (partID, partition, seq)* | removesCount | (partID, partition)*
 //	  | expireBefore | seriesBytes
 
 const manifestRewriteAt = 1024
@@ -35,10 +35,16 @@ const manifestRewriteAt = 1024
 // partRef 逻辑标识一个 part（与它所在的物理归档文件解耦）。
 type partRef = archive.Ref
 
+// partEntry 记录新增 part 的逻辑编号及其单调顺序号 Seq（异步合并后按 Seq 降序判新旧，避免大 ID 覆盖新区）。
+type partEntry struct {
+	Ref partRef
+	Seq uint64
+}
+
 // manRecord 描述一次原子提交：新增/退休的 part 集合、已落盘的最高共享 WAL 水位、过期线与 SERIES 持久长度。
 type manRecord struct {
 	watermark    uint64
-	adds         []partRef
+	adds         []partEntry
 	removes      []partRef
 	expireBefore int64  // 单调不减的过期下界，每条记录都携带
 	seriesBytes  uint64 // 检查点时刻 SERIES 文件必须达到的最小字节长度
@@ -46,12 +52,16 @@ type manRecord struct {
 
 func (r *manRecord) encode(dst []byte) []byte {
 	dst = binary.AppendUvarint(dst, r.watermark)
-	for _, group := range [2][]partRef{r.adds, r.removes} {
-		dst = binary.AppendUvarint(dst, uint64(len(group)))
-		for _, p := range group {
-			dst = binary.AppendUvarint(dst, p.ID)
-			dst = binary.AppendUvarint(dst, p.Partition)
-		}
+	dst = binary.AppendUvarint(dst, uint64(len(r.adds)))
+	for _, e := range r.adds {
+		dst = binary.AppendUvarint(dst, e.Ref.ID)
+		dst = binary.AppendUvarint(dst, e.Ref.Partition)
+		dst = binary.AppendUvarint(dst, e.Seq)
+	}
+	dst = binary.AppendUvarint(dst, uint64(len(r.removes)))
+	for _, p := range r.removes {
+		dst = binary.AppendUvarint(dst, p.ID)
+		dst = binary.AppendUvarint(dst, p.Partition)
 	}
 	dst = binary.AppendUvarint(dst, uint64(r.expireBefore))
 	dst = binary.AppendUvarint(dst, max(r.seriesBytes, seriesFileHeaderSize))
@@ -69,24 +79,43 @@ func (r *manRecord) decode(src []byte) error {
 	}
 	r.watermark = watermark
 	src = src[k:]
-	for _, group := range []*[]partRef{&r.adds, &r.removes} {
-		count, k := binary.Uvarint(src)
-		if k <= 0 || count > uint64(len(src)) {
+	addsCount, k := binary.Uvarint(src)
+	if k <= 0 || addsCount > uint64(len(src)) {
+		return errCorrupt
+	}
+	src = src[k:]
+	for i := uint64(0); i < addsCount; i++ {
+		id, k1 := binary.Uvarint(src)
+		if k1 <= 0 {
 			return errCorrupt
 		}
-		src = src[k:]
-		for i := uint64(0); i < count; i++ {
-			id, k1 := binary.Uvarint(src)
-			if k1 <= 0 {
-				return errCorrupt
-			}
-			pid, k2 := binary.Uvarint(src[k1:])
-			if k2 <= 0 {
-				return errCorrupt
-			}
-			src = src[k1+k2:]
-			*group = append(*group, partRef{ID: id, Partition: pid})
+		pid, k2 := binary.Uvarint(src[k1:])
+		if k2 <= 0 {
+			return errCorrupt
 		}
+		seq, k3 := binary.Uvarint(src[k1+k2:])
+		if k3 <= 0 {
+			return errCorrupt
+		}
+		src = src[k1+k2+k3:]
+		r.adds = append(r.adds, partEntry{Ref: partRef{ID: id, Partition: pid}, Seq: seq})
+	}
+	remCount, k := binary.Uvarint(src)
+	if k <= 0 || remCount > uint64(len(src)) {
+		return errCorrupt
+	}
+	src = src[k:]
+	for i := uint64(0); i < remCount; i++ {
+		id, k1 := binary.Uvarint(src)
+		if k1 <= 0 {
+			return errCorrupt
+		}
+		pid, k2 := binary.Uvarint(src[k1:])
+		if k2 <= 0 {
+			return errCorrupt
+		}
+		src = src[k1+k2:]
+		r.removes = append(r.removes, partRef{ID: id, Partition: pid})
 	}
 	cut, n := binary.Uvarint(src)
 	if n <= 0 || cut > math.MaxInt64 {
@@ -105,13 +134,29 @@ type manifest struct {
 	path         string
 	f            *os.File
 	records      int
-	live         map[partRef]struct{}
+	live         map[partRef]uint64 // partRef -> 逻辑顺序号 Seq
 	mu           sync.Mutex
 	watermark    uint64 // 已持久化提交的最高共享 WAL LSN
+	maxSeq       uint64 // 已分配/已恢复的最高 part 逻辑顺序号
 	seriesBytes  uint64
 	expireBefore int64
 	tornAt       int64 // 末尾半条记录的起始偏移；无截断时为 -1
 	appendErr    error // 一旦出现部分写入或同步结果不确定，后续追加一律拒绝
+}
+
+func (m *manifest) liveRefs() map[partRef]struct{} {
+	out := make(map[partRef]struct{}, len(m.live))
+	for ref := range m.live {
+		out[ref] = struct{}{}
+	}
+	return out
+}
+
+func (m *manifest) nextPartSeq() uint64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.maxSeq++
+	return m.maxSeq
 }
 
 // readManifest 只读解析 MANIFEST，不修改文件（防止发现缺区或版本冲突时破坏原账本）。
@@ -121,7 +166,7 @@ func readManifest(path string) (*manifest, error) {
 	if err != nil {
 		return nil, err
 	}
-	m.live = make(map[partRef]struct{})
+	m.live = make(map[partRef]uint64)
 	var rec manRecord
 	off := 0
 	for off+8 <= len(data) {
@@ -133,8 +178,9 @@ func readManifest(path string) (*manifest, error) {
 		if crc32c(body) != binary.LittleEndian.Uint32(data[off+4:]) || rec.decode(body) != nil {
 			return nil, &os.PathError{Op: "decode", Path: path, Err: errCorrupt}
 		}
-		for _, p := range rec.adds {
-			m.live[p] = struct{}{}
+		for _, e := range rec.adds {
+			m.live[e.Ref] = e.Seq
+			m.maxSeq = max(m.maxSeq, e.Seq)
 		}
 		for _, p := range rec.removes {
 			delete(m.live, p)
@@ -173,24 +219,24 @@ func (m *manifest) openAppend() error {
 	return nil
 }
 
-// compact 把当前所有生效 part、水位、过期线与 SERIES 长度重写为单条记录，原子替换原 MANIFEST。
+// compact 把当前所有生效 part、顺序号、水位、过期线与 SERIES 长度重写为单条记录，原子替换原 MANIFEST。
 func (m *manifest) compact() error {
-	refs := make([]partRef, 0, len(m.live))
-	for r := range m.live {
-		refs = append(refs, r)
+	entries := make([]partEntry, 0, len(m.live))
+	for r, seq := range m.live {
+		entries = append(entries, partEntry{Ref: r, Seq: seq})
 	}
-	slices.SortFunc(refs, func(a, b partRef) int {
-		if a.Partition != b.Partition {
-			return cmp.Compare(a.Partition, b.Partition)
+	slices.SortFunc(entries, func(a, b partEntry) int {
+		if a.Ref.Partition != b.Ref.Partition {
+			return cmp.Compare(a.Ref.Partition, b.Ref.Partition)
 		}
-		return cmp.Compare(a.ID, b.ID)
+		return cmp.Compare(a.Ref.ID, b.Ref.ID)
 	})
 	tmp := m.path + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
-	rec := &manRecord{watermark: m.watermark, adds: refs, expireBefore: m.expireBefore, seriesBytes: m.seriesBytes}
+	rec := &manRecord{watermark: m.watermark, adds: entries, expireBefore: m.expireBefore, seriesBytes: m.seriesBytes}
 	if _, err = f.Write(manifestFrame(rec)); err == nil {
 		err = f.Sync()
 	}
@@ -233,6 +279,9 @@ func (m *manifest) append(rec *manRecord) error {
 		return m.appendErr
 	}
 	m.records++
+	for _, e := range rec.adds {
+		m.maxSeq = max(m.maxSeq, e.Seq)
+	}
 	m.watermark = max(m.watermark, rec.watermark)
 	m.seriesBytes = max(m.seriesBytes, rec.seriesBytes)
 	m.expireBefore = max(m.expireBefore, rec.expireBefore)

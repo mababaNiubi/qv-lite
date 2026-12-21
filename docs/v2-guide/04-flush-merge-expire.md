@@ -78,22 +78,22 @@
 
 默认 `CompressWorkers` 为 0 或 1，就在 `flushLoop` 本协程顺序压缩帧。如果设为 `2..32`，[part_compression.go](../../tsdbv2/internal/engine/part_compression.go) 会起一个压缩池并行压帧，但写回顺序仍严格按提交顺序由 `flushLoop` 串行写出（`p.pending` 按先进先出等待 `<-job.done`）。
 
-## 3. 分区合并（`mergeIfNeeded`）
+## 3. 分区合并（异步 `mergeLoop` + `tier-k8-r8`）
 
 代码在 [table_merge.go](../../tsdbv2/internal/engine/table_merge.go)、[part_merge_rows.go](../../tsdbv2/internal/engine/part_merge_rows.go) 和 [part_merge_cursor.go](../../tsdbv2/internal/engine/part_merge_cursor.go)。
 
-V2 的合并策略非常朴素，**只有一个触发条件**：
-- 每次刷盘提交完，检查它碰到的每个分区。
-- 如果该分区当前生效的 `part` 数量 **`> MaxParts`（默认 32）**，就把这个分区里**所有**生效的 `part` 合并成 **1 个**新的 `part`（写入新代 `.qvp` 文件）。
-- 否则不合并。
+刷盘提交完只异步唤醒单协程 `mergeLoop`，**先立刻归还刚刷完内存表的 `WriteBufferBytes` 额度**，只有该分区仍超过 `MaxParts`（默认 32）硬上限时才等待背压：
+- **`MaxParts >= 8`（默认 32）**：按 `(seq desc, id desc)` 扫描连续 8 区窗口，若 `w[7] <= 4*w[3]`（抗 1–3 个极小碎区毒化）即合并这 8 区；超过 `MaxParts` 且无均衡窗口时，退化为总行数最小的连续 8 区窗口兜底。合并产物继承 `selected[0].seq`，且不设为 `a.active[pid]`（与 L0 物理分代，防止老字节被长寿文件钉死）。
+- **`MaxParts < 8`**：保留整分区折叠为 1 个区的语义（兼容既有小阈值测试）。
+- **并发 `Expire` 与可取消关闭**：归并全程在 `mergeMu` 锁外执行并持有旧 `snapshot`；提交前短持 `mergeMu` 复核全部输入仍在 `cur.parts` 中且复查 `expireBefore`；`Close()` 置 `cancel=true` 快速中止并清理未提交 `.qvp`。
 
 > **重要提醒**：`Flush()` 和 `Close()` **都不会**强制合并到每个分区只剩 1 个 `part`。如果你在对比“最终整库大小”，要分清合并有没有全部完成。
 
-合并怎么做到不爆内存？
+合并怎么做到不爆内存又快？
 - 每个输入 `part` 开一个 `partCursor`，每次只加载并解码**一个行组**，**绕过查询帧缓存**（免得冲掉热点查询缓存），并按需在现有 `p.f` 上挂接有界顺序预读缓冲 `seqReader`（总新增上限 4 MiB，不新增 OS 句柄）。
 - `qvp.MergeScratch` 会复用数值解包缓冲（[merge_reader.go](../../tsdbv2/internal/qvp/merge_reader.go)）。
 - 合并输出走 `archive.DirectWriter`（[direct_writer.go](../../tsdbv2/internal/qvp/archive/direct_writer.go)）懒创建直写新代 `.qvp`（`<= 256 KiB` 留内存，`> 256 KiB` 用 `256 KiB` 写缓冲顺序落盘），不再经过 `.qv-extent-*.tmp` 双写；落盘严守 `Flush → 回填头 → fd.Sync → Close → SyncDir → MANIFEST`。
-- 当各输入 `part` 时间区间严格互不重叠（`prev.maxTs < next.minTs`）时，走无接口装箱的紧凑 `[]uint64` 小顶堆；存在重叠或边界相等时，回退最小堆按 `(sid 升序, ts 升序, part.id 降序)` 归并：同一时间戳保留 `part.id` 更大的（也就是更晚刷出的），相同序列的相邻片段先凑成一个 run 再按 `MergeGroupRows = 4096` 编码写入。
+- 当各输入 `part` 时间区间严格互不重叠（`prev.maxTs < next.minTs`）时，走无接口装箱的紧凑 `[]uint64` 小顶堆（且 `rows >= 256` 且未过期裁剪的定长段直接原样搬运 `QVC` 字节）；存在重叠或边界相等时，回退最小堆按 `(sid 升序, ts 升序, seq 降序, part.id 降序)` 归并。同精度浮点表优先走整数刻度直通，跳过浮点往返。
 - 如果合并时发现过期线推进导致所有输入行都过期了，直接写一条只包含 `removes` 的 `MANIFEST` 记录退休所有旧区，不生成空 `part`。
 - 旧 `part` 在快照切换后标成 `unlinked = true`，**等最后一个持有旧快照的查询退出**、`p.refs` 归零时，才调 `archive.Retire()`。只有当某个 `.qvp` 文件里所有 `part` 都退休了，物理文件才会被删掉。
 

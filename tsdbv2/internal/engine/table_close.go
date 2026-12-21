@@ -48,8 +48,12 @@ func (tbl *Table) close() error {
 	tbl.flush.cond.Broadcast()
 	tbl.flush.mu.Unlock()
 
+	tbl.stopMerge()
 	close(tbl.quit)
 	tbl.done.Wait()
+	if err == nil {
+		err = tbl.mergeErr()
+	}
 	if err == nil && tbl.opts.Sync != SyncOff {
 		err = tbl.syncAll()
 	}
@@ -91,6 +95,7 @@ func (tbl *Table) abortWorkers() {
 	tbl.flush.closing = true
 	tbl.flush.cond.Broadcast()
 	tbl.flush.mu.Unlock()
+	tbl.stopMerge()
 	close(tbl.quit)
 	tbl.done.Wait()
 	tbl.closeFiles()

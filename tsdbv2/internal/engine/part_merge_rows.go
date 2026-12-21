@@ -5,6 +5,7 @@ import (
 	"container/heap"
 	"math"
 	"slices"
+	"sync/atomic"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
@@ -36,8 +37,8 @@ func newMergeCursor(p *part, perCursor, rawMinRows int, useTicks bool, places ui
 	return c, nil
 }
 
-// cursorHeap 实现多路流式合并：按 (sid 升序, 当前时间戳升序, part.id 降序) 排成小顶堆，
-// 因此同时间戳下堆顶永远是较新刷出的那个 part。
+// cursorHeap 实现多路流式合并：按 (sid 升序, 当前时间戳升序, seq 降序, part.id 降序) 排成小顶堆，
+// 因此同时间戳下堆顶永远是较新提交的那个 part。
 // 每个游标只持有当前解码的行组，避免把稠密长序列整条载入内存。
 type cursorHeap []*partCursor
 
@@ -51,6 +52,9 @@ func (h cursorHeap) Less(i, j int) bool {
 	at, bt := a.TS[a.runs[a.cur].tsOff+a.pos], b.TS[b.runs[b.cur].tsOff+b.pos]
 	if at != bt {
 		return at < bt
+	}
+	if a.reader.part.seq != b.reader.part.seq {
+		return a.reader.part.seq > b.reader.part.seq
 	}
 	return a.reader.part.id > b.reader.part.id
 }
@@ -147,9 +151,12 @@ func emitCursorRun(out *mergeOutput, c *partCursor, sid uint32, cutoff int64) er
 
 // mergeNonOverlapping 在输入 part 时间区间严格互不重叠（prev.maxTs < next.minTs）时运行。
 // 使用无接口装箱的 []uint64 小顶堆，键为 (sid<<32 | 时间序order)，避免 container/heap 装箱与时间戳去重比较。
-func mergeNonOverlapping(w *partWriter, ordered []*part, cutoff int64, perCursor, rawMinRows int, useTicks bool, places uint8) error {
+func mergeNonOverlapping(w *partWriter, ordered []*part, cutoff int64, perCursor, rawMinRows int, useTicks bool, places uint8, cancel *atomic.Bool) error {
 	cursors := make([]*partCursor, 0, len(ordered))
 	for _, p := range ordered {
+		if cancel != nil && cancel.Load() {
+			return errMergeCanceled
+		}
 		c, err := newMergeCursor(p, perCursor, rawMinRows, useTicks, places)
 		if err != nil {
 			return err
@@ -165,6 +172,9 @@ func mergeNonOverlapping(w *partWriter, ordered []*part, cutoff int64, perCursor
 	if len(cursors) == 1 {
 		c := cursors[0]
 		for c.ok() {
+			if cancel != nil && cancel.Load() {
+				return errMergeCanceled
+			}
 			if err := emitCursorRun(&out, c, c.sid(), cutoff); err != nil {
 				return err
 			}
@@ -179,6 +189,9 @@ func mergeNonOverlapping(w *partWriter, ordered []*part, cutoff int64, perCursor
 		siftDownUint64(h, i)
 	}
 	for len(h) > 0 {
+		if cancel != nil && cancel.Load() {
+			return errMergeCanceled
+		}
 		top := h[0]
 		sid := uint32(top >> 32)
 		order := uint32(top)
@@ -204,6 +217,10 @@ func mergeNonOverlapping(w *partWriter, ordered []*part, cutoff int64, perCursor
 }
 
 func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
+	return mergeRowsCancelable(w, parts, cutoff, nil)
+}
+
+func mergeRowsCancelable(w *partWriter, parts []*part, cutoff int64, cancel *atomic.Bool) error {
 	active := make([]*part, 0, len(parts))
 	for _, p := range parts {
 		if p.kind != w.store.kind {
@@ -231,6 +248,9 @@ func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 		if c := cmp.Compare(a.maxTs, b.maxTs); c != 0 {
 			return c
 		}
+		if c := cmp.Compare(a.seq, b.seq); c != 0 {
+			return c
+		}
 		return cmp.Compare(a.id, b.id)
 	})
 	strictNonOverlap := true
@@ -241,11 +261,14 @@ func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 		}
 	}
 	if strictNonOverlap {
-		return mergeNonOverlapping(w, active, cutoff, perCursor, rawMinRows, useTicks, places)
+		return mergeNonOverlapping(w, active, cutoff, perCursor, rawMinRows, useTicks, places, cancel)
 	}
 
 	heads := make(cursorHeap, 0, len(active))
 	for _, p := range active {
+		if cancel != nil && cancel.Load() {
+			return errMergeCanceled
+		}
 		c, err := newMergeCursor(p, perCursor, 0, useTicks, places)
 		if err != nil {
 			return err
@@ -256,7 +279,10 @@ func mergeRows(w *partWriter, parts []*part, cutoff int64) error {
 	}
 	heap.Init(&heads)
 	out := newMergeOutput(w, useTicks, places)
-	for len(heads) > 0 {
+	for iter := 0; len(heads) > 0; iter++ {
+		if cancel != nil && iter&63 == 0 && cancel.Load() {
+			return errMergeCanceled
+		}
 		c := heads[0]
 		ts, val := c.rows()
 		n := heads.prefix(ts)

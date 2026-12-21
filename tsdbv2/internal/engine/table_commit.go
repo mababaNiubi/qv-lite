@@ -9,7 +9,7 @@ package engine
 //  4. StepManifestCommitted ★ 原子提交点：MANIFEST 同步落盘后，新 part 与水位正式生效
 //  5. StepSnapshotSwapped   切换 snapshot 读视图，并 Detach 旧内存表上的写缓存指针
 //  6. StepWALTruncated      向库级 dbJournal 上报水位；只有所有表都覆盖某旧段后才回收该段
-//  7. mergeIfNeeded         对本次新增的每个分区检查是否超过 MaxParts(32)，超过则流式合并
+//  7. scheduleMerge         异步唤醒单协程 mergeLoop 执行 tier-k8-r8 连续分层合并（启动期同步）
 //
 // 崩溃边界：
 //   - 在 [1]–[3] 崩溃：MANIFEST 未认领新 part，重启时归档对账会裁掉未提交尾并删掉 .tmp，数据由 WAL 重放恢复。
@@ -34,63 +34,68 @@ func (tbl *Table) hook(step CommitStep) error {
 	return nil
 }
 
-// commit 刷出一张已封存内存表并推进共享 WAL 检查点。
-func (tbl *Table) commit(m *tableBuffer) error {
+// commit 刷出一张已封存内存表并推进共享 WAL 检查点，返回本次涉及的分区号供背压检查。
+func (tbl *Table) commit(m *tableBuffer) ([]uint64, error) {
 	return tbl.commitMemtable(m, true)
 }
 
 // commitMemtable 也供有界回放（table_mem_budget_recovery.go）提交已校验的前缀。
 // 回放期间传 retireWAL=false，防止在日志扫描中途删掉仍在读取的旧段，等所有段扫完再统一上报水位。
-func (tbl *Table) commitMemtable(m *tableBuffer, retireWAL bool) error {
+func (tbl *Table) commitMemtable(m *tableBuffer, retireWAL bool) ([]uint64, error) {
 	if err := tbl.hook(StepSealed); err != nil {
-		return err
+		return nil, err
 	}
 	// 步骤 1：先刷写并同步 SERIES，确保数据区引用的每个 sid 在未来删掉 WAL 后仍能找回名称。
 	if err := tbl.series.flushPending(); err != nil {
-		return err
+		return nil, err
 	}
 	if err := tbl.series.sync(); err != nil {
-		return err
+		return nil, err
 	}
 	// 步骤 2–3：编码各分区 QVP2 镜像并追加进归档文件。
 	parts, err := tbl.writeMemtableParts(m)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := tbl.hook(StepPartsRenamed); err != nil {
-		return err
+		return nil, err
 	}
 	if retireWAL {
 		// 即使关闭了周期 WAL 同步，推进 MANIFEST 水位前也必须确保被覆盖的共享日志已落盘。
 		if err := tbl.owner.journal.syncThrough(m.maxSeq); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	// 步骤 4–5：在 mergeMu 下提交 MANIFEST 并切换查询快照，随后解绑旧内存表写缓存指针。
 	published, err := tbl.publishFlush(m, parts)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	m.Detach()
 	if err := tbl.hook(StepSnapshotSwapped); err != nil {
-		return err
+		return nil, err
 	}
 	// 步骤 6：向 dbJournal 上报检查点水位，由库级判断可回收的日志段。
 	if retireWAL {
 		if err := tbl.owner.journal.checkpoint(tbl.id, m.maxSeq); err != nil {
-			return err
+			return nil, err
 		}
 		if err := tbl.hook(StepWALTruncated); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	// 步骤 7：对本次写入过的分区按需触发单分区合并。
-	for _, p := range published {
-		if err := tbl.mergeIfNeeded(p.pid); err != nil {
-			return err
+	// 步骤 7：异步调度本次写入涉及的分区分层合并（启动回放期同步执行）。
+	var pids []uint64
+	if len(published) > 0 {
+		pids = make([]uint64, 0, len(published))
+		for _, p := range published {
+			pids = append(pids, p.pid)
+		}
+		if err := tbl.scheduleMerge(pids); err != nil {
+			return nil, err
 		}
 	}
-	return nil
+	return pids, nil
 }
 
 // publishFlush 在 mergeMu 下重新读取最新 expireBefore（编码期间并发 Expire 可能已推进过期线）。
@@ -101,6 +106,7 @@ func (tbl *Table) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 	cutoff := tbl.view.current.Load().expireBefore
 	rec := &manRecord{watermark: m.maxSeq, seriesBytes: tbl.series.fileBytes}
 	kept := make([]*part, 0, len(parts))
+	var seq uint64
 	for _, p := range parts {
 		if p.maxTs < cutoff {
 			if err := p.remove(); err != nil {
@@ -108,8 +114,12 @@ func (tbl *Table) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
 			}
 			continue
 		}
+		if seq == 0 {
+			seq = tbl.man.nextPartSeq()
+		}
+		p.seq = seq
 		kept = append(kept, p)
-		rec.adds = append(rec.adds, partRef{ID: p.id, Partition: p.pid})
+		rec.adds = append(rec.adds, partEntry{Ref: partRef{ID: p.id, Partition: p.pid}, Seq: seq})
 	}
 	if err := tbl.publishCheckpointLocked(rec, StepManifestCommitted, func(s *snapshot) {
 		s.sealed = removeMemtable(s.sealed, m)

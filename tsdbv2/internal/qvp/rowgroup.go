@@ -111,6 +111,21 @@ func (g *Group) AddWords(sid uint32, ts []int64, words []uint64) error {
 	return nil
 }
 
+// AddFrameTicks 直接将同精度整数刻度编码为 QVC 列（跳过浮点往返校验）。
+func (g *Group) AddFrameTicks(sid uint32, ts []int64, ticks []uint64) error {
+	values, err := g.valueEncoder.appendFrameTicks(g.vals, ticks)
+	if err != nil {
+		return err
+	}
+	g.finishRun(sid, ts, values)
+	return nil
+}
+
+// AddRawValues 原样追加已校验过的稠密 QVC 值列字节（跳过解码与重编码）。
+func (g *Group) AddRawValues(sid uint32, ts []int64, values []byte) {
+	g.finishRun(sid, ts, append(g.vals, values...))
+}
+
 func (g *Group) finishRun(sid uint32, ts []int64, values []byte) {
 	aoff := len(g.vals)
 	g.vals = values

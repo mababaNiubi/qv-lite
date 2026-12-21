@@ -90,9 +90,10 @@ V2 的合并策略非常朴素，**只有一个触发条件**：
 > **重要提醒**：`Flush()` 和 `Close()` **都不会**强制合并到每个分区只剩 1 个 `part`。如果你在对比“最终整库大小”，要分清合并有没有全部完成。
 
 合并怎么做到不爆内存？
-- 每个输入 `part` 开一个 `partCursor`，每次只加载并解码**一个行组**，**绕过查询帧缓存**（免得冲掉热点查询缓存）。
+- 每个输入 `part` 开一个 `partCursor`，每次只加载并解码**一个行组**，**绕过查询帧缓存**（免得冲掉热点查询缓存），并按需在现有 `p.f` 上挂接有界顺序预读缓冲 `seqReader`（总新增上限 4 MiB，不新增 OS 句柄）。
 - `qvp.MergeScratch` 会复用数值解包缓冲（[merge_reader.go](../../tsdbv2/internal/qvp/merge_reader.go)）。
-- 最小堆按 `(sid 升序, ts 升序, part.id 降序)` 归并：同一时间戳保留 `part.id` 更大的（也就是更晚刷出的），相同序列的相邻片段先凑成一个 run 再按 `MergeGroupRows = 4096` 编码写入。
+- 合并输出走 `archive.DirectWriter`（[direct_writer.go](../../tsdbv2/internal/qvp/archive/direct_writer.go)）懒创建直写新代 `.qvp`（`<= 256 KiB` 留内存，`> 256 KiB` 用 `256 KiB` 写缓冲顺序落盘），不再经过 `.qv-extent-*.tmp` 双写；落盘严守 `Flush → 回填头 → fd.Sync → Close → SyncDir → MANIFEST`。
+- 当各输入 `part` 时间区间严格互不重叠（`prev.maxTs < next.minTs`）时，走无接口装箱的紧凑 `[]uint64` 小顶堆；存在重叠或边界相等时，回退最小堆按 `(sid 升序, ts 升序, part.id 降序)` 归并：同一时间戳保留 `part.id` 更大的（也就是更晚刷出的），相同序列的相邻片段先凑成一个 run 再按 `MergeGroupRows = 4096` 编码写入。
 - 如果合并时发现过期线推进导致所有输入行都过期了，直接写一条只包含 `removes` 的 `MANIFEST` 记录退休所有旧区，不生成空 `part`。
 - 旧 `part` 在快照切换后标成 `unlinked = true`，**等最后一个持有旧快照的查询退出**、`p.refs` 归零时，才调 `archive.Retire()`。只有当某个 `.qvp` 文件里所有 `part` 都退休了，物理文件才会被删掉。
 

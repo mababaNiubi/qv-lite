@@ -73,8 +73,22 @@ func (s *partStore) storeDirectory(d *qvp.Directory, compLens []int32) (stored [
 }
 
 func (s *partStore) newWriter(pid uint64, pool *compressPool) *partWriter {
+	return s.initPartWriter(pid, pool, false)
+}
+
+func (s *partStore) newMergedWriter(pid uint64, pool *compressPool) *partWriter {
+	return s.initPartWriter(pid, pool, true)
+}
+
+func (s *partStore) initPartWriter(pid uint64, pool *compressPool, merged bool) *partWriter {
 	id := s.nextID.Add(1) - 1
-	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, image: s.archives.NewImage(), groupRows: qvp.FlushGroupRows}
+	pw := &partWriter{store: s, pool: pool, pid: pid, id: id, merged: merged, groupRows: qvp.FlushGroupRows}
+	if merged {
+		pw.groupRows = qvp.MergeGroupRows
+		pw.direct = s.archives.NewDirectWriter(partRef{ID: id, Partition: pid})
+	} else {
+		pw.image = s.archives.NewImage()
+	}
 	if s.kind == qvp.Dynamic || s.kind == qvp.Structure {
 		pw.schemaRevision = s.schemaRevision.Load()
 	}

@@ -1,5 +1,118 @@
 # V2 持续写入研究记录
 
+## 2026-12-21　高基数 part 合并瓶颈与嵌入式影响评估
+
+基线 `5e0facb`，未改生产代码。背景：外测 `c50000` 触发 1 次同步合并后刷盘骤慢（约 `4.84 s`），且引擎目标为可嵌入场景，须同时满足**内存可控、低资源占用、不显著拖垮查询、重启与各类掉电可正确恢复**。
+
+### 研究问题、预设与推翻条件
+
+- **问题**：高基数触发单分区合并时，耗时到底花在归并 CPU、编码压缩还是文件 I/O？现有全分区同步合并及各优化方向对嵌入式资源、查询和掉电安全有何影响？
+- **原有假设与预期**：
+  - **H1（停摆根因）**：`flushLoop` 同步跑 `mergeIfNeeded`，期间不释放 `WriteBufferBytes` 内存表引用，导致写入干等。若采样中 `sealWait` / 刷盘提交被合并占满且 `releaseWriteMemtable` 延后，则成立。
+  - **H2（合并 CPU 主导）**：合并耗时主要由 `cursorHeap` 归并、行组解码和 Zstd 压缩决定，文件写占比较小。若 `cgocall`（文件读写/同步）成为大头，则推翻。
+  - **H3（选区策略）**：`tier-k8-r8` 分级合并能同时压低多轮累计重写放大与稳态活跃区数（避免 `latest16` 的 `32/15` 退化与 10–13× 读放大）。
+- **推翻条件**：实测 I/O 占比高于预期（推翻 H2）、并发/分桶导致工作内存或编码器数随并发度倍增（否决默认开启）、或任一改动破坏掉电原子性。
+
+### 口径与实测（未改代码）
+
+Windows amd64、Go 1.26.5、`Synced`、`FlushInterval=-1`、`MaxParts=32`、`tags=50000`、`batchSize=512`、`PrepareTags` + `WriteBatchRefs`、单分区（时间步长 `10 µs`、`overlaps=0`）。每个场景跑两段：在线触发 1 次合并（`ONLINE` + `FLUSH_TIMING`），以及 `MaxParts=1000` 构造 33 个未合并区后单独抓 1 次 `mergeParts` CPU profile（`ISOLATED_MERGE`）。
+
+| 场景 | 配置 | 在线刷出 / 合并 | 孤立合并墙钟 / 输出 | 主要瓶颈（profile 样本） |
+|---|---|---|---:|---|
+| **A（薄区）** | `memMB=8`，13M 点，`prec=2`，58 区 | `ingest=3.554s` + `flush=0.169s`，`sealWait=53 (1.967s)`，`commit max=1.005s` | `1.436 s` / `0.98 MB`（9.06 M 行/s） | 堆 ~25–30%（`heap.down` 18.31%、`prefix` 6.34%、`sid` 5.63%、`Less` 9.86%）；`DecodeColumns` 33.10%；`mergeOutput.add` 18.31%；`zstd` ~10%；`cgocall` 5.63% |
+| **B（可压缩）** | `memMB=32`，60M 点，`prec=2`，34 区 | `ingest=7.355s` + `flush=2.115s`，`commit max=2.099s` | `1.988 s` / `7.25 MB`（30.17 M 行/s） | `fillFrameTicks` 24.49%；`DecodeColumns` 23.98%；堆（`heap.down` 11.73%、`Less` 6.63%、`sid` 4.08%）；`cgocall` 9.69%（190 ms）；`zstd` ~6% |
+| **C（高熵噪声）** | `memMB=32`，60M 点，`prec=0`，34 区 | `ingest=9.734s` + `flush=4.613s`，`sealWait=26 (2.428s)`，`commit max=3.822s` | `3.180 s` / `482.53 MB`（18.87 M 行/s） | **`cgocall` 54.02%（1.68 s / 3.11 s 样本）**：写 `.tmp` 440 ms、读 410 ms（旧 `.qvp` 280 ms + 回读 `.tmp` 130 ms）、`FlushFileBuffers` 370 ms、`Pwrite` 最终 `.qvp` 270 ms、`Seek` 110 ms、删 `.tmp` 60 ms；`DecodeColumns` 13.83%；`heap.down` 3.86%；`zstd` ~6% |
+
+- **偏差与推翻**：**H2 在高熵不可压缩场景 C 被推翻**。代码已确认根因：`table_merge.go:83` 固定置 `w.merged = true`，`archive/store.go:125` 因此必定新建独立 `p<pid>-<serial>.qvp`；但 `archive/image.go:9` 超过 `4 MiB` 先溢盘到 `.qv-extent-*.tmp`，`part_writer.go:122-123` 再分两次无缓冲写入 13B 帧头和载荷，最后 `io.CopyN`（32 KiB 缓冲）整份拷入最终 `.qvp` 并删除 `.tmp`。场景 C 产生了 **`482.53 MB × 2 ≈ 965 MB` 临时占盘峰值**与约 **900 ms（~28%）** 的双写/删临时文件/小 syscall 浪费。
+- **H1 确认**：`table_flush.go:148-150` 在 `tbl.commit(m)` 返回后才 `releaseWriteMemtable(m)`，而 `table_commit.go:88-92` 在 `commitMemtable` 末尾同步执行 `mergeIfNeeded(p.pid)`，合并全程占住内存表引用与额度（与 2026-12-09 记录中 `12.87 s` 额度干等一致）。
+
+### 多轮选区模型与代码资源核算
+
+同一分区、每单元 = 1 次刷出、无过期/覆盖：
+
+| 策略 | 33 次刷出（重写倍 / 单次最大合并 / 活跃区上限） | 129 次 | 183 次 | 256 次 |
+|---|---|---|---|---|
+| `full(>32)`（现行） | `1.00× / 33 / 32` | `2.51× / 129 / 32` | `2.65× / 161 / 32` | `3.53× / 225 / 32` |
+| `latest16(>32)`（已否决） | `0.48× / 16 / 32` | `3.31× / 106 / 32` | `5.47× / 166 / 32` | `7.09× / 226 / 32` |
+| `tier-k8-r8`（分层） | `0.97× / 8 / 10` | `1.98× / 64 / 15` | `1.66× / 64 / 15` | `2.00× / 64 / 17` |
+| `tier-k4-r4`（分层） | `1.94× / 16 / 7` | `2.98× / 64 / 10` | — | `4.00× / 256 / 12` |
+
+嵌入式资源核算（公式来自当前源码，不含 `seriesCatalog` 与查询结果）：
+- **合并游标工作内存**（`part_merge_cursor.go` / `qvp/part_format.go`）：每游标含行组 `TS + Words`（上限 `MergeGroupRows=4096 × 16 B = 64 KiB`）、`MergeScratch`（值 `32 KiB` + 时间约 `32 KiB`）及 `readBuf`（典型 `FrameTarget=64 KiB`，硬限 `FrameLimit=256 KiB`）。33 路全合并约 `4 MiB` 行组/解码缓冲 + `2–8 MiB` 帧缓冲；`tier-k8-r8`（8 路）降至 **~1/4（约 `1–2 MiB`）**。若为游标加顺序预读缓冲，必须设总上限（如 `min(128 KiB, 4 MiB / len(parts))`，总新增硬封顶 `4 MiB`）。
+- **编码器内存放大**：`part_compression.go:82-94` 使用 `zstd.WithWindowSize(1<<20)`（1 MiB 窗口），`encoders` 与 `fastEncoders` 各占独立 `sync.Pool`。按 `W` 并行合并或 `K` 桶并发写盘会倍增活跃编码器与帧缓冲，不利于嵌入式低内存目标。
+- **句柄池**：`archive/handles.go:82-85` 固定 `[32]` 读槽、`[8]` 写槽。直写新 `.qvp` 应使用独立临时 `*os.File`，`Sync` 并关闭后再交给 `archive.Store` 登记，避免挤占写槽；`tier-k8-r8` 最多读 8 个文件，避免 33+ 文件按 `serial % 32` 撞槽。
+- **查询缓存友好性**：合并**不改逻辑值**，`table_merge.go:51-65` 不递增 `commitGen`（仅 `publishFlush` 和 `Expire` 递增），因此不冲掉 `committedCache`；合并游标也绕过默认 `4 MiB` `frameCache`。
+
+### 重启与掉电安全边界
+
+现行机制（`archive/store.go`、`archive/recovery.go`、`manifest.go`、`table_recovery.go`）：
+1. 写新归档文件时，必须先写完整正文、回填头尾并完成 **`fd.Sync()`** + 新建文件所在目录 **`disk.SyncDir(dataDir)`**，**之后**才允许向 `MANIFEST` 追加提交记录并 `fsync`。
+2. `MANIFEST` 提交前任意时刻掉电：未认领的新 `.qvp`（无论空、半截还是完整）在重启时会被 `archives.Discover` 忽略并由 `archives.Reconcile` 删除（`end == 0`），旧 `part` 继续生效，数据不丢。
+3. `MANIFEST` 追加中途掉电：末尾半条记录由 `readManifest` 记录 `tornAt` 并截断回滚，旧 `part` 保持生效。
+4. `MANIFEST` 落盘后、旧 `.qvp` 删完前掉电：重启只认 `MANIFEST` 中的新 `part`，`Reconcile` 自动删掉不再被引用的旧 `.qvp`（或裁掉尾段），不重复也不丢数。
+
+改后必须新增/守住的掉电不变量：
+- **合并直写新 `.qvp`（Step 1）**：写缓冲 `Flush` → 回填 `QVA1`（32B）与 `QVP2`（80B）头 → **`fd.Sync()`** → **`fd.Close()`** → **`disk.SyncDir(dataDir)`** → **最后才写 `MANIFEST`**；严禁在 `SyncDir` 之前让 `MANIFEST` 引用新文件名，否则 ext4 等文件系统掉电后可能出现清单指向不存在文件的致命错误。
+- **无重叠快路径（Step 3A）**：仅改变内存遍历方式，不改落盘格式与提交顺序，掉电语义与现行完全一致。
+- **异步分级合并（Step 2，若实施）**：① `MANIFEST` 必须持久化每个 `part` 的顺序字段（如 `maxSeq`），确保掉电重启后“后台合并产物（`part.id` 较大）”不会错误覆盖合并期间并发刷出的较新区；② 释放 `mergeMu` 后并发 `Expire` 可能推进过期线，提交合并前必须在 `mergeMu` 下核对所有输入 `part` 仍在 `s.parts` 且重新校验 `expireBefore`；③ 合并全程持有旧 `snapshot`，物理文件删除仍等最后一个读者退出。
+
+### 适用条件、未测项与下一步
+
+- **适用条件**：上述 profile 来自 `tags=50000`、`overlaps=0`、单分区、Windows amd64（NTFS 语义与 Linux ext4 目录同步细节不同；实现 Step 1 时必须补 Linux/通用 `SyncDir` 与断电点注入回归测试）。原始 `.pprof` 与临时探针仅保存在会话 scratch 目录，未提交进仓库。
+- **未测项**：Step 1 + Step 3A 改后的 A/B/C 实际耗时与临时占盘、`tier-k8-r8` 相对 1 区态与 32 区态的**四点 / 首次末值 / 全范围查询读帧数与 P99**、以及 2–4 核小机上异步合并与并发读写的尾延迟。
+- **下一项待评估（待用户拍板）**：是否先落地零格式改动的 **Step 1（合并直写新 `.qvp` + 有界缓冲 + 合并头载荷写）+ Step 3A（无重叠快路径）**，补齐掉电点回归并复测后再决定是否推进 **Step 2（`MANIFEST` 增 `maxSeq` + 单协程异步 `tier-k8-r8`）**；**Step 3B（多核并行合并）**与 **Step 4（分桶 / 零重压）**因内存与复杂度过高，建议默认暂缓。
+
+### 第一批落地与复测（直写新 `.qvp` + 有界顺序预读 + 无重叠紧凑堆）
+
+零磁盘格式改动落地三项：
+- **合并直写 `archive.DirectWriter`**（`internal/qvp/archive/direct_writer.go`）：合并路径跳过 `archive.Image` 与 `.qv-extent-*.tmp`，`<= 256 KiB` 留内存（全过期零建文件、不耗 `serial`），`> 256 KiB` 锁外懒创建新 `.qvp` 并挂 `256 KiB bufio.Writer`；`Commit(true)` 严守 `Flush → 回填 QVA1/QVP2 头 → fd.Sync → Close → SyncDir → 短锁登记`。普通小刷盘仍走 `archive.Image`。
+- **有界顺序预读 `seqReader`**（`internal/engine/part_frame.go`）：直接包在现有 `p.f.ReadAt` 外层（0 新增 OS 句柄），单游标 `min(dataBytes, 128 KiB, 4 MiB / activeParts)`（低于 `16 KiB` 不启用），总新增读缓冲硬封顶 **4 MiB**；前景查询不受影响。
+- **无重叠紧凑堆**（`internal/engine/part_merge_rows.go`）：按 `(minTs, maxTs, id)` 排序确认严格 `prev.maxTs < next.minTs` 后，改用无接口装箱的 `[]uint64` 小顶堆（键 `sid<<32 | order`），单游标直接顺序消费；遇到 `==` 或任何重叠仍回退原有 `cursorHeap`。
+
+验证：`go vet ./tsdbv2/...`、`go test -race`（`archive` 及 `DirectWriter`/`Merge`/`Archive`/`Crash`/`ParallelPartCompression`/`WriteBuffer`/`SharedWAL`/`CompoundArchiveSchemaMerge`）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [direct_writer_test.go](internal/qvp/archive/direct_writer_test.go) 与 [merge_direct_test.go](internal/engine/merge_direct_test.go)）。
+
+| 场景 | `ISOLATED_MERGE` 基线 → 改后 | 吞吐（M 行/s） | 每行 ns | 在线 `flush` / `commit max` | `cgocall` 样本 |
+|---|---:|---:|---:|---|---|
+| **A（薄区，13M，`memMB=8`）** | `1.436 s` → **`0.942 s`（−34.4%）** | `9.06` → **`13.81`** | `110.4` → **`72.4`** | `0.169` → `0.143 s` / `1.005` → `1.053 s` | `5.63%` → 未进前 15 |
+| **B（可压缩，60M，`memMB=32`）** | `1.988 s` → **`1.777 s`（−10.6%）** | `30.17` → **`33.76`** | `33.1` → **`29.6`** | `2.115` → **`1.763 s`** / `2.099` → **`1.781 s`** | `190 ms (9.69%)` → **`50 ms (2.78%)`** |
+| **C（高熵噪声，60M，`memMB=32`）** | `3.180 s` → **`2.149 s`（−32.4%）** | `18.87` → **`27.92`** | `53.0` → **`35.8`** | `4.613` → `4.392 s` / `3.822` → `3.651 s` | `1,680 ms (54.02%)` → **`810 ms (38.57%)`** |
+
+场景 C `cgocall` 细项（输出均为 `482.53 MB`）：
+- **写入**（原 `.tmp` 写 `440 ms` + 最终 `.qvp` `Pwrite` `270 ms` = `710 ms`）→ **`150 ms`**（−78.9%）；
+- **读取**（原读旧 `.qvp` `280 ms` + 回读 `.tmp` `130 ms` = `410 ms`）→ **`140 ms`**（−65.9%）；
+- **`Seek`** `110 ms` → **`0 ms`**；**`DeleteFile`（`.tmp`）** `60 ms` → **`0 ms`**；其它 `20 ms` → **`0 ms`**；
+- **`FlushFileBuffers`（`Fsync`）** `370 ms` → **`520 ms`**（掉电安全必须保留，属 482 MB 真实落盘耗时波动；扣除它后，全部可避免 I/O 由 **`1,310 ms` 降至 `290 ms`（−77.9%）**）。
+- 场景 C **临时占盘峰值**由 `~965 MB`（`.tmp` + `.qvp`）降为 `~483 MB`（减半）。
+- 场景 A 堆开销由 ~25–30% 降至 `siftDownUint64` `30 ms (3.23%)`。
+- **偏差与适用条件**：场景 B 在线 `ingest` 单轮波动（`7.355` → `9.921 s`）未作改动归因，以孤立合并与 `flush` 计时为准。`DirectWriter` 与 `seqReader` 仅改善合并路径；若仍触发大体积高熵合并，剩余 `FlushFileBuffers` 与场景 B 的 `fillFrameTicks`（`440 ms / 24.44%`）分别是下一步的 I/O 下限与 CPU 热点。
+- **下一项待评估**：① **第二批（零格式改动）**：无重叠长段/不可压 `run` 直接拷贝 `run.Values` 字节，绕过解码和 `fillFrameTicks`；② **第三批（需改 `MANIFEST` 增 `maxSeq`）**：单协程可取消异步 `mergeLoop` + `tier-k8-r8`（且合并产物不设为 `a.active[pid]`，避免长寿区钉死 L0 旧字节）+ 四点/末值/全范围查询 P99 实测。
+
+### 第二批落地与复测（值列原样直搬 + 同精度 `frameTicks` 整数刻度直通）
+
+零磁盘格式改动、**不改前台查询解码入口**（`readFrameTicks` 保持原样，避免冷查询回归）落地两项：
+- **长段值列原样直搬**（`columncodec.ValidateDenseHeader`、`qvp.Group.AddRawValues`、`partWriter.addRawValues`）：严格无重叠定长合并中，行数 `>= 256` 且 `ts[0] >= cutoff` 的 run 只校验 `QVC\x01` 头即原样拷字节，跳过解码与重编码；横跨 `cutoff` 时通过 `MergeScratch.DecodeRawWords` 懒解码裁剪。
+- **同精度十进制整数刻度直通**（`columncodec/frame_ticks_merge.go`、`exactFrameTick` 避免 `math.Round` 慢路径、`qvp.Group.AddFrameTicks`）：`FloatPrecision > 0` 的合并路径直接以 `(-2^62, 2^62)` 整数刻度 `q` 搬运并重编码 `frameTicks`（含 8 种布局与 `constant`），遇到其他模式、`NaN`/`-0.0`、精度不匹配或越界刻度自动回退常规 `DecodeDenseWords`。
+
+验证：`go vet ./tsdbv2/...`、`go test -race`（`columncodec`、`qvp`、`archive` 及 `engine` 合并/直写/崩溃/预算测试）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [frame_ticks_merge_test.go](internal/columncodec/frame_ticks_merge_test.go) 与 `TestMergeRawValuePassThroughAndMultiRound`）。
+
+| 场景 | 基线 → 第一批 → **第二批** `ISOLATED_MERGE` | 吞吐（M 行/s） | 每行 ns | 输出 MB | 在线 `flush` / `commit max` |
+|---|---|---:|---:|---:|---|
+| **A（薄区，13M，`memMB=8`）** | `1.436s` → `0.942s` → **`1.072s`**（总 −25.3%） | `9.06` → `13.81` → `12.12` | `110.4` → `72.4` → `82.5` | `0.98` → `0.98` → **`0.98`** | `0.143s` → `0.152s` / `1.053s` → **`0.507s`** |
+| **B（可压缩，60M，`memMB=32`）** | `1.988s` → `1.777s` → **`1.279s`**（较 B1 **−28.0%**，总 **−35.7%**） | `30.17` → `33.76` → **`46.91`** | `33.1` → `29.6` → **`21.3`** | `7.25` → `7.25` → **`7.25`** | `1.763s` → **`1.606s`** / `1.781s` → **`1.616s`** |
+| **C（高熵噪声，60M，`memMB=32`）** | `3.180s` → `2.149s` → **`2.188s`**（总 **−31.2%**） | `18.87` → `27.92` → `27.43` | `53.0` → `35.8` → `36.5` | `482.53` → `482.53` → **`482.53`** | `4.392s` → **`2.835s`** / `3.651s` → **`2.068s`** |
+
+两轮历史直搬合并实测（`tags=50000`、`memMB=32`，第 1 轮 34 区 `60M` 行 → 每序列 `1,200` 行触发第 2 轮直搬，加新薄区 `1.8M` 行）：
+- **`prec=2`（可压缩）**：R1 `1.190 s` / `7.25 MB`（`50.41 M/s`，`19.8 ns/row`）｜R2 `1.229 s` / `7.25 MB`（`50.29 M/s`，`19.9 ns/row`），**零字节膨胀**。
+- **`prec=0`（高熵噪声）**：R1 `1.920 s` / `482.53 MB`（`31.25 M/s`，`32.0 ns/row`）｜R2 `2.357 s` / `482.53 MB`（`26.22 M/s`，`38.1 ns/row`），**零字节膨胀**。
+
+- **热点变化与偏差分析**：
+  - 场景 B 中原占比最高的 `fillFrameTicks`（`440 ms / 24.44%`）+ `tickReference`（`310 ms / 17.22%`）+ `math.Float64bits`（`170 ms / 9.44%`）已完全消失，降为 `appendFrameTickTile`（`150 ms / 11.81%`）+ `readFrameTickValues`（`160 ms / 12.60%`）。
+  - 场景 A 孤立合并略高（`0.942s` → `1.072s`）：约 5 行/段的极薄区不会命中 `rawMinRows=256`，同时多了 `rawRun` 与短瓦片 `DecodeDenseFrameTicks` 检查开销；但在线总耗时由 `3.804s` 降至 `2.688s`（`commit max` `1.053s` → `0.507s`）。
+  - **两轮直搬并未把 R2 压到 R1 远下方**：即使 `hist` 的值列跳过了解码和重编码，全量 `60M` 行仍需解/重编时间戳（`DecodeTimeBlock` / `AppendTimeBlock`）、解压/重压 Zstd 帧及 `memmove`（`prec=0` 还要受 `~483 MB` 读写 + `fsync` 制约）。若要让“历史冷区”在后续合并中接近零成本，需要**第三批（改 `MANIFEST` 增 `maxSeq` + 单协程可取消异步分级合并 `tier-k8-r8`）**避免频繁重写历史大区。
+- **下一项待评估**：第三批（异步 `mergeLoop` + `tier-k8-r8` + 合并产物不设为 `a.active[pid]` + 四点/末值/全范围查询 P99 实测）。
+
+[合并触发与提交](internal/engine/table_merge.go) · [直写归档](internal/qvp/archive/direct_writer.go) · [刻度直通编解码](internal/columncodec/frame_ticks_merge.go) · [归档写入与回收](internal/qvp/archive/store.go) · [临时镜像溢盘](internal/qvp/archive/image.go) · [启动对账](internal/qvp/archive/recovery.go) · [表恢复流程](internal/engine/table_recovery.go) · [提交账本](internal/engine/manifest.go)
+
 ## 2026-12-11　多场景写入、瓶颈与归并评估
 
 当前生产版 `7546da2`，生产代码未改，探针经测试覆盖层注入。要回答三件事：不同基数、批量、写入者、额度与共享日志下各能持续确认多少点，CPU 和内存花在哪，以及「把在线归并移出排干关键路径」该不该先做。判据是每场景的排干吞吐、每点 CPU、常驻内存峰值和阻塞位置；若限额组的等待不在额度或队列、归并占比小而墙钟翻倍、内存贴额度且 GC 是主因，或稳态下归并墙钟按重写行数增长，则改判。

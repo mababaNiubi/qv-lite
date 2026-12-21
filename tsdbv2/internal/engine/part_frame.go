@@ -1,15 +1,58 @@
 package engine
 
 import (
+	"io"
 	"sync"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
+// seqReader 为合并游标在现有 io.ReaderAt 上提供有界顺序预读缓冲（不新增 OS 文件句柄，仍受归档句柄池管控）。
+type seqReader struct {
+	src      io.ReaderAt
+	buf      []byte
+	base     int64
+	valid    int
+	endLimit int64
+}
+
+func newSeqReader(src io.ReaderAt, endLimit int64, bufCap int) *seqReader {
+	return &seqReader{
+		src:      src,
+		buf:      make([]byte, bufCap),
+		endLimit: endLimit,
+	}
+}
+
+func (s *seqReader) readAt(dst []byte, off int64) error {
+	if s.valid > 0 && off >= s.base && off+int64(len(dst)) <= s.base+int64(s.valid) {
+		copy(dst, s.buf[off-s.base:])
+		return nil
+	}
+	if off < 0 || len(dst) > cap(s.buf) || off >= s.endLimit || s.endLimit-off < int64(len(dst)) {
+		_, err := s.src.ReadAt(dst, off)
+		return err
+	}
+	want := min(int64(cap(s.buf)), s.endLimit-off)
+	n, err := s.src.ReadAt(s.buf[:want], off)
+	if n >= len(dst) {
+		s.base = off
+		s.valid = n
+		copy(dst, s.buf[:len(dst)])
+		return nil
+	}
+	s.valid = 0
+	if err == nil {
+		return io.ErrUnexpectedEOF
+	}
+	return err
+}
+
 // readBuf 在单次查询访问多个 part 时复用压缩/解压帧和行组解码缓冲。
-// 合并游标持有独立 readBuf 并置 cache=nil，绕过前台查询帧缓存。
+// 合并游标持有独立 readBuf 并置 cache=nil（绕过前台查询帧缓存），按需挂载有界 seqReader。
 type readBuf struct {
 	cache     *frameCache
+	seq       *seqReader
 	comp, raw []byte
 	rows      qvp.Scratch
 }
@@ -24,6 +67,7 @@ func borrowReadBuf(cache *frameCache) *readBuf {
 
 func (b *readBuf) recycle() {
 	b.cache = nil
+	b.seq = nil
 	if cap(b.comp) <= 1<<20 && cap(b.raw) <= qvp.FrameLimit {
 		readBufs.Put(b)
 	}
@@ -60,7 +104,11 @@ func (p *part) frame(i int, b *readBuf) ([]byte, error) {
 		b.comp = make([]byte, n)
 	}
 	b.comp = b.comp[:n]
-	if _, err := p.f.ReadAt(b.comp, off); err != nil {
+	if b.seq != nil {
+		if err := b.seq.readAt(b.comp, off); err != nil {
+			return nil, err
+		}
+	} else if _, err := p.f.ReadAt(b.comp, off); err != nil {
 		return nil, err
 	}
 	raw, err := qvp.DecodeFrame(b.comp, b.raw, p.dec)

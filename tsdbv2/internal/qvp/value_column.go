@@ -21,6 +21,10 @@ func (e *columnEncoder) appendWords(dst []byte, words []uint64) ([]byte, error) 
 	return e.encoder.Append(dst, columncodec.Column{Kind: e.kind, Words: words}, e.options)
 }
 
+func (e *columnEncoder) appendFrameTicks(dst []byte, ticks []uint64) ([]byte, error) {
+	return e.encoder.AppendFrameTickValues(dst, ticks, e.options.Places, e.options)
+}
+
 func (e *columnEncoder) append(dst []byte, values []float64) ([]byte, error) {
 	if e.kind != columncodec.Float64 {
 		return dst, columncodec.ErrColumn

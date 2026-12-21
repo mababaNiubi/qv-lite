@@ -61,7 +61,7 @@
 
 - **为什么要套一层 `QVA1` 壳？** 把每次刷盘的不可变 `part` 逻辑编号（`Ref{ID, Partition}`）跟物理文件解耦。平时刷盘都往当前分区文件尾部追加，免得小刷盘生成一堆碎文件；超过 **64 MiB** 目标（`archiveRollBytes`）才滚到下一代文件；合并时直接开一个新代文件，等老文件里所有 `part` 都被快照放掉再整文件删掉。
 - **`QVA1` 壳（32B）**（[archive/store.go](../../tsdbv2/internal/qvp/archive/store.go)）：`QVA1`(4B) | `正文长度 u64` | `partID u64` | `分区号 u64` | `CRC32C u32`。
-- **大镜像溢盘**：单个 `part` 编码完前暂存在 `archive.Image`，`<= 4 MiB` 放内存，`> 4 MiB` 自动写到 `data/.qv-extent-*.tmp`，追加完立刻删（[archive/image.go](../../tsdbv2/internal/qvp/archive/image.go)）。
+- **大镜像溢盘 / 合并直写**：普通刷盘 `part` 编码完前暂存在 `archive.Image`，`<= 4 MiB` 放内存，`> 4 MiB` 自动写到 `data/.qv-extent-*.tmp`，追加完立刻删（[archive/image.go](../../tsdbv2/internal/qvp/archive/image.go)）。合并路径直接走 `archive.DirectWriter` 懒创建直写新 `.qvp`（`<= 256 KiB` 留内存，`> 256 KiB` 走 `256 KiB` 写缓冲顺序落盘，严守 `Sync → Close → SyncDir` 后再登记并提交 `MANIFEST`，[archive/direct_writer.go](../../tsdbv2/internal/qvp/archive/direct_writer.go)）。
 - **句柄池**：读句柄槽最多 **32** 个，写句柄槽最多 **8** 个（[archive/handles.go](../../tsdbv2/internal/qvp/archive/handles.go)）。首次读文件时若写句柄空闲，会直接把句柄挪给读槽复用；写忙时读者另开描述符，不阻塞并发读。
 
 ## 4. `QVP2` 正文里面长什么样？

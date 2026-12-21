@@ -7,8 +7,9 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// partWriter 暂存单个待提交数据区（QVP2）：按有序 (sid, ts) 逐行攒行组、封帧、压缩并写入归档镜像 Image。
-// finish 补齐稀疏目录、文件尾和文件头；seal 追加进 .qvp 并把内存目录直接交给只读 part（无需重读磁盘索引）。
+// partWriter 暂存单个待提交数据区（QVP2）：按有序 (sid, ts) 逐行攒行组、封帧、压缩并写入底层输出。
+// 普通刷盘写归档镜像 Image（<=4 MiB 留内存）；合并写 archive.DirectWriter（懒创建直写新 .qvp，消除 .tmp 双写）。
+// finish 补齐稀疏目录、文件尾和文件头；seal 提交并把内存目录直接交给只读 part（无需重读磁盘索引）。
 //
 // 封帧与压缩策略：
 //   - 普通刷盘且组内 run < 16 时帧目标 16 KiB（减小短序列查询读放大），其余及合并时帧目标 64 KiB。
@@ -20,6 +21,7 @@ type partWriter struct {
 	pool           *compressPool
 	pid, id        uint64
 	image          *archive.Image
+	direct         *archive.DirectWriter
 	groupRows      int
 	merged         bool
 	pos            int64
@@ -40,7 +42,15 @@ func (pw *partWriter) write(p []byte) {
 	if pw.err != nil {
 		return
 	}
-	n, err := pw.image.Write(p)
+	var (
+		n   int
+		err error
+	)
+	if pw.direct != nil {
+		n, err = pw.direct.Write(p)
+	} else {
+		n, err = pw.image.Write(p)
+	}
 	pw.pos += int64(n)
 	pw.err = err
 }
@@ -50,6 +60,15 @@ func (pw *partWriter) groupRoom() int {
 		pw.closeGroup()
 	}
 	return pw.groupRows - pw.g.Rows()
+}
+
+// addRawValues 将已校验过的稠密长段 QVC 字节直接追加进当前行组；
+// 若当前行组已非空且容不下该段，先封组确保行数绝不超过 pw.groupRows。
+func (pw *partWriter) addRawValues(sid uint32, ts []int64, rawVals []byte) {
+	if pw.g.Rows() > 0 && (pw.g.Rows()+len(ts) > pw.groupRows || pw.g.RawLen()+len(rawVals) > qvp.GroupTarget) {
+		pw.closeGroup()
+	}
+	pw.g.AddRawValues(sid, ts, rawVals)
 }
 
 // addMemRows 只把能放进当前行组的那一段行转置到暂存切片（qvp.Group.AddWords 会立刻消费这两列）。
@@ -143,7 +162,11 @@ func (pw *partWriter) finish() error {
 		pw.write(pw.layout.Footer())
 		if pw.err == nil {
 			header := pw.layout.Header(partRef{ID: pw.id, Partition: pw.pid}, pw.store.frameCodec(), &pw.dir)
-			pw.err = pw.image.PatchHeader(header)
+			if pw.direct != nil {
+				pw.err = pw.direct.PatchHeader(header)
+			} else {
+				pw.err = pw.image.PatchHeader(header)
+			}
 		}
 	}
 	return pw.err
@@ -153,17 +176,31 @@ func (pw *partWriter) abort() {
 	if pw.pool != nil {
 		pw.pool.drain()
 	}
+	if pw.direct != nil {
+		pw.direct.Close()
+		return
+	}
 	pw.image.Close()
 }
 
 func (pw *partWriter) seal() (*part, error) {
 	ref := partRef{ID: pw.id, Partition: pw.pid}
-	span, err := pw.store.archives.Append(ref, pw.image, pw.merged, true)
+	var (
+		span archive.Span
+		err  error
+	)
+	if pw.direct != nil {
+		span, err = pw.direct.Commit(true)
+	} else {
+		span, err = pw.store.archives.Append(ref, pw.image, pw.merged, true)
+	}
 	if err != nil {
 		return nil, err
 	}
-	if err := pw.image.Close(); err != nil {
-		return nil, err
+	if pw.direct == nil {
+		if err := pw.image.Close(); err != nil {
+			return nil, err
+		}
 	}
 	// 写入已结束，直接把内存里的稀疏目录交给不可变 part，读者首次读数据帧时再懒打开归档文件。
 	p := pw.store.archivedPart(ref, span)

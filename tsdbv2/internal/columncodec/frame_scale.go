@@ -29,8 +29,20 @@ func frameScale(words []uint64) (places byte, widened, ok bool) {
 }
 
 func exactFrameTick(word uint64, scale float64) (uint64, bool) {
-	q, reference, ok := tickReference(word, scale)
-	return q, ok && word == reference
+	product := math.Float64frombits(word) * scale
+	// 开区间同时排除 NaN 与 ±Inf，保证整数转换落在 (-2^62, 2^62) 内。
+	if !(product > -0x1p62 && product < 0x1p62) {
+		return 0, false
+	}
+	var q int64
+	if product >= 0x1p52 || product <= -0x1p52 {
+		q = int64(product)
+	} else if product >= 0 {
+		q = int64(product + 0.5)
+	} else {
+		q = int64(product - 0.5)
+	}
+	return uint64(q), math.Float64bits(float64(q)/scale) == word
 }
 
 func matchesTickStride(words []uint64, first, step uint64, scale float64) bool {

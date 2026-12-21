@@ -1,7 +1,5 @@
 package engine
 
-import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
-
 // 本文件管理单分区合并（触发与提交；流式归并见 part_merge_cursor.go / part_merge_rows.go）。
 //
 // 触发条件与限制：
@@ -78,9 +76,8 @@ func (tbl *Table) mergeParts(pid uint64, parts []*part, cutoff int64) (*part, in
 	if pool != nil {
 		defer pool.close()
 	}
-	w := tbl.parts.newWriter(pid, pool)
+	w := tbl.parts.newMergedWriter(pid, pool)
 	defer w.abort()
-	w.merged, w.groupRows = true, qvp.MergeGroupRows
 	if err := mergeRows(w, parts, cutoff); err != nil {
 		return nil, 0, err
 	}

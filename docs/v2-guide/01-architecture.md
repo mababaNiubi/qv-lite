@@ -104,7 +104,9 @@ root/
 | [table_write.go](../../tsdbv2/internal/engine/table_write.go) | 浮点 `Write`/`WriteBatch`、写线程核心 `ingestBlock`、`appendBatch`、`appendWALAndPublish` |
 | [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) | 浮点预解析句柄 `PrepareTag`/`PrepareTags`/`WriteRef`/`WriteBatchRefs`（跳过每点哈希查表） |
 | [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) | 调用方→写线程的接入队列 `ingest`、`reserveBatch`/`acceptBatch`、`needNewIngestBlock`/`shouldFreezeIngestBlock`、`ingestTextLimit`、`coalescedFrameRows=256` 拼帧、`ingestLoop`、`waitIngest`、`stopIngest` |
-| [table_view.go](../../tsdbv2/internal/engine/table_view.go) | 6 种逻辑表类型（Float/Int/Bool/String/Unknown/Structure）的转换入口与 `ValueTable` 句柄 |
+| [api_database.go](../../tsdbv2/internal/engine/api_database.go) | 库级统一门面：建表/取表、`TableNames`/`DescribeTable`/`AddFields` 及 V1 风格通用按表名读写/查询（空表名默认 `"default"`） |
+| [api_tables.go](../../tsdbv2/internal/engine/api_tables.go) | 表级统一门面：5 个对称句柄（`FloatTable`/`IntTable`/`BoolTable`/`StringTable`/`ValueTable`）、点/样本/预解析类型与 Variant 转换边界 |
+| [api_query.go](../../tsdbv2/internal/engine/api_query.go) | 条件过滤与聚合查询统一门面：`QueryOptions`、`Filter`（`Cond`/`And`/`Or`/`Not`）、`AggregateFunc`、`AggregateResult`、`WindowSample` |
 | [value_parse_int.go](../../tsdbv2/internal/engine/value_parse_int.go) | 整数表接收数字字符串时的精确解析（避免 >2^53 浮点精度丢失） |
 | [table_write_scalar.go](../../tsdbv2/internal/engine/table_write_scalar.go) | Int/Bool 写入校验与 WAL 帧编解码（`ValueTable` 入口分发） |
 | [table_write_payload.go](../../tsdbv2/internal/engine/table_write_payload.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |

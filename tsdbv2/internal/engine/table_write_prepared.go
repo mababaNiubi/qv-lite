@@ -2,16 +2,21 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"math"
+	"strings"
+	"unsafe"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// 本文件提供高频轮询同一批浮点 tag 时的预解析句柄快路径（PrepareTag(s) / WriteRef / WriteBatchRefs）。
+// 本文件提供高频轮询同一批 tag 时的预解析句柄快路径（PrepareTag(s) 覆盖全部 6 种表类型）
+// 以及 Int / Bool / String / Value 原生零装箱批量写入。
 //
 // 职责与生命周期：
 //   - SeriesRef 直接持有当前打开表内的 *series 指针，跳过每次写入时的 tag 哈希计算与 seriesCatalog 查找；
-//     只支持浮点表，关表或重开后立即失效，严禁跨表/跨重启保存。
+//     关表或重开后立即失效，严禁跨表/跨重启保存。
 //   - PrepareTag(s) 持 closeMu，防止与 close() 并发在 SERIES 关闭后仍注册新序列。
 //
 // 关键限制与副作用：
@@ -22,22 +27,9 @@ import (
 var (
 	// ErrInvalidSeriesRef 拒绝零值句柄、跨表句柄以及关表/重开后的旧句柄。
 	ErrInvalidSeriesRef = errors.New("tsdbv2: invalid or foreign series reference")
-	// ErrPreparedNotFloat 拒绝在非浮点表上使用预解析句柄入口（其他类型请使用 ValueTable）。
+	// ErrPreparedNotFloat 拒绝在非浮点表上调用浮点专用 WriteRef / WriteBatchRefs。
 	ErrPreparedNotFloat = errors.New("tsdbv2: prepared series writes require a float table")
 )
-
-// SeriesRef 是当前打开表内预解析的序列句柄（关表或重开后失效，零值无效）。
-type SeriesRef struct {
-	tbl *Table
-	s   *series
-}
-
-// RefPoint 是通过 SeriesRef 提交的浮点采样点。
-type RefPoint struct {
-	Ref       SeriesRef
-	Timestamp int64
-	Value     float64
-}
 
 // PrepareTags 一次性校验整批 tag 合法性后，逐个解析或创建并返回供 WriteBatchRefs 使用的句柄。
 func (tbl *Table) PrepareTags(tags []string) ([]SeriesRef, error) {
@@ -47,9 +39,6 @@ func (tbl *Table) PrepareTags(tags []string) ([]SeriesRef, error) {
 
 	if err := tbl.err(); err != nil {
 		return nil, err
-	}
-	if tbl.kind != columncodec.Float64 {
-		return nil, ErrPreparedNotFloat
 	}
 	for _, tag := range tags {
 		if uint64(len(tag)) > maxSeriesName {
@@ -70,9 +59,6 @@ func (tbl *Table) PrepareTag(tag string) (SeriesRef, error) {
 
 	if err := tbl.err(); err != nil {
 		return SeriesRef{}, err
-	}
-	if tbl.kind != columncodec.Float64 {
-		return SeriesRef{}, ErrPreparedNotFloat
 	}
 	if uint64(len(tag)) > maxSeriesName {
 		return SeriesRef{}, ErrTagTooLong
@@ -149,5 +135,341 @@ func (tbl *Table) WriteRef(ref SeriesRef, ts int64, value float64) error {
 	}
 	blk.pts = append(blk.pts, ingestPoint{s: ref.s, TS: ts, Word: math.Float64bits(value)})
 	tbl.acceptBatch(blk, 1, 0)
+	return nil
+}
+
+// -----------------------------------------------------------------------------
+// Int / Bool / String / Value 原生零装箱批量与句柄写入
+// -----------------------------------------------------------------------------
+
+func (tbl *Table) writeIntBatch(pts []IntPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.Int64 {
+		return ErrTableKind
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+		if uint64(len(pts[i].Tag)) > maxSeriesName {
+			return ErrTagTooLong
+		}
+	}
+	blk, err := tbl.reserveBatch(len(pts), 0)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		blk.pts = append(blk.pts, ingestPoint{s: tbl.resolveSeries(pts[i].Tag), TS: pts[i].Timestamp, Word: uint64(pts[i].Value)})
+	}
+	tbl.acceptBatch(blk, len(pts), 0)
+	return nil
+}
+
+func (tbl *Table) writeIntBatchRefs(pts []IntRefPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.Int64 {
+		return ErrTableKind
+	}
+	for i := range pts {
+		if pts[i].Ref.tbl != tbl || pts[i].Ref.s == nil {
+			return ErrInvalidSeriesRef
+		}
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+	}
+	blk, err := tbl.reserveBatch(len(pts), 0)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, TS: pts[i].Timestamp, Word: uint64(pts[i].Value)})
+	}
+	tbl.acceptBatch(blk, len(pts), 0)
+	return nil
+}
+
+func (tbl *Table) writeBoolBatch(pts []BoolPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.Bool {
+		return ErrTableKind
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+		if uint64(len(pts[i].Tag)) > maxSeriesName {
+			return ErrTagTooLong
+		}
+	}
+	blk, err := tbl.reserveBatch(len(pts), 0)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		var w uint64
+		if pts[i].Value {
+			w = 1
+		}
+		blk.pts = append(blk.pts, ingestPoint{s: tbl.resolveSeries(pts[i].Tag), TS: pts[i].Timestamp, Word: w})
+	}
+	tbl.acceptBatch(blk, len(pts), 0)
+	return nil
+}
+
+func (tbl *Table) writeBoolBatchRefs(pts []BoolRefPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.Bool {
+		return ErrTableKind
+	}
+	for i := range pts {
+		if pts[i].Ref.tbl != tbl || pts[i].Ref.s == nil {
+			return ErrInvalidSeriesRef
+		}
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+	}
+	blk, err := tbl.reserveBatch(len(pts), 0)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		var w uint64
+		if pts[i].Value {
+			w = 1
+		}
+		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, TS: pts[i].Timestamp, Word: w})
+	}
+	tbl.acceptBatch(blk, len(pts), 0)
+	return nil
+}
+
+func (tbl *Table) writeStringBatch(pts []StringPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.String {
+		return ErrTableKind
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	size := int64(len(pts)) * (int64(unsafe.Sizeof(ingestPoint{})) + stringHeaderBytes)
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+		if uint64(len(pts[i].Tag)) > maxSeriesName {
+			return ErrTagTooLong
+		}
+		if len(pts[i].Value) > MaxTextBytes {
+			return ErrTextTooLong
+		}
+		size += int64(len(pts[i].Value))
+	}
+	blk, err := tbl.reserveBatch(len(pts), size)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		blk.pts = append(blk.pts, ingestPoint{s: tbl.resolveSeries(pts[i].Tag), TS: pts[i].Timestamp})
+		// 复制独立副本，避免队列/内存表/旧查询快照长期钉住调用方大底层缓冲。
+		blk.texts = append(blk.texts, strings.Clone(pts[i].Value))
+	}
+	tbl.acceptBatch(blk, len(pts), size)
+	return nil
+}
+
+func (tbl *Table) writeStringBatchRefs(pts []StringRefPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	if tbl.kind != columncodec.String {
+		return ErrTableKind
+	}
+	for i := range pts {
+		if pts[i].Ref.tbl != tbl || pts[i].Ref.s == nil {
+			return ErrInvalidSeriesRef
+		}
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	size := int64(len(pts)) * (int64(unsafe.Sizeof(ingestPoint{})) + stringHeaderBytes)
+	for i := range pts {
+		if limit > 0 && pts[i].Timestamp < limit {
+			return ErrExpired
+		}
+		if pts[i].Timestamp < 0 {
+			return ErrNegativeTime
+		}
+		if len(pts[i].Value) > MaxTextBytes {
+			return ErrTextTooLong
+		}
+		size += int64(len(pts[i].Value))
+	}
+	blk, err := tbl.reserveBatch(len(pts), size)
+	if err != nil {
+		return err
+	}
+	for i := range pts {
+		blk.pts = append(blk.pts, ingestPoint{s: pts[i].Ref.s, TS: pts[i].Timestamp})
+		blk.texts = append(blk.texts, strings.Clone(pts[i].Value))
+	}
+	tbl.acceptBatch(blk, len(pts), size)
+	return nil
+}
+
+func (tbl *Table) writeValueBatchRefs(pts []ValueRefPoint) error {
+	if len(pts) == 0 {
+		return nil
+	}
+	if err := tbl.err(); err != nil {
+		return err
+	}
+	for i := range pts {
+		if pts[i].Ref.tbl != tbl || pts[i].Ref.s == nil {
+			return ErrInvalidSeriesRef
+		}
+	}
+	if err := tbl.waitWALBudget(); err != nil {
+		return err
+	}
+	limit := tbl.writeCutoff()
+	if tbl.kind == qvp.Structure {
+		tbl.schemaGate.RLock()
+		defer tbl.schemaGate.RUnlock()
+	}
+	if qvp.VariablePayload(tbl.kind) {
+		values := make([]string, len(pts))
+		schema := tbl.schema.Load()
+		var encoder compoundEncoder
+		var scratch []byte
+		size := int64(len(pts)) * (int64(unsafe.Sizeof(ingestPoint{})) + stringHeaderBytes)
+		for i, p := range pts {
+			if limit > 0 && p.Timestamp < limit {
+				return ErrExpired
+			}
+			if p.Timestamp < 0 {
+				return ErrNegativeTime
+			}
+			var v string
+			var err error
+			if tbl.kind == columncodec.String {
+				v, err = valueText(p.Value)
+			} else {
+				scratch, err = encoder.pack(schema, p.Value, scratch[:0])
+				if err == nil {
+					v = string(scratch)
+				}
+			}
+			if err != nil {
+				return fmt.Errorf("point %d: %w", i, err)
+			}
+			values[i] = v
+			size += int64(len(v))
+		}
+		blk, err := tbl.reserveBatch(len(pts), size)
+		if err != nil {
+			return err
+		}
+		for i, p := range pts {
+			blk.pts = append(blk.pts, ingestPoint{s: p.Ref.s, TS: p.Timestamp})
+			v := values[i]
+			if tbl.kind == columncodec.String {
+				v = strings.Clone(v)
+			}
+			blk.texts = append(blk.texts, v)
+		}
+		tbl.acceptBatch(blk, len(pts), size)
+		return nil
+	}
+	words := make([]uint64, len(pts))
+	for i, p := range pts {
+		if limit > 0 && p.Timestamp < limit {
+			return ErrExpired
+		}
+		if p.Timestamp < 0 {
+			return ErrNegativeTime
+		}
+		v, err := valueWord(tbl.kind, p.Value)
+		if err != nil {
+			return fmt.Errorf("point %d: %w", i, err)
+		}
+		words[i] = v
+	}
+	blk, err := tbl.reserveBatch(len(pts), 0)
+	if err != nil {
+		return err
+	}
+	for i, p := range pts {
+		blk.pts = append(blk.pts, ingestPoint{s: p.Ref.s, TS: p.Timestamp, Word: words[i]})
+	}
+	tbl.acceptBatch(blk, len(pts), 0)
 	return nil
 }

@@ -7,53 +7,33 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal"
 )
 
-// 本文件管理命名数据库 Database：持有 TABLES 登记表、共享日志协调器 dbJournal 与已打开的表。
+// 本文件管理命名数据库 Database 的内部生命周期：持有 TABLES 登记表、共享日志协调器 dbJournal 与已打开的表。
+// 对外公开方法（建表、取表、通用读写与查询）统一收口在 api_database.go。
 //
 // 生命周期与关键设计：
 //   - openDatabase 启动恢复只需扫描一次共享 WAL：
 //     - 冷表（没有未落盘日志）只校验 MANIFEST 与 SERIES 文件头，不加载 part 索引也不起后台协程；
 //     - 只有共享 WAL 中仍有未落盘记录的表才会按需 d.load(def) 打开引擎；
 //     - 若其中有启用 WriteBufferBytes 的定长表，首轮仅 validateOnly 校验，随后交由 replayBounded 二次有界回放。
-//   - 对外返回的 floatTableView / valueTableView 仅暴露表操作，不暴露 close 权；
-//     表的关闭与共享 WAL 的排干统一由 Database.close() 控制。
-//
-// 阅读顺序：公开接口与视图 → openDatabase 恢复流程 → 表加载与建表/取表 → 压力刷盘回调与 close。
-
-// FloatTable 是命名库内浮点表的对外操作句柄（语义由底层 Table 实现）。
-type FloatTable interface {
-	Write(tag string, ts int64, val float64) error
-	WriteRef(ref SeriesRef, ts int64, val float64) error
-	WriteBatch([]Point) error
-	PrepareTag(string) (SeriesRef, error)
-	PrepareTags([]string) ([]SeriesRef, error)
-	WriteBatchRefs([]RefPoint) error
-	Sync() error
-	Flush() error
-	Query(tag string, start, end int64) ([]Sample, error)
-	QueryLatest(tag string) (Sample, bool, error)
-	Expire(t int64) (int, error)
-	WriteBufferStats() WriteBufferStats
-	Stats() Stats
-	PartCount() int
-}
-
-// floatTableView 仅暴露 FloatTable 接口方法，防止调用方绕过 Database 直接关闭共享日志依赖的表。
-type floatTableView struct{ FloatTable }
+//   - 表的关闭与共享 WAL 的排干统一由 Database.close() 控制。
 
 // Database 代表一个命名数据库。
 type Database struct {
-	mu       sync.Mutex
-	dir      string
-	opts     Options
-	registry *namedRegistry
-	journal  *dbJournal
-	open     map[uint32]*Table
-	closed   bool
+	mu         sync.Mutex
+	dir        string
+	opts       Options
+	registry   *namedRegistry
+	journal    *dbJournal
+	open       map[uint32]*Table
+	byName     sync.Map // 热点表名 -> *Table 缓存，减少通用 db.Write 抢 d.mu
+	closed     bool
+	closedFlag atomic.Bool
 }
 
 // -----------------------------------------------------------------------------
@@ -199,35 +179,8 @@ func (d *Database) load(def catalogDefinition) (*Table, error) {
 }
 
 // -----------------------------------------------------------------------------
-// 建表与取表
+// 内部建表与表查找（公开方法见 api_database.go）
 // -----------------------------------------------------------------------------
-
-// CreateFloatTable 创建浮点表；precision 为 0 表示无损，1–19 表示十进制小数位。
-// 精度与分区时长会持久化到 TABLES 并在重开时恢复。
-func (d *Database) CreateFloatTable(name string, precision int) (FloatTable, error) {
-	t, err := d.createTable(name, FloatKind, precision, nil)
-	if err != nil {
-		return nil, err
-	}
-	return floatTableView{t}, nil
-}
-
-// CreateTable 创建任意标量/动态表；浮点表会沿用 Store 的 Options.FloatPrecision（需显式指定请用 CreateFloatTable）。
-func (d *Database) CreateTable(name string, logical TableKind) (ValueTable, error) {
-	kind, err := logical.codecKind()
-	if err != nil {
-		return nil, err
-	}
-	precision := 0
-	if logical == FloatKind {
-		precision = d.opts.FloatPrecision
-	}
-	t, err := d.createTable(name, logical, precision, nil)
-	if err != nil {
-		return nil, err
-	}
-	return valueTableView{t, kind}, nil
-}
 
 func (d *Database) createTable(name string, logical TableKind, precision int, fields []Field) (*Table, error) {
 	d.mu.Lock()
@@ -272,24 +225,6 @@ func (d *Database) createTable(name string, logical TableKind, precision int, fi
 		return nil, err
 	}
 	return t, nil
-}
-
-// FloatTable 打开已存在的浮点表句柄。
-func (d *Database) FloatTable(name string) (FloatTable, error) {
-	t, err := d.table(name, FloatKind)
-	if err != nil {
-		return nil, err
-	}
-	return floatTableView{t}, nil
-}
-
-// Table 打开已存在的表句柄（返回值类型跟随建表时的声明类型）。
-func (d *Database) Table(name string) (ValueTable, error) {
-	t, err := d.table(name, "")
-	if err != nil {
-		return nil, err
-	}
-	return valueTableView{t, t.kind}, nil
 }
 
 func (d *Database) table(name string, want TableKind) (*Table, error) {
@@ -340,9 +275,11 @@ func (d *Database) flushTableByID(id uint32) error {
 }
 
 func (d *Database) close() error {
+	d.closedFlag.Store(true)
 	d.mu.Lock()
 	d.closed = true
 	tables := d.open
+	d.byName.Clear()
 	d.mu.Unlock()
 	// 先停掉压力刷盘与周期同步协程，再依次关闭各表，最后关共享日志和 TABLES 锁。
 	d.journal.stopPressure()

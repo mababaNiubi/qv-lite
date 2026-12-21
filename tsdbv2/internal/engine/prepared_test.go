@@ -310,8 +310,12 @@ func TestPreparedManagedFloatTable(t *testing.T) {
 	if intTable == nil {
 		t.Fatal("int table was not opened")
 	}
-	if _, err := intTable.PrepareTags([]string{"pump"}); !errors.Is(err, ErrPreparedNotFloat) {
-		t.Errorf("prepare on int table: %v, want ErrPreparedNotFloat", err)
+	intRefs, err := intTable.PrepareTags([]string{"pump"})
+	if err != nil {
+		t.Fatalf("prepare on int table: %v", err)
+	}
+	if err := intTable.WriteBatchRefs([]RefPoint{{Ref: intRefs[0], Timestamp: 1, Value: 20.5}}); !errors.Is(err, ErrPreparedNotFloat) {
+		t.Errorf("float WriteBatchRefs on int table: %v, want ErrPreparedNotFloat", err)
 	}
 	refs, err := table.PrepareTags([]string{"pump"})
 	if err != nil {

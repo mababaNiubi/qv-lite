@@ -223,8 +223,12 @@ func TestWriteRefManagedTables(t *testing.T) {
 	if intTable == nil {
 		t.Fatal("int table was not opened")
 	}
-	if _, err := intTable.PrepareTags([]string{"pump"}); !errors.Is(err, ErrPreparedNotFloat) {
-		t.Errorf("prepare on int table: %v, want ErrPreparedNotFloat", err)
+	intRefs, err := intTable.PrepareTags([]string{"pump"})
+	if err != nil {
+		t.Fatalf("prepare on int table: %v", err)
+	}
+	if err := intTable.WriteRef(intRefs[0], 1, 20.5); !errors.Is(err, ErrPreparedNotFloat) {
+		t.Errorf("float WriteRef on int table: %v, want ErrPreparedNotFloat", err)
 	}
 	refs, err := floatTable.PrepareTags([]string{"pump"})
 	if err != nil {

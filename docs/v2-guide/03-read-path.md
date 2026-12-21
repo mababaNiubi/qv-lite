@@ -1,6 +1,6 @@
 # 03 查询全流程
 
-V2 只提供两类查询：**按时间闭区间查范围 `Query(tag, start, end)`** 和 **查最新一条 `QueryLatest(tag)`**。代码非常集中，主要在 [table_query.go](../../tsdbv2/internal/engine/table_query.go)、[query_merge.go](../../tsdbv2/internal/engine/query_merge.go)、[table_latest.go](../../tsdbv2/internal/engine/table_latest.go)、[part_reader.go](../../tsdbv2/internal/engine/part_reader.go) 和 [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go)。
+V2 提供**范围查询 `Query` / `QueryWithOptions`**、**自然时间桶窗口聚合 `QueryWindow`**、**全区间单次扫描聚合 `Aggregate`** 和 **末值查询 `QueryLatest`**（公开门面收口在 [api_query.go](../../tsdbv2/internal/engine/api_query.go)、[api_tables.go](../../tsdbv2/internal/engine/api_tables.go)、[api_database.go](../../tsdbv2/internal/engine/api_database.go)）。底层实现在 [table_query.go](../../tsdbv2/internal/engine/table_query.go)、[query_merge.go](../../tsdbv2/internal/engine/query_merge.go)、[query_scan.go](../../tsdbv2/internal/engine/query_scan.go)、[query_filter.go](../../tsdbv2/internal/engine/query_filter.go)、[query_aggregate.go](../../tsdbv2/internal/engine/query_aggregate.go)、[table_latest.go](../../tsdbv2/internal/engine/table_latest.go)、[part_reader.go](../../tsdbv2/internal/engine/part_reader.go) 和 [table_snapshot.go](../../tsdbv2/internal/engine/table_snapshot.go)。
 
 ## 1. 两类查询共享的开场 4 步
 

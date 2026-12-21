@@ -45,7 +45,13 @@ import (
 //	  table_latest.go              末值查询 QueryLatest 与内存优先短路
 //	  table_snapshot.go            无锁读快照的引用计数与视图切换
 //	  table_memtable.go            对 memtable.Table 的轻量封装 (tableBuffer)
-//	  table_view.go                对外 ValueTable 视图与值类型转换边界
+//	对外统一门面与查询内核：
+//	  api_database.go              库级统一门面（建表/取表/通用按表名读写、条件与聚合查询）
+//	  api_tables.go                表级统一门面（5 个对称表句柄、点/样本/预解析类型与 Variant 转换边界）
+//	  api_query.go                 条件过滤与聚合查询统一门面（QueryOptions / Filter / AggregateFunc）
+//	  query_scan.go                按分区流式归并扫描（支持 ctx 取消与提前中止）
+//	  query_filter.go              过滤条件预编译（标量表零装箱快路径 + 结构表点号路径）
+//	  query_aggregate.go           全区间聚合 Aggregate 与自然时间桶窗口聚合 QueryWindow
 //
 //	生命周期：
 //	  table_recovery.go            表级启动恢复、损坏 part 隔离 (*.bad) 与暂存文件清理
@@ -61,20 +67,8 @@ import (
 //  7. merge.mu    只保护异步合并待处理分区集、running/closing 与背压条件变量；绝不在持有它时拿 mergeMu/filesMu/write.mu/ingest.mu/flush.mu
 //  8. view.mu     只做 snapshot 指针切换和 refs++，耗时极短
 //
+// 公开门面与点/样本类型见 api_database.go、api_tables.go、api_query.go；
 // 共享 WAL 的写入、同步与段回收统一由所属 Database 的 dbJournal 协调。
-
-// Point 是写入浮点表的单个采样点。
-type Point struct {
-	Tag       string
-	Timestamp int64 // Unix 纪元起的非负纳秒时间戳
-	Value     float64
-}
-
-// Sample 是从浮点表读出的单个采样点。
-type Sample struct {
-	Tms int64
-	V   float64
-}
 
 var (
 	ErrTagNotFound       = errors.New("tsdbv2: tag not found")

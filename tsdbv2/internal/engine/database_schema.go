@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"time"
 	"unicode/utf8"
@@ -38,24 +37,7 @@ type TableDefinition struct {
 	Fields            []Field
 }
 
-// DescribeTable 返回表定义的独立副本，无需打开表，也不等待写入、刷盘或合并。
-func (d *Database) DescribeTable(name string) (TableDefinition, error) {
-	d.mu.Lock()
-	if d.closed {
-		d.mu.Unlock()
-		return TableDefinition{}, ErrClosed
-	}
-	def, ok := d.registry.entries[name]
-	d.mu.Unlock()
-	if !ok {
-		return TableDefinition{}, ErrCatalogNotFound
-	}
-	return TableDefinition{
-		Name: def.Name, Kind: TableKind(def.Kind), Revision: def.Schema,
-		FloatPrecision: def.Precision, PartitionInterval: def.Partition,
-		Fields: publicFields(def.Fields),
-	}, nil
-}
+// DescribeTable 的公开入口已收口至 api_database.go。
 
 func publicFields(fields []Field) []Field {
 	out := slices.Clone(fields)
@@ -166,60 +148,4 @@ func appendFieldsAt(old, added []Field, rev uint32, depth int, active map[*Field
 		}
 	}
 	return out, nil
-}
-
-// CreateStructureTable 在返回写句柄前持久化初始结构模式（允许空模式，后续再 AddFields 扩展）。
-func (d *Database) CreateStructureTable(name string, fields []Field) (ValueTable, error) {
-	initial, err := extendFields(nil, fields, 1)
-	if err != nil {
-		return nil, err
-	}
-	t, err := d.createTable(name, StructureKind, 0, initial)
-	if err != nil {
-		return nil, err
-	}
-	return valueTableView{t, qvp.Structure}, nil
-}
-
-// AddFields 在线给结构表追加可选字段（嵌套结构传原有父字段名并只填新增子字段）。
-//
-// 关键顺序（确保旧 WAL 记录与旧数据区绝不串用新字段编号）：
-//  1. 拿单表 schemaGate.Lock() 阻止新的结构写批进入（不影响同库其他表与压力刷盘）；
-//  2. 调 waitIngest() 等所有旧版本批次写完 WAL 并发布；
-//  3. 同步追加增量记录到 TABLES 并递增 Revision；
-//  4. 原子更新 partStore.schemaRevision 与 Table.schema，释放写锁。
-func (d *Database) AddFields(name string, fields []Field) error {
-	if len(fields) == 0 {
-		return fmt.Errorf("%w: empty addition", ErrFieldDefinition)
-	}
-	t, err := d.table(name, StructureKind)
-	if err != nil {
-		return err
-	}
-	t.schemaGate.Lock()
-	defer t.schemaGate.Unlock()
-	old := t.schema.Load()
-	if old.Revision == math.MaxUint32 {
-		return fmt.Errorf("%w: exhausted schema revisions", ErrFieldDefinition)
-	}
-	rev := old.Revision + 1
-	merged, err := extendFields(old.Fields, fields, rev)
-	if err != nil {
-		return err
-	}
-	next := schemaFor(StructureKind, rev, merged)
-	if err = t.waitIngest(); err != nil {
-		return err
-	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.closed {
-		return ErrClosed
-	}
-	if err = d.registry.extend(name, rev, fields, merged); err != nil {
-		return err
-	}
-	t.parts.schemaRevision.Store(rev)
-	t.schema.Store(next)
-	return nil
 }

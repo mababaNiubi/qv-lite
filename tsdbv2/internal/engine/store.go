@@ -38,6 +38,41 @@ type databaseSlot struct {
 	closed bool
 }
 
+// DefaultDatabaseName 是单库直开入口 Open 默认打开或创建的库名。
+const DefaultDatabaseName = "default"
+
+// DB 是单库直开入口返回的轻量封装，直接内嵌 *Database 并托管底层单库 Store 的关闭。
+type DB struct {
+	*Database
+	store *Store
+}
+
+// Open 打开或初始化一个单库嵌入式实例（内部自动管理 DefaultDatabaseName 库）。
+// 需要一实例多库时，请改用 OpenStore。
+func Open(dir string, opts Options) (*DB, error) {
+	s, err := OpenStore(dir, opts)
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.Database(DefaultDatabaseName)
+	if errors.Is(err, ErrCatalogNotFound) {
+		d, err = s.CreateDatabase(DefaultDatabaseName)
+	}
+	if err != nil {
+		_ = s.Close()
+		return nil, err
+	}
+	return &DB{Database: d, store: s}, nil
+}
+
+// Close 排干并关闭底层默认库及其共享日志，最后释放实例独占锁。
+func (db *DB) Close() error {
+	if db == nil || db.store == nil {
+		return ErrClosed
+	}
+	return db.store.Close()
+}
+
 // OpenStore 打开多库多表根目录；若目录为空则初始化新的 CATALOG 文件。
 func OpenStore(dir string, opts Options) (*Store, error) {
 	if opts.WriteBufferBytes != 0 && opts.WriteBufferBytes < 64<<10 {

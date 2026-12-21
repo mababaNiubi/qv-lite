@@ -1,8 +1,8 @@
 // Package tsdbv2 提供嵌入式时序存储。
 //
 // 本文件是外部调用方的唯一公开总入口，按 4 段重导出全部类型、常量与错误：
-//  1. 实例与库（Store / Database / OpenStore / DefaultTableName）
-//  2. 表句柄与各类型点/样本（ValueTable / FloatTable / IntTable / BoolTable / StringTable）
+//  1. 实例与库（Open / DB / OpenStore / Store / Database / DefaultDatabaseName / DefaultTableName）
+//  2. 表定义、预解析句柄与各类型点/样本（对外不暴露任何表句柄，所有操作统一经由 DB / Database）
 //  3. 条件过滤与聚合查询（QueryOptions / Condition / LogicalCondition / AggregateFunc）
 //  4. 配置、统计与错误
 package tsdbv2
@@ -14,11 +14,21 @@ import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine"
 // -----------------------------------------------------------------------------
 
 type (
+	DB       = engine.DB       // 单库直开实例（内嵌 *Database 并托管单库 Store 生命周期）。
 	Store    = engine.Store    // 多库实例及其资源所有者。
-	Database = engine.Database // 持有库级共享 WAL 的命名库，提供按表名通用读写/查询及强类型表获取。
+	Database = engine.Database // 唯一操作门面：持有库级共享 WAL，统一管控建表、读写、查询与维护。
 )
 
-const DefaultTableName = engine.DefaultTableName // 通用入口传空表名 "" 时使用的默认动态表名。
+const (
+	DefaultDatabaseName = engine.DefaultDatabaseName // 单库直开入口 Open 使用的默认库名。
+	DefaultTableName    = engine.DefaultTableName    // 通用入口传空表名 "" 时使用的默认动态表名。
+)
+
+// Open 打开或初始化一个单库嵌入式实例；调用者通过 DB.Close 统一排干并释放资源。
+// 需要一实例多库时，请改用 OpenStore。
+func Open(dir string, opts Options) (*DB, error) {
+	return engine.Open(dir, opts)
+}
 
 // OpenStore 打开多库多表实例。调用者通过 Store.Close 统一关闭库表。
 func OpenStore(dir string, opts Options) (*Store, error) {
@@ -26,20 +36,14 @@ func OpenStore(dir string, opts Options) (*Store, error) {
 }
 
 // -----------------------------------------------------------------------------
-// 2. 表句柄与各类型点/样本
+// 2. 表定义、预解析句柄与各类型点/样本
 // -----------------------------------------------------------------------------
 
 type (
 	TableKind       = engine.TableKind       // 表的逻辑值类型。
 	Field           = engine.Field           // 结构表的字段定义。
 	TableDefinition = engine.TableDefinition // 保存于库目录中的表定义。
-	SeriesRef       = engine.SeriesRef       // 当前打开的表内预解析序列句柄（全类型通用，重开后失效）。
-
-	FloatTable  = engine.FloatTable  // 浮点表原生零装箱句柄。
-	IntTable    = engine.IntTable    // 整数表原生零装箱句柄。
-	BoolTable   = engine.BoolTable   // 布尔表原生零装箱句柄。
-	StringTable = engine.StringTable // 字符串表原生零装箱句柄。
-	ValueTable  = engine.ValueTable  // 通用 Variant 表句柄（覆盖全部 6 种类型）。
+	SeriesRef       = engine.SeriesRef       // 不透明预解析序列句柄（仍须传回所属 Database 调用，重开后失效）。
 
 	Point    = engine.Point    // 浮点表写入点。
 	Sample   = engine.Sample   // 浮点表读取点。
@@ -157,19 +161,19 @@ var (
 	ErrNegativeTime       = engine.ErrNegativeTime
 	ErrPartitionInterval  = engine.ErrPartitionInterval
 	ErrPreparedNotFloat   = engine.ErrPreparedNotFloat
-	ErrQueryLimitExceeded = engine.ErrQueryLimitExceeded
-	ErrStructureTooLong   = engine.ErrStructureTooLong
-	ErrTableInUse         = engine.ErrTableInUse
-	ErrTableKind          = engine.ErrTableKind
-	ErrTagNotFound        = engine.ErrTagNotFound
-	ErrTagTooLong         = engine.ErrTagTooLong
-	ErrTextTooLong        = engine.ErrTextTooLong
-	ErrUnknownField       = engine.ErrUnknownField
+	ErrQueryLimitExceeded     = engine.ErrQueryLimitExceeded
+	ErrStructureTooLong       = engine.ErrStructureTooLong
+	ErrTableInUse             = engine.ErrTableInUse
+	ErrTableKind              = engine.ErrTableKind
+	ErrTagNotFound            = engine.ErrTagNotFound
+	ErrTagTooLong             = engine.ErrTagTooLong
+	ErrTextTooLong            = engine.ErrTextTooLong
+	ErrUnknownField           = engine.ErrUnknownField
 	ErrUnsupportedPartVersion = engine.ErrUnsupportedPartVersion
 	ErrUnsupportedWALFormat   = engine.ErrUnsupportedWALFormat
-	ErrValueType          = engine.ErrValueType
-	ErrWALFrameTooLarge   = engine.ErrWALFrameTooLarge
-	ErrWALSequence        = engine.ErrWALSequence
-	ErrWriteBatchTooLarge = engine.ErrWriteBatchTooLarge
-	ErrWriteBufferOptions = engine.ErrWriteBufferOptions
+	ErrValueType              = engine.ErrValueType
+	ErrWALFrameTooLarge       = engine.ErrWALFrameTooLarge
+	ErrWALSequence            = engine.ErrWALSequence
+	ErrWriteBatchTooLarge     = engine.ErrWriteBatchTooLarge
+	ErrWriteBufferOptions     = engine.ErrWriteBufferOptions
 )

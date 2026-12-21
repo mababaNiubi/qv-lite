@@ -27,36 +27,33 @@ func TestStoreRecoveryInterleavedDatabases(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		a, err := west.CreateFloatTable("meters", 0)
-		if err != nil {
+		if err := west.CreateFloatTable("meters", 0); err != nil {
 			t.Fatal(err)
 		}
-		b, err := west.CreateFloatTable("state", 2)
-		if err != nil {
+		if err := west.CreateFloatTable("state", 2); err != nil {
 			t.Fatal(err)
 		}
-		c, err := east.CreateFloatTable("meters", 0)
-		if err != nil {
+		if err := east.CreateFloatTable("meters", 0); err != nil {
 			t.Fatal(err)
 		}
-		write := func(tab FloatTable, ts int64, v float64) {
+		write := func(d *Database, name string, ts int64, v float64) {
 			t.Helper()
-			if err := tab.Write("pump", ts, v); err != nil {
+			if err := d.WriteFloat(name, "pump", ts, v); err != nil {
 				t.Fatal(err)
 			}
-			if err := tab.Sync(); err != nil {
+			if err := d.Sync(); err != nil {
 				t.Fatal(err)
 			}
 		}
-		write(a, 1, 10)
-		write(b, 0, 999)
-		write(b, 1, 12.345)
-		if _, err := b.Expire(1); err != nil {
+		write(west, "meters", 1, 10)
+		write(west, "state", 0, 999)
+		write(west, "state", 1, 12.345)
+		if _, err := west.Expire("state", 1); err != nil {
 			t.Fatal(err)
 		}
-		write(a, 2, 20)
-		write(c, 1, 100)
-		if err := a.Flush(); err != nil {
+		write(west, "meters", 2, 20)
+		write(east, "meters", 1, 100)
+		if err := west.Flush("meters"); err != nil {
 			t.Fatal(err)
 		}
 		os.Exit(29) // B and C still depend on their respective shared journals.
@@ -88,15 +85,11 @@ func TestStoreRecoveryInterleavedDatabases(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tab, err := db.FloatTable(tc.table)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := tab.Query("pump", 0, 100)
+			got, err := db.QueryFloat(tc.table, "pump", 0, 100)
 			if err != nil || !slices.Equal(got, tc.want) {
 				t.Fatalf("%s/%s reopen %d = %v, %v; want %v", tc.db, tc.table, attempt, got, err, tc.want)
 			}
-			last, ok, err := tab.QueryLatest("pump")
+			last, ok, err := db.QueryLatestFloat(tc.table, "pump")
 			if err != nil || !ok || last != tc.want[len(tc.want)-1] {
 				t.Fatalf("%s/%s latest = %+v, %v, %v", tc.db, tc.table, last, ok, err)
 			}
@@ -127,10 +120,10 @@ func TestStoreCatalogOwnershipAndIncompleteCopy(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := d.CreateFloatTable("temperature", 0); err != nil {
+		if err := d.CreateFloatTable("temperature", 0); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := d.CreateFloatTable("temperature", 0); !errors.Is(err, ErrCatalogExists) {
+		if err := d.CreateFloatTable("temperature", 0); !errors.Is(err, ErrCatalogExists) {
 			t.Fatal(err)
 		}
 	}
@@ -156,11 +149,7 @@ func TestStoreCatalogOwnershipAndIncompleteCopy(t *testing.T) {
 	if len(d.open) != 0 {
 		t.Fatal("clean cold table opened eagerly")
 	}
-	tab, err := d.FloatTable("temperature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = tab.Write("tag", 1, 1); err != nil {
+	if err = d.WriteFloat("temperature", "tag", 1, 1); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -277,11 +266,10 @@ func TestStoreRejectsColdTableWithIncompleteSeries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := d.CreateFloatTable("meter", 0)
-	if err != nil {
+	if err = d.CreateFloatTable("meter", 0); err != nil {
 		t.Fatal(err)
 	}
-	if err = table.Write("pressure", 42, 1); err != nil {
+	if err = d.WriteFloat("meter", "pressure", 42, 1); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.Close(); err != nil {

@@ -36,9 +36,9 @@ func TestFixedIntegerText(t *testing.T) {
 func TestStoreTypedLifecycle(t *testing.T) {
 	const childDir = "QV2_FIXED_TYPE_CRASH_DIR"
 	opts := Options{Sync: Synced, SyncInterval: time.Hour, FlushInterval: -1, MaxParts: 1}
-	check := func(tab ValueTable, counts bool, second bool) {
+	check := func(d *Database, name string, counts bool, second bool) {
 		t.Helper()
-		got, err := tab.Query("pump", 0, 10)
+		got, err := d.Query(name, "pump", 0, 10)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -73,7 +73,7 @@ func TestStoreTypedLifecycle(t *testing.T) {
 				}
 			}
 		}
-		last, ok, err := tab.QueryLatest("pump")
+		last, ok, err := d.QueryLatest(name, "pump")
 		if err != nil || !ok || last.Tms != got[n-1].Tms || last.Value.Type() != got[n-1].Value.Type() || last.Value.AsString() != got[n-1].Value.AsString() {
 			t.Fatalf("latest mismatch: %+v, %t, %v", last, ok, err)
 		}
@@ -87,52 +87,48 @@ func TestStoreTypedLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		a, err := d.CreateTable("count", IntKind)
-		if err != nil {
+		if err = d.CreateTable("count", IntKind); err != nil {
 			t.Fatal(err)
 		}
-		b, err := d.CreateTable("switch", BoolKind)
-		if err != nil {
+		if err = d.CreateTable("switch", BoolKind); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = d.FloatTable("count"); !errors.Is(err, ErrTableKind) {
-			t.Fatal("float handle to integer table", err)
+		if err = d.WriteFloat("count", "pump", 1, 1.0); !errors.Is(err, ErrTableKind) {
+			t.Fatal("float write to integer table", err)
 		}
-		if err = a.WriteBatch([]ValuePoint{{"pump", 2, variant.NewInt64(math.MaxInt64)}, {"pump", 1, variant.NewInt64(math.MinInt64)}}); err != nil {
+		if err = d.WriteBatch("count", []ValuePoint{{"pump", 2, variant.NewInt64(math.MaxInt64)}, {"pump", 1, variant.NewInt64(math.MinInt64)}}); err != nil {
 			t.Fatal(err)
 		}
-		if err = b.WriteBatch([]ValuePoint{{"pump", 2, variant.NewBool(true)}, {"pump", 1, variant.NewBool(false)}}); err != nil {
+		if err = d.WriteBatch("switch", []ValuePoint{{"pump", 2, variant.NewBool(true)}, {"pump", 1, variant.NewBool(false)}}); err != nil {
 			t.Fatal(err)
 		}
-		check(a, true, false)
-		check(b, false, false)
-		for _, tab := range []ValueTable{a, b} {
-			if err = tab.Flush(); err != nil {
+		check(d, "count", true, false)
+		check(d, "switch", false, false)
+		for _, name := range []string{"count", "switch"} {
+			if err = d.Flush(name); err != nil {
 				t.Fatal(err)
 			}
 		}
-		check(a, true, false)
-		check(b, false, false)
-		if err = a.WriteBatch([]ValuePoint{{"pump", 3, variant.NewUInt64(math.MaxInt64)}, {"pump", 2, variant.NewString("9007199254740993")}}); err != nil {
+		check(d, "count", true, false)
+		check(d, "switch", false, false)
+		if err = d.WriteBatch("count", []ValuePoint{{"pump", 3, variant.NewUInt64(math.MaxInt64)}, {"pump", 2, variant.NewString("9007199254740993")}}); err != nil {
 			t.Fatal(err)
 		}
-		if err = b.WriteBatch([]ValuePoint{{"pump", 3, variant.NewUInt64(math.MaxUint64)}, {"pump", 2, variant.NewString("false")}}); err != nil {
+		if err = d.WriteBatch("switch", []ValuePoint{{"pump", 3, variant.NewUInt64(math.MaxUint64)}, {"pump", 2, variant.NewString("false")}}); err != nil {
 			t.Fatal(err)
 		}
-		err = a.WriteBatch([]ValuePoint{{"pump", 4, variant.NewInt64(7)}, {"pump", 5, variant.NewUInt64(math.MaxUint64)}})
+		err = d.WriteBatch("count", []ValuePoint{{"pump", 4, variant.NewInt64(7)}, {"pump", 5, variant.NewUInt64(math.MaxUint64)}})
 		if !errors.Is(err, ErrIntegerRange) {
 			t.Fatalf("overflow response: %v", err)
 		}
-		err = b.WriteBatch([]ValuePoint{{"pump", 4, variant.NewBool(true)}, {"pump", 5, variant.NewString("maybe")}})
+		err = d.WriteBatch("switch", []ValuePoint{{"pump", 4, variant.NewBool(true)}, {"pump", 5, variant.NewString("maybe")}})
 		if !errors.Is(err, ErrValueType) {
 			t.Fatalf("invalid boolean response: %v", err)
 		}
-		check(a, true, true)
-		check(b, false, true)
-		for _, tab := range []ValueTable{a, b} {
-			if err = tab.Sync(); err != nil {
-				t.Fatal(err)
-			}
+		check(d, "count", true, true)
+		check(d, "switch", false, true)
+		if err = d.Sync(); err != nil {
+			t.Fatal(err)
 		}
 		os.Exit(31)
 	}
@@ -159,19 +155,15 @@ func TestStoreTypedLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, name := range []string{"count", "switch"} {
-			tab, err := d.Table(name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			check(tab, name == "count", true)
+			check(d, name, name == "count", true)
 			if round == 0 {
-				if err = tab.Flush(); err != nil {
+				if err = d.Flush(name); err != nil {
 					t.Fatal(err)
 				}
 				if st := d.open[d.registry.entries[name].ID].Stats(); st.Merges != 1 {
 					t.Fatalf("expected merged %s extent: %+v", name, st)
 				}
-				check(tab, name == "count", true)
+				check(d, name, name == "count", true)
 			}
 		}
 		if err = s.Close(); err != nil {

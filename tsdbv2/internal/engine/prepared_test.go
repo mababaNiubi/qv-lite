@@ -8,8 +8,6 @@ import (
 	"slices"
 	"testing"
 	"time"
-
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 )
 
 func TestPreparedWriteMatchesBatch(t *testing.T) {
@@ -294,44 +292,34 @@ func TestPreparedManagedFloatTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := database.CreateFloatTable("temperature", 2)
-	if err != nil {
+	if err := database.CreateFloatTable("temperature", 2); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.CreateTable("counter", IntKind); err != nil {
+	if err := database.CreateTable("counter", IntKind); err != nil {
 		t.Fatal(err)
 	}
-	var intTable *Table
-	for _, candidate := range database.open {
-		if candidate.kind == columncodec.Int64 {
-			intTable = candidate
-		}
-	}
-	if intTable == nil {
-		t.Fatal("int table was not opened")
-	}
-	intRefs, err := intTable.PrepareTags([]string{"pump"})
+	intRefs, err := database.PrepareTags("counter", []string{"pump"})
 	if err != nil {
 		t.Fatalf("prepare on int table: %v", err)
 	}
-	if err := intTable.WriteBatchRefs([]RefPoint{{Ref: intRefs[0], Timestamp: 1, Value: 20.5}}); !errors.Is(err, ErrPreparedNotFloat) {
-		t.Errorf("float WriteBatchRefs on int table: %v, want ErrPreparedNotFloat", err)
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: intRefs[0], Timestamp: 1, Value: 20.5}}); !errors.Is(err, ErrPreparedNotFloat) {
+		t.Errorf("float WriteFloatBatchRefs on int table: %v, want ErrPreparedNotFloat", err)
 	}
-	refs, err := table.PrepareTags([]string{"pump"})
+	refs, err := database.PrepareTags("temperature", []string{"pump"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 1, Value: 20.5}}); err != nil {
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 1, Value: 20.5}}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := table.Query("pump", 0, 2); err != nil || !slices.Equal(got, []Sample{{1, 20.5}}) {
+	if got, err := database.QueryFloat("temperature", "pump", 0, 2); err != nil || !slices.Equal(got, []Sample{{1, 20.5}}) {
 		t.Fatalf("managed float rows: %v, %v", got, err)
 	}
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
 	s = nil
-	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); !errors.Is(err, ErrClosed) {
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); !errors.Is(err, ErrClosed) {
 		t.Errorf("managed ref after store close: %v, want ErrClosed", err)
 	}
 
@@ -343,21 +331,17 @@ func TestPreparedManagedFloatTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err = database.FloatTable("temperature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); !errors.Is(err, ErrInvalidSeriesRef) {
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); !errors.Is(err, ErrInvalidSeriesRef) {
 		t.Errorf("managed ref after reopen: %v, want ErrInvalidSeriesRef", err)
 	}
-	refs, err = table.PrepareTags([]string{"pump"})
+	refs, err = database.PrepareTags("temperature", []string{"pump"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); err != nil {
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: refs[0], Timestamp: 2, Value: 21}}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := table.Query("pump", 0, 3); err != nil || !slices.Equal(got, []Sample{{1, 20.5}, {2, 21}}) {
+	if got, err := database.QueryFloat("temperature", "pump", 0, 3); err != nil || !slices.Equal(got, []Sample{{1, 20.5}, {2, 21}}) {
 		t.Fatalf("reopened managed rows: %v, %v", got, err)
 	}
 }
@@ -374,8 +358,7 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := database.CreateFloatTable("temperature", 2)
-	if err != nil {
+	if err := database.CreateFloatTable("temperature", 2); err != nil {
 		t.Fatal(err)
 	}
 	const tags = 100
@@ -383,14 +366,14 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 	for i := range names {
 		names[i] = tagN(i)
 	}
-	refs, err := table.PrepareTags(names)
+	refs, err := database.PrepareTags("temperature", names)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The first published block references ids 50, 3, 99 and a later
 	// incremental id. The prepared ids in between have no points yet and
 	// must still be declared in order.
-	extra, err := table.PrepareTag(tagN(100))
+	extra, err := database.PrepareTag("temperature", tagN(100))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,14 +382,14 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 		points = append(points, RefPoint{Ref: refs[i], Timestamp: testBase + int64(i), Value: float64(i)})
 	}
 	points = append(points, RefPoint{Ref: extra, Timestamp: testBase + 100, Value: 100})
-	if err := table.WriteBatchRefs(points); err != nil {
+	if err := database.WriteFloatBatchRefs(points); err != nil {
 		t.Fatal(err)
 	}
-	check := func(table FloatTable, stage string) {
+	check := func(db *Database, stage string) {
 		t.Helper()
 		for _, i := range []int{50, 3, 99, 100} {
 			tag := tagN(i)
-			got, err := table.Query(tag, 0, 1<<62)
+			got, err := db.QueryFloat("temperature", tag, 0, 1<<62)
 			if err != nil {
 				t.Fatalf("%s: %s: %v", stage, tag, err)
 			}
@@ -416,7 +399,7 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 			}
 		}
 	}
-	check(table, "memtable")
+	check(database, "memtable")
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -428,11 +411,7 @@ func TestPreparedManagedTagGaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err = database.FloatTable("temperature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	check(table, "reopened")
+	check(database, "reopened")
 }
 
 func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
@@ -446,8 +425,7 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := database.CreateFloatTable("temperature", 2)
-	if err != nil {
+	if err := database.CreateFloatTable("temperature", 2); err != nil {
 		t.Fatal(err)
 	}
 	const tags = 1000
@@ -455,31 +433,27 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 	for i := range names {
 		names[i] = tagN(i)
 	}
-	refs, err := table.PrepareTags(names)
+	refs, err := database.PrepareTags("temperature", names)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Reference only the last prepared id. The shared WAL must declare every
 	// name in between so recovery can rebuild the catalog in id order.
-	if err := table.WriteBatchRefs([]RefPoint{{Ref: refs[tags-1], Timestamp: testBase, Value: 1.5}}); err != nil {
+	if err := database.WriteFloatBatchRefs([]RefPoint{{Ref: refs[tags-1], Timestamp: testBase, Value: 1.5}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := table.Sync(); err != nil {
+	if err := database.Sync(); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := table.Query(names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
+	if got, err := database.QueryFloat("temperature", names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
 		t.Fatalf("before crash: %v, %v", got, err)
 	}
 
 	// Drop the table without a checkpoint, leaving the accepted batch only in
 	// the shared WAL. Capture the engine before Store.Close tears it down.
-	view, ok := table.(floatTableView)
-	if !ok {
-		t.Fatalf("table handle type %T", table)
-	}
-	engine, ok := view.FloatTable.(*Table)
-	if !ok {
-		t.Fatalf("table engine type %T", view.FloatTable)
+	engine, err := database.table("temperature", FloatKind)
+	if err != nil {
+		t.Fatal(err)
 	}
 	engine.abandon()
 	_ = s.Close()
@@ -493,11 +467,7 @@ func TestPreparedManagedTagGapsRecoverFromWAL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err = database.FloatTable("temperature")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := table.Query(names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
+	if got, err := database.QueryFloat("temperature", names[tags-1], 0, 1<<62); err != nil || !slices.Equal(got, []Sample{{testBase, 1.5}}) {
 		t.Fatalf("after WAL recovery: %v, %v", got, err)
 	}
 }

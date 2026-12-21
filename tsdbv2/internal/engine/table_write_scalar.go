@@ -9,7 +9,7 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-// 本文件是 ValueTable 的写入分发入口（writeValueBatch），并实现定长标量表（Int64 / Bool）的 WAL 子帧编解码；
+// 本文件是通用 Variant 表的写入分发入口（writeValueBatch），并实现定长标量表（Int64 / Bool）的 WAL 子帧编解码；
 // 变长载荷表（String / Unknown / Structure）会在拿好 schemaGate 读锁后转交 table_write_payload.go。
 //
 // 子帧布局（小端；Int64/Bool/String/Unknown/Structure 共用同一帧头，由库级 WAL 统一做整块 CRC 校验）：

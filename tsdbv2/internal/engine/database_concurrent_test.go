@@ -28,12 +28,12 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 	start := make(chan struct{})
 	var workers sync.WaitGroup
 	for id := range tables {
-		table, err := db.CreateFloatTable(fmt.Sprint("meter", id), 0)
-		if err != nil {
+		name := fmt.Sprint("meter", id)
+		if err := db.CreateFloatTable(name, 0); err != nil {
 			t.Fatal(err)
 		}
 		workers.Add(1)
-		go func() {
+		go func(name string, id int) {
 			defer workers.Done()
 			<-start
 			for batch := range batches {
@@ -42,18 +42,18 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 					ts := int64(batch*rows + k)
 					pts[k] = Point{"pump", ts, float64(id*10000) + float64(ts)}
 				}
-				if err := table.WriteBatch(pts[:]); err != nil {
+				if err := db.WriteFloatBatch(name, pts[:]); err != nil {
 					t.Error(err)
 					return
 				}
 				if batch%8 == 0 {
-					if err := table.Sync(); err != nil {
+					if err := db.Sync(); err != nil {
 						t.Error(err)
 						return
 					}
 				}
 			}
-		}()
+		}(name, id)
 	}
 	close(start)
 	workers.Wait()
@@ -69,11 +69,8 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id := range tables {
-		tab, err := db.FloatTable(fmt.Sprint("meter", id))
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, err := tab.Query("pump", 0, batches*rows)
+		name := fmt.Sprint("meter", id)
+		got, err := db.QueryFloat(name, "pump", 0, batches*rows)
 		if err != nil || len(got) != batches*rows {
 			t.Fatalf("table %d: rows=%d err=%v", id, len(got), err)
 		}
@@ -82,7 +79,7 @@ func TestSharedWALConcurrentTableWorkers(t *testing.T) {
 				t.Fatalf("table %d row %d = %+v", id, i, value)
 			}
 		}
-		if v, ok, err := tab.QueryLatest("pump"); err != nil || !ok || v != got[len(got)-1] {
+		if v, ok, err := db.QueryLatestFloat(name, "pump"); err != nil || !ok || v != got[len(got)-1] {
 			t.Fatalf("table %d latest = %+v, %v, %v", id, v, ok, err)
 		}
 	}

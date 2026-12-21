@@ -4,7 +4,7 @@
 
 ## 1. 包结构（就 1 个门面 + 7 个内部包）
 
-对外只暴露 [tsdbv2.go](../../tsdbv2/tsdbv2.go)，它几乎不含逻辑，只是把 `internal/engine` 的类型、常量、错误变量和唯一入口函数（`OpenStore`）转发出去。
+对外只暴露 [tsdbv2.go](../../tsdbv2/tsdbv2.go)，它几乎不含逻辑，只是把 `internal/engine` 的类型、常量、错误变量与库级入口（单库 `Open` / `DB`、多库 `OpenStore` / `Store` / `Database`）转发出去，**不对外暴露任何表句柄**。
 
 ```text
 tsdbv2/
@@ -82,15 +82,15 @@ root/
 
 | 文件 | 干什么 |
 |---|---|
-| [tsdbv2.go](../../tsdbv2/tsdbv2.go) | 导出类型、常量、错误、`OpenStore` |
+| [tsdbv2.go](../../tsdbv2/tsdbv2.go) | 导出类型、常量、错误、单库 `Open` 与多库 `OpenStore`（不导出表句柄） |
 | [options.go](../../tsdbv2/internal/engine/options.go) | `Options` 全部参数及默认值（分区 1h、内存表 32MiB、封表 120s、`MaxParts=32`、`IngestBlock=2048`、帧缓存 4MiB） |
 
 ### 多库多表与元数据
 
 | 文件 | 干什么 |
 |---|---|
-| [store.go](../../tsdbv2/internal/engine/store.go) | `OpenStore`、`CreateDatabase`、`Database`、`Close`；按库粒度用 `databaseSlot` 并发打开 |
-| [database.go](../../tsdbv2/internal/engine/database.go) | `openDatabase`（扫描一次共享 WAL 恢复热表）、`CreateFloatTable`、`CreateTable`、`FloatTable`、`Table` |
+| [store.go](../../tsdbv2/internal/engine/store.go) | 单库 `Open` / `DB`、多库 `OpenStore`、`CreateDatabase`、`Database`、`Close`；按库粒度用 `databaseSlot` 并发打开 |
+| [database.go](../../tsdbv2/internal/engine/database.go) | `openDatabase`（扫描一次共享 WAL 恢复热表）、内部 `createTable`/`table`/`close` |
 | [registry.go](../../tsdbv2/internal/engine/registry.go) | 读写 `CATALOG`（魔数 `QVDB0002`）和 `TABLES`（魔数 `QVTB0002` + 库 ID + 16B 随机身份） |
 | [database_schema.go](../../tsdbv2/internal/engine/database_schema.go) | `CreateStructureTable`、`AddFields`、`DescribeTable`、历史版本 `atRevision` |
 | [series_catalog.go](../../tsdbv2/internal/engine/series_catalog.go) | 表内 `tag <-> sid` 映射（256 分片 map + 无锁直映缓存 `seriesCache`）、`SERIES` 初始化/追加与 `QVS1` 头校验（防止旧表漏拷被误当空表重建） |
@@ -102,13 +102,13 @@ root/
 | 文件 | 干什么 |
 |---|---|
 | [table_write.go](../../tsdbv2/internal/engine/table_write.go) | 浮点 `Write`/`WriteBatch`、写线程核心 `ingestBlock`、`appendBatch`、`appendWALAndPublish` |
-| [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) | 浮点预解析句柄 `PrepareTag`/`PrepareTags`/`WriteRef`/`WriteBatchRefs`（跳过每点哈希查表） |
+| [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) | 全类型预解析句柄 `PrepareTag`/`PrepareTags` 与各类型 `Write*BatchRefs`（跳过每点哈希查表，由 `Database` 校验归属） |
 | [table_ingest.go](../../tsdbv2/internal/engine/table_ingest.go) | 调用方→写线程的接入队列 `ingest`、`reserveBatch`/`acceptBatch`、`needNewIngestBlock`/`shouldFreezeIngestBlock`、`ingestTextLimit`、`coalescedFrameRows=256` 拼帧、`ingestLoop`、`waitIngest`、`stopIngest` |
-| [api_database.go](../../tsdbv2/internal/engine/api_database.go) | 库级统一门面：建表/取表、`TableNames`/`DescribeTable`/`AddFields` 及 V1 风格通用按表名读写/查询（空表名默认 `"default"`） |
-| [api_tables.go](../../tsdbv2/internal/engine/api_tables.go) | 表级统一门面：5 个对称句柄（`FloatTable`/`IntTable`/`BoolTable`/`StringTable`/`ValueTable`）、点/样本/预解析类型与 Variant 转换边界 |
+| [api_database.go](../../tsdbv2/internal/engine/api_database.go) | **唯一对外操作门面**：建表 DDL（只返 `error`）、通用与强类型零装箱读写/查询、`PrepareTag`/`Write*Ref`、运维 `Flush`/`Sync`/`Expire`/`Stats`（空表名默认 `"default"`） |
+| [api_types.go](../../tsdbv2/internal/engine/api_types.go) | `TableKind`、不透明 `SeriesRef`、各类型点/样本/句柄点结构、Variant 转换边界与 `*Table` 内部查询解码辅助 |
 | [api_query.go](../../tsdbv2/internal/engine/api_query.go) | 条件过滤与聚合查询统一门面：`QueryOptions`、`Filter`（`Cond`/`And`/`Or`/`Not`）、`AggregateFunc`、`AggregateResult`、`WindowSample` |
 | [value_parse_int.go](../../tsdbv2/internal/engine/value_parse_int.go) | 整数表接收数字字符串时的精确解析（避免 >2^53 浮点精度丢失） |
-| [table_write_scalar.go](../../tsdbv2/internal/engine/table_write_scalar.go) | Int/Bool 写入校验与 WAL 帧编解码（`ValueTable` 入口分发） |
+| [table_write_scalar.go](../../tsdbv2/internal/engine/table_write_scalar.go) | 通用 Variant 入口分发（`writeValueBatch`）与 Int/Bool WAL 帧编解码 |
 | [table_write_payload.go](../../tsdbv2/internal/engine/table_write_payload.go) | String/Unknown/Structure 写入入队、WAL 载荷编解码和回放 |
 | [compound_value.go](../../tsdbv2/internal/engine/compound_value.go) | Dynamic/Structure 打包成二进制 Cell（字段按编号排序，检查大小与未声明字段） |
 | [compound_read.go](../../tsdbv2/internal/engine/compound_read.go) | 按指定模式版本解析/校验打包的 Cell |

@@ -19,9 +19,9 @@ func TestManagedPrecisionWALAndArchive(t *testing.T) {
 		{"nineteen", 19, 1.23456789e-12, 1.2345679e-12},
 		{"large", 19, math.MaxFloat64, math.MaxFloat64},
 	}
-	check := func(tab FloatTable, want float64) {
+	check := func(d *Database, name string, want float64) {
 		t.Helper()
-		v, ok, err := tab.QueryLatest("tag")
+		v, ok, err := d.QueryLatestFloat(name, "tag")
 		if err != nil || !ok || math.Float64bits(v.V) != math.Float64bits(want) {
 			t.Fatalf("read %.20g, %t, %v; want %.20g", v.V, ok, err, want)
 		}
@@ -36,15 +36,14 @@ func TestManagedPrecisionWALAndArchive(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, tc := range cases {
-			tab, err := d.CreateFloatTable(tc.name, tc.places)
-			if err != nil {
+			if err := d.CreateFloatTable(tc.name, tc.places); err != nil {
 				t.Fatal(err)
 			}
-			if err := tab.Write("tag", 1, tc.input); err != nil {
+			if err := d.WriteFloat(tc.name, "tag", 1, tc.input); err != nil {
 				t.Fatal(err)
 			}
-			check(tab, tc.want)
-			if err := tab.Sync(); err != nil {
+			check(d, tc.name, tc.want)
+			if err := d.Sync(); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -68,15 +67,11 @@ func TestManagedPrecisionWALAndArchive(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, tc := range cases {
-			tab, err := d.FloatTable(tc.name)
-			if err != nil {
+			check(d, tc.name, tc.want)
+			if err := d.Flush(tc.name); err != nil {
 				t.Fatal(err)
 			}
-			check(tab, tc.want)
-			if err := tab.Flush(); err != nil {
-				t.Fatal(err)
-			}
-			check(tab, tc.want)
+			check(d, tc.name, tc.want)
 		}
 		if err := s.Close(); err != nil {
 			t.Fatal(err)

@@ -20,11 +20,10 @@ func TestSharedCheckpointProtectsCatalogPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := d.CreateFloatTable("pressure", 0)
-	if err != nil {
+	if err := d.CreateFloatTable("pressure", 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := table.WriteBatch([]Point{{"a", 1, 1}, {"b", 1, 2}}); err != nil {
+	if err := d.WriteFloatBatch("pressure", []Point{{"a", 1, 1}, {"b", 1, 2}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Close(); err != nil {

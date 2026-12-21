@@ -26,7 +26,7 @@ import (
 //	写入路径：
 //	  table_write.go               浮点入口 (Write/WriteBatch)、写线程主步骤 (ingestBlock/appendWALAndPublish)
 //	  table_write_prepared.go      预解析句柄快路径 (PrepareTag/PrepareTags/WriteRef/WriteBatchRefs)
-//	  table_write_scalar.go        ValueTable 入口分发 (writeValueBatch) 与 Int/Bool 子帧编解码
+//	  table_write_scalar.go        通用 Variant 入口分发 (writeValueBatch) 与 Int/Bool 子帧编解码
 //	  table_write_payload.go       变长载荷表 (String/Unknown/Structure) 入队、子帧编解码与回放
 //	  table_ingest.go              调用方到写线程的有界接入队列 (reserveBatch/acceptBatch/ingestLoop/waitIngest)
 //	  table_wal.go                 共享 WAL 记录封装与尾随序列声明 (appendWALBlock/decodeRecord/restoreSeriesNames)

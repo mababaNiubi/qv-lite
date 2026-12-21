@@ -18,8 +18,7 @@ func TestManagedManifestCannotPassDurableWAL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handle, err := d.CreateFloatTable("sensor", 0)
-	if err != nil {
+	if err := d.CreateFloatTable("sensor", 0); err != nil {
 		t.Fatal(err)
 	}
 	table := d.open[d.registry.entries["sensor"].ID]
@@ -34,10 +33,10 @@ func TestManagedManifestCannotPassDurableWAL(t *testing.T) {
 		}
 		return nil
 	}
-	if err := handle.Write("room-1", 1, 23); err != nil {
+	if err := d.WriteFloat("sensor", "room-1", 1, 23); err != nil {
 		t.Fatal(err)
 	}
-	if err := handle.Flush(); err != nil {
+	if err := d.Flush("sensor"); err != nil {
 		t.Fatal(err)
 	}
 }

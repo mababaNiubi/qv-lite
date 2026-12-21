@@ -30,8 +30,8 @@
 ### 1. 谁干什么活？（为什么分“调用线程”和“后台写线程”）
 
 - **解析 tag 哈希和复制切片**放在**调用线程**（`enqueue`）。因为多个业务协程可以并发解析，避免把单核的后台写线程卡在 map 查表上。
-- 如果是高频轮询同一组浮点 tag，用 [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go) 的 `PrepareTags` / `PrepareTag` 提前拿到 `SeriesRef`，之后 `WriteBatchRefs` / `WriteRef` 直接塞指针，跳过哈希查表。
-  - 注意：`SeriesRef` 只在**当前打开的这张表**有效，关表或重开必须重新准备；只支持浮点表。
+- 如果是高频轮询同一组 tag，用 `db.PrepareTags(tableName, tags)` / `db.PrepareTag(tableName, tag)` 提前拿到不透明 `SeriesRef`，之后通过 `db.WriteFloatRef` / `db.WriteIntRef` / `db.WriteBoolRef` / `db.WriteStringRef` / `db.WriteRef`（及对应 `*BatchRefs`）直接塞指针，跳过哈希查表（底层见 [table_write_prepared.go](../../tsdbv2/internal/engine/table_write_prepared.go)）。
+  - 注意：`SeriesRef` 仍须传回所属 `Database` 调用（库层校验归属、关闭状态与表类型），只在**当前打开的库表**有效，关库或重开必须重新准备。
   - 提前 `Prepare` 一堆暂时不写的 tag 时，第一个引用更高 ID 的写入块会按 ID 顺序把中间准备好的名字**补写进 WAL 声明区**（[table_wal.go](../../tsdbv2/internal/engine/table_wal.go)），所以不要一次性准备大量空 tag。
 - **真正写内存表、构帧、追加 WAL、发布**全都串行落在**每表 1 个 `ingestLoop`** 上，所以不需要每写一个点抢一次内存表写锁。
 
@@ -47,10 +47,10 @@
 
 | 表类型 | 公开入口 | 校验/打包发生在哪 | 内存表怎么存 |
 |---|---|---|---|
-| Float | `Write`/`WriteBatch`、`WriteRef`/`WriteBatchRefs` | 校验在调用线程；**小数精度舍入**在写线程 `appendBatch` 的 `roundValue` | `Row{TS, Float64bits}`（16B） |
-| Int / Bool | `ValueTable.Write`/`WriteBatch` | 调用线程先调 `valueWord` 整批转 `uint64`（含数字字符串精确解析），一个错整批拒 | `Row{TS, word}`（16B，Bool 存 0/1） |
-| String | `ValueTable.Write`/`WriteBatch` | 调用线程转字符串并 `strings.Clone`（防引用业务大 buffer），超 `65,536B` 拒 | `Row{TS, 文本下标}` + 独立追加 `wtexts []string` |
-| Unknown / Structure | `ValueTable.Write`/`WriteBatch` | 调用线程拿 `schemaGate.RLock()`（防和 `AddFields` 抢修订号），打包成紧凑 Cell 字节串（结构上限 `131,072B`） | 同 String，存打包后的 Cell 字符串 |
+| Float | `db.WriteFloat`/`WriteFloatBatch`、`WriteFloatRef`/`WriteFloatBatchRefs` | 校验在调用线程；**小数精度舍入**在写线程 `appendBatch` 的 `roundValue` | `Row{TS, Float64bits}`（16B） |
+| Int / Bool | `db.WriteInt`/`WriteBool`、`db.Write`/`WriteBatch` | 原生入口零装箱直写；通用入口先调 `valueWord` 整批转 `uint64`（含数字字符串精确解析），一个错整批拒 | `Row{TS, word}`（16B，Bool 存 0/1） |
+| String | `db.WriteString`、`db.Write`/`WriteBatch` | 拷贝独立字符串（防引用业务大 buffer），超 `65,536B` 拒 | `Row{TS, 文本下标}` + 独立追加 `wtexts []string` |
+| Unknown / Structure | `db.Write`/`WriteBatch`（空表名默认 `"default"` 动态表） | 调用线程拿 `schemaGate.RLock()`（防和 `AddFields` 抢修订号），打包成紧凑 Cell 字节串（结构上限 `131,072B`） | 同 String，存打包后的 Cell 字符串 |
 
 > 浮点精度小陷阱：浮点表支持 `0–19`。因为浮点 WAL 的定标字段只支持 `0–7`（`maxScale = 7`），所以精度 `8–19` 时，写线程会先用 `10^precision` 舍入好，再把舍入后的 64 位原样塞进 WAL 的 `raw` 区，重放读回完全一致（[table_write.go](../../tsdbv2/internal/engine/table_write.go)）。
 

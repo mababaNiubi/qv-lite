@@ -1,6 +1,6 @@
 # V2 源码导航
 
-应用层入口在 [tsdbv2](../../tsdbv2.go)（对外公开 `OpenStore`、`Store`、`Database`、`FloatTable`、`ValueTable` 等，时间戳统一使用 Unix 纳秒；用法见 [V2 手册](../../../docs/v2/usage.md)）。
+应用层入口在 [tsdbv2](../../tsdbv2.go)（对外公开单库 `Open`/`DB` 与多库 `OpenStore`/`Store`/`Database`，**不对外暴露表句柄**；时间戳统一使用 Unix 纳秒；用法见 [V2 手册](../../../docs/v2/usage.md)）。
 
 ```text
 tsdbv2
@@ -57,8 +57,8 @@ Store（实例目录：CATALOG + 实例独占锁）
 
 | 对象 | 职责（干什么） | 生命周期 | 关键限制 / 不变量 |
 |---|---|---|---|
-| `Store` / `databaseSlot` | 多库根目录与实例锁；`slot` 让同一库并发打开只恢复一次 | `OpenStore` → 懒打开库 → `Close` 排干全部库并放锁 | 并发首开以 `CATALOG` 为准 |
-| `Database` | 库内表定义、模式演进与共享日志生命周期 | `openDatabase`（冷表只校验 `MANIFEST`/`SERIES`，有未落盘日志才拉起 `Table`）→ `close` | 对外返回 `floatTableView`/`valueTableView`，不暴露关表权 |
+| `Store` / `DB` / `databaseSlot` | 多库根目录与实例锁；`DB` 为单库直开 `Open` 封装；`slot` 让同一库并发打开只恢复一次 | `Open` / `OpenStore` → 懒打开库 → `Close` 排干全部库并放锁 | 并发首开以 `CATALOG` 为准 |
+| `Database` | **唯一对外操作门面**：建表、读写、预解析句柄、查询、聚合、维护与共享日志生命周期 | `openDatabase`（冷表只校验 `MANIFEST`/`SERIES`，有未落盘日志才拉起 `Table`）→ `close` | 绝不外泄 `*Table` 句柄；`SeriesRef` 仍须传回所属 `Database` 校验 |
 | `dbJournal` | 协调所有表直写共享 WAL、软硬水位压力与回收触发 | 随库启动（压力刷盘 + 可选周期同步）→ 关库停压力后关闭 `wal.Shared` | `WALBudgetBytes` 默认 256 MiB：单段 ≤64 MiB、75% 软水位刷表、100% 硬水位堵新写（不持表锁）；`appendFramed` 预留 29B 头原地零拷贝追加 |
 | `namedRegistry` | `CATALOG`/`TABLES` 追加式 JSON 登记表兼独占锁 | 打开回放 → 仅 DDL 追加 → 关闭 | 12B 帧头独立 CRC，防止损坏长度伪装成半截尾记录 |
 | `Table` | 单表读写协调中枢，串联 8 把锁与 5 个子状态 | `openTable`（恢复 → 回放 → `finishStartup` 清空 `replay` 起后台）→ `close` | 8 把锁严格单向（见 [table.go](table.go)）；变长表禁用 `WriteBufferBytes` |
@@ -94,7 +94,7 @@ Store（实例目录：CATALOG + 实例独占锁）
 | 2. 表总览与元数据 | [table.go](table.go) → [options.go](options.go) → [series_catalog.go](series_catalog.go) → [manifest.go](manifest.go) |
 | 3. 写入、接入与预算 | [table_write.go](table_write.go) · [table_write_prepared.go](table_write_prepared.go) · [table_write_scalar.go](table_write_scalar.go) · [table_write_payload.go](table_write_payload.go) → [table_ingest.go](table_ingest.go) · [table_mem_budget.go](table_mem_budget.go) → [table_wal.go](table_wal.go) · [wal_frame_float.go](wal_frame_float.go) |
 | 4. 封表、提交、合并与过期 | [table_memtable.go](table_memtable.go) → [table_flush.go](table_flush.go) → [table_flush_rows.go](table_flush_rows.go) → [table_commit.go](table_commit.go) → [table_merge.go](table_merge.go) · [table_expire.go](table_expire.go) |
-| 5. 统一门面、查询与缓存 | [api_database.go](api_database.go) · [api_tables.go](api_tables.go) · [api_query.go](api_query.go) · [table_snapshot.go](table_snapshot.go) → [table_query.go](table_query.go) → [query_merge.go](query_merge.go) · [query_scan.go](query_scan.go) → [query_filter.go](query_filter.go) · [query_aggregate.go](query_aggregate.go) · [table_latest.go](table_latest.go) → [latest_cache.go](latest_cache.go) |
+| 5. 统一门面、查询与缓存 | [api_database.go](api_database.go) · [api_types.go](api_types.go) · [api_query.go](api_query.go) · [table_snapshot.go](table_snapshot.go) → [table_query.go](table_query.go) → [query_merge.go](query_merge.go) · [query_scan.go](query_scan.go) → [query_filter.go](query_filter.go) · [query_aggregate.go](query_aggregate.go) · [table_latest.go](table_latest.go) → [latest_cache.go](latest_cache.go) |
 | 6. 恢复与关闭 | [table_recovery.go](table_recovery.go) · [table_mem_budget_recovery.go](table_mem_budget_recovery.go) · [table_close.go](table_close.go) |
 | 7. 分区数据区 `part` | [part.go](part.go) → [part_store.go](part_store.go) · [part_compression.go](part_compression.go) → [part_writer.go](part_writer.go) · [part_payload_writer.go](part_payload_writer.go) → [part_reader.go](part_reader.go) · [part_frame.go](part_frame.go) · [part_frame_cache.go](part_frame_cache.go) → [part_merge_cursor.go](part_merge_cursor.go) · [part_merge_rows.go](part_merge_rows.go) |
 | 8. 值转换与复合值 | [value_parse_int.go](value_parse_int.go) · [compound_value.go](compound_value.go) · [compound_read.go](compound_read.go) |

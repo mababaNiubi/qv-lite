@@ -102,86 +102,81 @@ func TestAPITypedHandlesAndPreparedRefs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. FloatTable
-	ft, err := db.CreateFloatTable("f", 2)
+	// 1. Float
+	if err := db.CreateFloatTable("f", 2); err != nil {
+		t.Fatal(err)
+	}
+	fRef, err := db.PrepareTag("f", "temp")
 	if err != nil {
 		t.Fatal(err)
 	}
-	fRef, err := ft.PrepareTag("temp")
-	if err != nil {
+	if err := db.WriteFloatBatch("f", []Point{{"temp", 10, 1.25}, {"temp", 20, 2.50}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ft.WriteBatch([]Point{{"temp", 10, 1.25}, {"temp", 20, 2.50}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := ft.WriteRef(fRef, 30, 3.75); err != nil {
+	if err := db.WriteFloatRef(fRef, 30, 3.75); err != nil {
 		t.Fatal(err)
 	}
 
-	// 2. IntTable
-	it, err := db.CreateIntTable("i")
+	// 2. Int
+	if err := db.CreateIntTable("i"); err != nil {
+		t.Fatal(err)
+	}
+	iRef, err := db.PrepareTag("i", "cnt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	iRef, err := it.PrepareTag("cnt")
-	if err != nil {
+	if err := db.WriteInt("i", "cnt", 1, -10); err != nil {
 		t.Fatal(err)
 	}
-	if err := it.Write("cnt", 1, -10); err != nil {
+	if err := db.WriteIntRef(iRef, 2, 20); err != nil {
 		t.Fatal(err)
 	}
-	if err := it.WriteRef(iRef, 2, 20); err != nil {
-		t.Fatal(err)
-	}
-	if err := it.WriteBatchRefs([]IntRefPoint{{iRef, 3, 30}}); err != nil {
+	if err := db.WriteIntBatchRefs([]IntRefPoint{{iRef, 3, 30}}); err != nil {
 		t.Fatal(err)
 	}
 	// 跨表 SeriesRef 必须拒绝。
-	if err := it.WriteRef(fRef, 4, 40); !errors.Is(err, ErrInvalidSeriesRef) {
+	if err := db.WriteIntRef(fRef, 4, 40); !errors.Is(err, ErrTableKind) {
 		t.Fatalf("cross-table int ref: %v", err)
 	}
 
-	// 3. BoolTable
-	bt, err := db.CreateBoolTable("b")
+	// 3. Bool
+	if err := db.CreateBoolTable("b"); err != nil {
+		t.Fatal(err)
+	}
+	bRef, err := db.PrepareTag("b", "on")
 	if err != nil {
 		t.Fatal(err)
 	}
-	bRef, err := bt.PrepareTag("on")
-	if err != nil {
+	if err := db.WriteBool("b", "on", 1, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := bt.Write("on", 1, true); err != nil {
-		t.Fatal(err)
-	}
-	if err := bt.WriteBatchRefs([]BoolRefPoint{{bRef, 2, false}, {bRef, 3, true}}); err != nil {
+	if err := db.WriteBoolBatchRefs([]BoolRefPoint{{bRef, 2, false}, {bRef, 3, true}}); err != nil {
 		t.Fatal(err)
 	}
 
-	// 4. StringTable
-	strT, err := db.CreateStringTable("s")
+	// 4. String
+	if err := db.CreateStringTable("s"); err != nil {
+		t.Fatal(err)
+	}
+	sRefs, err := db.PrepareTags("s", []string{"msg"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sRefs, err := strT.PrepareTags([]string{"msg"})
-	if err != nil {
+	if err := db.WriteString("s", "msg", 1, "hello"); err != nil {
 		t.Fatal(err)
 	}
-	if err := strT.Write("msg", 1, "hello"); err != nil {
-		t.Fatal(err)
-	}
-	if err := strT.WriteBatchRefs([]StringRefPoint{{sRefs[0], 2, "world"}}); err != nil {
+	if err := db.WriteStringBatchRefs([]StringRefPoint{{sRefs[0], 2, "world"}}); err != nil {
 		t.Fatal(err)
 	}
 
-	// 5. ValueTable (Structure) + PrepareTags / WriteBatchRefs
-	vt, err := db.CreateStructureTable("st", []Field{
+	// 5. Structure + PrepareTag / WriteRef
+	if err := db.CreateStructureTable("st", []Field{
 		{Name: "temp", Kind: FloatKind, Precision: 1},
 		{Name: "mode", Kind: StringKind},
-	})
-	if err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
-	vRef, err := vt.PrepareTag("dev1")
+	vRef, err := db.PrepareTag("st", "dev1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +184,7 @@ func TestAPITypedHandlesAndPreparedRefs(t *testing.T) {
 		"temp": variant.NewFloat64(25.5),
 		"mode": variant.NewString("auto"),
 	})
-	if err := vt.WriteRef(vRef, 100, m); err != nil {
+	if err := db.WriteRef(vRef, 100, m); err != nil {
 		t.Fatal(err)
 	}
 
@@ -197,7 +192,7 @@ func TestAPITypedHandlesAndPreparedRefs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 重开后按强类型句柄逐项核对。
+	// 重开后按库级类型化查询逐项核对。
 	st2, err := OpenStore(dir, opts)
 	if err != nil {
 		t.Fatal(err)
@@ -210,39 +205,19 @@ func TestAPITypedHandlesAndPreparedRefs(t *testing.T) {
 	if names := db2.TableNames(); !slices.Equal(names, []string{"b", "f", "i", "s", "st"}) {
 		t.Fatalf("reopened TableNames=%v", names)
 	}
-	ft2, err := db2.FloatTable("f")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := ft2.Query("temp", 0, 100); err != nil || !slices.Equal(got, []Sample{{10, 1.25}, {20, 2.5}, {30, 3.75}}) {
+	if got, err := db2.QueryFloat("f", "temp", 0, 100); err != nil || !slices.Equal(got, []Sample{{10, 1.25}, {20, 2.5}, {30, 3.75}}) {
 		t.Fatalf("float query: %v %v", got, err)
 	}
-	it2, err := db2.IntTable("i")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := it2.Query("cnt", 0, 100); err != nil || !slices.Equal(got, []IntSample{{1, -10}, {2, 20}, {3, 30}}) {
+	if got, err := db2.QueryInt("i", "cnt", 0, 100); err != nil || !slices.Equal(got, []IntSample{{1, -10}, {2, 20}, {3, 30}}) {
 		t.Fatalf("int query: %v %v", got, err)
 	}
-	bt2, err := db2.BoolTable("b")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := bt2.Query("on", 0, 100); err != nil || !slices.Equal(got, []BoolSample{{1, true}, {2, false}, {3, true}}) {
+	if got, err := db2.QueryBool("b", "on", 0, 100); err != nil || !slices.Equal(got, []BoolSample{{1, true}, {2, false}, {3, true}}) {
 		t.Fatalf("bool query: %v %v", got, err)
 	}
-	strT2, err := db2.StringTable("s")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := strT2.Query("msg", 0, 100); err != nil || !slices.Equal(got, []StringSample{{1, "hello"}, {2, "world"}}) {
+	if got, err := db2.QueryString("s", "msg", 0, 100); err != nil || !slices.Equal(got, []StringSample{{1, "hello"}, {2, "world"}}) {
 		t.Fatalf("string query: %v %v", got, err)
 	}
-	vt2, err := db2.Table("st")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := vt2.QueryWithOptions("dev1", 0, 200, QueryOptions{
+	if got, err := db2.QueryWithOptions("st", "dev1", 0, 200, QueryOptions{
 		Filter: Cond("temp", OpGreaterThan, variant.NewFloat64(20)),
 	}); err != nil || len(got) != 1 {
 		t.Fatalf("struct reopened query: %+v %v", got, err)

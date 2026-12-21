@@ -9,8 +9,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 )
 
 // TestWriteRefMatchesBatch writes the same points through the single-point
@@ -207,37 +205,27 @@ func TestWriteRefManagedTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	floatTable, err := database.CreateFloatTable("temperature", 2)
-	if err != nil {
+	if err := database.CreateFloatTable("temperature", 2); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.CreateTable("counter", IntKind); err != nil {
+	if err := database.CreateTable("counter", IntKind); err != nil {
 		t.Fatal(err)
 	}
-	var intTable *Table
-	for _, candidate := range database.open {
-		if candidate.kind == columncodec.Int64 {
-			intTable = candidate
-		}
-	}
-	if intTable == nil {
-		t.Fatal("int table was not opened")
-	}
-	intRefs, err := intTable.PrepareTags([]string{"pump"})
+	intRefs, err := database.PrepareTags("counter", []string{"pump"})
 	if err != nil {
 		t.Fatalf("prepare on int table: %v", err)
 	}
-	if err := intTable.WriteRef(intRefs[0], 1, 20.5); !errors.Is(err, ErrPreparedNotFloat) {
-		t.Errorf("float WriteRef on int table: %v, want ErrPreparedNotFloat", err)
+	if err := database.WriteFloatRef(intRefs[0], 1, 20.5); !errors.Is(err, ErrPreparedNotFloat) {
+		t.Errorf("float WriteFloatRef on int table: %v, want ErrPreparedNotFloat", err)
 	}
-	refs, err := floatTable.PrepareTags([]string{"pump"})
+	refs, err := database.PrepareTags("temperature", []string{"pump"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := floatTable.WriteRef(refs[0], 1, 20.5); err != nil {
+	if err := database.WriteFloatRef(refs[0], 1, 20.5); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := floatTable.Query("pump", 0, 2); err != nil || !slices.Equal(got, []Sample{{1, 20.5}}) {
+	if got, err := database.QueryFloat("temperature", "pump", 0, 2); err != nil || !slices.Equal(got, []Sample{{1, 20.5}}) {
 		t.Fatalf("managed float rows: %v, %v", got, err)
 	}
 }

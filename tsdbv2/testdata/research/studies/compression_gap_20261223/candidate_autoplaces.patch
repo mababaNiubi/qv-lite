@@ -1,0 +1,124 @@
+--- a/tsdbv2/internal/engine/part_store.go
++++ b/tsdbv2/internal/engine/part_store.go
+@@ -39,7 +39,7 @@
+ 	s := &partStore{root: dir, decoder: dec, workers: opts.CompressWorkers}
+ 	s.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 0)
+ 	s.cache = newFrameCache(opts.FrameCacheBytes)
+-	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
++	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicksRepair, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
+ 	s.encoders.New = func() any { return newFrameEncoder(zstd.SpeedDefault) }
+ 	s.fastEncoders.New = func() any { return newFrameEncoder(zstd.SpeedFastest) }
+ 	return s, nil
+--- a/tsdbv2/internal/columncodec/codec.go
++++ b/tsdbv2/internal/columncodec/codec.go
+@@ -77,10 +77,11 @@
+ 	FloatDictionary    // Try one byte per recurring Float64 word, then use Binary32Rows fallback.
+ 	FrameTicks         // Prefer byte-aligned decimal ticks for blocks compressed together in a frame.
+ 	AdaptiveFrameTicks // Try one sampled fallback after FrameTicks cannot represent a float tile.
++	FrameTicksRepair   // FrameTicks, then exact decimal-tick repairs at an auto-probed scale.
+ )
+ 
+ func (s Strategy) usesFrameTicks() bool {
+-	return s == FrameTicks || s == AdaptiveFrameTicks
++	return s == FrameTicks || s == AdaptiveFrameTicks || s == FrameTicksRepair
+ }
+ 
+ func (s Strategy) usesFloatXORFallback() bool {
+@@ -110,7 +111,7 @@
+ }
+ 
+ func (o Options) tileRows() (int, error) {
+-	if o.Strategy > AdaptiveFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
++	if o.Strategy > FrameTicksRepair || o.TileRows < 0 || o.TileRows > maxTileRows ||
+ 		o.Places > 19 || o.Period < 0 || o.Period >= maxTileRows ||
+ 		(o.Strategy == Periodic && o.Period < 2) || o.MeanSamples < InferMeanSamples ||
+ 		(o.MeanSamples != 0 && (o.Strategy != TickRepairs || !o.Decimal)) {
+--- a/tsdbv2/internal/columncodec/float.go
++++ b/tsdbv2/internal/columncodec/float.go
+@@ -20,6 +20,11 @@
+ 		}
+ 		if o.Strategy == AdaptiveFrameTicks {
+ 			if data, ok := e.appendFrameFallback(dst, v, o); ok {
++				return keepOrRaw(dst, data, v)
++			}
++		}
++		if o.Strategy == FrameTicksRepair {
++			if data, ok := e.appendFrameTicksRepairFallback(dst, v, o); ok {
+ 				return keepOrRaw(dst, data, v)
+ 			}
+ 		}
+--- a/tsdbv2/internal/columncodec/frame_fallback.go
++++ b/tsdbv2/internal/columncodec/frame_fallback.go
+@@ -58,3 +58,72 @@
+ 	}
+ 	return Auto
+ }
++
++
++// appendFrameTicksRepairFallback is the lossless repair path used by the
++// FrameTicksRepair strategy. On tiles where exact frame ticks failed, a small
++// decimal-scale sample gates an exact TickRepairs attempt. Binary32Rows stays
++// out of this default path because it can inflate slow float64 ULP ramps.
++// Short tiles keep the existing Auto fallback and explicit precision hints
++// keep the existing AdaptiveFrameTicks behavior.
++func (e *Encoder) appendFrameTicksRepairFallback(dst []byte, words []uint64, o Options) ([]byte, bool) {
++	if o.Decimal {
++		return e.appendFrameFallback(dst, words, o)
++	}
++	if len(words) < 64 {
++		return dst, false
++	}
++	places, ok := quickRepairPlaces(words)
++	if !ok {
++		return dst, false
++	}
++	return e.appendTickRepairs(dst, words, places)
++}
++
++var repairScales = [8]float64{1, 10, 100, 1000, 10000, 100000, 1000000, 10000000}
++
++// quickRepairPlaces rejects random/noisy tiles with two sampled positions and
++// otherwise picks the scale with the most cheap exact ULP repairs over 16
++// positions. It only chooses a scale; appendTickRepairs validates every row.
++func quickRepairPlaces(words []uint64) (uint8, bool) {
++	if len(words) < 64 {
++		return 0, false
++	}
++	last := len(words) - 1
++	var cheap [8]int
++	any := false
++	for _, idx := range [2]int{(last / 4), (3 * last / 4)} {
++		word := words[idx]
++		for p := 0; p < 8; p++ {
++			_, reference, ok := tickReference(word, repairScales[p])
++			if ok && zigzag(word-reference) < 1<<7 {
++				cheap[p]++
++				any = true
++			}
++		}
++	}
++	if !any {
++		return 0, false
++	}
++	const samples = 16
++	cheap = [8]int{}
++	for i := range samples {
++		word := words[i*last/(samples-1)]
++		for p := 0; p < 8; p++ {
++			_, reference, ok := tickReference(word, repairScales[p])
++			if ok && zigzag(word-reference) < 1<<7 {
++				cheap[p]++
++			}
++		}
++	}
++	best := 0
++	for p := 1; p < 8; p++ {
++		if cheap[p] > cheap[best] {
++			best = p
++		}
++	}
++	if cheap[best] < samples/2 {
++		return 0, false
++	}
++	return uint8(best), true
++}

@@ -1,0 +1,271 @@
+{
+  "baseline_commit": "2d82f59",
+  "vm": {
+    "version": "v1.159.0",
+    "flags": "-precisionBits=64 -dedup.minScrapeInterval=0 -retentionPeriod=100y",
+    "method": "JSON /api/v1/import, force_flush, force_merge, full storage directory"
+  },
+  "same_data": {
+    "field-20m": {
+      "points": 20000000,
+      "v2_baseline_final_bytes": 55113493,
+      "v2_candidate_initial_bytes": 37130000,
+      "v2_candidate_final_bytes": 36349230,
+      "vm_total_bytes": 43389895,
+      "vm_values_bytes": 33416394,
+      "vm_timestamps_bytes": 236368,
+      "vm_index_bin_bytes": 595614,
+      "vm_indexdb_bytes": 9136855,
+      "v2_candidate_final_modes": {
+        "floatTail": 696,
+        "floatTail_bytes": 175850,
+        "frameTicks": 26351,
+        "tickRepairs": 11321,
+        "ticks": 7544
+      },
+      "v2_candidate_initial_qvp_bytes": 37402000,
+      "v2_candidate_initial_library_bytes": 37457000,
+      "v2_candidate_final_qvp_bytes": 36298327,
+      "v2_candidate_final_meta_bytes": 50904,
+      "v2_baseline_final_qvp_bytes": 55062713,
+      "v2_candidate_final_B_per_point": 1.8175
+    },
+    "bdg-2017": {
+      "points": 13255006,
+      "v2_baseline_final_bytes": 38230567,
+      "v2_candidate_initial_bytes": 25020000,
+      "v2_candidate_final_bytes": 24493866,
+      "vm_total_bytes": 30949173,
+      "vm_values_bytes": 22696542,
+      "vm_timestamps_bytes": 151963,
+      "vm_index_bin_bytes": 376041,
+      "vm_indexdb_bytes": 7721670,
+      "v2_candidate_final_modes": {
+        "floatTail": 436,
+        "floatTail_bytes": 123404,
+        "frameTicks": 16356,
+        "tickRepairs": 8456,
+        "ticks": 5201
+      },
+      "v2_candidate_initial_qvp_bytes": 25223000,
+      "v2_candidate_initial_library_bytes": 25273000,
+      "v2_candidate_final_qvp_bytes": 24443805,
+      "v2_candidate_final_meta_bytes": 50061,
+      "v2_baseline_final_qvp_bytes": 38180506,
+      "v2_candidate_final_B_per_point": 1.8479
+    }
+  },
+  "attribution_field_baseline_final": {
+    "parts": 19,
+    "frames": 3518,
+    "groups": 21825,
+    "runs": 50717,
+    "rawFrames": 80105571,
+    "timeVecs": 17219293,
+    "qvcHeaders": 497848,
+    "qvcBody": 61667738,
+    "framePayload": 54858549,
+    "directories": 155694,
+    "modeBytes": {
+      "0": 148485,
+      "2": 83227,
+      "7": 6107396,
+      "8": 37101465,
+      "14": 164378,
+      "25": 18406992
+    },
+    "modeRows": {
+      "0": 18123,
+      "2": 926519,
+      "7": 2507326,
+      "8": 5427536,
+      "14": 877985,
+      "25": 10242511
+    }
+  },
+  "attribution_field_candidate_final": {
+    "parts": 19,
+    "frames": 2352,
+    "groups": 21878,
+    "runs": 50841,
+    "rawFrames": 55402585,
+    "timeVecs": 17382797,
+    "qvcHeaders": 499029,
+    "qvcBody": 36799596,
+    "framePayload": 35984310,
+    "directories": 158545,
+    "modes": {
+      "0": 119,
+      "2": 2657,
+      "7": 7650,
+      "14": 2150,
+      "23": 11914,
+      "25": 26351
+    }
+  },
+  "attribution_bdg_baseline_final": {
+    "parts": 13,
+    "frames": 2312,
+    "groups": 14367,
+    "runs": 34107,
+    "rawFrames": 54079969,
+    "timeVecs": 10820895,
+    "qvcHeaders": 335216,
+    "qvcBody": 42444821,
+    "framePayload": 38051150,
+    "directories": 97428,
+    "modes": {
+      "0": 105,
+      "2": 2193,
+      "7": 4513,
+      "8": 9455,
+      "14": 1464,
+      "25": 16377
+    },
+    "modeBytes": {
+      "0": 94723,
+      "2": 49241,
+      "7": 4094617,
+      "8": 27309578,
+      "14": 99463,
+      "25": 11132415
+    },
+    "modeRows": {
+      "0": 12013,
+      "2": 779847,
+      "7": 1682532,
+      "8": 4032656,
+      "14": 579402,
+      "25": 6168556
+    }
+  },
+  "attribution_bdg_candidate_final": {
+    "parts": 13,
+    "frames": 1482,
+    "groups": 14356,
+    "runs": 34188,
+    "rawFrames": 36181827,
+    "timeVecs": 10852541,
+    "qvcHeaders": 336010,
+    "qvcBody": 24514604,
+    "framePayload": 24256233,
+    "directories": 99140,
+    "modes": {
+      "0": 73,
+      "2": 2200,
+      "7": 5261,
+      "14": 1464,
+      "23": 8834,
+      "25": 16356
+    }
+  },
+  "field_precision_sweep_lossy": {
+    "0": 55951000,
+    "1": 26967000,
+    "2": 35104000,
+    "3": 38463000,
+    "4": 44987000,
+    "6": 55584000,
+    "8": 65448000,
+    "note": "FloatPrecision hint rounds input; not lossless; verification of raw bits fails for >0"
+  },
+  "zstd_level_sweep_field_final": {
+    "SpeedDefault": 54412000,
+    "SpeedBetter": 54028000,
+    "SpeedBest": 53262000,
+    "note": "selected payload incl 13B header, min plain; actual 54858549"
+  },
+  "paired_ab_autoplaces4": {
+    "field-20m": {
+      "cpu_ratio": 1.03,
+      "wall_ratio": 1.024,
+      "runs": 2
+    },
+    "bdg-2017": {
+      "cpu_ratio": 1.068,
+      "wall_ratio": 1.072,
+      "runs": 3
+    },
+    "high-noise": {
+      "cpu_ratio": 0.94,
+      "wall_ratio": 0.946,
+      "runs": 3
+    },
+    "high-noise-nomerge": {
+      "cpu_ratio": 0.951,
+      "wall_ratio": 0.952,
+      "runs": 3
+    },
+    "high-dec2": {
+      "cpu_ratio": 0.97,
+      "wall_ratio": 0.982,
+      "runs": 3
+    },
+    "dense-dec2": {
+      "cpu_ratio": 0.971,
+      "wall_ratio": 0.971,
+      "runs": 3
+    },
+    "ulp_ramp_control_bytes": {
+      "1s": [
+        33292,
+        33292
+      ],
+      "16s": [
+        11893,
+        11893
+      ]
+    },
+    "decimal_outliers_control_bytes": [
+      31392,
+      7356
+    ]
+  },
+  "paired_ab_candidate_repair": {
+    "field-20m": {
+      "cpu_ratio": 0.997,
+      "wall_ratio": 1.095,
+      "runs": 3
+    },
+    "bdg-2017": {
+      "cpu_ratio": 0.885,
+      "wall_ratio": 0.989,
+      "runs": 3
+    },
+    "high-noise": {
+      "cpu_ratio": 0.983,
+      "wall_ratio": 0.933,
+      "runs": 3
+    },
+    "high-noise-nomerge": {
+      "cpu_ratio": 1.005,
+      "wall_ratio": 1.006,
+      "runs": 3
+    },
+    "high-dec2": {
+      "cpu_ratio": 1.225,
+      "wall_ratio": 1.321,
+      "runs": 3,
+      "note": "modes identical, no fallback selected; earlier session 0.970; host load"
+    },
+    "dense-dec2": {
+      "cpu_ratio": 0.958,
+      "wall_ratio": 0.85,
+      "runs": 3
+    }
+  },
+  "candidate": {
+    "strategy": "FrameTicksRepair (new enum; AdaptiveFrameTicks unchanged)",
+    "source_files": [
+      "part_store.go",
+      "codec.go",
+      "float.go",
+      "frame_fallback.go"
+    ],
+    "codec_tests_with_overlay": "PASS",
+    "production_applied": false,
+    "engine_tests_with_overlay": "PASS",
+    "race_with_overlay": "PASS",
+    "repair_control_unit_test": "PASS"
+  }
+}

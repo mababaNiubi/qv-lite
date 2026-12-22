@@ -1,5 +1,34 @@
 # V2 持续写入研究记录
 
+## 2026-12-23　压缩差距：VM 同数据对照、V2 floatTail 归因与自动小数位 TickRepairs 回退（候选未入生产）
+
+- **同数据口径（VM v1.159.0，precisionBits64、dedup0、100y retention；force_flush+force_merge；统计完整 storage）**：
+  `field-20m`（20M，1,574序列）VM整库43.39MB（values33.42+timestamps0.24+index.bin0.60+indexdb9.14等）；
+  V2基线终态整库55.11MB（QVP55.06+SERIES/MANIFEST0.05）。`bdg-2017`（13.255M，1,552序列）VM30.95MB
+  （values22.70+timestamps0.15+index.bin0.38+indexdb7.72等）；V2基线终态38.23MB。两输入时间戳100%整秒对齐、
+  98.8%值4位小数内可精确表示，**差距主因不是 VM 毫秒/12位十进制精度**。
+- **V2字节/模式拆账（field终态）**：raw frames80.11MB = groupHeader0.35+runTab0.37+timeVec17.22+QVChe0.50+QVCbody61.67；
+  Zstd后framePayload54.86，整库55.11。QVC运行模式：frameTicks 51.8% runs / 50.7% rows / 18.41MB（1.80B/行）；
+  **floatTail 25.7% runs / 27.1% rows / 37.10MB（60.3%值字节，6.83B/行）**；ticks2.44B/行；tickChanges0.19；constant0.09。
+- **主因**：FrameTicks 要求整组逐位精确十进制刻度，field约1.2%值有小数/尾数偏差→整组失败，旧回退 Auto 走
+  floatTail；既有 `AdaptiveFrameTicks` 无提示只试 places=3、还会选 Binary32Rows（ULP-ramp 反例）。候选：
+  `Strategy=AdaptiveFrameTicks`（保留 FloatPrecision 提示），无提示时先2位置×0..7位 cheap 预筛→16点选最佳
+  小数位→调用已有 `appendTickRepairs`（逐位精确修复）；不选 Binary32Rows。`candidate_autoplaces.patch`。
+- **实测（overlay，3对交错；全量逐位0错）**：field终态 **55.11→36.35MB（−34.1%，1.818B/点）**，BDG
+  **38.23→24.49MB（−35.9%，1.848B/点）**；终态floatTail 37.10→0.176MB/27.31→0.123MB（FrameTicks26,351/16,356；
+  TickRepairs11,321/8,456；ticks7,544/5,201）。初写 field55.94→37.40MB、BDG38.65→25.23MB（−33.2%/−34.7%）。
+  新策略 `FrameTicksRepair`（保留旧 AdaptiveFrameTicks 语义；既有 columncodec/engine 全量测试及 -race 通过，新控制单测通过）。配对CPU：field0.997、
+  high-noise0.983、high-noise-nomerge1.005、dense0.958、BDG0.885（前一轮1.068，约中性）；high-dec2模式/字节相同，
+  本轮计时1.225受负载干扰（前测0.97），未定位到代码路径差异。
+  ULP-ramp控制字节与基线完全相同（33,292/11,893B），decimal-outliers31,392→7,356B；噪声字节不变。
+- **总盘对照**：候选终态 V2 36.35/24.49MB 已低于 VM 43.39/30.95MB（VM indexdb大）；但 V2 数据区仍大5–6%
+  （36.30 vs34.25；24.44 vs23.22含VM index.bin）。**NEVER**把候选初测的“终态45.73/31.58”当结果：那次 finalize
+  只用基线编码器做合并；让最终合并也走候选4文件 overlay 后为36.35/24.49，合并后收益不缩水反而略增（反思见 study）。
+- **已否决/不主推**：Zstd SpeedBetter/Best 离线重压仅−1.5/−2.9%字节但CPU约2×/6×；初写 QVC tile4096 37.164 vs37.13MB 基本持平（终态未再测）；表 `FloatPrecision`（field p1/p2/p3/p4/p6/p8≈27.0/35.1/38.5/45.0/55.6/65.4MB）是有损、需显式产品决策；
+  `clock_steps`/zstd1/8/skip16/Binary32Rows默认等旧否决不重开。详见
+  [`compression_gap_20261223`](testdata/research/studies/compression_gap_20261223/README.md) 与
+  `bin/audit/vm-compare-20261223/`。
+
 ## 2026-12-23　内存占用优化：高基数短序列 48 行容量档（已采纳）
 
 目标为引擎实时内存（非配置用法）。基线 `2d82f59`；20M/32MiB表/无预算；堆采样 `GOMEMLIMIT=off`，A/B `512MiB`；

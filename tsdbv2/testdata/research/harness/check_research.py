@@ -17,7 +17,7 @@ STUDIES = [
     "ingest_cpu", "ingest_waits", "last_timestamp", "managed_store", "mem_index",
     "merge_schedule", "order_check", "sealed_pairs", "value_split", "write_budget",
     "write_current", "write_matrix", "write_pprof", "zstd_policy_20261222",
-    "memory_layout_20261223",
+    "memory_layout_20261223", "compression_gap_20261223",
 ]
 STRICT_DOCS = [
     RESEARCH / "README.md", RESEARCH / "INDEX.md", RESEARCH / "HANDOFF.md",
@@ -26,6 +26,7 @@ STRICT_DOCS = [
     RESEARCH / "studies" / "zstd_policy_20261222" / "README.md",
     RESEARCH / "studies" / "zstd_policy_20261222" / "RESULTS.md",
     RESEARCH / "studies" / "zstd_policy_20261222" / "VALIDATION.md",
+    RESEARCH / "studies" / "compression_gap_20261223" / "README.md",
     RESEARCH / "OPTIMIZATION_PLAN.md",
 ]
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")

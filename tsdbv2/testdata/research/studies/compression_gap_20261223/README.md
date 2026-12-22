@@ -1,0 +1,158 @@
+# 压缩率差距研究：VM 对照、V2 字节归因与 QVC 自动小数位修复（2026-12-23）
+
+目标：解释 VictoriaMetrics 等时序库为何压缩率更高，并给出/验证可落地的 V2 改进。**不猜收益；先同数据、同口径拆账。**
+基线 `2d82f59`（当前 HEAD；既有内存优化不改压缩编码）；本目录 `cross_tsdb_notes.md` 是跨库能力文献分析（task-5）。
+原始运行 `bin/audit/vm-compare-20261223/`；本文件只保留关键表、结论、失败项和下一轮；测试代码/输入在 raw 目录。
+
+## 1. 同数据、同口径：VM 实际对比
+
+VM `v1.159.0` Windows 单机（`-precisionBits=64 -dedup.minScrapeInterval=0 -retentionPeriod=100y`），同 PAN1 数据
+经 `/api/v1/import` 导入，`/internal/force_flush` + `/internal/force_merge`；统计完整 storage 目录（`data/small|big`、
+`indexdb`、`metadata`、`parts.json` 等，不含 lock/运行标记）。V2 为当前代码最终归并后整库（QVP+SERIES+MANIFEST 等，不含 WAL）。
+
+| 输入（同源） | 点数 | V2 基线终态整库 | V2 候选(本轮)终态 | VM 整库 | VM 数据+index.bin | VM indexdb | V2 元数据 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `field-20m`（1,574 序列） | 20,000,000 | 55.11 MB（2.756 B/点） | **36.35 MB（1.818 B/点）** | **43.39 MB（2.170）** | 34.25 MB | 9.14 MB | 0.05 MB |
+| `bdg-2017`（1,552 序列） | 13,255,006 | 38.23 MB（2.884 B/点） | **24.49 MB（1.848 B/点）** | **30.95 MB（2.339）** | 23.22 MB | 7.72 MB | 0.05 MB |
+
+- 两库的输入时间**全部毫秒/秒对齐**（field 100% 整秒；bdg 100% 整秒），值 98.8% 可精确到 4 位小数，因此
+  VM 的毫秒/12 位十进制口径在这两份实采上几乎不丢信息；**差距主要不是“VM 少存了精度”**（但任意纳秒/乱序 float
+  仍要分别核对）。
+- **总盘上 VM 原本领先 V2 约 18–21%；数据区 VM 领先约 38%（34.25 vs 55.93MB；23.31 vs 37.69MB）**；
+  VM `indexdb` 7.6–9.1MB 远大于 V2 SERIES（约 50KB），抵消了一部分总盘优势。比较时不能只算 VM 的 `values.bin`。
+- 本轮候选把 V2 终态压缩显著拉低：field 55.11→**36.35MB（−34.1%）**；bdg 38.23→**24.49MB（−35.9%）**。
+  初写（未最终并）时 V2 候选 QVP 为 37.40/25.23MB，最终合并后为 36.30/24.44MB（均略降，见 §4）。
+  **在这两份对齐实采上，候选终态总盘已小于 VM 总盘**（36.35 vs 43.39；24.49 vs 30.95）：V2 数据区仍比
+  VM `values+timestamps+index.bin` 约大 5–6%（field 36.30 vs 34.25；bdg 24.44 vs 23.22），但 VM 的 indexdb
+  7.7–9.1MB 远高于 V2 元数据 0.05MB，总盘 V2 反而领先 16–21%。
+- 结论：在这两份**实采对齐**数据上，“VM 默认压缩率高”的主因是 **V2 值编码回退路径（见 §2/§3），不是精度差**；
+  修好回退后 V2 总盘反而更低。对任意 float64/纳秒抖动输入，VM 的毫秒+十进制近似仍是额外优势/口径差，必须
+  单列；不同索引/元数据统计口径会让“谁是第一”随计入项改变。
+
+## 2. V2 初态/终态字节归因（instrumented readback）
+
+`bin/audit/vm-compare-20261223/attrib_test.go` 读取既有 QVP，解压每个帧/行组并拆：
+`groupHeaders/runTab/timeVecs/qvcHeaders/qvcBody/framePayload/directories/envelopes`；解析 QVC 模式（codec.go mode 0..25）。
+field-20m 终态（19 parts、3,518 frames、21,825 groups、50,717 runs、20M rows）：
+
+| 项 | 原始字节 | 说明 |
+|---|---:|---|
+| raw frames | 80,105,571 | 组头 352,756；run 表 367,936；**时间向量 17,219,293（21.5%）**；QVC 头 497,848；**QVC 正文 61,667,738（77.0%）** |
+| 帧头+目录+信封 | 约 0.30 MB | frameHeaders45,734 + directories155,694 + envelopes2,736；外层帧正文 54,858,549（Zstd 后） |
+| 整库 | 55.11 MB | 元数据仅 0.05 MB |
+
+QVC 值列按 run 模式（mode/字节/行数；`floatTail=8`、`ticks=7`、`tickChanges=14`、`frameTicks=25`、`constant=2`、`rawWords=0`）：
+
+| mode | runs | QVC body 字节 | rows | 原始 B/行 |
+|---|---:|---:|---:|---:|
+| **25 frameTicks** | 43,166 | 18,406,992 | 10,242,511 | **1.80** |
+| 7 ticks | 10,679 | 6,107,396 | 2,507,326 | 2.44 |
+| 14 tickChanges | 3,322 | 164,378 | 877,985 | 0.19 |
+| 2 constant | 4,479 | 83,227 | 926,519 | 0.09 |
+| 0 rawWords | 345 | 148,485 | 18,123 | 8.19 |
+| **8 floatTail（失败回退）** | **19,563** | **37,101,465（60.3%）** | **5,427,536（27.1%）** | **6.83** |
+| 合计 | 81,554 refs | 61,221,301 | 20,000,000 | 3.06 |
+
+- **主矛盾：27% 的行落到 floatTail，占 60% 的值字节（6.83B/行），而 frameTicks 成功的行只有 1.80B/行**。
+  基线初/终态一致（floatTail 约5.43M行/37.10MB）；候选把失败 tile 改走精确修复后，终态 floatTail 只剩
+  **696 runs/0.176MB（field）和436 runs/0.123MB（BDG）**（§4）。
+- 时间向量原始 17.2MB 是另一大原始项，但外层 Zstd 对它有强压缩；本地 `clock_steps` 已证明常见步长+例外原型
+  最终整库收益很小且有外层 fast 档混淆，**本轮不把时间编码当第一优先**；VM timestamps.bin 仅 0.236MB 值得
+  作为下一轮单独测的二阶差分方向（需固定 Zstd 档位/完整终态）。
+
+## 3. 为什么 VM 值压缩更好、V2 差在哪
+
+1. **VM 全值域统一十进制整数 + 有损上界**：`raw_row.go` 将 block 内 float64 转成共享 scale 的 int64
+   （`decimal.AppendFloatToDecimal`），gauge→nearestDelta，counter→nearestDelta2，再 Zstd（1–5 级）；单个 TSID
+   块满 8,192 行由合并补齐。对本轮值（2–4 位小数）几乎无损，VM `values.bin` 1.67B/点（field）。
+2. **V2 FrameTicks 要求整组逐位精确**：QVC `FrameTicks` 在 `0–7` 位小数上逐位验证，失败就走 Auto 的
+   `floatTail`（高位 XOR + 尾数修正）或 raw。field 约 1.2% 的值不能精确落在 4 位小数（或移动窗口/分组边界使
+   整组含一个例外）→ 整组失败，6.83B/行。**不是 V2 没有十进制编码，而是失败后的回退不会利用稀疏例外
+   做精确修复**。
+3. **现有 `AdaptiveFrameTicks` 也未能接住**：它失败时无提示固定试 **places=3**，且会先试
+   `Binary32Rows`；field 大多需要 4 位（`ticks_p4`/`adapt_p4` 45.2/45.5MB，但强制全用 TickRepairs 会伤
+   dec2/high-dec2 等其它数据）；旧 `frame_fallback` 还记录过缓慢 ULP ramp 因 Binary32Rows **27× 膨胀**的
+   反例（本轮控制仍复现 3.5–5×，已避免）。
+4. **Zstd 档位不是主因**：离线对 field 终态 3,518 帧重压：`SpeedDefault` 54.41MB、`SpeedBetter` 54.03
+   （−1.5%）、`SpeedBest` 53.26（−2.9%，CPU 约 2×/6×）；不值得作为默认。初写 tile4096 37.164 vs 初版候选37.13MB 基本持平（终态未再测）。
+5. **VM 其它能力**（TDengine 二级压缩/TSZ、Prometheus Gorilla、Influx TSM、ClickHouse ALP/SZ3 等）见
+   `cross_tsdb_notes.md`：绝大多数收益是 **单序列长块 + 十进制/二阶段 + 有损精度**；V2 的高基数短序列共享行组
+   反而是优势，不能照搬。V2 的 QVC 已覆盖十进制/周期/计数器/字典等大量场景。
+
+## 4. 本轮候选：`FrameTicksRepair`（QVC 失败 tile 的自动小数位精确 TickRepairs 回退）
+
+原型（overlay，未改生产）：新增显式策略 `FrameTicksRepair`（保留既有 `AdaptiveFrameTicks` 语义与测试），
+生产选择 `valueOptions.Strategy=FrameTicksRepair`，**保留** `Decimal=FloatPrecision>0, Places=FloatPrecision` 提示。
+无提示（Decimal=false）且 FrameTicks 失败的**至少 64 行** tile 才尝试回退：先做 2 个位置×0–7 位 cheap 预筛，
+再 16 点选最佳 places，调用已有 `appendTickRepairs`（逐位精确修复；失败回原 Auto）。**不选 Binary32Rows**
+（旧 ULP-ramp 反例；无提示时 ULP 控制字节与基线完全相同）。短 tile 保持旧 Auto；显式精度提示沿用旧
+AdaptiveFrameTicks fallback。源码：`candidate/{part_store.go,codec.go,float.go,frame_fallback.go}`；
+`candidate_autoplaces.patch`（4 文件；`git apply --check` 通过）。**既有 columncodec、engine 全量测试及两者 `-race` 在候选 overlay 下均通过**（`go test -overlay ... ./tsdbv2/internal/columncodec ./tsdbv2/internal/engine -count=1`；`-race` 同包通过）；新增的 `candidate/frame_ticks_repair_test.go`（ULP-ramp 不变、decimal-outliers 选中 TickRepairs、短 tile 不变）通过。
+（更早的 `AdaptiveFrameTicks` 直接原型会改变旧 `AdaptiveFrameTicks` 对 Binary32Rows/短 tile 的约定并导致两条既有
+单测失败，因此改为新策略；找不到失败根因前不要重开那个做法。）
+
+初写 A/B（3 对交错，原 `baseline` vs `candidate_repair` probe；`GOMEMLIMIT=off, GOGC=100`；全部 checks 通过）：
+
+| 场景 | 初写 QVP 基线 → 候选 | 配对 CPU 中位（3对） | wall 中位 | 备注 |
+|---|---:|---:|---:|---|
+| `field-20m` | 55.94 → **37.40 MB（−33.2%）** | 0.997 | 1.095（外部负载/候选r1波动；autoplaces4前测1.024） | 20M 全量位校验 |
+| `bdg-2017` | 38.65 → **25.23 MB（−34.7%）** | 0.885 | 0.989 | 13.25M 全量位校验；前一轮1.068，CPU约中性 |
+| `high-noise` | 144.96 → 144.96（含合并247.17） | 0.983 | 0.933 | 噪声帧字节不变 |
+| `high-noise-nomerge` | 144.96 → 144.96 | 1.005 | 1.006 | 探针开销未增（优化后） |
+| `high-dec2`（precision2提示保留） | 2.12 → 2.13 MB | 1.225* | 1.321* | 模式/行数/字节相同（FrameTicks 262644、constant96、rawFrames相同），本轮主机负载异常；前测0.97 |
+| `dense-dec2` | 0.38 → 0.38 MB | 0.958 | 0.85 | 模式相同 |
+| `ulp-ramp-1s/16s` 控制 | 33,292 / 11,893 B → **完全相同** | — | — | Binary32Rows 不在默认回退 |
+| `decimal-outliers` 控制 | 31,392 → **7,356 B（−76.6%）** | — | — | 精确修复按预期选中 |
+
+**终态合并后的实际收益**：初测曾误把候选最初写出的库用**基线编码器**做强制归并，得到终态45.73/31.58MB、
+误以为“合并后修复回退失效”。改正 overlay（`overlay-finalize-{field-cr2,bdg-cr2}.json`，让最终合并使用候选
+4 个源码）后，真正的候选终态为：
+
+| 输入 | 初写 QVP 基线→候选 | 终态整库 基线→候选 | 终态降幅 | 候选终态 B/点 |
+|---|---:|---:|---:|---:|
+| `field-20m` | 55.94 → 37.40MB | 55.11 → **36.35MB** | **−34.1%** | 1.818 |
+| `bdg-2017` | 38.65 → 25.23MB | 38.23 → **24.49MB** | **−35.9%** | 1.848 |
+
+候选终态 byte 归因（全量 checks 通过）：field `qvcBody`61.67→36.91MB、`rawFrames`80.11→55.52MB、
+`framePayload`54.86→36.11MB；`floatTail` 19,563 runs/37.10MB→**696 runs/0.176MB**；`frameTicks`26,351、
+`tickRepairs`11,321、`ticks`7,544。BDG `floatTail`9,455/27.31MB→**436/0.123MB**、`qvcBody`42.44→24.59MB、
+`framePayload`38.05→24.32MB；`frameTicks`16,356、`tickRepairs`8,456、`ticks`5,201。即候选把 6.8B/行的
+floatTail 失败行改为 1.8–2.4B/行的有序刻度/精确修复模式；极少数未修复短/例外 tile 保留原路径。
+**反思/坑**：合并路径的 overlay 必须同时注入被改的列编码源码；只注入 finalize 驱动会让最终合并悄悄回到基线
+编码器，制造“候选合并后变差”的假象。后续所有终态数字须核对合并时的源码/编码模式分布；同样，旧单测失败已
+通过新策略隔离解决，不能把“能跑通字段收益”当全部验证。
+
+## 5. 本轮结论与后续方向（按优先级）
+
+1. **已确认可落地的无损候选**：新增 `FrameTicksRepair` 策略 + 自动小数位 TickRepairs 回退（本文件 §4）。
+   同数据终态 field/BDG 总盘 −34.1%/−35.9%，初态 −33.2%/−34.7%；高基数/纯噪声/ULP 控制无退化，既有
+   既有 columncodec、engine 全量测试及 `-race` 通过；但生产 `FrameTicks` 仍保持原样，**候选 patch 待审（4文件、无格式变化）**。合入前需：
+   - 将 `candidate/frame_ticks_repair_test.go` 的 ULP/decimal outliers/短 tile 控制扩展为缺测、NaN/-0/-inf、
+     极长 tile、并发回归，并跑其余 `./tsdbv2/...` 包测试；
+   - 复核 field/BDG/high-dec2 的 CPU 波动（本轮字段约中性、BDG0.885–1.068；high-dec2模式未变但计时受负载影响）；
+     加读路径（查询实读帧/解压行数/P99）与写速/峰值内存验收；
+   - 当前 patch 不改值格式、不改磁盘格式；若合入后仍想追 VM 的数据区 5–6% 优势，再走下一方向。
+2. **下一轮压缩方向**：候选已消除主要 floatTail 差距；若继续追 VM 的**数据区**优势（V2 仍大 5–6%），再试
+   **时间 delta2（无损纳秒，固定 Zstd 档位）**、合并 block/行组更大（初写 QVC tile4096 基本持平、终态未再测）或更精确的
+   值预测；Zstd 高档只值 −1.5~−2.9% 字节/2–6× CPU，不作为默认。若产品只比总盘，当前候选已领先 VM。
+   查询读放大/读字节（候选把 floatTail 改成更多 ticks/tickRepairs，解压后可能更小、解码更简单）尚未测。
+3. **需要产品决策的杠杆**：表精度（`FloatPrecision`）可把 field 初写压到 p1 27.0 / p2 35.1 / p3 38.5 / p4 45.0MB
+   （p0 55.95MB），**但会改写入值、非无损**；VM 的毫秒/12位十进制也属此类。默认 V2 仍应无损；可做显式
+   “压缩优先”配置单独验收。我们已证明自动修复无损即可在初写达到接近 p4 的字节，无需默认降精度。
+4. **不要重做**（本地记录已否决/失败）：`clock_steps` 常见步长+例外（帧切点/外层 fast 档混淆，终态收益小）；
+   `zstd_policy` 1/8 全局阈值、skip16；`frame_fallback` 的 Binary32Rows 默认启用（ULP ramp）；大范围字典/宽 XOR/
+   位面/分位宽等旧值编码试验；`latest16` 选择策略。
+5. **尚未排除/未测**：VM 与本轮候选在 query 延迟/读帧字节/写入CPU 的完整对照；field 以外的现场分布（ETT、
+   室内、电表不同时段）、60M/120M 稳态、多表、跨平台；VM 的 ms/12位口径对本轮输入以外的损失。下一轮先
+   复测这些，再决定是否把候选写成生产配置/代码。
+
+## 6. 复现入口
+
+- VM 导入：`bin/audit/vm-compare-20261223/import_pan1_to_vm.py`；VM bin与storage data均在 `bin/audit/vm-compare-20261223/`。
+- V2 字节/模式拆账：`attrib_test.go`（本目录副本）+ `bin/audit/vm-compare-20261223/overlay-attrib.json`；
+  变体重压：`zstd_sweep_test.go`；候选四文件源码与新策略控制测试：`candidate/`，补丁 `candidate_autoplaces.patch`。
+- 复现实验的原始目录：`bin/audit/vm-compare-20261223/`（VM storage、V2 probe exe、overlay、逐次结果、controls）。
+  终态库：`field-cr2-final`/`bdg-cr2-final`（候选编码器合并）；基线对照 `field-v2-final`/`bdg-base-final`
+  （基线编码器合并）。配对 A/B 汇总：`candidate_repair-ab-summary.json`；精确数字以 `results.json` 与原始 result.json 为准。
+- 所有验证均为全量行逐位/哈希校验（0 错）；现有 columncodec 单测在候选 overlay 下通过。生产源码未改，候选
+  合入前仍需补新策略回归与引擎输出期望。

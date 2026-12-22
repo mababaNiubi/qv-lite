@@ -1,0 +1,55 @@
+# 研究交接页（2026-12-23 收紧版）
+
+基线 `2d82f59`；**生产代码仅 2026-12-23 内存优化一处改动**（`internal/memtable/table.go`，高基数短序列
+48 行容量档）。默认写入/压缩路径没有落地优化。先读 [`README.md`](README.md)、[`INDEX.md`](INDEX.md)、
+[`OPTIMIZATION_PLAN.md`](OPTIMIZATION_PLAN.md) 与 `tsdbv2/WRITE_PATH_RESEARCH.md`（2026-12-21/22/23 已压缩）。
+不要把旧候选/估算当成果。
+
+## 当前结论（已实测/已落地）
+
+- **内存占用优化（2026-12-23，已入代码）**：无预算且活动表已登记序列>64 的高基数表，行切片容量序列插入
+  48 档（4→8→16→32→48→64）；`high-dec2-handles` 峰值WS 236.9→223.9MB（−5.5%）、总分配−11%、
+  配对CPU 0.863（−13.7%）；`high-noise-nomerge` 峰值480.3→416.4MB（−13.3%）、CPU中性；dense16 门控不触发。
+  1.5×小切片增长因 dense/handles CPU +10–13% 已回退；未门控48档因 dense +6% 改为高基数门控。
+  `go test ./tsdbv2/internal/memtable ./tsdbv2/internal/engine`、memtable `-race` 通过；详见
+  [`memory_layout_20261223`](studies/memory_layout_20261223/README.md) 与 WPR 2026-12-23。
+- **合并优化（2026-12-21，已落地）**：DirectWriter 合并直写、值列直搬+frameTicks整数刻度直通、
+  MANIFEST seq+单协程异步tier-k8-r8+归档物理分代；`commit max` −83–89%、C总写入+29.7%、临时盘峰值减半；
+  6区态读字节约−44%（四点）/−93%（首次末值）/全范围2.9×、P99持平。掉电不变量与Linux/弱机未测项见 WPR。
+- **高基数默认字符串写**：`catalog.resolve` 占样本33.1%；公开 `PrepareTags`+`WriteFloatBatchRefs` wall −40%、
+  CPU −39%——这是**调用方用法**，不是引擎优化。低基数/句柄由单 `ingestLoop` 定界（93–96%），压缩非主瓶颈。
+- **1/8 Zstd阈值：不通过全场景门禁，不默认/未应用。** 高熵20M/60M Flush−65–71%、阻塞→0、L0字节+0.22–0.23%、
+  60M CPU0.910；但 `mixed` 20M 3/3轮CPU>1.05（1.084）、`field`新2轮约1.17（旧5轮1.019冲突）；多分区与
+  读路径0 mismatch。`candidate.patch` 未应用。
+- **skip-window（默认关闭）仅opt-in取舍**：skip4高熵CPU比d8 −11–14%、L0+5.5–5.7%、field+5.15%；skip16
+  在field+13.15%且mixed无益→否决；mixed/合并/60M读路径未测，不得称可上线。
+- **微优化/GC（2026-12-22晚，均未采纳默认）**：7项微改（WAL构帧预扩、appendRow2×、lastTS、roundValue/帧
+  内联、resolve8×/自适应）A/B/微基准后回退；appendRow2× CPU−4.8%/分配−36%但峰值+35%，resolve8×直接
+  微基准并不更快（4×54.7 vs 8×58.6ns）。GC：512MiB≈off；high-noise峰值~465贴近512，压到256MiB则GC×3、
+  CPU+24%、wall+14%；高熵保留≥512MiB。详见 [WPR](../../../tsdbv2/WRITE_PATH_RESEARCH.md) 与 `bin/audit/v2-microopt-20261222/`。
+- **否决/不列候选**：1/4、首帧fast、全局noCompress、CompressWorkers=4；普通刷盘直写未实现/未验掉电
+  （旧 `687c3af` 只改合并路径，普通仍 Image 溢盘拷贝）。
+
+## 有效数据位置
+
+- 研究：[`studies/write_current/`](studies/write_current/)（20M基线）、
+  [`zstd_policy_20261222`](studies/zstd_policy_20261222/)、
+  [`memory_layout_20261223`](studies/memory_layout_20261223/)。
+- 原始（git忽略）：`bin/audit/v2-write-current-{20261222,final-20261222}`、`v2-zstd-policy-20261222`、
+  `v2-zstd-validate-20261222`、`v2-microopt-20261222`、`v2-memoryopt-20261223`。
+- 详细逐次值在 study JSON、WPR 旧版与 git 历史；2026-12-21/22/23 长文已按用户要求压缩，只留有效/可参考内容。
+
+## 下一步（仅在有明确场景时）
+
+1. 内存：把高基数48档扩展到 field实采/混合基数/多表/60M，确认收益与门控阈值；高基数更长序列另测。
+2. 若限定纯高熵：1/8需先查清 mixed CPU回归与field冲突；skip4只作显式配置，需补 mixed/合并/60M读路径。
+3. 合并：Linux目录同步/断电注入、2–4核弱机异步merge争用再评估；多核并行/分桶暂缓。
+4. 历史已否决研究见 INDEX，不要重启。
+
+## 协作约定
+
+- 多agent共享任务板，写清输入/验收/推翻条件/write scope；一个study同时一个owner。
+- 新研究放 `studies/<topic>_<YYYYMMDD>/`；原始大文件放 `bin/audit/<run-id>/`；候选默认 overlay，成功后
+  才改生产并补回归。结束时更新 INDEX/HANDOFF/WPR 并跑 `harness/check_research.py`。
+- 环境：Windows amd64、Go1.26.5、i5-1135G7、`GOMAXPROCS=4`、`Synced`、32MiB表；外部负载使绝对wall
+  跨时段不可比，用交错中位、逐对CPU、字节与读查询。

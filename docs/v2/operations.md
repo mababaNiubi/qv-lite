@@ -33,7 +33,7 @@
 
 ### 两种经常混淆的等待
 
-- **写入返回前等待。** 库级 WAL 接收预算或本表接入队列可能阻塞调用方。队列后面还有每表有界的封存队列。查询一个刚写入的 tag 时也可能要等本表写线程先发布。若关心写入是否跟得上，分别计接收返回、查询可见和 Flush/Sync 排干三个时刻。[接入与背压](../../tsdbv2/internal/engine/ingest.go) · [多表验收口径](../../tsdbv2/testdata/batchdiag/managed_store/README.md)
+- **写入返回前等待。** 库级 WAL 接收预算或本表接入队列可能阻塞调用方。队列后面还有每表有界的封存队列。查询一个刚写入的 tag 时也可能要等本表写线程先发布。若关心写入是否跟得上，分别计接收返回、查询可见和 Flush/Sync 排干三个时刻。[接入与背压](../../tsdbv2/internal/engine/ingest.go) · [多表验收口径](../../tsdbv2/testdata/research/studies/managed_store/README.md)
 - **调用 Sync 与 Flush。** 托管表的 Sync 先等本表此前批次发布，再同步共享日志。它不会替其他表把还在各自接入队列中的批次推进到 WAL。Flush 等本表此前点提交到分区并完成相应后台工作。做一致的离线复制时，应让整个实例成功关闭。[同步](../../tsdbv2/internal/engine/engine.go) · [刷表](../../tsdbv2/internal/engine/flush.go) · [关闭实例](../../tsdbv2/internal/engine/store.go)
 
 ## 过期与磁盘空间何时回收
@@ -50,7 +50,7 @@
 | 一点平均占多少 | 上一行逻辑总字节 ÷ 各表经过覆盖、去重、过期后的可见点数。一个结构样本有多个字段也只计一个点。另列文件系统实际分配字节，多张小表可能有更高分配开销。 |
 | 运行中的设备需要多少剩余空间 | 除存活文件外另计仍保留的 `.wal`、写入或合并暂存文件、旧代和未释放的快照。`WALBudgetBytes` 约束库级接收，不等于设备所需总空间。 |
 
-`Store.Close()` 成功返回表明先前写入已经排干。生产合并按每分区 `MaxParts` 触发，Close 本身不能证明“每分区已经合为一个区”。仓库验收使用隔离测试库强制每个非空分区经过最终合并，核对每个容器仅包含存活数据区、收敛清单、重开逐点核验，再盘点文件。完整迁移要带上仍承担恢复责任的日志段，即使它们排除在最终压缩率之外。[最终合并与核验](../../tsdbv2/testdata/batchdiag/managed_store/README.md) · [文件分类与分配字节](../../tsdbv2/testdata/batchdiag/managed_store/measure.py)
+`Store.Close()` 成功返回表明先前写入已经排干。生产合并按每分区 `MaxParts` 触发，Close 本身不能证明“每分区已经合为一个区”。仓库验收使用隔离测试库强制每个非空分区经过最终合并，核对每个容器仅包含存活数据区、收敛清单、重开逐点核验，再盘点文件。完整迁移要带上仍承担恢复责任的日志段，即使它们排除在最终压缩率之外。[最终合并与核验](../../tsdbv2/testdata/research/studies/managed_store/README.md) · [文件分类与分配字节](../../tsdbv2/testdata/research/studies/managed_store/measure.py)
 
 内存则要分别考虑活跃写者的批、活动及封存内存表、查询结果、帧缓存、旧快照、打开的文件和编解码器。已访问的表会保留引擎到 Store 关闭，冷表重新打开前只需目录定义、检查点等信息；一次打开具名库时还要检查注册表的元数据。每表 32 MiB 和每库 256 MiB 分别是封表阈值和 WAL 水位，均无法充当实例 RSS 上限。[资源范围与待评估项](../STORAGE_V2_DEVELOPMENT_PLAN.md#多表资源的下一项评估)
 

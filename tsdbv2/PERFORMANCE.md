@@ -2,7 +2,7 @@
 
 ## 本轮对照
 
-V1、优化前的 V2（`d3e50fe`）和优化后的 V2（`3923a13`）使用相同输入和查询计划，在 Windows x64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4` 下交替串行运行。V1 的 `tsdb` 子树在对照期间一致。下列吞吐与耗时取独立新库三轮中位数，磁盘大小为实际文件长度。[逐轮数据，gzip 压缩的 JSONL](testdata/batchdiag/optimization_runs.jsonl.gz)
+V1、优化前的 V2（`d3e50fe`）和优化后的 V2（`3923a13`）使用相同输入和查询计划，在 Windows x64、i5-1135G7、Go 1.26.5、`GOMAXPROCS=4` 下交替串行运行。V1 的 `tsdb` 子树在对照期间一致。下列吞吐与耗时取独立新库三轮中位数，磁盘大小为实际文件长度。[逐轮数据，gzip 压缩的 JSONL](testdata/research/harness/optimization_runs.jsonl.gz)
 
 ### 8640 万点写入、全量查询与随机四点查询
 
@@ -38,7 +38,7 @@ V2 优化前后各 9 次全部逐行匹配。V1 的 9 次均返回完整的时�
 
 分阶段各取一次全天逐点复核。原版写 / 查为 23.07 / 24.52 秒，只改查询后为 25.98 / 1.98 秒，再加 WAL 合帧和错误检查快速路径后为 12.51 / 1.84 秒。三次均核对全部行。以上用于定位收益，最终比较采用前面的三轮中位数。
 
-**优化后的热点。** 另用相同全天负载各采样一次，在逐点写入和全量查询两段分别开启 Go CPU profiler。旧版的 `mergeSamples` 含子调用占查询 CPU 的 84.98%（19.40 CPU 秒），新版占 16.44%（0.36 CPU 秒）。新版查询中，内存复制 `runtime.memmove` 自身占 24.20%，将解码结果写入样本切片的回调占 15.07%。查询期间进程累计分配从 9.12 降至 3.88 GiB，包括同时运行的后台工作。写入期间，封装物理帧的 `frameBuilder.finish` 含子调用从 6.36 降至 0.22 CPU 秒。新版的接收入队与后台追加各占写入 CPU 的 24.97%、22.47%。这些是进程采样时间，包含并行工作的线程。[查询物化](internal/engine/part_reader.go) · [写入阶段](internal/engine/write.go) · [原始 CPU 排名与分配计数](testdata/batchdiag/optimization_runs.jsonl.gz)
+**优化后的热点。** 另用相同全天负载各采样一次，在逐点写入和全量查询两段分别开启 Go CPU profiler。旧版的 `mergeSamples` 含子调用占查询 CPU 的 84.98%（19.40 CPU 秒），新版占 16.44%（0.36 CPU 秒）。新版查询中，内存复制 `runtime.memmove` 自身占 24.20%，将解码结果写入样本切片的回调占 15.07%。查询期间进程累计分配从 9.12 降至 3.88 GiB，包括同时运行的后台工作。写入期间，封装物理帧的 `frameBuilder.finish` 含子调用从 6.36 降至 0.22 CPU 秒。新版的接收入队与后台追加各占写入 CPU 的 24.97%、22.47%。这些是进程采样时间，包含并行工作的线程。[查询物化](internal/engine/part_reader.go) · [写入阶段](internal/engine/write.go) · [原始 CPU 排名与分配计数](testdata/research/harness/optimization_runs.jsonl.gz)
 
 另用同一套代码只改合帧上限为 64、256、2048 点，共 81 次，覆盖逐点、128 点和 512 点三种调用。下表为逐点写入的 **完整归档百万点/秒 / WAL B/输入点**。各档各跑三轮。
 
@@ -59,7 +59,7 @@ V2 优化前后各 9 次全部逐行匹配。V1 的 9 次均返回完整的时�
 
 ### 各种批量场景
 
-完整矩阵覆盖 117 个组合，每个版本各跑三轮，共 1,053 次。容量测试的吞吐含提交、尾部刷出和关闭。每格按 **V1 / 优化前 V2 / 优化后 V2** 排列。整库字节含数据文件、序列目录、清单和 WAL，分母是输入点数。V1 通过生产归档路径处理末尾 WAL，V2 执行 `Flush` 和 `Close`。[数据生成与预期值](testdata/batchdiag/fixture.go) · [交替运行器](testdata/batchdiag/run.py)
+完整矩阵覆盖 117 个组合，每个版本各跑三轮，共 1,053 次。容量测试的吞吐含提交、尾部刷出和关闭。每格按 **V1 / 优化前 V2 / 优化后 V2** 排列。整库字节含数据文件、序列目录、清单和 WAL，分母是输入点数。V1 通过生产归档路径处理末尾 WAL，V2 执行 `Flush` 和 `Close`。[数据生成与预期值](testdata/research/harness/fixture.go) · [交替运行器](testdata/research/harness/run.py)
 
 | 每批 512 点 | 全量归档百万点/秒 | 归档后整库 B/输入点 |
 | --- | ---: | ---: |
@@ -117,7 +117,7 @@ V2 优化前后各 9 次全部逐行匹配。V1 的 9 次均返回完整的时�
 | 十万短序列，8192 点 | 11.86 / 44.55 / 2369/2880 | 3.65 / 9.37 / 12/2880 | 3.72 / 12.14 / 15/2880 |
 | 十万短序列，65536 点 | 10.72 / 41.55 / 2261/2880 | 11.78 / 44.39 / 57/2880 | 11.41 / 38.15 / 60/2880 |
 
-十万序列下，新 V2 从每批 512 增至 65,536 点时，范围查询超过 5 ms 的次数从 21 增至 60（每档 2,880 次）。原子大批的发布仍会让随后到达的查询等待。这组结果将批宽与查询延迟一起报告，无法据写入吞吐推定在线延迟。[可见性等待](internal/engine/ingest.go) · [并发写查负载](testdata/batchdiag/load.go)
+十万序列下，新 V2 从每批 512 增至 65,536 点时，范围查询超过 5 ms 的次数从 21 增至 60（每档 2,880 次）。原子大批的发布仍会让随后到达的查询等待。这组结果将批宽与查询延迟一起报告，无法据写入吞吐推定在线延迟。[可见性等待](internal/engine/ingest.go) · [并发写查负载](testdata/research/harness/load.go)
 
 ### 正确性、升级与复跑
 
@@ -128,7 +128,7 @@ V2 优化前后各 9 次全部逐行匹配。V1 的 9 次均返回完整的时�
 从仓库根目录运行三版本批量对照。两项 V1 校验差异会使驱动在跑完所有组合并写出逐轮结果后返回非零。全天与短窗口的 Go 基准命令见后端说明。[全天基准命令](README.md#验证与测量)
 
 ```powershell
-python tsdbv2/testdata/batchdiag/run.py --compare-ref d3e50fe --suite capacity --suite writers4 --suite mixed --suite edge --suite wind --wind-csv "$env:TEMP\qv-lite-public-column-data\41001h2023.csv" --rounds 3 --out optimization-local.jsonl
+python tsdbv2/testdata/research/harness/run.py --compare-ref d3e50fe --suite capacity --suite writers4 --suite mixed --suite edge --suite wind --wind-csv "$env:TEMP\qv-lite-public-column-data\41001h2023.csv" --rounds 3 --out optimization-local.jsonl
 ```
 
 ## 优化前的诊断与历史实验
@@ -145,19 +145,19 @@ python tsdbv2/testdata/batchdiag/run.py --compare-ref d3e50fe --suite capacity -
 |独立文件、QVC，d20b640|21.44–25.98|17.32–20.19|0.701–0.702|
 |分区追加、QVC，919f0cf|17.31–20.98|16.71–19.91|3.731|
 
-上轮 V1/V2 各自三个独立全天基准的中位数是写 12.83 / 21.61 秒、查 18.19 / 25.14 秒。正常关闭后整库分别为 94.40 / 3.73 MiB。把 V1 最后一个 WAL 轮转并完成归档，整库为 0.528 MiB。V1 对照中每轮有 2,026,262–4,641,635 个值较十进制最近值差 0.01，时间戳正确。V1 此路径使用向上取整。[V1 浮点取整](../tsdb/segment_compression_float.go) · [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+上轮 V1/V2 各自三个独立全天基准的中位数是写 12.83 / 21.61 秒、查 18.19 / 25.14 秒。正常关闭后整库分别为 94.40 / 3.73 MiB。把 V1 最后一个 WAL 轮转并完成归档，整库为 0.528 MiB。V1 对照中每轮有 2,026,262–4,641,635 个值较十进制最近值差 0.01，时间戳正确。V1 此路径使用向上取整。[V1 浮点取整](../tsdb/segment_compression_float.go) · [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
 ### 单变量验证
 
-**读。** V2 从 65 个时间互不重叠的来源读回一天。读取和物化耗时 3.06 秒，跨来源逐点归并耗时 18.41 秒。`mergeSamples` 占查询 CPU 采样的 83.8%。每输出一行，当时的实现都会遍历来源找最小时间戳，再检查旧来源中的重复值。V1 从段和 WAL 的迭代器收集结果，其 CPU 样本主要花在 GC、收集结果和读取。将不相交来源按时间排序并顺序拼接，重叠时继续走原有归并，两轮查询耗时分别为 3.26、2.55 秒，全部 86,400,000 行匹配。[当时的归并对照](testdata/batchdiag/e2e_probe.py) · [V1 查询](../tsdb/table_query.go) · [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+**读。** V2 从 65 个时间互不重叠的来源读回一天。读取和物化耗时 3.06 秒，跨来源逐点归并耗时 18.41 秒。`mergeSamples` 占查询 CPU 采样的 83.8%。每输出一行，当时的实现都会遍历来源找最小时间戳，再检查旧来源中的重复值。V1 从段和 WAL 的迭代器收集结果，其 CPU 样本主要花在 GC、收集结果和读取。将不相交来源按时间排序并顺序拼接，重叠时继续走原有归并，两轮查询耗时分别为 3.26、2.55 秒，全部 86,400,000 行匹配。[当时的归并对照](testdata/research/harness/e2e_probe.py) · [V1 查询](../tsdb/table_query.go) · [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
 查询累计分配 9.12 GiB，其中读取时结果切片连续扩容，归并时再分配最终结果。用准确行数预留输入切片，并沿用不相交拼接，分配降为 3.23 GiB，查询耗时 1.59 秒。预留实验使用了基准的先验点数。正式查询需要按命中索引与时间窗口估计容量。以上分配是同进程全体 goroutine 的累计量。
 
 **写。** 多次 API 调用进入同一接入块，后台仍为每次调用分别构造 WAL 帧、填写序号和 CRC。基线有 86,400,000 个逻辑帧、48,026 次 WAL 数据写调用、33.99 WAL 字节/点。V1 在 worker 中按冻结的批处理标量调用。保持 V2 单点 API，只将一个接入块编码为一帧，两轮写入分别为 11.59、10.04 秒。对应的无采样基线为 16.65 秒。合帧轮有 136,960 帧、9.82 WAL 字节/点。该轮数据写调用反而有 136,960 次，验证了节省来自每帧处理与写入字节。此实验改变了 WAL 帧序号的粒度。正式实现需验证批边界、崩溃重放与检查点水位。[接入块](internal/engine/ingest.go#L83) · [逐批编码](internal/engine/write.go#L48) · [帧封装](internal/engine/frame.go#L142) · [V1 后台提交](../tsdb/table.go#L287)
 
-写入 CPU 样本中，`appendBatch` 累计占 34.7%，`DB.err` 累计占 19.9%。仅给错误检查增加原子快速路径的对照耗时 14.26 秒。累计 CPU 包含子调用，写入又有前后台并行工作，各项不能相加后当作墙钟耗时。[错误检查](internal/engine/engine.go#L176) · [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+写入 CPU 样本中，`appendBatch` 累计占 34.7%，`DB.err` 累计占 19.9%。仅给错误检查增加原子快速路径的对照耗时 14.26 秒。累计 CPU 包含子调用，写入又有前后台并行工作，各项不能相加后当作墙钟耗时。[错误检查](internal/engine/engine.go#L176) · [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
-**空间。** 数据文件 3,912,006 B，其中 168,784 个行组的索引目录占 3,038,203 B（77.7%），压缩帧正文占 856,851 B。每组都记录序列和时间范围、行数及位置。仅将普通刷出的行组从 512 行改成 4096 行，目录变为 402,375 B，正文变为 329,918 B，数据文件合计 0.710 MiB。两种布局都覆盖 24 个分区文件。[行组参数](internal/qvp/part_format.go) · [目录项编码](internal/qvp/part_directory.go#L63) · [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+**空间。** 数据文件 3,912,006 B，其中 168,784 个行组的索引目录占 3,038,203 B（77.7%），压缩帧正文占 856,851 B。每组都记录序列和时间范围、行数及位置。仅将普通刷出的行组从 512 行改成 4096 行，目录变为 402,375 B，正文变为 329,918 B，数据文件合计 0.710 MiB。两种布局都覆盖 24 个分区文件。[行组参数](internal/qvp/part_format.go) · [目录项编码](internal/qvp/part_directory.go#L63) · [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
 行组大小另测了完整写入、关闭、重开后的随机四点窗口。每组排除最初的 32 次预热，计 2048 次。停用 V2 解码帧缓存时，操作系统文件缓存仍可使用。
 
@@ -181,17 +181,17 @@ python tsdbv2/testdata/batchdiag/run.py --compare-ref d3e50fe --suite capacity -
 
 ### 十万序列与乱序数据的瓶颈
 
-十万序列各写 16 点的混合负载中，V1 的记录尚在 WAL，V2 的行尚在内存表。每批 512 点时，V1 四点范围查询等待已有写入可见平均 0.095 ms，余下取数平均 3.95 ms。V2 分别为 0.128 和 0.004 ms。这些值是三个阶段剖析轮各自均值的中位数。V1 混合负载的 CPU 采样有 66.3% 落在 `walPointIter.nextScannedChunk`，它逐项比较 tag 与时间范围。V2 可以按 tag 找到该序列的内存行，并定位时间窗口。另一次三轮正常调用计时中，V1 的范围查询 p99 为 9.47 ms，最大 36.31 ms，1957/2880 次超过 5 ms。V2 对应为 1.40 ms、59.28 ms 和 7/2880 次。[V1 WAL 扫描](../tsdb/point_iter_wal.go#L207) · [V2 内存表查询](internal/engine/query.go#L53) · [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+十万序列各写 16 点的混合负载中，V1 的记录尚在 WAL，V2 的行尚在内存表。每批 512 点时，V1 四点范围查询等待已有写入可见平均 0.095 ms，余下取数平均 3.95 ms。V2 分别为 0.128 和 0.004 ms。这些值是三个阶段剖析轮各自均值的中位数。V1 混合负载的 CPU 采样有 66.3% 落在 `walPointIter.nextScannedChunk`，它逐项比较 tag 与时间范围。V2 可以按 tag 找到该序列的内存行，并定位时间窗口。另一次三轮正常调用计时中，V1 的范围查询 p99 为 9.47 ms，最大 36.31 ms，1957/2880 次超过 5 ms。V2 对应为 1.40 ms、59.28 ms 和 7/2880 次。[V1 WAL 扫描](../tsdb/point_iter_wal.go#L207) · [V2 内存表查询](internal/engine/query.go#L53) · [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
 同样每批 512 点，千序列局部乱序写入的完整归档吞吐为 V1 1.30、V2 3.75 百万点/秒。V1 的归档 flusher 累计占这组 CPU 样本的 55.2%，稳定排序约占 36%。十万序列的顺序批量则在 V1 的入队、后台提交和最终归档均有显著开销。这些阶段对数据的排列方式敏感。
 
 **读回校验。** V2 的 351 轮均通过规定的读回校验。V1 的 27 轮重复覆盖测试中，一个预期四行的查询返回了五行。27 轮真实风速测试中，时间戳与行数正确，每轮 50,428 个值里固定有 20,240 个与最近一位小数相差 0.1。记录保留了 V1 实际行为，吞吐表同时反映了这种语义差异。其余 297 轮 V1 校验通过。
 
-将十万序列的客户端批宽从 512 增到 65536，V2 完整归档写入从 2.92 升到 3.04 百万点/秒。并发范围查询的调用 p99 从 1.40 上升到 11.16 ms，最大值分别为 59.28 和 37.66 ms，超过 5 ms 分别为 7/2880 和 57/2880 次。查询会等待先前接收的批发布。在独立的阶段测量中，范围查询等可见的 p99 从 0.65 增至 7.99 ms，最大分别为 2.60 / 58.12 ms，超过 5 ms 分别为 0/2880 和 55/2880 次。 [原始阶段计时、CPU 热点和短查询分解](testdata/batchdiag/diagnosis.json)
+将十万序列的客户端批宽从 512 增到 65536，V2 完整归档写入从 2.92 升到 3.04 百万点/秒。并发范围查询的调用 p99 从 1.40 上升到 11.16 ms，最大值分别为 59.28 和 37.66 ms，超过 5 ms 分别为 7/2880 和 57/2880 次。查询会等待先前接收的批发布。在独立的阶段测量中，范围查询等可见的 p99 从 0.65 增至 7.99 ms，最大分别为 2.60 / 58.12 ms，超过 5 ms 分别为 0/2880 和 55/2880 次。 [原始阶段计时、CPU 热点和短查询分解](testdata/research/harness/diagnosis.json)
 
 ### 真实风速批写慢在什么阶段
 
-NOAA 浮标一年的 50,428 个风速点按 512 点提交。V1 写入一个数据文件，V2 原对照按 31 天分区，写入 12 个。固定原始值、时间戳、精度和行组大小，只改变 V2 分区跨度。每个配置分别跑十轮普通计时和十轮提交阶段计时，使用新目录并轮换五种配置的顺序，共 100 轮。下表是带阶段计时那组的各列中位数。归档列从最后一次写入返回计到 Flush 完成。[逐轮计时与读回校验](testdata/batchdiag/wind_partitions.jsonl)
+NOAA 浮标一年的 50,428 个风速点按 512 点提交。V1 写入一个数据文件，V2 原对照按 31 天分区，写入 12 个。固定原始值、时间戳、精度和行组大小，只改变 V2 分区跨度。每个配置分别跑十轮普通计时和十轮提交阶段计时，使用新目录并轮换五种配置的顺序，共 100 轮。下表是带阶段计时那组的各列中位数。归档列从最后一次写入返回计到 Flush 完成。[逐轮计时与读回校验](testdata/research/harness/wind_partitions.jsonl)
 
 |引擎与分区跨度|数据文件数|写入返回 ms|尾部归档 ms|其中编码 ms|其中归档追加和打开读取句柄 ms|关闭 ms|完整归档百万点/秒|
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -206,7 +206,7 @@ NOAA 浮标一年的 50,428 个风速点按 512 点提交。V1 写入一个数�
 在仓库根目录复跑 31 天配置。将 `--wind-partition-days` 依次改为 7、93、731 可复核其余配置，删除 `--wind-commit-timing` 可测普通耗时。
 
 ```powershell
-python tsdbv2/testdata/batchdiag/run.py --suite wind --wind-csv "$env:TEMP\qv-lite-public-column-data\41001h2023.csv" --batch 512 --rounds 10 --wind-partition-days 31 --wind-commit-timing
+python tsdbv2/testdata/research/harness/run.py --suite wind --wind-csv "$env:TEMP\qv-lite-public-column-data\41001h2023.csv" --batch 512 --rounds 10 --wind-partition-days 31 --wind-commit-timing
 ```
 
 ### 之前的测试覆盖了什么
@@ -217,14 +217,14 @@ python tsdbv2/testdata/batchdiag/run.py --suite wind --wind-csv "$env:TEMP\qv-li
 
 每个组合三个独立新目录，交替引擎顺序。共 702 次正式运行，每版 351 次。归档测试在计时前生成输入，单点用 Write，其余用 WriteBatch。V1 使用浮点表、Zstd 和异步刷出，V2 使用缓冲 WAL。合成数据保留两位小数，真实风速沿用原负载的一位小数。V1 通过测试构建触发生产轮转与刷出逻辑，将末尾 WAL 编码到段。V2 调用 Flush 和 Close。整库 B/点分母是提交点数，含多次写同一时间的输入。累计 WAL 字节记录写出的记录或帧，排除日志文件固定头。
 
-单序列线性与随机各有 1,048,576 点。千序列各 512 个输入点，交错与按序列分组使用相同值和时间戳。局部乱序每 16 个时间位置交换相邻两点。覆盖场景每 16 个输入重复一个时间戳，第二次写不同的值。十万序列各 16 点。四写入者测了不相交的序列分片和四段时间并发写同一序列。变长批依次取 3、17、65、257、513、2049、8193、16387 点后循环。每轮重开检查 32 组四点窗口与末值，并核对最多 8 个抽样序列的完整历史。真实风速重开后核对全部 50,428 行。[负载源码](testdata/batchdiag/fixture.go) · [运行器](testdata/batchdiag/run.py) · [逐轮数据](testdata/batchdiag/measurements.jsonl)
+单序列线性与随机各有 1,048,576 点。千序列各 512 个输入点，交错与按序列分组使用相同值和时间戳。局部乱序每 16 个时间位置交换相邻两点。覆盖场景每 16 个输入重复一个时间戳，第二次写不同的值。十万序列各 16 点。四写入者测了不相交的序列分片和四段时间并发写同一序列。变长批依次取 3、17、65、257、513、2049、8193、16387 点后循环。每轮重开检查 32 组四点窗口与末值，并核对最多 8 个抽样序列的完整历史。真实风速重开后核对全部 50,428 行。[负载源码](testdata/research/harness/fixture.go) · [运行器](testdata/research/harness/run.py) · [逐轮数据](testdata/research/harness/measurements.jsonl)
 
 在仓库根目录运行。依次进行冒烟验证、全天不相交归并对照、单序列两个批宽的复跑。省略筛选参数会运行所有合成场景。指定 `--suite wind --wind-csv <41001h2023.csv>` 可复跑 NOAA 样本，驱动会核对文件 SHA-256。每轮 JSON 含校验结果，若与输入模型存在差异，命令在完成已选组合后返回非零退出码。
 
 ```powershell
-python tsdbv2/testdata/batchdiag/run.py --smoke
-python tsdbv2/testdata/batchdiag/e2e_probe.py merge
-python tsdbv2/testdata/batchdiag/run.py --suite capacity --shape dense --batch 1 --batch 512 --rounds 3
+python tsdbv2/testdata/research/harness/run.py --smoke
+python tsdbv2/testdata/research/harness/e2e_probe.py merge
+python tsdbv2/testdata/research/harness/run.py --suite capacity --shape dense --batch 1 --batch 512 --rounds 3
 ```
 
 ### 批量写入的完整对照

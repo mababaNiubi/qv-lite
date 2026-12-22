@@ -1,0 +1,1029 @@
+//go:build windows
+
+package engine
+
+// 本文件通过 go test -overlay 注入 internal/engine，评估 fastFrame 回退阈值
+// （研究变量 researchFastSaveDenom，overlay 的 part_writer.go 副本注入）。
+// 生产文件不修改；测试从公开 DB 入口写入，内部句柄仅用于只读观测、提交阶段打点与重开后全量核对。
+
+import (
+	"bufio"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"runtime/pprof"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
+)
+
+const wcEpoch int64 = 1704067200 * int64(time.Second)
+
+type wcSpec struct {
+	Name          string `json:"name"`
+	Variant       string `json:"variant"`
+	Pass          string `json:"pass"`
+	Mode          string `json:"mode"` // online | flush
+	Shape         string `json:"shape"`
+	Value         string `json:"value"` // dec2 | raw | noise
+	Points        int    `json:"points"`
+	Precision     int    `json:"precision"`
+	Workers       int    `json:"workers"`
+	FastDenom     int    `json:"fast_denom"`
+	FirstFast     bool   `json:"first_fast"`
+	SkipWindow    int    `json:"skip_window"`
+	MixSeg        int    `json:"mix_seg"`
+	PartitionNS   int64  `json:"partition_interval_ns"`
+	NoCompress    bool   `json:"nocompress"`
+	DisableMerge  bool   `json:"disable_merge"`
+	Handles       bool   `json:"handles"`
+	MaxParts      int    `json:"maxparts"`
+	MemtableBytes int64  `json:"memtable_bytes"`
+	Batch         int    `json:"batch"`
+	Profile       bool   `json:"profile"`
+	Sync          string `json:"sync"`
+	FieldPath     string `json:"field_path"`
+}
+
+type wcIO struct {
+	ReadOps    uint64 `json:"read_ops"`
+	WriteOps   uint64 `json:"write_ops"`
+	OtherOps   uint64 `json:"other_ops"`
+	ReadBytes  uint64 `json:"read_bytes"`
+	WriteBytes uint64 `json:"write_bytes"`
+	OtherBytes uint64 `json:"other_bytes"`
+}
+
+type wcMem struct {
+	TotalAlloc uint64 `json:"total_alloc"`
+	Mallocs    uint64 `json:"mallocs"`
+	NumGC      uint32 `json:"num_gc"`
+	HeapAlloc  uint64 `json:"heap_alloc"`
+	HeapInuse  uint64 `json:"heap_inuse"`
+	HeapSys    uint64 `json:"heap_sys"`
+	Sys        uint64 `json:"sys"`
+}
+
+type wcIngestBase struct {
+	blocks     int
+	writes     int
+	writeBytes int64
+}
+
+type wcIngest struct {
+	Blocks          int   `json:"blocks"`
+	BusyNS          int64 `json:"busy_ns"`
+	MaxBlockNS      int64 `json:"max_block_ns"`
+	WALWrites       int   `json:"wal_writes"`
+	WALWriteNS      int64 `json:"wal_write_ns"`
+	WALPayloadBytes int64 `json:"wal_payload_bytes"`
+}
+
+type wcFlushTiming struct {
+	SealCalls    int   `json:"seal_calls"`
+	BlockedSeals int   `json:"blocked_seals"`
+	SealWaitNS   int64 `json:"seal_wait_ns"`
+	QueueWaitNS  int64 `json:"queue_wait_ns"`
+	CommitCount  int   `json:"commit_count"`
+	CommitTotal  int64 `json:"commit_total_ns"`
+	CommitMax    int64 `json:"commit_max_ns"`
+	SortNS       int64 `json:"sort_ns"`
+}
+
+type wcCommit struct {
+	SealedNS       int64 `json:"sealed_ns"`
+	PartsWrittenNS int64 `json:"parts_written_ns"`
+	PartsRenamedNS int64 `json:"parts_renamed_ns"`
+	ManifestNS     int64 `json:"manifest_ns"`
+	SnapshotNS     int64 `json:"snapshot_ns"`
+	TruncatedNS    int64 `json:"truncated_ns"`
+}
+
+type wcStats struct {
+	Commits      int   `json:"commits"`
+	PartsWritten int   `json:"parts_written"`
+	Merges       int   `json:"merges"`
+	PartBytes    int64 `json:"part_bytes"`
+	MergeBytes   int64 `json:"merge_bytes"`
+}
+
+type wcResult struct {
+	Spec          wcSpec        `json:"spec"`
+	GoVersion     string        `json:"go_version"`
+	GOMAXPROCS    int           `json:"gomaxprocs"`
+	NumCPU        int           `json:"num_cpu"`
+	Points        int           `json:"points"`
+	Series        int           `json:"series"`
+	Rounds        int           `json:"rounds"`
+	FeedNS        int64         `json:"feed_ns"`
+	WaitIngestNS  int64         `json:"wait_ingest_ns,omitempty"`
+	FlushNS       int64         `json:"flush_ns"`
+	SyncNS        int64         `json:"sync_ns"`
+	SettleNS      int64         `json:"settle_ns"`
+	TotalNS       int64         `json:"total_ns"`
+	CloseNS       int64         `json:"close_ns"`
+	ProcUserNS    int64         `json:"proc_user_ns"`
+	ProcKernelNS  int64         `json:"proc_kernel_ns"`
+	PeakWSBytes   uint64        `json:"peak_ws_bytes"`
+	MemBefore     wcMem         `json:"mem_before"`
+	MemAfter      wcMem         `json:"mem_after"`
+	IOStart       wcIO          `json:"io_start"`
+	IOFeed        wcIO          `json:"io_feed"`
+	IOFlush       wcIO          `json:"io_flush"`
+	IOSync        wcIO          `json:"io_sync"`
+	IOSettle      wcIO          `json:"io_settle"`
+	IOTotal       wcIO          `json:"io_total"`
+	Ingest        wcIngest      `json:"ingest"`
+	IngestPreload *wcIngest     `json:"ingest_preload,omitempty"`
+	FlushTiming   wcFlushTiming `json:"flush_timing"`
+	Commits       []wcCommit    `json:"commits"`
+	Stats         wcStats       `json:"stats"`
+	PartCount     int           `json:"part_count"`
+	LiveParts     int           `json:"live_parts"`
+	DefaultFrames uint64        `json:"default_frames"`
+	FastFrames    uint64        `json:"fast_frames"`
+	SkippedFrames uint64        `json:"skipped_frames"`
+	HighSavingFrames uint64     `json:"high_saving_frames"`
+	FieldPath     string        `json:"field_path,omitempty"`
+	FieldFileBytes int64        `json:"field_file_bytes,omitempty"`
+	FieldHeaderTags int         `json:"field_header_tags,omitempty"`
+	ActiveSeries  int           `json:"active_series,omitempty"`
+	Checks        int           `json:"checks"`
+	APIChecks     int           `json:"api_checks"`
+	RowCount      int           `json:"row_count"`
+	CheckErrors   []string      `json:"check_errors,omitempty"`
+}
+
+func wcMemOf(m *runtime.MemStats) wcMem {
+	return wcMem{
+		TotalAlloc: m.TotalAlloc, Mallocs: m.Mallocs, NumGC: m.NumGC,
+		HeapAlloc: m.HeapAlloc, HeapInuse: m.HeapInuse, HeapSys: m.HeapSys, Sys: m.Sys,
+	}
+}
+
+func wcIOOf(c ioCounts) wcIO {
+	return wcIO{
+		ReadOps: c.readOps, WriteOps: c.writeOps, OtherOps: c.otherOps,
+		ReadBytes: c.readBytes, WriteBytes: c.writeBytes, OtherBytes: c.otherBytes,
+	}
+}
+
+func wcReadIO() wcIO { return wcIOOf(ioCounters()) }
+
+func wcSubIO(a, b wcIO) wcIO {
+	return wcIO{
+		ReadOps: a.ReadOps - b.ReadOps, WriteOps: a.WriteOps - b.WriteOps, OtherOps: a.OtherOps - b.OtherOps,
+		ReadBytes: a.ReadBytes - b.ReadBytes, WriteBytes: a.WriteBytes - b.WriteBytes, OtherBytes: a.OtherBytes - b.OtherBytes,
+	}
+}
+
+func wcReadProc() (userNS, kernelNS int64) {
+	p := processTimes()
+	return p.user.Nanoseconds(), p.kernel.Nanoseconds()
+}
+
+var wcProcessMemoryInfo = syscall.NewLazyDLL("kernel32.dll").NewProc("K32GetProcessMemoryInfo")
+
+func wcPeakWorkingSet() uint64 {
+	var info struct {
+		Size, Faults     uint32
+		Peak, Current    uintptr
+		QuotaAndPagefile [6]uintptr
+	}
+	info.Size = uint32(unsafe.Sizeof(info))
+	h, err := syscall.GetCurrentProcess()
+	if err != nil {
+		return 0
+	}
+	if ok, _, _ := wcProcessMemoryInfo.Call(uintptr(h), uintptr(unsafe.Pointer(&info)), uintptr(info.Size)); ok == 0 {
+		return 0
+	}
+	return uint64(info.Peak)
+}
+
+func wcIngestBaseOf(tbl *Table) wcIngestBase {
+	in := &tbl.ingest
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	return wcIngestBase{blocks: len(in.blockNs), writes: len(in.writeNs), writeBytes: in.writeBytes}
+}
+
+func wcIngestDelta(tbl *Table, b wcIngestBase) wcIngest {
+	in := &tbl.ingest
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	var out wcIngest
+	for _, d := range in.blockNs[b.blocks:] {
+		out.Blocks++
+		out.BusyNS += d
+		if d > out.MaxBlockNS {
+			out.MaxBlockNS = d
+		}
+	}
+	for _, d := range in.writeNs[b.writes:] {
+		out.WALWrites++
+		out.WALWriteNS += d
+	}
+	out.WALPayloadBytes = in.writeBytes - b.writeBytes
+	return out
+}
+
+func wcGetFlushTiming(tbl *Table) wcFlushTiming {
+	f := &tbl.flush.timing
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return wcFlushTiming{
+		SealCalls: f.sealCalls, BlockedSeals: f.sealWait.n, SealWaitNS: f.sealWait.total,
+		QueueWaitNS: f.queueWait.total, CommitCount: f.commitsAll, CommitTotal: f.commit.total,
+		CommitMax: f.commit.max, SortNS: f.sort.total,
+	}
+}
+
+type wcHook struct {
+	mu      sync.Mutex
+	start   time.Time
+	commits []wcCommit
+}
+
+func (h *wcHook) reset(start time.Time) {
+	h.mu.Lock()
+	h.start, h.commits = start, nil
+	h.mu.Unlock()
+}
+
+func (h *wcHook) step(step CommitStep) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.start.IsZero() {
+		return nil
+	}
+	ns := time.Since(h.start).Nanoseconds()
+	n := len(h.commits)
+	switch step {
+	case StepSealed:
+		h.commits = append(h.commits, wcCommit{SealedNS: ns})
+	case StepPartsWritten:
+		if n > 0 {
+			h.commits[n-1].PartsWrittenNS = ns
+		}
+	case StepPartsRenamed:
+		if n > 0 {
+			h.commits[n-1].PartsRenamedNS = ns
+		}
+	case StepManifestCommitted:
+		if n > 0 {
+			h.commits[n-1].ManifestNS = ns
+		}
+	case StepSnapshotSwapped:
+		if n > 0 {
+			h.commits[n-1].SnapshotNS = ns
+		}
+	case StepWALTruncated:
+		if n > 0 {
+			h.commits[n-1].TruncatedNS = ns
+		}
+	}
+	return nil
+}
+
+func (h *wcHook) snapshot() []wcCommit {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return append([]wcCommit(nil), h.commits...)
+}
+
+func wcStartProfile(t *testing.T, job string) func() {
+	t.Helper()
+	f, err := os.Create(filepath.Join(job, "cpu.pprof"))
+	if err != nil {
+		t.Fatalf("create cpu profile: %v", err)
+	}
+	if err := pprof.StartCPUProfile(f); err != nil {
+		_ = f.Close()
+		t.Fatalf("start cpu profile: %v", err)
+	}
+	runtime.SetBlockProfileRate(1_000_000)
+	runtime.SetMutexProfileFraction(16)
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			pprof.StopCPUProfile()
+			_ = f.Close()
+			runtime.SetBlockProfileRate(0)
+			runtime.SetMutexProfileFraction(0)
+			for _, name := range []string{"allocs", "block", "mutex"} {
+				p := pprof.Lookup(name)
+				if p == nil {
+					continue
+				}
+				pf, err := os.Create(filepath.Join(job, name+".pprof"))
+				if err != nil {
+					continue
+				}
+				_ = p.WriteTo(pf, 0)
+				_ = pf.Close()
+			}
+		})
+	}
+}
+
+func wcWaitMergeIdle(tbl *Table, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for {
+		tbl.merge.mu.Lock()
+		running, pending, err := tbl.merge.running, len(tbl.merge.pending), tbl.merge.err
+		tbl.merge.mu.Unlock()
+		if err != nil {
+			return err
+		}
+		if !running && pending == 0 {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("timed out waiting for mergeLoop")
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+func wcMix64(x uint64) uint64 {
+	x += 0x9e3779b97f4a7c15
+	x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
+	x = (x ^ (x >> 27)) * 0x94d049bb133111eb
+	return x ^ (x >> 31)
+}
+
+func wcValue(spec wcSpec, id, round int) float64 {
+	switch spec.Value {
+	case "noise":
+		h := wcMix64(uint64(uint32(id))*0x9e3779b97f4a7c15 ^ uint64(uint32(round)) ^ 0x6a09e667f3bcc909)
+		return math.Float64frombits(0x3ff0000000000000 | (h & 0x000fffffffffffff))
+	case "mixed":
+		seg := spec.MixSeg
+		if seg <= 0 {
+			seg = 50
+		}
+		if (round/seg)%2 == 0 {
+			return float64((round/4+id*13)%32749-16000) / 100
+		}
+		h := wcMix64(uint64(uint32(id))*0x9e3779b97f4a7c15 ^ uint64(uint32(round)) ^ 0x6a09e667f3bcc909)
+		return math.Float64frombits(0x3ff0000000000000 | (h & 0x000fffffffffffff))
+	case "dec2", "raw":
+		return float64((round/4+id*13)%32749-16000) / 100
+	default:
+		panic("unknown value mode " + spec.Value)
+	}
+}
+
+func wcExpectedWord(spec wcSpec, id, round int) uint64 {
+	v := wcValue(spec, id, round)
+	if spec.Precision > 0 {
+		r, _, _ := roundValue(v, math.Pow10(spec.Precision))
+		v = r
+	}
+	return math.Float64bits(v)
+}
+
+type wcCheck struct {
+	tag  string
+	ts   int64
+	want uint64
+}
+
+func wcMakeChecks(spec wcSpec, tags []string, series, rounds int) []wcCheck {
+	ids := make([]int, 0, 17)
+	for k := 0; k < 16; k++ {
+		ids = append(ids, k*series/16)
+	}
+	ids = append(ids, series-1)
+	roundsAt := []int{0, 1, rounds / 4, rounds / 2, rounds - 1}
+	out := make([]wcCheck, 0, len(ids)*len(roundsAt))
+	seen := make(map[wcCheck]bool, cap(out))
+	for _, id := range ids {
+		for _, r := range roundsAt {
+			if r < 0 || r >= rounds {
+				continue
+			}
+			c := wcCheck{
+				tag: tags[id], ts: wcEpoch + int64(r)*int64(time.Millisecond),
+				want: wcExpectedWord(spec, id, r),
+			}
+			if !seen[c] {
+				seen[c] = true
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+// wcFieldInput holds the PAN1 header and the open reader positioned at the first row.
+type wcFieldInput struct {
+	path        string
+	size        int64
+	headerBytes int64
+	tags        []string
+	rows        int
+	file        *os.File
+	reader      *bufio.Reader
+}
+
+type wcFieldExpect struct {
+	counts []uint64
+	sums   []uint64
+	xors   []uint64
+	checks []wcCheck
+}
+
+func wcFieldHash(id uint32, ts int64, word uint64) uint64 {
+	return wcMix64(word ^ wcMix64(uint64(ts)) ^ wcMix64(uint64(id)*0x9e3779b97f4a7c15+0x517cc1b727220a95))
+}
+
+func wcOpenField(path string) (*wcFieldInput, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	st, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	r := bufio.NewReaderSize(f, 1<<20)
+	var hdr struct {
+		Magic [4]byte
+		Tags  uint32
+		Rows  uint64
+	}
+	if err := binary.Read(r, binary.LittleEndian, &hdr); err != nil {
+		_ = f.Close()
+		return nil, fmt.Errorf("read field header: %w", err)
+	}
+	if string(hdr.Magic[:]) != "PAN1" {
+		_ = f.Close()
+		return nil, fmt.Errorf("field magic %q, want PAN1", hdr.Magic[:])
+	}
+	tags := make([]string, hdr.Tags)
+	for i := range tags {
+		var n uint16
+		if err := binary.Read(r, binary.LittleEndian, &n); err != nil {
+			_ = f.Close()
+			return nil, fmt.Errorf("read field tag %d length: %w", i, err)
+		}
+		buf := make([]byte, n)
+		if _, err := io.ReadFull(r, buf); err != nil {
+			_ = f.Close()
+			return nil, fmt.Errorf("read field tag %d: %w", i, err)
+		}
+		tags[i] = string(buf)
+	}
+	pos, err := f.Seek(0, io.SeekCurrent)
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	headerBytes := pos - int64(r.Buffered())
+	if headerBytes < 16 || headerBytes+int64(hdr.Rows)*20 != st.Size() {
+		_ = f.Close()
+		return nil, fmt.Errorf("field size %d inconsistent with header %d + rows %d*20", st.Size(), headerBytes, hdr.Rows)
+	}
+	return &wcFieldInput{path: path, size: st.Size(), headerBytes: headerBytes, tags: tags, rows: int(hdr.Rows), file: f, reader: r}, nil
+}
+
+// wcVerifyAll reopens the database and checks every stored row bit-for-bit by
+// decoding all active parts through the internal merge cursor; public
+// QueryFloat is used for the additional API spot checks. For field input the
+// full-row check is a per-series multiset hash over (sid, ts, word bits) built
+// from the PAN1 rows during feed; all 20M rows are still covered.
+func wcVerifyAll(dir string, opts Options, spec wcSpec, tags []string, rounds int, field *wcFieldInput, fieldExp *wcFieldExpect) (fullRows, apiChecks, rowCount int, active int, errs []string) {
+	addErr := func(format string, args ...any) {
+		if len(errs) < 40 {
+			errs = append(errs, fmt.Sprintf(format, args...))
+		}
+	}
+	db, err := Open(dir, opts)
+	if err != nil {
+		return 0, 0, 0, 0, []string{"reopen: " + err.Error()}
+	}
+	defer db.Close()
+	tbl, err := db.table("points", FloatKind)
+	if err != nil {
+		return 0, 0, 0, 0, []string{"reopen table: " + err.Error()}
+	}
+	snap := tbl.acquire()
+	defer tbl.release(snap)
+	series := len(tags)
+	sidToID := make(map[uint32]int, series)
+	for id, tag := range tags {
+		s := tbl.series.resolve(tag)
+		if s == nil {
+			if field != nil && fieldExp != nil && fieldExp.counts[id] == 0 {
+				continue // header tag never present in PAN1
+			}
+			addErr("catalog missing tag %s", tag)
+			continue
+		}
+		sidToID[s.ID] = id
+	}
+	var expRoundSum, expRoundXor uint64
+	if field == nil {
+		for r := 0; r < rounds; r++ {
+			h := wcMix64(uint64(r))
+			expRoundSum += h
+			expRoundXor ^= h
+		}
+	}
+	counts := make([]int, series)
+	sums := make([]uint64, series)
+	xors := make([]uint64, series)
+	for _, p := range snap.parts {
+		c, err := newMergeCursor(p, 0, 0, false, 0)
+		if err != nil {
+			addErr("cursor part id=%d pid=%d: %v", p.id, p.pid, err)
+			continue
+		}
+		for c.ok() {
+			ts, col := c.rows()
+			sid := c.sid()
+			if len(col.Words) != len(ts) {
+				addErr("part %d sid %d: decoded %d words for %d timestamps", p.id, sid, len(col.Words), len(ts))
+				break
+			}
+			id, ok := sidToID[sid]
+			if !ok {
+				addErr("part %d: unknown sid %d", p.id, sid)
+				break
+			}
+			for i, t := range ts {
+				rowCount++
+				word := col.Words[i]
+				if field != nil {
+					h := wcFieldHash(uint32(id), t, word)
+					counts[id]++
+					sums[id] += h
+					xors[id] ^= h
+					continue
+				}
+				round := int((t - wcEpoch) / int64(time.Millisecond))
+				if round < 0 || round >= rounds || wcEpoch+int64(round)*int64(time.Millisecond) != t {
+					addErr("part %d sid %d id %d: unexpected ts %d", p.id, sid, id, t)
+					continue
+				}
+				want := wcExpectedWord(spec, id, round)
+				if word != want {
+					addErr("part %d sid %d id %d round %d: word %016x want %016x", p.id, sid, id, round, word, want)
+				}
+				counts[id]++
+				h := wcMix64(uint64(round))
+				sums[id] += h
+				xors[id] ^= h
+			}
+			if err := c.advance(len(ts)); err != nil {
+				addErr("advance part id=%d: %v", p.id, err)
+				break
+			}
+		}
+	}
+	if field != nil && fieldExp != nil {
+		for id := 0; id < series; id++ {
+			if counts[id] != int(fieldExp.counts[id]) {
+				addErr("field id %d: rows %d want %d", id, counts[id], fieldExp.counts[id])
+			}
+			if sums[id] != fieldExp.sums[id] || xors[id] != fieldExp.xors[id] {
+				addErr("field id %d: all-row bit hash mismatch (%d rows)", id, counts[id])
+			}
+			if fieldExp.counts[id] > 0 {
+				active++
+			}
+		}
+	} else {
+		for id := 0; id < series; id++ {
+			if counts[id] != rounds {
+				addErr("id %d: rows %d want %d", id, counts[id], rounds)
+			}
+			if sums[id] != expRoundSum || xors[id] != expRoundXor {
+				addErr("id %d: all-round bit hash mismatch (%d rows)", id, counts[id])
+			}
+		}
+	}
+	if rowCount != spec.Points {
+		addErr("reopened rows %d want %d", rowCount, spec.Points)
+	}
+	fullRows = rowCount
+	var checks []wcCheck
+	if field != nil && fieldExp != nil {
+		checks = fieldExp.checks
+	} else {
+		checks = wcMakeChecks(spec, tags, series, rounds)
+	}
+	for _, c := range checks {
+		got, err := db.QueryFloat("points", c.tag, c.ts, c.ts)
+		if err != nil {
+			addErr("query %s %d: %v", c.tag, c.ts, err)
+			continue
+		}
+		if len(got) != 1 || got[0].Tms != c.ts || math.Float64bits(got[0].V) != c.want {
+			addErr("api check %s %d: got %d rows %+v, want bits %016x", c.tag, c.ts, len(got), got, c.want)
+		}
+	}
+	apiChecks = len(checks)
+	return fullRows, apiChecks, rowCount, active, errs
+}
+
+func TestZstdValidateProbe(t *testing.T) {
+	job := os.Getenv("QV2_PERF_JOB")
+	if job == "" {
+		t.Skip("set QV2_PERF_JOB (use run.py)")
+	}
+	var spec wcSpec
+	if err := json.Unmarshal([]byte(os.Getenv("QV2_PERF_SPEC")), &spec); err != nil {
+		t.Fatalf("decode QV2_PERF_SPEC: %v", err)
+	}
+	if spec.Batch <= 0 {
+		spec.Batch = 512
+	}
+	if spec.Mode == "" {
+		spec.Mode = "online"
+	}
+	if spec.Sync == "" {
+		spec.Sync = "synced"
+	}
+	if spec.FastDenom == 0 {
+		spec.FastDenom = 16
+	}
+	if spec.Value == "mixed" && spec.MixSeg <= 0 {
+		spec.MixSeg = 50
+	}
+	if spec.SkipWindow < 0 {
+		t.Fatalf("negative skip_window %d", spec.SkipWindow)
+	}
+	if spec.FastDenom != 16 && spec.FastDenom != 8 && spec.FastDenom != 4 {
+		t.Fatalf("unsupported fast_denom %d", spec.FastDenom)
+	}
+	// 研究变量在 Open 之前设置；overlay 的 part_writer.go 副本读取它。
+	researchFastSaveDenom = spec.FastDenom
+	researchFastFirstFrame = spec.FirstFast
+	researchSkipWindow = spec.SkipWindow
+	series := 16
+	var (
+		field   *wcFieldInput
+		fieldExp *wcFieldExpect
+	)
+	if spec.Shape == "field" {
+		if spec.PartitionNS <= 0 {
+			t.Fatalf("field shape requires partition_interval_ns")
+		}
+		var err error
+		field, err = wcOpenField(spec.FieldPath)
+		if err != nil {
+			t.Fatalf("open field: %v", err)
+		}
+		defer field.file.Close()
+		if field.rows != spec.Points {
+			t.Fatalf("field rows %d != spec points %d", field.rows, spec.Points)
+		}
+		series = len(field.tags)
+		fieldExp = &wcFieldExpect{
+			counts: make([]uint64, series), sums: make([]uint64, series), xors: make([]uint64, series),
+		}
+	} else if spec.Shape == "high" {
+		series = 50000
+	} else if spec.Shape != "dense" {
+		t.Fatalf("unknown shape %q", spec.Shape)
+	}
+	rounds := 0
+	if field == nil {
+		if spec.Points <= 0 || spec.Points%series != 0 {
+			t.Fatalf("points %d not divisible by series %d", spec.Points, series)
+		}
+		rounds = spec.Points / series
+	}
+	if spec.Points <= 0 {
+		t.Fatalf("points %d not divisible by series %d", spec.Points, series)
+	}
+	if spec.Mode != "online" && spec.Mode != "flush" {
+		t.Fatalf("unknown mode %q", spec.Mode)
+	}
+
+	tags := make([]string, series)
+	if field != nil {
+		copy(tags, field.tags)
+	} else {
+		for i := range tags {
+			tags[i] = fmt.Sprintf("sensor/%06d", i)
+		}
+	}
+	opts := Options{
+		Sync: Synced, FlushInterval: -1, FloatPrecision: spec.Precision,
+		MemtableBytes: spec.MemtableBytes, MaxParts: spec.MaxParts,
+		CompressWorkers: spec.Workers, IngestBlock: 2048,
+		PartitionInterval: time.Duration(spec.PartitionNS),
+	}
+	if opts.MemtableBytes == 0 {
+		opts.MemtableBytes = 32 << 20
+	}
+	if opts.MaxParts == 0 {
+		opts.MaxParts = 32
+	}
+	if spec.Sync == "off" {
+		opts.Sync = SyncOff
+	}
+	if spec.Mode == "flush" && opts.MemtableBytes < int64(spec.Points)*16 {
+		t.Fatalf("flush mode needs MemtableBytes above all rows: %d", opts.MemtableBytes)
+	}
+
+	if err := os.MkdirAll(job, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(job, "db")
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(dir, opts)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	if err := db.CreateFloatTable("points", spec.Precision); err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	tbl, err := db.table("points", FloatKind)
+	if err != nil {
+		t.Fatalf("table handle: %v", err)
+	}
+	if spec.NoCompress {
+		tbl.parts.noCompress = true
+	}
+	if spec.DisableMerge {
+		// 测试专用对照：让 scheduleMerge 不再排队，mergeLoop 保持休眠；关闭时
+		// stopMerge 会广播并正常结束。MaxParts 不能关闭 tier-k8-r8（8 区即合并），
+		// 因此真正的无合并对照必须在这里停掉调度。
+		tbl.merge.mu.Lock()
+		tbl.merge.closing = true
+		tbl.merge.mu.Unlock()
+	}
+	var refs []SeriesRef
+	if spec.Handles {
+		refs, err = db.PrepareTags("points", tags)
+		if err != nil {
+			t.Fatalf("PrepareTags: %v", err)
+		}
+	}
+	tbl.ingest.timing = true
+	hook := &wcHook{}
+	tbl.CommitHook = hook.step
+	researchDefaultFrames.Store(0)
+	researchFastFrames.Store(0)
+	researchSkippedFrames.Store(0)
+	researchHighSavingFrames.Store(0)
+
+	batch := make([]Point, 0, spec.Batch)
+	refBatch := make([]RefPoint, 0, spec.Batch)
+	fed := 0
+	feed := func() error {
+		if field != nil {
+			buf := make([]byte, 20*spec.Batch)
+			for pos := 0; pos < field.rows; pos += spec.Batch {
+				n := min(spec.Batch, field.rows-pos)
+				if _, err := io.ReadFull(field.reader, buf[:20*n]); err != nil {
+					return fmt.Errorf("field read at row %d: %w", pos, err)
+				}
+				batch = batch[:0]
+				for i := 0; i < n; i++ {
+					cell := buf[20*i : 20*(i+1)]
+					ts := int64(binary.LittleEndian.Uint64(cell[0:8]))
+					id := binary.LittleEndian.Uint32(cell[8:12])
+					word := binary.LittleEndian.Uint64(cell[12:20])
+					if int(id) >= len(field.tags) {
+						return fmt.Errorf("field row %d: id %d out of range %d", pos+i, id, len(field.tags))
+					}
+					batch = append(batch, Point{Tag: tags[id], Timestamp: ts, Value: math.Float64frombits(word)})
+					h := wcFieldHash(id, ts, word)
+					fieldExp.counts[id]++
+					fieldExp.sums[id] += h
+					fieldExp.xors[id] ^= h
+					if (pos+i)%(field.rows/128) == 0 || pos+i == field.rows-1 {
+						fieldExp.checks = append(fieldExp.checks, wcCheck{tag: tags[id], ts: ts, want: word})
+					}
+				}
+				if err := db.WriteFloatBatch("points", batch); err != nil {
+					return err
+				}
+				fed += n
+			}
+			return nil
+		}
+		for r := 0; r < rounds; r++ {
+			ts := wcEpoch + int64(r)*int64(time.Millisecond)
+			for id := 0; id < series; id++ {
+				if spec.Handles {
+					refBatch = append(refBatch, RefPoint{Ref: refs[id], Timestamp: ts, Value: wcValue(spec, id, r)})
+					if len(refBatch) == spec.Batch {
+						if err := db.WriteFloatBatchRefs(refBatch); err != nil {
+							return err
+						}
+						fed += len(refBatch)
+						refBatch = refBatch[:0]
+					}
+				} else {
+					batch = append(batch, Point{Tag: tags[id], Timestamp: ts, Value: wcValue(spec, id, r)})
+					if len(batch) == spec.Batch {
+						if err := db.WriteFloatBatch("points", batch); err != nil {
+							return err
+						}
+						fed += len(batch)
+						batch = batch[:0]
+					}
+				}
+			}
+		}
+		if spec.Handles {
+			if len(refBatch) > 0 {
+				if err := db.WriteFloatBatchRefs(refBatch); err != nil {
+					return err
+				}
+				fed += len(refBatch)
+				refBatch = refBatch[:0]
+			}
+		} else if len(batch) > 0 {
+			if err := db.WriteFloatBatch("points", batch); err != nil {
+				return err
+			}
+			fed += len(batch)
+			batch = batch[:0]
+		}
+		return nil
+	}
+
+	result := wcResult{
+		Spec: spec, GoVersion: runtime.Version(), GOMAXPROCS: runtime.GOMAXPROCS(0), NumCPU: runtime.NumCPU(),
+		Points: spec.Points, Series: series, Rounds: rounds,
+	}
+	if field != nil {
+		result.FieldPath = field.path
+		result.FieldFileBytes = field.size
+		result.FieldHeaderTags = len(field.tags)
+	}
+	stopProfile := func() {}
+	defer func() { stopProfile() }()
+
+	var (
+		feedNS, waitIngestNS, flushNS, syncNS, settleNS, totalNS, closeNS                         int64
+		ioStart, ioAfterFeed, ioFeed, ioAfterFlush, ioFlush, ioAfterSync, ioSync, ioEnd, ioSettle wcIO
+		memBefore, memAfter                                                                       runtime.MemStats
+		user0, kernel0, user1, kernel1                                                            int64
+		ingestBase                                                                                wcIngestBase
+		ingestPreload                                                                             *wcIngest
+	)
+
+	preloadFeed := func() {
+		start := time.Now()
+		if err := feed(); err != nil {
+			t.Fatalf("feed: %v", err)
+		}
+		feedNS = time.Since(start).Nanoseconds()
+		waitStart := time.Now()
+		if err := tbl.waitIngest(); err != nil {
+			t.Fatalf("waitIngest: %v", err)
+		}
+		waitIngestNS = time.Since(waitStart).Nanoseconds()
+	}
+	if spec.Mode == "flush" {
+		preloadFeed()
+	}
+
+	runtime.GC()
+	runtime.ReadMemStats(&memBefore)
+	ioStart = wcReadIO()
+	user0, kernel0 = wcReadProc()
+	ingestBase = wcIngestBaseOf(tbl)
+	if spec.Mode == "flush" {
+		pre := wcIngestDelta(tbl, wcIngestBase{})
+		ingestPreload = &pre
+		// 用当前基准重新取一次，避免把摄入阶段算进 Flush。
+		ingestBase = wcIngestBaseOf(tbl)
+	}
+
+	startAll := time.Now()
+	hook.reset(startAll)
+	if spec.Profile {
+		stopProfile = wcStartProfile(t, job)
+	}
+	if spec.Mode == "online" {
+		if err := feed(); err != nil {
+			t.Fatalf("feed: %v", err)
+		}
+		feedNS = time.Since(startAll).Nanoseconds()
+		ioAfterFeed = wcReadIO()
+		ioFeed = wcSubIO(ioAfterFeed, ioStart)
+
+		tFlush := time.Now()
+		if err := db.Flush("points"); err != nil {
+			t.Fatalf("flush: %v", err)
+		}
+		flushNS = time.Since(tFlush).Nanoseconds()
+		ioAfterFlush = wcReadIO()
+		ioFlush = wcSubIO(ioAfterFlush, ioAfterFeed)
+
+		tSync := time.Now()
+		if err := db.Sync(); err != nil {
+			t.Fatalf("sync: %v", err)
+		}
+		syncNS = time.Since(tSync).Nanoseconds()
+		ioAfterSync = wcReadIO()
+		ioSync = wcSubIO(ioAfterSync, ioAfterFlush)
+
+		tSettle := time.Now()
+		if err := wcWaitMergeIdle(tbl, 10*time.Minute); err != nil {
+			t.Fatalf("settle: %v", err)
+		}
+		settleNS = time.Since(tSettle).Nanoseconds()
+		ioEnd = wcReadIO()
+		ioSettle = wcSubIO(ioEnd, ioAfterSync)
+		totalNS = time.Since(startAll).Nanoseconds()
+	} else {
+		if err := db.Flush("points"); err != nil {
+			t.Fatalf("flush: %v", err)
+		}
+		flushNS = time.Since(startAll).Nanoseconds()
+		ioAfterFlush = wcReadIO()
+		ioFlush = wcSubIO(ioAfterFlush, ioStart)
+		totalNS = flushNS
+		ioEnd = ioAfterFlush
+	}
+	user1, kernel1 = wcReadProc()
+	runtime.ReadMemStats(&memAfter)
+	peakWS := wcPeakWorkingSet()
+	stopProfile()
+
+	if fed != spec.Points {
+		t.Fatalf("fed %d points, want %d", fed, spec.Points)
+	}
+	ingest := wcIngestDelta(tbl, ingestBase)
+	ft := wcGetFlushTiming(tbl)
+	st := tbl.Stats()
+	partCount, liveParts := tbl.PartCount(), len(tbl.view.current.Load().parts)
+	if err := tbl.err(); err != nil {
+		t.Fatalf("table error: %v", err)
+	}
+	if err := tbl.mergeErr(); err != nil {
+		t.Fatalf("merge error: %v", err)
+	}
+
+	closeStart := time.Now()
+	if err := db.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	closeNS = time.Since(closeStart).Nanoseconds()
+	defaultFrames, fastFrames := researchDefaultFrames.Load(), researchFastFrames.Load()
+	skippedFrames, highSavingFrames := researchSkippedFrames.Load(), researchHighSavingFrames.Load()
+	fullRows, apiChecks, rowCount, activeSeries, checkErrs := wcVerifyAll(dir, opts, spec, tags, rounds, field, fieldExp)
+
+	result.FeedNS, result.WaitIngestNS, result.FlushNS = feedNS, waitIngestNS, flushNS
+	result.SyncNS, result.SettleNS, result.TotalNS, result.CloseNS = syncNS, settleNS, totalNS, closeNS
+	result.ProcUserNS, result.ProcKernelNS = user1-user0, kernel1-kernel0
+	result.PeakWSBytes = peakWS
+	result.MemBefore, result.MemAfter = wcMemOf(&memBefore), wcMemOf(&memAfter)
+	result.IOStart = ioStart
+	result.IOFeed = ioFeed
+	result.IOFlush = ioFlush
+	result.IOSync = ioSync
+	result.IOSettle = ioSettle
+	result.IOTotal = wcSubIO(ioEnd, ioStart)
+	result.Ingest = ingest
+	result.IngestPreload = ingestPreload
+	result.FlushTiming = ft
+	result.Commits = hook.snapshot()
+	result.Stats = wcStats{Commits: st.Commits, PartsWritten: st.PartsWritten, Merges: st.Merges, PartBytes: st.PartBytes, MergeBytes: st.MergeBytes}
+	result.PartCount, result.LiveParts = partCount, liveParts
+	result.DefaultFrames, result.FastFrames = defaultFrames, fastFrames
+	result.SkippedFrames, result.HighSavingFrames = skippedFrames, highSavingFrames
+	result.ActiveSeries = activeSeries
+	result.Checks, result.APIChecks, result.RowCount = fullRows, apiChecks, rowCount
+	result.CheckErrors = checkErrs
+
+	payload, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(job, "result.json"), append(payload, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%s/%s pass=%s denom=%d skip=%d mixSeg=%d: feed=%.3fs flush=%.3fs sync=%.3fs settle=%.3fs total=%.3fs; commits=%d parts=%d merges=%d partMB=%.2f mergeMB=%.2f; defaultFrames=%d fastFrames=%d skippedFrames=%d highSaving=%d; ingestBusy=%.3fs walWrite=%.3fs; fullRows=%d apiChecks=%d errors=%d",
+		spec.Name, spec.Mode, spec.Pass, spec.FastDenom, spec.SkipWindow, spec.MixSeg, float64(feedNS)/1e9, float64(flushNS)/1e9, float64(syncNS)/1e9,
+		float64(settleNS)/1e9, float64(totalNS)/1e9, st.Commits, st.PartsWritten, st.Merges,
+		float64(st.PartBytes)/1e6, float64(st.MergeBytes)/1e6, defaultFrames, fastFrames, skippedFrames, highSavingFrames, float64(ingest.BusyNS)/1e9,
+		float64(ingest.WALWriteNS)/1e9, fullRows, apiChecks, len(checkErrs))
+	if spec.FastDenom != 0 {
+		t.Logf("variant fast_denom=%d first_fast=%v", spec.FastDenom, spec.FirstFast)
+	}
+	if len(checkErrs) > 0 {
+		t.Errorf("readback verification failed: %v", checkErrs)
+	}
+}

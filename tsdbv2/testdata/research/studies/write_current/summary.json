@@ -1,0 +1,7429 @@
+{
+  "baseline": "2d82f59ee357a8a98c4cb665c6ae419517cf439d",
+  "profile_run": "v2-write-current-20261222",
+  "run_sets": [
+    "v2-write-current-20261222",
+    "v2-write-current-final-20261222"
+  ],
+  "online": {
+    "dense-dec2": {
+      "spec": {
+        "name": "dense-dec2",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "dense",
+        "value": "dec2",
+        "points": 20000000,
+        "precision": 2,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": false,
+        "handles": false,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 16,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 2.233,
+        "min": 1.6535,
+        "max": 3.0213,
+        "values": [
+          2.4532,
+          3.0213,
+          2.0128,
+          2.5028,
+          1.6535,
+          1.997
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 2.1722,
+        "min": 1.6035,
+        "max": 2.9714,
+        "values": [
+          2.3914,
+          2.9714,
+          1.9512,
+          2.4494,
+          1.6035,
+          1.953
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.049,
+        "min": 0.0413,
+        "max": 0.0559,
+        "values": [
+          0.0556,
+          0.0469,
+          0.0559,
+          0.0511,
+          0.045,
+          0.0413
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.004,
+        "min": 0.0023,
+        "max": 0.0062,
+        "values": [
+          0.0062,
+          0.003,
+          0.0058,
+          0.0023,
+          0.005,
+          0.0027
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 3.6328,
+        "min": 2.9688,
+        "max": 4.5156,
+        "values": [
+          3.8438,
+          4.5156,
+          3.6094,
+          3.6562,
+          2.9688,
+          3.3125
+        ]
+      },
+      "cpu_ns_per_point": 181.6,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 2.0179,
+        "min": 1.5548,
+        "max": 2.6019,
+        "values": [
+          2.1733,
+          2.6019,
+          1.8625,
+          2.2152,
+          1.5548,
+          1.8446
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 0.5482,
+        "min": 0.3983,
+        "max": 0.737,
+        "values": [
+          0.6833,
+          0.737,
+          0.5313,
+          0.5652,
+          0.3983,
+          0.463
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 148.045,
+        "min": 148.0446,
+        "max": 148.0454,
+        "values": [
+          148.0451,
+          148.0449,
+          148.0454,
+          148.0448,
+          148.0446,
+          148.0454
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        10
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 0.2814,
+        "min": 0.2785,
+        "max": 0.2879,
+        "values": [
+          0.2811,
+          0.2785,
+          0.2842,
+          0.2787,
+          0.2879,
+          0.2816
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.1025,
+        "min": 0.0985,
+        "max": 0.108,
+        "values": [
+          0.1048,
+          0.0985,
+          0.104,
+          0.0996,
+          0.108,
+          0.101
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 148.7427,
+        "min": 148.7326,
+        "max": 148.7488,
+        "values": [
+          148.7431,
+          148.7326,
+          148.748,
+          148.7329,
+          148.7488,
+          148.7423
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 0.215,
+        "min": 0.2138,
+        "max": 0.2178,
+        "values": [
+          0.2157,
+          0.2138,
+          0.215,
+          0.2143,
+          0.2178,
+          0.2151
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0003,
+        "min": 0.0002,
+        "max": 0.0004,
+        "values": [
+          0.0003,
+          0.0002,
+          0.0003,
+          0.0004,
+          0.0003,
+          0.0002
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1244,
+        "min": 0.0852,
+        "max": 0.1316,
+        "values": [
+          0.1298,
+          0.1306,
+          0.119,
+          0.1316,
+          0.0852,
+          0.0976
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 0.7459,
+        "min": 0.6044,
+        "max": 0.9436,
+        "values": [
+          0.7894,
+          0.9436,
+          0.7644,
+          0.7274,
+          0.6044,
+          0.7109
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 62.6582,
+        "min": 21.9458,
+        "max": 107.5101,
+        "values": [
+          98.5471,
+          107.5101,
+          87.5595,
+          37.7568,
+          23.8225,
+          21.9458
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.7623,
+        "min": 1.7617,
+        "max": 1.7634,
+        "values": [
+          1.7622,
+          1.7617,
+          1.7625,
+          1.7617,
+          1.7627,
+          1.7634
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 51.5,
+        "min": 49,
+        "max": 53,
+        "values": [
+          52,
+          52,
+          49,
+          51,
+          53,
+          51
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 147.9066,
+        "min": 141.2096,
+        "max": 160.5878,
+        "values": [
+          141.2096,
+          145.6333,
+          159.9652,
+          148.7176,
+          160.5878,
+          147.0956
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 2,
+        "file_bytes": 149893,
+        "extents": 3,
+        "rows": 20000000,
+        "frames": 40,
+        "plain_frames": 0,
+        "zstd_frames": 40,
+        "raw_frame_bytes": 1597317,
+        "stored_frame_bytes": 136358,
+        "frame_header_bytes": 520,
+        "raw_lt_4k": 1,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.746199,
+        "saving_max": 0.934467,
+        "stored_over_raw": 0.08536689961979996,
+        "file_bytes_per_row": 0.00749465,
+        "stored_payload_per_row": 0.0068179
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 2.38,
+        "samples_ms": 4160,
+        "focus_ms": {
+          "feed": 1080,
+          "ingest": 1910,
+          "flush": 710,
+          "merge": 120,
+          "gc": 60
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 760
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 230,
+            "cum_ms": 610
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1910
+          },
+          "Table).appendBatch": {
+            "flat_ms": 160,
+            "cum_ms": 1210
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 0,
+            "cum_ms": 650
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 110,
+            "cum_ms": 470
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 710
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 430
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 0,
+            "cum_ms": 360
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 80,
+            "cum_ms": 360
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 50
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 60
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 60
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 0,
+            "cum_ms": 180
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 0,
+            "cum_ms": 180
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 0,
+            "cum_ms": 240
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 40
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 310
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 120
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 120
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 0,
+            "cum_ms": 110
+          },
+          "partCursor).load": {
+            "flat_ms": 10,
+            "cum_ms": 60
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 0,
+            "cum_ms": 50
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 60
+          },
+          "runtime.cgocall": {
+            "flat_ms": 940,
+            "cum_ms": 940
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 60,
+            "cum_ms": 60
+          },
+          "runtime.memmove": {
+            "flat_ms": 190,
+            "cum_ms": 190
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.2596,
+          "ingest": 0.4591,
+          "flush": 0.1707,
+          "merge": 0.0288,
+          "gc": 0.0144
+        }
+      }
+    },
+    "high-dec2": {
+      "spec": {
+        "name": "high-dec2",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "dec2",
+        "points": 20000000,
+        "precision": 2,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": false,
+        "handles": false,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 5.4112,
+        "min": 4.4285,
+        "max": 5.8681,
+        "values": [
+          5.8681,
+          5.8435,
+          5.0438,
+          4.5484,
+          5.7786,
+          4.4285
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 5.3034,
+        "min": 4.3442,
+        "max": 5.7679,
+        "values": [
+          5.7679,
+          5.7324,
+          4.9204,
+          4.4629,
+          5.6865,
+          4.3442
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.0935,
+        "min": 0.0817,
+        "max": 0.1197,
+        "values": [
+          0.098,
+          0.1086,
+          0.1197,
+          0.083,
+          0.089,
+          0.0817
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0026,
+        "min": 0.001,
+        "max": 0.0037,
+        "values": [
+          0.0022,
+          0.001,
+          0.0037,
+          0.0025,
+          0.0031,
+          0.0026
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 9.2656,
+        "min": 8.4062,
+        "max": 10.0625,
+        "values": [
+          9.3125,
+          10.0625,
+          9.2188,
+          8.6094,
+          9.875,
+          8.4062
+        ]
+      },
+      "cpu_ns_per_point": 463.3,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 4.8199,
+        "min": 4.1565,
+        "max": 5.209,
+        "values": [
+          4.9603,
+          5.1841,
+          4.6795,
+          4.3145,
+          5.209,
+          4.1565
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.6768,
+        "min": 1.412,
+        "max": 1.8252,
+        "values": [
+          1.6959,
+          1.7957,
+          1.6576,
+          1.4587,
+          1.8252,
+          1.412
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 72.0599,
+        "min": 72.0598,
+        "max": 72.0599,
+        "values": [
+          72.0598,
+          72.0599,
+          72.0599,
+          72.0598,
+          72.0599,
+          72.0598
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 1.949,
+        "min": 1.9448,
+        "max": 1.9553,
+        "values": [
+          1.9553,
+          1.9462,
+          1.9513,
+          1.9528,
+          1.9448,
+          1.9466
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.1817,
+        "min": 0.1745,
+        "max": 0.1872,
+        "values": [
+          0.1856,
+          0.1793,
+          0.1828,
+          0.1872,
+          0.1745,
+          0.1805
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 75.7275,
+        "min": 75.7166,
+        "max": 75.7378,
+        "values": [
+          75.7378,
+          75.7227,
+          75.7313,
+          75.7365,
+          75.7166,
+          75.7236
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 1.3426,
+        "min": 1.3414,
+        "max": 1.3476,
+        "values": [
+          1.3476,
+          1.3424,
+          1.3427,
+          1.3458,
+          1.3418,
+          1.3414
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0486,
+        "min": 0.0449,
+        "max": 0.0668,
+        "values": [
+          0.0505,
+          0.0626,
+          0.0668,
+          0.0466,
+          0.0459,
+          0.0449
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1366,
+        "min": 0.1025,
+        "max": 0.1737,
+        "values": [
+          0.1323,
+          0.1737,
+          0.1423,
+          0.1194,
+          0.141,
+          0.1025
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 1.1313,
+        "min": 0.9356,
+        "max": 1.1872,
+        "values": [
+          1.1285,
+          1.1872,
+          1.172,
+          0.969,
+          1.134,
+          0.9356
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 103.7313,
+        "min": 94.2564,
+        "max": 110.2576,
+        "values": [
+          94.2564,
+          97.0041,
+          109.1534,
+          105.1145,
+          110.2576,
+          102.3482
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.2792,
+        "min": 1.2768,
+        "max": 1.2857,
+        "values": [
+          1.2857,
+          1.2796,
+          1.2768,
+          1.2787,
+          1.2824,
+          1.2771
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 31.0,
+        "min": 29,
+        "max": 32,
+        "values": [
+          31,
+          32,
+          29,
+          31,
+          30,
+          31
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 191.0252,
+        "min": 185.3972,
+        "max": 209.9036,
+        "values": [
+          189.6817,
+          185.3972,
+          192.7578,
+          209.9036,
+          189.6489,
+          192.3686
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 2,
+        "file_bytes": 2140876,
+        "extents": 13,
+        "rows": 34385152,
+        "frames": 906,
+        "plain_frames": 0,
+        "zstd_frames": 906,
+        "raw_frame_bytes": 16274201,
+        "stored_frame_bytes": 2101370,
+        "frame_header_bytes": 11778,
+        "raw_lt_4k": 10,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.608069,
+        "saving_max": 0.917562,
+        "stored_over_raw": 0.129122775366975,
+        "file_bytes_per_row": 0.062261641303781354,
+        "stored_payload_per_row": 0.06111271516263764
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 5.41,
+        "samples_ms": 9600,
+        "focus_ms": {
+          "feed": 3830,
+          "ingest": 2990,
+          "flush": 1000,
+          "merge": 540,
+          "gc": 470
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3450
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2130,
+            "cum_ms": 3180
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 20,
+            "cum_ms": 2990
+          },
+          "Table).appendBatch": {
+            "flat_ms": 130,
+            "cum_ms": 1940
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 160,
+            "cum_ms": 700
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 690,
+            "cum_ms": 1310
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 150,
+            "cum_ms": 310
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1000
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 780
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 30,
+            "cum_ms": 720
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 80,
+            "cum_ms": 650
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 240
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 240
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 10,
+            "cum_ms": 240
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 140,
+            "cum_ms": 160
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 10,
+            "cum_ms": 190
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 10,
+            "cum_ms": 170
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 0,
+            "cum_ms": 350
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 50
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 300
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 540
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 530
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 10,
+            "cum_ms": 530
+          },
+          "partCursor).load": {
+            "flat_ms": 10,
+            "cum_ms": 290
+          },
+          "mergeOutput).flush": {
+            "flat_ms": 0,
+            "cum_ms": 130
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 20,
+            "cum_ms": 260
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 470
+          },
+          "runtime.cgocall": {
+            "flat_ms": 730,
+            "cum_ms": 760
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 280,
+            "cum_ms": 280
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.399,
+          "ingest": 0.3115,
+          "flush": 0.1042,
+          "merge": 0.0563,
+          "gc": 0.049
+        }
+      }
+    },
+    "high-dec2-handles": {
+      "spec": {
+        "name": "high-dec2-handles",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "dec2",
+        "points": 20000000,
+        "precision": 2,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": false,
+        "handles": true,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 3.2515,
+        "min": 2.5947,
+        "max": 3.9264,
+        "values": [
+          3.9264,
+          3.4772,
+          2.9339,
+          3.0575,
+          2.5947,
+          3.4455
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 3.1284,
+        "min": 2.4951,
+        "max": 3.7686,
+        "values": [
+          3.7686,
+          3.2989,
+          2.8197,
+          2.9579,
+          2.4951,
+          3.3013
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.1257,
+        "min": 0.0969,
+        "max": 0.1745,
+        "values": [
+          0.1534,
+          0.1745,
+          0.1111,
+          0.0969,
+          0.0972,
+          0.1403
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.003,
+        "min": 0.0025,
+        "max": 0.0044,
+        "values": [
+          0.0044,
+          0.0028,
+          0.0031,
+          0.0027,
+          0.0025,
+          0.0039
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 5.6875,
+        "min": 4.7344,
+        "max": 6.2812,
+        "values": [
+          6.2812,
+          5.9375,
+          5.1406,
+          5.4375,
+          4.7344,
+          5.9531
+        ]
+      },
+      "cpu_ns_per_point": 284.4,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 2.9872,
+        "min": 2.4138,
+        "max": 3.4575,
+        "values": [
+          3.4575,
+          3.1385,
+          2.7129,
+          2.836,
+          2.4138,
+          3.1753
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 0.3827,
+        "min": 0.2911,
+        "max": 0.4792,
+        "values": [
+          0.4792,
+          0.4578,
+          0.381,
+          0.3708,
+          0.2911,
+          0.3844
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 72.0596,
+        "min": 72.0595,
+        "max": 72.0597,
+        "values": [
+          72.0597,
+          72.0597,
+          72.0595,
+          72.0596,
+          72.0595,
+          72.0596
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 1.9506,
+        "min": 1.9455,
+        "max": 1.9544,
+        "values": [
+          1.9524,
+          1.9529,
+          1.9544,
+          1.9455,
+          1.9473,
+          1.9489
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.1818,
+        "min": 0.176,
+        "max": 0.1856,
+        "values": [
+          0.1818,
+          0.1839,
+          0.1856,
+          0.1805,
+          0.176,
+          0.1818
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 75.7279,
+        "min": 75.7171,
+        "max": 75.734,
+        "values": [
+          75.7301,
+          75.7325,
+          75.734,
+          75.7209,
+          75.7171,
+          75.7256
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 1.3424,
+        "min": 1.3404,
+        "max": 1.3477,
+        "values": [
+          1.3429,
+          1.3461,
+          1.3477,
+          1.341,
+          1.3404,
+          1.3418
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0763,
+        "min": 0.0568,
+        "max": 0.1077,
+        "values": [
+          0.095,
+          0.1077,
+          0.0704,
+          0.0568,
+          0.0585,
+          0.0821
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1406,
+        "min": 0.0835,
+        "max": 0.3642,
+        "values": [
+          0.3642,
+          0.1569,
+          0.1097,
+          0.1523,
+          0.0835,
+          0.1289
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 1.0698,
+        "min": 0.8828,
+        "max": 1.5067,
+        "values": [
+          1.5067,
+          1.226,
+          0.968,
+          1.0456,
+          0.8828,
+          1.0941
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 101.5774,
+        "min": 97.7442,
+        "max": 271.9285,
+        "values": [
+          100.5292,
+          271.9285,
+          98.5795,
+          264.361,
+          102.6256,
+          97.7442
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.2657,
+        "min": 1.2568,
+        "max": 1.2705,
+        "values": [
+          1.2649,
+          1.2705,
+          1.2665,
+          1.2596,
+          1.2568,
+          1.2694
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 23.0,
+        "min": 22,
+        "max": 23,
+        "values": [
+          23,
+          22,
+          23,
+          22,
+          23,
+          23
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 253.4318,
+        "min": 235.7862,
+        "max": 297.6604,
+        "values": [
+          235.8682,
+          297.6604,
+          235.7862,
+          289.8616,
+          261.46,
+          245.4036
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 2,
+        "file_bytes": 2134140,
+        "extents": 13,
+        "rows": 34386688,
+        "frames": 903,
+        "plain_frames": 0,
+        "zstd_frames": 903,
+        "raw_frame_bytes": 16273636,
+        "stored_frame_bytes": 2095156,
+        "frame_header_bytes": 11739,
+        "raw_lt_4k": 7,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.608069,
+        "saving_max": 0.917562,
+        "stored_over_raw": 0.12874541374773282,
+        "file_bytes_per_row": 0.06206297041459765,
+        "stored_payload_per_row": 0.060929275887227054
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 3.96,
+        "samples_ms": 7290,
+        "focus_ms": {
+          "feed": 770,
+          "ingest": 3380,
+          "flush": 1210,
+          "merge": 580,
+          "gc": 760
+        },
+        "functions": {
+          "Database).WriteFloatBatchRefs": {
+            "flat_ms": 0,
+            "cum_ms": 340
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 3380
+          },
+          "Table).appendBatch": {
+            "flat_ms": 180,
+            "cum_ms": 2440
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 150,
+            "cum_ms": 590
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 940,
+            "cum_ms": 1620
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 80,
+            "cum_ms": 330
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1210
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 990
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 50,
+            "cum_ms": 910
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 60,
+            "cum_ms": 810
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 280
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 270
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 270
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 160,
+            "cum_ms": 180
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 20,
+            "cum_ms": 420
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 0,
+            "cum_ms": 380
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 0,
+            "cum_ms": 510
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 80
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 300
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 580
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 570
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 20,
+            "cum_ms": 560
+          },
+          "partCursor).load": {
+            "flat_ms": 0,
+            "cum_ms": 310
+          },
+          "mergeOutput).flush": {
+            "flat_ms": 0,
+            "cum_ms": 110
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 30,
+            "cum_ms": 280
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 760
+          },
+          "runtime.cgocall": {
+            "flat_ms": 750,
+            "cum_ms": 760
+          },
+          "runtime.asyncPreempt": {
+            "flat_ms": 40,
+            "cum_ms": 40
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 140,
+            "cum_ms": 140
+          },
+          "runtime.memmove": {
+            "flat_ms": 80,
+            "cum_ms": 80
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.1056,
+          "ingest": 0.4636,
+          "flush": 0.166,
+          "merge": 0.0796,
+          "gc": 0.1043
+        }
+      }
+    },
+    "high-dec2-nomerge": {
+      "spec": {
+        "name": "high-dec2-nomerge",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "dec2",
+        "points": 20000000,
+        "precision": 2,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": true,
+        "handles": false,
+        "maxparts": 1000000,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 5.4297,
+        "min": 4.1099,
+        "max": 8.9885,
+        "values": [
+          7.0516,
+          5.1355,
+          8.9885,
+          4.1099,
+          4.5737,
+          5.7238
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 5.3064,
+        "min": 4.0306,
+        "max": 8.8686,
+        "values": [
+          6.9402,
+          5.0035,
+          8.8686,
+          4.0306,
+          4.4275,
+          5.6094
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.1127,
+        "min": 0.0765,
+        "max": 0.1428,
+        "values": [
+          0.1075,
+          0.1291,
+          0.1164,
+          0.0765,
+          0.1428,
+          0.109
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0035,
+        "min": 0.002,
+        "max": 0.0054,
+        "values": [
+          0.0039,
+          0.002,
+          0.0036,
+          0.0028,
+          0.0034,
+          0.0054
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 9.1406,
+        "min": 7.375,
+        "max": 10.7812,
+        "values": [
+          10.7812,
+          8.9375,
+          10.6562,
+          7.375,
+          7.7969,
+          9.3438
+        ]
+      },
+      "cpu_ns_per_point": 457.0,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 5.005,
+        "min": 3.9309,
+        "max": 7.0126,
+        "values": [
+          6.2064,
+          4.7733,
+          7.0126,
+          3.9309,
+          4.2598,
+          5.2366
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.7758,
+        "min": 1.3588,
+        "max": 2.524,
+        "values": [
+          2.1736,
+          1.7164,
+          2.524,
+          1.3588,
+          1.4328,
+          1.8353
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 72.0598,
+        "min": 72.0597,
+        "max": 72.06,
+        "values": [
+          72.06,
+          72.0598,
+          72.06,
+          72.0597,
+          72.0598,
+          72.0598
+        ]
+      },
+      "merges": [
+        0
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 1.9497,
+        "min": 1.946,
+        "max": 1.9527,
+        "values": [
+          1.9484,
+          1.9515,
+          1.9494,
+          1.95,
+          1.9527,
+          1.946
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 75.5473,
+        "min": 75.5429,
+        "max": 75.5493,
+        "values": [
+          75.5466,
+          75.5484,
+          75.5479,
+          75.5458,
+          75.5493,
+          75.5429
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0576,
+        "min": 0.0365,
+        "max": 0.0678,
+        "values": [
+          0.0587,
+          0.0514,
+          0.0564,
+          0.0365,
+          0.0678,
+          0.0613
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1388,
+        "min": 0.092,
+        "max": 0.2178,
+        "values": [
+          0.2178,
+          0.1251,
+          0.1965,
+          0.092,
+          0.1319,
+          0.1457
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 1.1459,
+        "min": 0.9077,
+        "max": 1.4906,
+        "values": [
+          1.3291,
+          1.1048,
+          1.4906,
+          0.9077,
+          0.9916,
+          1.187
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 106.6228,
+        "min": 100.2245,
+        "max": 109.5468,
+        "values": [
+          100.2245,
+          108.1537,
+          106.637,
+          103.7184,
+          109.5468,
+          106.6086
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.2724,
+        "min": 1.2665,
+        "max": 1.2748,
+        "values": [
+          1.2726,
+          1.2665,
+          1.2748,
+          1.2676,
+          1.2721,
+          1.2727
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 30.0,
+        "min": 29,
+        "max": 32,
+        "values": [
+          29,
+          31,
+          29,
+          32,
+          30,
+          30
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 189.909,
+        "min": 186.8759,
+        "max": 205.9919,
+        "values": [
+          205.9919,
+          193.7531,
+          186.8759,
+          187.5722,
+          188.928,
+          190.89
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 1,
+        "file_bytes": 1948416,
+        "extents": 12,
+        "rows": 20000000,
+        "frames": 883,
+        "plain_frames": 0,
+        "zstd_frames": 883,
+        "raw_frame_bytes": 14843895,
+        "stored_frame_bytes": 1919234,
+        "frame_header_bytes": 11479,
+        "raw_lt_4k": 9,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.608069,
+        "saving_max": 0.915893,
+        "stored_over_raw": 0.12929450120739874,
+        "file_bytes_per_row": 0.0974208,
+        "stored_payload_per_row": 0.0959617
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 4.89,
+        "samples_ms": 8630,
+        "focus_ms": {
+          "feed": 3440,
+          "ingest": 2900,
+          "flush": 900,
+          "merge": 0,
+          "gc": 640
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3060
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 1930,
+            "cum_ms": 2800
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 2900
+          },
+          "Table).appendBatch": {
+            "flat_ms": 140,
+            "cum_ms": 1940
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 90,
+            "cum_ms": 570
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 830,
+            "cum_ms": 1390
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 140,
+            "cum_ms": 360
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 900
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 680
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 0,
+            "cum_ms": 630
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 80,
+            "cum_ms": 610
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 150
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 150
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 150
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 110,
+            "cum_ms": 110
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 20,
+            "cum_ms": 270
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 20,
+            "cum_ms": 250
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 10,
+            "cum_ms": 360
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 50
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 300
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 640
+          },
+          "runtime.cgocall": {
+            "flat_ms": 720,
+            "cum_ms": 730
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 200,
+            "cum_ms": 200
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.3986,
+          "ingest": 0.336,
+          "flush": 0.1043,
+          "merge": 0.0,
+          "gc": 0.0742
+        }
+      }
+    },
+    "high-noise": {
+      "spec": {
+        "name": "high-noise",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "noise",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": false,
+        "handles": false,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 7.8657,
+        "min": 7.5304,
+        "max": 12.1711,
+        "values": [
+          7.6596,
+          7.8795,
+          9.1197,
+          12.1711,
+          7.8519,
+          7.5304
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 6.1936,
+        "min": 5.9422,
+        "max": 9.5263,
+        "values": [
+          5.9568,
+          5.9422,
+          7.3086,
+          9.5263,
+          6.3008,
+          6.0864
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 1.754,
+        "min": 1.4386,
+        "max": 2.642,
+        "values": [
+          1.7004,
+          1.9337,
+          1.8076,
+          2.642,
+          1.5465,
+          1.4386
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0035,
+        "min": 0.0024,
+        "max": 0.0055,
+        "values": [
+          0.0024,
+          0.0036,
+          0.0035,
+          0.0028,
+          0.0046,
+          0.0055
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 16.6562,
+        "min": 14.8438,
+        "max": 18.8125,
+        "values": [
+          16.3125,
+          16.875,
+          18.125,
+          18.8125,
+          16.4375,
+          14.8438
+        ]
+      },
+      "cpu_ns_per_point": 832.8,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 5.7215,
+        "min": 5.4814,
+        "max": 7.15,
+        "values": [
+          5.6659,
+          5.581,
+          6.4949,
+          7.15,
+          5.7771,
+          5.4814
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.9046,
+        "min": 1.6961,
+        "max": 2.1029,
+        "values": [
+          1.8974,
+          1.9119,
+          2.1029,
+          2.0213,
+          1.8531,
+          1.6961
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.1823,
+        "min": 182.1822,
+        "max": 182.1825,
+        "values": [
+          182.1822,
+          182.1823,
+          182.1823,
+          182.1824,
+          182.1825,
+          182.1822
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 144.9588,
+        "min": 144.9512,
+        "max": 144.9628,
+        "values": [
+          144.9581,
+          144.9512,
+          144.9563,
+          144.9628,
+          144.9599,
+          144.9594
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 102.214,
+        "min": 102.1934,
+        "max": 102.2448,
+        "values": [
+          102.214,
+          102.2448,
+          102.2277,
+          102.2002,
+          102.1934,
+          102.214
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 574.1189,
+        "min": 574.0906,
+        "max": 574.1772,
+        "values": [
+          574.1241,
+          574.1772,
+          574.1436,
+          574.0906,
+          574.0925,
+          574.1138
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 259.9327,
+        "min": 259.8588,
+        "max": 259.9916,
+        "values": [
+          259.9106,
+          259.9916,
+          259.9549,
+          259.8588,
+          259.8955,
+          259.977
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.919,
+        "min": 0.712,
+        "max": 2.0274,
+        "values": [
+          0.7909,
+          0.8862,
+          0.9518,
+          2.0274,
+          1.063,
+          0.712
+        ]
+      },
+      "blocked_seals": [
+        4
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 10.1996,
+        "min": 9.4544,
+        "max": 18.2062,
+        "values": [
+          9.4544,
+          10.0241,
+          11.495,
+          18.2062,
+          10.3752,
+          10.0165
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.9722,
+        "min": 0.8395,
+        "max": 1.8431,
+        "values": [
+          0.9057,
+          0.8395,
+          1.0386,
+          1.8431,
+          0.8673,
+          1.2724
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 7.4252,
+        "min": 7.0972,
+        "max": 11.493,
+        "values": [
+          7.1093,
+          7.4763,
+          8.39,
+          11.493,
+          7.374,
+          7.0972
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 359.2042,
+        "min": 276.0162,
+        "max": 411.5292,
+        "values": [
+          404.1068,
+          411.5292,
+          315.2689,
+          276.0162,
+          403.1394,
+          309.3794
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.5267,
+        "min": 1.5212,
+        "max": 1.5285,
+        "values": [
+          1.5284,
+          1.5242,
+          1.5282,
+          1.5212,
+          1.5251,
+          1.5285
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 17.5,
+        "min": 17,
+        "max": 18,
+        "values": [
+          17,
+          18,
+          17,
+          18,
+          17,
+          18
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 503.7015,
+        "min": 460.759,
+        "max": 537.5877,
+        "values": [
+          529.7807,
+          460.759,
+          537.5877,
+          510.1199,
+          486.4737,
+          497.2831
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 3,
+        "file_bytes": 182063576,
+        "extents": 8,
+        "rows": 25394432,
+        "frames": 6460,
+        "plain_frames": 1757,
+        "zstd_frames": 4703,
+        "raw_frame_bytes": 188360096,
+        "stored_frame_bytes": 181968820,
+        "frame_header_bytes": 83980,
+        "raw_lt_4k": 0,
+        "saving_lt_threshold": 1757,
+        "fast_eligible_frames": 1757,
+        "saving_min": 0.0,
+        "saving_max": 0.333019,
+        "stored_over_raw": 0.9660688429464381,
+        "file_bytes_per_row": 7.169428951984435,
+        "stored_payload_per_row": 7.165697582840207
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 10.46,
+        "samples_ms": 22340,
+        "focus_ms": {
+          "feed": 4350,
+          "ingest": 3860,
+          "flush": 9450,
+          "merge": 2340,
+          "gc": 560
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3950
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2540,
+            "cum_ms": 3660
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 3860
+          },
+          "Table).appendBatch": {
+            "flat_ms": 280,
+            "cum_ms": 2360
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 130,
+            "cum_ms": 940
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 940,
+            "cum_ms": 1700
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 220,
+            "cum_ms": 470
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 9450
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 9180
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 10,
+            "cum_ms": 8640
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 50,
+            "cum_ms": 8610
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 7330
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 6520
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 6520
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 4470,
+            "cum_ms": 4880
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 20,
+            "cum_ms": 1790
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 10,
+            "cum_ms": 1760
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 10,
+            "cum_ms": 2050
+          },
+          "archive.(*Image).Write": {
+            "flat_ms": 0,
+            "cum_ms": 600
+          },
+          "archive.(*Image).appendTo": {
+            "flat_ms": 0,
+            "cum_ms": 290
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 500
+          },
+          "archive.(*DirectWriter).Write": {
+            "flat_ms": 0,
+            "cum_ms": 130
+          },
+          "io.CopyN": {
+            "flat_ms": 0,
+            "cum_ms": 290
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 690
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 2340
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 2320
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 30,
+            "cum_ms": 2220
+          },
+          "partCursor).load": {
+            "flat_ms": 0,
+            "cum_ms": 1140
+          },
+          "mergeOutput).flush": {
+            "flat_ms": 0,
+            "cum_ms": 630
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 50,
+            "cum_ms": 930
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 560
+          },
+          "runtime.cgocall": {
+            "flat_ms": 2430,
+            "cum_ms": 2460
+          },
+          "runtime.asyncPreempt": {
+            "flat_ms": 290,
+            "cum_ms": 290
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 790,
+            "cum_ms": 790
+          },
+          "runtime.memmove": {
+            "flat_ms": 230,
+            "cum_ms": 230
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.1947,
+          "ingest": 0.1728,
+          "flush": 0.423,
+          "merge": 0.1047,
+          "gc": 0.0251
+        }
+      }
+    },
+    "high-noise-nomerge": {
+      "spec": {
+        "name": "high-noise-nomerge",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "noise",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": true,
+        "handles": false,
+        "maxparts": 1000000,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 8.0032,
+        "min": 7.3695,
+        "max": 9.3112,
+        "values": [
+          9.3112,
+          8.0689,
+          7.3695,
+          7.8029,
+          9.0725,
+          7.9375
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 6.7807,
+        "min": 5.4738,
+        "max": 7.8939,
+        "values": [
+          7.8939,
+          6.8743,
+          5.967,
+          5.4738,
+          7.6833,
+          6.6872
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 1.3917,
+        "min": 1.1918,
+        "max": 2.3268,
+        "values": [
+          1.4137,
+          1.1918,
+          1.3967,
+          2.3268,
+          1.3867,
+          1.2472
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.003,
+        "min": 0.0022,
+        "max": 0.0058,
+        "values": [
+          0.0036,
+          0.0028,
+          0.0058,
+          0.0022,
+          0.0025,
+          0.0031
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 14.9609,
+        "min": 14.2031,
+        "max": 17.7188,
+        "values": [
+          17.7188,
+          14.7656,
+          14.7969,
+          14.2031,
+          17.2656,
+          15.125
+        ]
+      },
+      "cpu_ns_per_point": 748.0,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 5.9979,
+        "min": 5.2225,
+        "max": 7.0006,
+        "values": [
+          6.8906,
+          6.019,
+          5.6262,
+          5.2225,
+          7.0006,
+          5.9768
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 2.0001,
+        "min": 1.7792,
+        "max": 2.3704,
+        "values": [
+          2.3704,
+          2.0447,
+          1.9321,
+          1.7792,
+          2.279,
+          1.9555
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.1823,
+        "min": 182.1821,
+        "max": 182.1825,
+        "values": [
+          182.1823,
+          182.1823,
+          182.1821,
+          182.1825,
+          182.1821,
+          182.1824
+        ]
+      },
+      "merges": [
+        0
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 144.9574,
+        "min": 144.9549,
+        "max": 144.9629,
+        "values": [
+          144.9549,
+          144.9594,
+          144.9576,
+          144.9629,
+          144.9572,
+          144.9549
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 471.9036,
+        "min": 471.8912,
+        "max": 471.9183,
+        "values": [
+          471.9177,
+          471.8999,
+          471.9039,
+          471.8912,
+          471.9034,
+          471.9183
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 143.2251,
+        "min": 143.2038,
+        "max": 143.2402,
+        "values": [
+          143.2402,
+          143.2181,
+          143.2254,
+          143.2038,
+          143.2249,
+          143.2402
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.7075,
+        "min": 0.6401,
+        "max": 1.2029,
+        "values": [
+          0.8448,
+          0.701,
+          0.7139,
+          0.6401,
+          1.2029,
+          0.6589
+        ]
+      },
+      "blocked_seals": [
+        4,
+        5
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 9.462,
+        "min": 8.486,
+        "max": 11.2424,
+        "values": [
+          10.9975,
+          9.3413,
+          8.486,
+          9.5826,
+          11.2424,
+          9.0856
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 1.0399,
+        "min": 0.9148,
+        "max": 1.2543,
+        "values": [
+          1.1623,
+          1.2543,
+          0.9148,
+          1.0245,
+          0.9315,
+          1.0552
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 7.475,
+        "min": 6.9268,
+        "max": 8.5091,
+        "values": [
+          8.5091,
+          7.573,
+          6.9268,
+          7.3,
+          8.0764,
+          7.377
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 335.7799,
+        "min": 120.3352,
+        "max": 389.6674,
+        "values": [
+          378.9021,
+          375.2007,
+          288.4675,
+          296.359,
+          389.6674,
+          120.3352
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.5153,
+        "min": 1.5119,
+        "max": 1.5244,
+        "values": [
+          1.5183,
+          1.5135,
+          1.5119,
+          1.5143,
+          1.5162,
+          1.5244
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 17.0,
+        "min": 17,
+        "max": 17,
+        "values": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 502.4399,
+        "min": 483.6024,
+        "max": 559.616,
+        "values": [
+          483.6024,
+          487.2233,
+          526.8562,
+          496.0584,
+          508.8215,
+          559.616
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 3,
+        "file_bytes": 144954890,
+        "extents": 12,
+        "rows": 20000000,
+        "frames": 8596,
+        "plain_frames": 0,
+        "zstd_frames": 8596,
+        "raw_frame_bytes": 155897947,
+        "stored_frame_bytes": 144825991,
+        "frame_header_bytes": 111748,
+        "raw_lt_4k": 1,
+        "saving_lt_threshold": 1,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.055023,
+        "saving_max": 0.333019,
+        "stored_over_raw": 0.9289794624428248,
+        "file_bytes_per_row": 7.2477445,
+        "stored_payload_per_row": 7.24129955
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 8.43,
+        "samples_ms": 16540,
+        "focus_ms": {
+          "feed": 3900,
+          "ingest": 3610,
+          "flush": 7410,
+          "merge": 0,
+          "gc": 570
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3480
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2210,
+            "cum_ms": 3100
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 3610
+          },
+          "Table).appendBatch": {
+            "flat_ms": 150,
+            "cum_ms": 2200
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 160,
+            "cum_ms": 950
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 1020,
+            "cum_ms": 1800
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 110,
+            "cum_ms": 410
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 7410
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 7230
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 30,
+            "cum_ms": 6680
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 60,
+            "cum_ms": 6610
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 5540
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 5030
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 5030
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 3630,
+            "cum_ms": 3930
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 30,
+            "cum_ms": 800
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 20,
+            "cum_ms": 750
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 10,
+            "cum_ms": 980
+          },
+          "archive.(*Image).Write": {
+            "flat_ms": 10,
+            "cum_ms": 510
+          },
+          "archive.(*Image).appendTo": {
+            "flat_ms": 0,
+            "cum_ms": 320
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 510
+          },
+          "io.CopyN": {
+            "flat_ms": 0,
+            "cum_ms": 320
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 540
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 570
+          },
+          "runtime.cgocall": {
+            "flat_ms": 1890,
+            "cum_ms": 1910
+          },
+          "runtime.asyncPreempt": {
+            "flat_ms": 100,
+            "cum_ms": 100
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 240,
+            "cum_ms": 240
+          },
+          "runtime.memmove": {
+            "flat_ms": 170,
+            "cum_ms": 170
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.2358,
+          "ingest": 0.2183,
+          "flush": 0.448,
+          "merge": 0.0,
+          "gc": 0.0345
+        }
+      }
+    },
+    "high-noise-plain": {
+      "spec": {
+        "name": "high-noise-plain",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "noise",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": true,
+        "disable_merge": false,
+        "handles": false,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 5.4815,
+        "min": 4.7766,
+        "max": 7.624,
+        "values": [
+          5.6275,
+          7.3417,
+          7.624,
+          4.7766,
+          5.3354,
+          5.212
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 5.1921,
+        "min": 4.4824,
+        "max": 7.3789,
+        "values": [
+          5.3676,
+          7.0928,
+          7.3789,
+          4.4824,
+          5.0166,
+          4.8419
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.216,
+        "min": 0.2041,
+        "max": 0.2436,
+        "values": [
+          0.2183,
+          0.2436,
+          0.2427,
+          0.2096,
+          0.2041,
+          0.2138
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0031,
+        "min": 0.0023,
+        "max": 0.0052,
+        "values": [
+          0.0044,
+          0.0052,
+          0.0024,
+          0.0037,
+          0.0026,
+          0.0023
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0591,
+        "min": 0.0,
+        "max": 0.1539,
+        "values": [
+          0.0372,
+          0.0,
+          0.0,
+          0.0809,
+          0.1121,
+          0.1539
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 11.5625,
+        "min": 10.5156,
+        "max": 13.8125,
+        "values": [
+          12.1719,
+          13.8125,
+          13.5469,
+          10.5156,
+          10.6719,
+          10.9531
+        ]
+      },
+      "cpu_ns_per_point": 578.1,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 4.8608,
+        "min": 4.3535,
+        "max": 5.9945,
+        "values": [
+          5.1362,
+          5.9789,
+          5.9945,
+          4.3535,
+          4.531,
+          4.5855
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.7128,
+        "min": 1.5039,
+        "max": 2.1592,
+        "values": [
+          1.8336,
+          2.1074,
+          2.1592,
+          1.5039,
+          1.5423,
+          1.5921
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.1825,
+        "min": 182.1823,
+        "max": 182.1828,
+        "values": [
+          182.1828,
+          182.1824,
+          182.1823,
+          182.1827,
+          182.1825,
+          182.1823
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 156.4563,
+        "min": 156.4553,
+        "max": 156.4619,
+        "values": [
+          156.4559,
+          156.4619,
+          156.4566,
+          156.458,
+          156.456,
+          156.4553
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 102.259,
+        "min": 102.2366,
+        "max": 102.2709,
+        "values": [
+          102.2641,
+          102.2366,
+          102.2573,
+          102.2538,
+          102.2607,
+          102.2709
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 596.3921,
+        "min": 596.3445,
+        "max": 596.4076,
+        "values": [
+          596.402,
+          596.3445,
+          596.388,
+          596.3819,
+          596.3962,
+          596.4076
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 271.1686,
+        "min": 271.1298,
+        "max": 271.2574,
+        "values": [
+          271.141,
+          271.1962,
+          271.1298,
+          271.2574,
+          271.2284,
+          271.1406
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.1391,
+        "min": 0.1206,
+        "max": 0.1569,
+        "values": [
+          0.1396,
+          0.1558,
+          0.1569,
+          0.1206,
+          0.1226,
+          0.1385
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.2981,
+        "min": 0.2154,
+        "max": 0.5264,
+        "values": [
+          0.2514,
+          0.4704,
+          0.5264,
+          0.2154,
+          0.2984,
+          0.2978
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 2.5141,
+        "min": 2.196,
+        "max": 3.5289,
+        "values": [
+          2.5022,
+          3.1982,
+          3.5289,
+          2.196,
+          2.4295,
+          2.5261
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 193.9517,
+        "min": 98.8637,
+        "max": 214.3596,
+        "values": [
+          207.5837,
+          99.8187,
+          214.3596,
+          210.6758,
+          98.8637,
+          180.3197
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.5057,
+        "min": 1.5052,
+        "max": 1.507,
+        "values": [
+          1.5055,
+          1.507,
+          1.5059,
+          1.5061,
+          1.5055,
+          1.5052
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 27.0,
+        "min": 26,
+        "max": 28,
+        "values": [
+          27,
+          27,
+          27,
+          26,
+          28,
+          27
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 277.1599,
+        "min": 262.8321,
+        "max": 285.4748,
+        "values": [
+          279.2407,
+          274.3214,
+          280.8381,
+          285.4748,
+          275.0792,
+          262.8321
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 2,
+        "file_bytes": 146756015,
+        "extents": 5,
+        "rows": 20000000,
+        "frames": 4132,
+        "plain_frames": 4132,
+        "zstd_frames": 0,
+        "raw_frame_bytes": 146529012,
+        "stored_frame_bytes": 146529012,
+        "frame_header_bytes": 53716,
+        "raw_lt_4k": 0,
+        "saving_lt_threshold": 4132,
+        "fast_eligible_frames": 4132,
+        "saving_min": 0.0,
+        "saving_max": 0.0,
+        "stored_over_raw": 1.0,
+        "file_bytes_per_row": 7.33780075,
+        "stored_payload_per_row": 7.3264506
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 5.17,
+        "samples_ms": 11080,
+        "focus_ms": {
+          "feed": 3520,
+          "ingest": 2880,
+          "flush": 2250,
+          "merge": 1160,
+          "gc": 560
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3110
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2080,
+            "cum_ms": 2880
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 20,
+            "cum_ms": 2880
+          },
+          "Table).appendBatch": {
+            "flat_ms": 240,
+            "cum_ms": 1900
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 90,
+            "cum_ms": 620
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 860,
+            "cum_ms": 1460
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 120,
+            "cum_ms": 320
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 2250
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 1920
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 60,
+            "cum_ms": 1430
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 60,
+            "cum_ms": 1340
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 460
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 0,
+            "cum_ms": 1050
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 20,
+            "cum_ms": 1030
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 0,
+            "cum_ms": 1240
+          },
+          "archive.(*Image).Write": {
+            "flat_ms": 0,
+            "cum_ms": 350
+          },
+          "archive.(*Image).appendTo": {
+            "flat_ms": 0,
+            "cum_ms": 270
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 450
+          },
+          "archive.(*DirectWriter).Write": {
+            "flat_ms": 0,
+            "cum_ms": 90
+          },
+          "archive.(*DirectWriter).Commit": {
+            "flat_ms": 0,
+            "cum_ms": 80
+          },
+          "io.CopyN": {
+            "flat_ms": 0,
+            "cum_ms": 270
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 570
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1160
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 1140
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 10,
+            "cum_ms": 1060
+          },
+          "partCursor).load": {
+            "flat_ms": 0,
+            "cum_ms": 550
+          },
+          "mergeOutput).flush": {
+            "flat_ms": 0,
+            "cum_ms": 350
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 0,
+            "cum_ms": 420
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 560
+          },
+          "runtime.cgocall": {
+            "flat_ms": 1940,
+            "cum_ms": 1940
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 180,
+            "cum_ms": 180
+          },
+          "runtime.memmove": {
+            "flat_ms": 160,
+            "cum_ms": 160
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.3177,
+          "ingest": 0.2599,
+          "flush": 0.2031,
+          "merge": 0.1047,
+          "gc": 0.0505
+        }
+      }
+    },
+    "high-noise-plain-nomerge": {
+      "spec": {
+        "name": "high-noise-plain-nomerge",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "noise",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": true,
+        "disable_merge": true,
+        "handles": false,
+        "maxparts": 1000000,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 5.0006,
+        "min": 4.214,
+        "max": 6.234,
+        "values": [
+          6.234,
+          5.0908,
+          6.0849,
+          4.9103,
+          4.214,
+          4.3214
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 4.832,
+        "min": 4.047,
+        "max": 6.0446,
+        "values": [
+          6.0446,
+          4.9241,
+          5.9222,
+          4.74,
+          4.047,
+          4.1589
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.1621,
+        "min": 0.1562,
+        "max": 0.1838,
+        "values": [
+          0.1838,
+          0.1634,
+          0.1562,
+          0.1677,
+          0.1608,
+          0.1595
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0045,
+        "min": 0.0022,
+        "max": 0.0065,
+        "values": [
+          0.0056,
+          0.0033,
+          0.0065,
+          0.0022,
+          0.0062,
+          0.0024
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 9.8047,
+        "min": 8.3438,
+        "max": 11.0781,
+        "values": [
+          11.0781,
+          10.0938,
+          10.0625,
+          9.5469,
+          8.3438,
+          8.9219
+        ]
+      },
+      "cpu_ns_per_point": 490.2,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 4.6394,
+        "min": 3.9315,
+        "max": 5.5719,
+        "values": [
+          5.5719,
+          4.7249,
+          5.3226,
+          4.5538,
+          3.9315,
+          4.0504
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.6651,
+        "min": 1.3568,
+        "max": 2.0096,
+        "values": [
+          2.0096,
+          1.7037,
+          1.9289,
+          1.6266,
+          1.3568,
+          1.4476
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.1823,
+        "min": 182.1822,
+        "max": 182.1825,
+        "values": [
+          182.1823,
+          182.1824,
+          182.1824,
+          182.1825,
+          182.1822,
+          182.1823
+        ]
+      },
+      "merges": [
+        0
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 156.4579,
+        "min": 156.4546,
+        "max": 156.4613,
+        "values": [
+          156.4613,
+          156.4566,
+          156.4593,
+          156.4546,
+          156.4566,
+          156.4613
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 494.1245,
+        "min": 494.1096,
+        "max": 494.1407,
+        "values": [
+          494.1102,
+          494.1314,
+          494.1191,
+          494.1407,
+          494.1298,
+          494.1096
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 153.9438,
+        "min": 153.9259,
+        "max": 153.9617,
+        "values": [
+          153.9259,
+          153.951,
+          153.9367,
+          153.9617,
+          153.951,
+          153.9259
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.099,
+        "min": 0.0938,
+        "max": 0.1074,
+        "values": [
+          0.1074,
+          0.0965,
+          0.0938,
+          0.1045,
+          0.0979,
+          0.1
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.2381,
+        "min": 0.1984,
+        "max": 0.3843,
+        "values": [
+          0.3108,
+          0.2344,
+          0.3843,
+          0.2419,
+          0.2093,
+          0.1984
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 2.3127,
+        "min": 2.0079,
+        "max": 2.7439,
+        "values": [
+          2.7439,
+          2.3462,
+          2.7294,
+          2.2793,
+          2.0079,
+          2.0486
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 111.9296,
+        "min": 32.9885,
+        "max": 123.365,
+        "values": [
+          32.9885,
+          111.7677,
+          112.0914,
+          111.583,
+          120.7587,
+          123.365
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.501,
+        "min": 1.5003,
+        "max": 1.5017,
+        "values": [
+          1.5017,
+          1.5004,
+          1.5014,
+          1.5003,
+          1.5006,
+          1.5016
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 28.0,
+        "min": 28,
+        "max": 29,
+        "values": [
+          29,
+          28,
+          28,
+          28,
+          28,
+          29
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 227.2195,
+        "min": 201.2078,
+        "max": 231.17,
+        "values": [
+          201.2078,
+          227.9916,
+          222.38,
+          226.4474,
+          229.6668,
+          231.17
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 3,
+        "file_bytes": 156461254,
+        "extents": 12,
+        "rows": 20000000,
+        "frames": 8583,
+        "plain_frames": 8583,
+        "zstd_frames": 0,
+        "raw_frame_bytes": 155904112,
+        "stored_frame_bytes": 155904112,
+        "frame_header_bytes": 111579,
+        "raw_lt_4k": 0,
+        "saving_lt_threshold": 8583,
+        "fast_eligible_frames": 8583,
+        "saving_min": 0.0,
+        "saving_max": 0.0,
+        "stored_over_raw": 1.0,
+        "file_bytes_per_row": 7.8230627,
+        "stored_payload_per_row": 7.7952056
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 4.33,
+        "samples_ms": 8750,
+        "focus_ms": {
+          "feed": 3160,
+          "ingest": 2460,
+          "flush": 2040,
+          "merge": 0,
+          "gc": 620
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 2820
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 1830,
+            "cum_ms": 2510
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 10,
+            "cum_ms": 2460
+          },
+          "Table).appendBatch": {
+            "flat_ms": 120,
+            "cum_ms": 1480
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 110,
+            "cum_ms": 610
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 620,
+            "cum_ms": 1090
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 120,
+            "cum_ms": 340
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 2040
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 1680
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 30,
+            "cum_ms": 1230
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 80,
+            "cum_ms": 1170
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 250
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 50,
+            "cum_ms": 700
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 10,
+            "cum_ms": 650
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 0,
+            "cum_ms": 830
+          },
+          "archive.(*Image).Write": {
+            "flat_ms": 0,
+            "cum_ms": 230
+          },
+          "archive.(*Image).appendTo": {
+            "flat_ms": 0,
+            "cum_ms": 200
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 420
+          },
+          "io.CopyN": {
+            "flat_ms": 0,
+            "cum_ms": 200
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 570
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 620
+          },
+          "runtime.cgocall": {
+            "flat_ms": 1480,
+            "cum_ms": 1480
+          },
+          "runtime.memmove": {
+            "flat_ms": 80,
+            "cum_ms": 80
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.3611,
+          "ingest": 0.2811,
+          "flush": 0.2331,
+          "merge": 0.0,
+          "gc": 0.0709
+        }
+      }
+    },
+    "high-raw": {
+      "spec": {
+        "name": "high-raw",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "raw",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": false,
+        "handles": false,
+        "maxparts": 32,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 5.4221,
+        "min": 4.354,
+        "max": 10.1377,
+        "values": [
+          9.4127,
+          5.049,
+          4.8343,
+          5.7952,
+          10.1377,
+          4.354
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 5.3075,
+        "min": 4.2632,
+        "max": 10.0288,
+        "values": [
+          9.2912,
+          4.9341,
+          4.7431,
+          5.6809,
+          10.0288,
+          4.2632
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.1077,
+        "min": 0.0838,
+        "max": 0.118,
+        "values": [
+          0.118,
+          0.1116,
+          0.0847,
+          0.1094,
+          0.1061,
+          0.0838
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0042,
+        "min": 0.0028,
+        "max": 0.0069,
+        "values": [
+          0.0034,
+          0.0033,
+          0.0066,
+          0.0049,
+          0.0028,
+          0.0069
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 9.6016,
+        "min": 8.6406,
+        "max": 11.9844,
+        "values": [
+          11.9844,
+          9.1406,
+          8.6406,
+          10.0625,
+          11.1719,
+          8.6562
+        ]
+      },
+      "cpu_ns_per_point": 480.1,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 4.9837,
+        "min": 4.1107,
+        "max": 7.2334,
+        "values": [
+          7.2334,
+          4.7117,
+          4.5331,
+          5.2558,
+          7.1211,
+          4.1107
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.7811,
+        "min": 1.4358,
+        "max": 2.5751,
+        "values": [
+          2.5751,
+          1.6897,
+          1.6431,
+          1.8724,
+          2.3636,
+          1.4358
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.1821,
+        "min": 182.1821,
+        "max": 182.1822,
+        "values": [
+          182.1821,
+          182.1821,
+          182.1821,
+          182.1821,
+          182.1822,
+          182.1821
+        ]
+      },
+      "merges": [
+        1
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 1.9989,
+        "min": 1.997,
+        "max": 2.0011,
+        "values": [
+          1.9996,
+          1.9995,
+          1.9974,
+          1.997,
+          2.0011,
+          1.9983
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.1837,
+        "min": 0.1804,
+        "max": 0.1895,
+        "values": [
+          0.1832,
+          0.1895,
+          0.184,
+          0.1804,
+          0.1859,
+          0.1835
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 185.9022,
+        "min": 185.8974,
+        "max": 185.9086,
+        "values": [
+          185.903,
+          185.9086,
+          185.901,
+          185.8974,
+          185.9076,
+          185.9013
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 1.36,
+        "min": 1.3537,
+        "max": 1.3623,
+        "values": [
+          1.3621,
+          1.3623,
+          1.3591,
+          1.3537,
+          1.3609,
+          1.3567
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0427,
+        "min": 0.0358,
+        "max": 0.0495,
+        "values": [
+          0.0469,
+          0.0495,
+          0.0358,
+          0.0483,
+          0.0383,
+          0.0385
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1763,
+        "min": 0.1227,
+        "max": 0.468,
+        "values": [
+          0.2678,
+          0.173,
+          0.1499,
+          0.1796,
+          0.468,
+          0.1227
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 1.3223,
+        "min": 1.1191,
+        "max": 2.0985,
+        "values": [
+          1.8281,
+          1.3165,
+          1.1791,
+          1.328,
+          2.0985,
+          1.1191
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 108.017,
+        "min": 104.2978,
+        "max": 113.8076,
+        "values": [
+          113.8076,
+          111.4918,
+          104.2978,
+          110.9271,
+          104.5993,
+          105.1069
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.2835,
+        "min": 1.2787,
+        "max": 1.2874,
+        "values": [
+          1.2874,
+          1.2814,
+          1.2854,
+          1.2787,
+          1.2841,
+          1.2829
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 29.0,
+        "min": 29,
+        "max": 30,
+        "values": [
+          30,
+          29,
+          29,
+          29,
+          29,
+          29
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 211.5625,
+        "min": 185.6225,
+        "max": 253.0591,
+        "values": [
+          190.3862,
+          230.6171,
+          192.5079,
+          253.0591,
+          185.6225,
+          237.6868
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 2,
+        "file_bytes": 2182786,
+        "extents": 13,
+        "rows": 34386176,
+        "frames": 907,
+        "plain_frames": 0,
+        "zstd_frames": 907,
+        "raw_frame_bytes": 16390846,
+        "stored_frame_bytes": 2143476,
+        "frame_header_bytes": 11791,
+        "raw_lt_4k": 10,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.608069,
+        "saving_max": 0.917562,
+        "stored_over_raw": 0.13077274961890314,
+        "file_bytes_per_row": 0.06347859093142547,
+        "stored_payload_per_row": 0.06233539896963245
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 5.0,
+        "samples_ms": 9570,
+        "focus_ms": {
+          "feed": 3550,
+          "ingest": 3160,
+          "flush": 1150,
+          "merge": 430,
+          "gc": 650
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 3200
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2100,
+            "cum_ms": 2970
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 3160
+          },
+          "Table).appendBatch": {
+            "flat_ms": 200,
+            "cum_ms": 2060
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 110,
+            "cum_ms": 660
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 930,
+            "cum_ms": 1570
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 180,
+            "cum_ms": 390
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1150
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 880
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 20,
+            "cum_ms": 780
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 80,
+            "cum_ms": 690
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 220
+          },
+          "partStore).compress": {
+            "flat_ms": 10,
+            "cum_ms": 220
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 210
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 160,
+            "cum_ms": 160
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 30,
+            "cum_ms": 380
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 30,
+            "cum_ms": 340
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 20,
+            "cum_ms": 550
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 90
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 400
+          },
+          "Table).mergeLoop": {
+            "flat_ms": 0,
+            "cum_ms": 430
+          },
+          "Table).mergePartsWithOptions": {
+            "flat_ms": 0,
+            "cum_ms": 430
+          },
+          "mergeRowsCancelable": {
+            "flat_ms": 0,
+            "cum_ms": 420
+          },
+          "partCursor).load": {
+            "flat_ms": 0,
+            "cum_ms": 150
+          },
+          "mergeOutput).flush": {
+            "flat_ms": 0,
+            "cum_ms": 160
+          },
+          "MergeScratch).DecodeMergeColumns": {
+            "flat_ms": 0,
+            "cum_ms": 130
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 650
+          },
+          "runtime.cgocall": {
+            "flat_ms": 940,
+            "cum_ms": 940
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 210,
+            "cum_ms": 210
+          },
+          "runtime.memmove": {
+            "flat_ms": 120,
+            "cum_ms": 120
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.371,
+          "ingest": 0.3302,
+          "flush": 0.1202,
+          "merge": 0.0449,
+          "gc": 0.0679
+        }
+      }
+    },
+    "high-raw-nomerge": {
+      "spec": {
+        "name": "high-raw-nomerge",
+        "pass": "timing-r1",
+        "mode": "online",
+        "shape": "high",
+        "value": "raw",
+        "points": 20000000,
+        "precision": 0,
+        "workers": 0,
+        "nocompress": false,
+        "disable_merge": true,
+        "handles": false,
+        "maxparts": 1000000,
+        "memtable_bytes": 33554432,
+        "batch": 512,
+        "profile": false,
+        "sync": "synced"
+      },
+      "points": 20000000,
+      "series": 50000,
+      "timing_runs": 6,
+      "wall_s": {
+        "n": 6,
+        "median": 4.8944,
+        "min": 4.5597,
+        "max": 6.1479,
+        "values": [
+          5.493,
+          4.9702,
+          6.1479,
+          4.8186,
+          4.6519,
+          4.5597
+        ]
+      },
+      "feed_s": {
+        "n": 6,
+        "median": 4.8017,
+        "min": 4.4656,
+        "max": 6.0468,
+        "values": [
+          5.3968,
+          4.8752,
+          6.0468,
+          4.7282,
+          4.5655,
+          4.4656
+        ]
+      },
+      "flush_s": {
+        "n": 6,
+        "median": 0.0889,
+        "min": 0.0845,
+        "max": 0.0988,
+        "values": [
+          0.0926,
+          0.0895,
+          0.0988,
+          0.0849,
+          0.0845,
+          0.0882
+        ]
+      },
+      "sync_s": {
+        "n": 6,
+        "median": 0.0042,
+        "min": 0.0019,
+        "max": 0.006,
+        "values": [
+          0.0036,
+          0.0048,
+          0.0023,
+          0.0055,
+          0.0019,
+          0.006
+        ]
+      },
+      "settle_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cpu_s": {
+        "n": 6,
+        "median": 8.7344,
+        "min": 8.375,
+        "max": 9.4531,
+        "values": [
+          9.1875,
+          8.8281,
+          9.4531,
+          8.5156,
+          8.375,
+          8.6406
+        ]
+      },
+      "cpu_ns_per_point": 436.7,
+      "ingest_busy_s": {
+        "n": 6,
+        "median": 4.6284,
+        "min": 4.3224,
+        "max": 5.3178,
+        "values": [
+          5.0345,
+          4.6923,
+          5.3178,
+          4.5646,
+          4.3686,
+          4.3224
+        ]
+      },
+      "ingest_wal_write_s": {
+        "n": 6,
+        "median": 1.6734,
+        "min": 1.5203,
+        "max": 1.9319,
+        "values": [
+          1.8019,
+          1.6948,
+          1.9319,
+          1.652,
+          1.5513,
+          1.5203
+        ]
+      },
+      "wal_payload_mb": {
+        "n": 6,
+        "median": 182.182,
+        "min": 182.1819,
+        "max": 182.1821,
+        "values": [
+          182.1821,
+          182.182,
+          182.182,
+          182.1821,
+          182.1819,
+          182.182
+        ]
+      },
+      "merges": [
+        0
+      ],
+      "parts_written": [
+        12
+      ],
+      "part_mb": {
+        "n": 6,
+        "median": 1.9958,
+        "min": 1.9934,
+        "max": 1.9997,
+        "values": [
+          1.9954,
+          1.9934,
+          1.9988,
+          1.9946,
+          1.9961,
+          1.9997
+        ]
+      },
+      "merge_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "io_write_mb": {
+        "n": 6,
+        "median": 185.7148,
+        "min": 185.7123,
+        "max": 185.7183,
+        "values": [
+          185.7149,
+          185.7123,
+          185.7181,
+          185.7141,
+          185.7146,
+          185.7183
+        ]
+      },
+      "io_read_mb": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "seal_wait_s": {
+        "n": 6,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_seals": [
+        0
+      ],
+      "queue_wait_s": {
+        "n": 6,
+        "median": 0.0389,
+        "min": 0.037,
+        "max": 0.0431,
+        "values": [
+          0.0431,
+          0.0406,
+          0.0371,
+          0.037,
+          0.0383,
+          0.0394
+        ]
+      },
+      "commit_max_s": {
+        "n": 6,
+        "median": 0.1403,
+        "min": 0.1158,
+        "max": 0.1806,
+        "values": [
+          0.1769,
+          0.1234,
+          0.1806,
+          0.1158,
+          0.1532,
+          0.1273
+        ]
+      },
+      "commit_total_s": {
+        "n": 6,
+        "median": 1.1721,
+        "min": 1.1315,
+        "max": 1.371,
+        "values": [
+          1.2785,
+          1.1549,
+          1.371,
+          1.1622,
+          1.1819,
+          1.1315
+        ]
+      },
+      "heap_mb": {
+        "n": 6,
+        "median": 107.7637,
+        "min": 95.4008,
+        "max": 114.1417,
+        "values": [
+          104.2348,
+          111.2925,
+          114.1417,
+          95.4008,
+          101.4602,
+          114.0242
+        ]
+      },
+      "alloc_gb": {
+        "n": 6,
+        "median": 1.2719,
+        "min": 1.2687,
+        "max": 1.2781,
+        "values": [
+          1.2719,
+          1.2694,
+          1.2744,
+          1.2687,
+          1.2718,
+          1.2781
+        ]
+      },
+      "gc_count": {
+        "n": 6,
+        "median": 29.0,
+        "min": 28,
+        "max": 32,
+        "values": [
+          29,
+          28,
+          29,
+          32,
+          29,
+          29
+        ]
+      },
+      "peak_working_set_mb": {
+        "n": 6,
+        "median": 203.7944,
+        "min": 189.0222,
+        "max": 205.3775,
+        "values": [
+          203.5958,
+          203.9931,
+          192.3277,
+          189.0222,
+          204.0709,
+          205.3775
+        ]
+      },
+      "checks": 24,
+      "check_errors": 0,
+      "frames": {
+        "files": 1,
+        "file_bytes": 1995437,
+        "extents": 12,
+        "rows": 20000000,
+        "frames": 884,
+        "plain_frames": 0,
+        "zstd_frames": 884,
+        "raw_frame_bytes": 14967590,
+        "stored_frame_bytes": 1966029,
+        "frame_header_bytes": 11492,
+        "raw_lt_4k": 8,
+        "saving_lt_threshold": 0,
+        "fast_eligible_frames": 0,
+        "saving_min": 0.608069,
+        "saving_max": 0.898418,
+        "stored_over_raw": 0.13135240877121834,
+        "file_bytes_per_row": 0.09977185,
+        "stored_payload_per_row": 0.09830145
+      },
+      "profile": {
+        "source": "v2-write-current-20261222",
+        "duration_s": 7.0,
+        "samples_ms": 12290,
+        "focus_ms": {
+          "feed": 4740,
+          "ingest": 3730,
+          "flush": 1470,
+          "merge": 0,
+          "gc": 740
+        },
+        "functions": {
+          "Database).WriteFloatBatch": {
+            "flat_ms": 0,
+            "cum_ms": 4290
+          },
+          "seriesCatalog).resolve": {
+            "flat_ms": 2910,
+            "cum_ms": 4020
+          },
+          "Table).ingestLoop": {
+            "flat_ms": 0,
+            "cum_ms": 3730
+          },
+          "Table).appendBatch": {
+            "flat_ms": 240,
+            "cum_ms": 2130
+          },
+          "Table).appendWALBlock": {
+            "flat_ms": 160,
+            "cum_ms": 960
+          },
+          "memtable.(*Table).Append": {
+            "flat_ms": 920,
+            "cum_ms": 1600
+          },
+          "memtable.(*Table).Publish": {
+            "flat_ms": 180,
+            "cum_ms": 500
+          },
+          "Table).flushLoop": {
+            "flat_ms": 0,
+            "cum_ms": 1470
+          },
+          "Table).writeMemtableParts": {
+            "flat_ms": 0,
+            "cum_ms": 1130
+          },
+          "Table).encodeMemtable": {
+            "flat_ms": 30,
+            "cum_ms": 1050
+          },
+          "partWriter).addMemRows": {
+            "flat_ms": 50,
+            "cum_ms": 1020
+          },
+          "partWriter).emitFrame": {
+            "flat_ms": 0,
+            "cum_ms": 350
+          },
+          "partStore).compress": {
+            "flat_ms": 0,
+            "cum_ms": 360
+          },
+          "zstd.(*Encoder).EncodeAll": {
+            "flat_ms": 0,
+            "cum_ms": 360
+          },
+          "zstd.(*doubleFastEncoder).EncodeNoHist": {
+            "flat_ms": 260,
+            "cum_ms": 270
+          },
+          "columncodec.(*Encoder).Append": {
+            "flat_ms": 30,
+            "cum_ms": 450
+          },
+          "columncodec.(*Encoder).appendTile": {
+            "flat_ms": 0,
+            "cum_ms": 390
+          },
+          "qvp.(*Group).AddWords": {
+            "flat_ms": 20,
+            "cum_ms": 580
+          },
+          "archive.(*Store).Append": {
+            "flat_ms": 0,
+            "cum_ms": 70
+          },
+          "os.(*File).Sync": {
+            "flat_ms": 0,
+            "cum_ms": 360
+          },
+          "runtime.gcBgMarkWorker": {
+            "flat_ms": 0,
+            "cum_ms": 740
+          },
+          "runtime.cgocall": {
+            "flat_ms": 1080,
+            "cum_ms": 1080
+          },
+          "runtime.runqgrab.osyield.func1": {
+            "flat_ms": 800,
+            "cum_ms": 800
+          },
+          "runtime.memmove": {
+            "flat_ms": 120,
+            "cum_ms": 120
+          }
+        },
+        "shares_of_samples": {
+          "feed": 0.3857,
+          "ingest": 0.3035,
+          "flush": 0.1196,
+          "merge": 0.0,
+          "gc": 0.0602
+        }
+      }
+    }
+  },
+  "flush": {
+    "dense-dec2": {
+      "w0-timing": {
+        "spec": {
+          "name": "dense-dec2",
+          "pass": "w0-timing-r1",
+          "mode": "flush",
+          "shape": "dense",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.4225,
+          "min": 0.2885,
+          "max": 0.6069,
+          "values": [
+            0.4395,
+            0.3528,
+            0.2885,
+            0.5533,
+            0.6069,
+            0.4054
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3906,
+          "min": 0.25,
+          "max": 0.4688,
+          "values": [
+            0.3906,
+            0.3281,
+            0.25,
+            0.4688,
+            0.4688,
+            0.3906
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3316,
+          "min": 0.2111,
+          "max": 0.4895,
+          "values": [
+            0.3597,
+            0.2981,
+            0.2111,
+            0.4705,
+            0.4895,
+            0.3035
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0055,
+          "min": 0.0032,
+          "max": 0.0126,
+          "values": [
+            0.0059,
+            0.0032,
+            0.004,
+            0.0126,
+            0.0051,
+            0.0084
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0233,
+          "min": 0.0051,
+          "max": 0.0553,
+          "values": [
+            0.0051,
+            0.007,
+            0.0371,
+            0.0095,
+            0.0553,
+            0.0455
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0524,
+          "min": 0.0354,
+          "max": 0.0689,
+          "values": [
+            0.0689,
+            0.0445,
+            0.0354,
+            0.0607,
+            0.0567,
+            0.048
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 0.2713,
+          "min": 0.2713,
+          "max": 0.2713,
+          "values": [
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 270815,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 117,
+          "plain_frames": 0,
+          "zstd_frames": 117,
+          "raw_frame_bytes": 1904914,
+          "stored_frame_bytes": 264111,
+          "frame_header_bytes": 1521,
+          "stored_over_raw": 0.13864720402075895,
+          "file_bytes_per_row": 0.01354075,
+          "stored_payload_per_row": 0.01320555
+        }
+      },
+      "w4-timing": {
+        "spec": {
+          "name": "dense-dec2",
+          "pass": "w4-timing-r1",
+          "mode": "flush",
+          "shape": "dense",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 4,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.4348,
+          "min": 0.294,
+          "max": 0.9859,
+          "values": [
+            0.3257,
+            0.3818,
+            0.294,
+            0.4877,
+            0.8478,
+            0.9859
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3672,
+          "min": 0.2031,
+          "max": 0.5625,
+          "values": [
+            0.3438,
+            0.3438,
+            0.2031,
+            0.4375,
+            0.3906,
+            0.5625
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3141,
+          "min": 0.2029,
+          "max": 0.876,
+          "values": [
+            0.2499,
+            0.2792,
+            0.2029,
+            0.349,
+            0.4385,
+            0.876
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0103,
+          "min": 0.004,
+          "max": 0.0251,
+          "values": [
+            0.004,
+            0.0093,
+            0.0054,
+            0.0251,
+            0.0114,
+            0.0158
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0475,
+          "min": 0.0109,
+          "max": 0.3224,
+          "values": [
+            0.0274,
+            0.042,
+            0.053,
+            0.0609,
+            0.3224,
+            0.0109
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.052,
+          "min": 0.0328,
+          "max": 0.0833,
+          "values": [
+            0.0434,
+            0.0513,
+            0.0328,
+            0.0527,
+            0.0755,
+            0.0833
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 0.2713,
+          "min": 0.2713,
+          "max": 0.2713,
+          "values": [
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713,
+            0.2713
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 270815,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 117,
+          "plain_frames": 0,
+          "zstd_frames": 117,
+          "raw_frame_bytes": 1904914,
+          "stored_frame_bytes": 264111,
+          "frame_header_bytes": 1521,
+          "stored_over_raw": 0.13864720402075895,
+          "file_bytes_per_row": 0.01354075,
+          "stored_payload_per_row": 0.01320555
+        }
+      },
+      "plain-timing": {
+        "spec": {
+          "name": "dense-dec2",
+          "pass": "plain-timing-r1",
+          "mode": "flush",
+          "shape": "dense",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": true,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.3926,
+          "min": 0.3321,
+          "max": 0.4444,
+          "values": [
+            0.3719,
+            0.4062,
+            0.3321,
+            0.3791,
+            0.4285,
+            0.4444
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3125,
+          "min": 0.2656,
+          "max": 0.375,
+          "values": [
+            0.3125,
+            0.3125,
+            0.2656,
+            0.2969,
+            0.3438,
+            0.375
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3039,
+          "min": 0.2417,
+          "max": 0.3604,
+          "values": [
+            0.306,
+            0.2896,
+            0.2417,
+            0.3019,
+            0.3595,
+            0.3604
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0115,
+          "min": 0.0071,
+          "max": 0.0129,
+          "values": [
+            0.0071,
+            0.012,
+            0.0116,
+            0.0114,
+            0.0114,
+            0.0129
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0239,
+          "min": 0.0046,
+          "max": 0.0462,
+          "values": [
+            0.0134,
+            0.0462,
+            0.0393,
+            0.0212,
+            0.0046,
+            0.0267
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.045,
+          "min": 0.0387,
+          "max": 0.0584,
+          "values": [
+            0.0454,
+            0.0584,
+            0.0387,
+            0.0446,
+            0.053,
+            0.0442
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 2.6103,
+          "min": 2.6103,
+          "max": 2.6103,
+          "values": [
+            2.6103,
+            2.6103,
+            2.6103,
+            2.6103,
+            2.6103,
+            2.6103
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 2609795,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 117,
+          "plain_frames": 117,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 1904914,
+          "stored_frame_bytes": 1904914,
+          "frame_header_bytes": 1521,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 0.13048975,
+          "stored_payload_per_row": 0.0952457
+        }
+      },
+      "w0-profile": {
+        "spec": {
+          "name": "dense-dec2",
+          "pass": "w0-profile",
+          "mode": "flush",
+          "shape": "dense",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": true,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 2,
+        "flush_s": {
+          "n": 2,
+          "median": 0.3793,
+          "min": 0.3108,
+          "max": 0.4477,
+          "values": [
+            0.3108,
+            0.4477
+          ]
+        },
+        "cpu_s": {
+          "n": 2,
+          "median": 0.3594,
+          "min": 0.2812,
+          "max": 0.4375,
+          "values": [
+            0.2812,
+            0.4375
+          ]
+        },
+        "encode_s": {
+          "n": 2,
+          "median": 0.2951,
+          "min": 0.2421,
+          "max": 0.3482,
+          "values": [
+            0.2421,
+            0.3482
+          ]
+        },
+        "archive_s": {
+          "n": 2,
+          "median": 0.007,
+          "min": 0.0043,
+          "max": 0.0096,
+          "values": [
+            0.0043,
+            0.0096
+          ]
+        },
+        "manifest_s": {
+          "n": 2,
+          "median": 0.0316,
+          "min": 0.0272,
+          "max": 0.0359,
+          "values": [
+            0.0272,
+            0.0359
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 2,
+          "median": 0.0446,
+          "min": 0.0353,
+          "max": 0.054,
+          "values": [
+            0.0353,
+            0.054
+          ]
+        },
+        "io_write_mb": {
+          "n": 2,
+          "median": 0.2713,
+          "min": 0.2713,
+          "max": 0.2713,
+          "values": [
+            0.2713,
+            0.2713
+          ]
+        },
+        "io_read_mb": {
+          "n": 2,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 270815,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 117,
+          "plain_frames": 0,
+          "zstd_frames": 117,
+          "raw_frame_bytes": 1904914,
+          "stored_frame_bytes": 264111,
+          "frame_header_bytes": 1521,
+          "stored_over_raw": 0.13864720402075895,
+          "file_bytes_per_row": 0.01354075,
+          "stored_payload_per_row": 0.01320555
+        },
+        "profile": {
+          "source": "v2-write-current-20261222",
+          "duration_s": 0.30972000000000005,
+          "samples_ms": 340,
+          "focus_ms": {
+            "feed": 0,
+            "ingest": 0,
+            "flush": 250,
+            "merge": 0,
+            "gc": 0
+          },
+          "functions": {
+            "Table).flushLoop": {
+              "flat_ms": 0,
+              "cum_ms": 250
+            },
+            "Table).writeMemtableParts": {
+              "flat_ms": 0,
+              "cum_ms": 210
+            },
+            "Table).encodeMemtable": {
+              "flat_ms": 0,
+              "cum_ms": 200
+            },
+            "partWriter).addMemRows": {
+              "flat_ms": 50,
+              "cum_ms": 200
+            },
+            "partWriter).emitFrame": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "partStore).compress": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "zstd.(*Encoder).EncodeAll": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "zstd.(*doubleFastEncoder).EncodeNoHist": {
+              "flat_ms": 10,
+              "cum_ms": 10
+            },
+            "columncodec.(*Encoder).Append": {
+              "flat_ms": 0,
+              "cum_ms": 110
+            },
+            "columncodec.(*Encoder).appendTile": {
+              "flat_ms": 0,
+              "cum_ms": 100
+            },
+            "qvp.(*Group).AddWords": {
+              "flat_ms": 0,
+              "cum_ms": 130
+            },
+            "archive.(*Store).Append": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "os.(*File).Sync": {
+              "flat_ms": 0,
+              "cum_ms": 70
+            },
+            "runtime.cgocall": {
+              "flat_ms": 130,
+              "cum_ms": 130
+            },
+            "runtime.memmove": {
+              "flat_ms": 10,
+              "cum_ms": 10
+            }
+          },
+          "shares_of_samples": {
+            "feed": 0.0,
+            "ingest": 0.0,
+            "flush": 0.7353,
+            "merge": 0.0,
+            "gc": 0.0
+          }
+        }
+      }
+    },
+    "high-dec2": {
+      "w0-timing": {
+        "spec": {
+          "name": "high-dec2",
+          "pass": "w0-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.4054,
+          "min": 0.2917,
+          "max": 0.4761,
+          "values": [
+            0.3059,
+            0.2917,
+            0.4502,
+            0.4342,
+            0.4761,
+            0.3766
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3359,
+          "min": 0.2656,
+          "max": 0.4375,
+          "values": [
+            0.2656,
+            0.2812,
+            0.4062,
+            0.3594,
+            0.4375,
+            0.3125
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3623,
+          "min": 0.2504,
+          "max": 0.4319,
+          "values": [
+            0.2679,
+            0.2504,
+            0.3963,
+            0.3868,
+            0.4319,
+            0.3378
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0057,
+          "min": 0.0042,
+          "max": 0.0093,
+          "values": [
+            0.0049,
+            0.0093,
+            0.0086,
+            0.0042,
+            0.0064,
+            0.0043
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0072,
+          "min": 0.0044,
+          "max": 0.013,
+          "values": [
+            0.0054,
+            0.0084,
+            0.013,
+            0.011,
+            0.0061,
+            0.0044
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0285,
+          "min": 0.0236,
+          "max": 0.0305,
+          "values": [
+            0.0266,
+            0.0236,
+            0.0291,
+            0.0305,
+            0.0305,
+            0.0279
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        }
+      },
+      "w4-timing": {
+        "spec": {
+          "name": "high-dec2",
+          "pass": "w4-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 4,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.5464,
+          "min": 0.2894,
+          "max": 0.9045,
+          "values": [
+            0.5157,
+            0.6103,
+            0.2894,
+            0.4431,
+            0.9045,
+            0.5772
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.4688,
+          "min": 0.2812,
+          "max": 0.5469,
+          "values": [
+            0.4688,
+            0.5156,
+            0.2812,
+            0.4375,
+            0.4688,
+            0.5469
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.4814,
+          "min": 0.2479,
+          "max": 0.8605,
+          "values": [
+            0.4507,
+            0.565,
+            0.2479,
+            0.3859,
+            0.8605,
+            0.5122
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0099,
+          "min": 0.0049,
+          "max": 0.0126,
+          "values": [
+            0.0104,
+            0.0049,
+            0.0096,
+            0.0103,
+            0.0065,
+            0.0126
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0057,
+          "min": 0.0042,
+          "max": 0.0121,
+          "values": [
+            0.0042,
+            0.0057,
+            0.0063,
+            0.0121,
+            0.0058,
+            0.0057
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0328,
+          "min": 0.0248,
+          "max": 0.0483,
+          "values": [
+            0.0483,
+            0.0332,
+            0.0248,
+            0.0323,
+            0.0302,
+            0.0456
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        }
+      },
+      "plain-timing": {
+        "spec": {
+          "name": "high-dec2",
+          "pass": "plain-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": true,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.3591,
+          "min": 0.237,
+          "max": 0.624,
+          "values": [
+            0.3171,
+            0.4104,
+            0.237,
+            0.2981,
+            0.401,
+            0.624
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3438,
+          "min": 0.2031,
+          "max": 0.4062,
+          "values": [
+            0.2969,
+            0.3906,
+            0.2031,
+            0.2812,
+            0.3906,
+            0.4062
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3058,
+          "min": 0.1957,
+          "max": 0.547,
+          "values": [
+            0.2632,
+            0.3598,
+            0.1957,
+            0.2531,
+            0.3485,
+            0.547
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0118,
+          "min": 0.0067,
+          "max": 0.0132,
+          "values": [
+            0.0067,
+            0.0129,
+            0.011,
+            0.0132,
+            0.0125,
+            0.0111
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.007,
+          "min": 0.0051,
+          "max": 0.0182,
+          "values": [
+            0.0182,
+            0.0053,
+            0.0066,
+            0.0051,
+            0.0118,
+            0.0074
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0263,
+          "min": 0.0231,
+          "max": 0.0533,
+          "values": [
+            0.0258,
+            0.0309,
+            0.0231,
+            0.0251,
+            0.0267,
+            0.0533
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 5.1204,
+          "min": 5.1204,
+          "max": 5.1204,
+          "values": [
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 3870328,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 214,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 3476637,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 0.1935164,
+          "stored_payload_per_row": 0.17383185
+        }
+      },
+      "w0-profile": {
+        "spec": {
+          "name": "high-dec2",
+          "pass": "w0-profile",
+          "mode": "flush",
+          "shape": "high",
+          "value": "dec2",
+          "points": 20000000,
+          "precision": 2,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": true,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 2,
+        "flush_s": {
+          "n": 2,
+          "median": 0.7968,
+          "min": 0.293,
+          "max": 1.3005,
+          "values": [
+            0.293,
+            1.3005
+          ]
+        },
+        "cpu_s": {
+          "n": 2,
+          "median": 0.5234,
+          "min": 0.3125,
+          "max": 0.7344,
+          "values": [
+            0.3125,
+            0.7344
+          ]
+        },
+        "encode_s": {
+          "n": 2,
+          "median": 0.7271,
+          "min": 0.2546,
+          "max": 1.1995,
+          "values": [
+            0.2546,
+            1.1995
+          ]
+        },
+        "archive_s": {
+          "n": 2,
+          "median": 0.0107,
+          "min": 0.0043,
+          "max": 0.017,
+          "values": [
+            0.0043,
+            0.017
+          ]
+        },
+        "manifest_s": {
+          "n": 2,
+          "median": 0.013,
+          "min": 0.0112,
+          "max": 0.0148,
+          "values": [
+            0.0112,
+            0.0148
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 2,
+          "median": 0.0349,
+          "min": 0.0212,
+          "max": 0.0486,
+          "values": [
+            0.0212,
+            0.0486
+          ]
+        },
+        "io_write_mb": {
+          "n": 2,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 2,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        },
+        "profile": {
+          "source": "v2-write-current-20261222",
+          "duration_s": 0.29327,
+          "samples_ms": 290,
+          "focus_ms": {
+            "feed": 0,
+            "ingest": 0,
+            "flush": 270,
+            "merge": 0,
+            "gc": 0
+          },
+          "functions": {
+            "Table).flushLoop": {
+              "flat_ms": 0,
+              "cum_ms": 270
+            },
+            "Table).writeMemtableParts": {
+              "flat_ms": 0,
+              "cum_ms": 230
+            },
+            "Table).encodeMemtable": {
+              "flat_ms": 0,
+              "cum_ms": 230
+            },
+            "partWriter).addMemRows": {
+              "flat_ms": 20,
+              "cum_ms": 230
+            },
+            "partWriter).emitFrame": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "partStore).compress": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "zstd.(*Encoder).EncodeAll": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "zstd.(*doubleFastEncoder).EncodeNoHist": {
+              "flat_ms": 10,
+              "cum_ms": 10
+            },
+            "columncodec.(*Encoder).Append": {
+              "flat_ms": 10,
+              "cum_ms": 90
+            },
+            "columncodec.(*Encoder).appendTile": {
+              "flat_ms": 0,
+              "cum_ms": 80
+            },
+            "qvp.(*Group).AddWords": {
+              "flat_ms": 0,
+              "cum_ms": 180
+            },
+            "os.(*File).Sync": {
+              "flat_ms": 0,
+              "cum_ms": 20
+            },
+            "runtime.cgocall": {
+              "flat_ms": 60,
+              "cum_ms": 60
+            },
+            "runtime.memmove": {
+              "flat_ms": 20,
+              "cum_ms": 20
+            }
+          },
+          "shares_of_samples": {
+            "feed": 0.0,
+            "ingest": 0.0,
+            "flush": 0.931,
+            "merge": 0.0,
+            "gc": 0.0
+          }
+        }
+      }
+    },
+    "high-noise": {
+      "w0-timing": {
+        "spec": {
+          "name": "high-noise",
+          "pass": "w0-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "noise",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 1.2877,
+          "min": 0.9819,
+          "max": 2.078,
+          "values": [
+            1.5243,
+            1.1393,
+            0.9819,
+            1.3847,
+            2.078,
+            1.1907
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 1.1719,
+          "min": 0.8594,
+          "max": 1.7656,
+          "values": [
+            1.4062,
+            1.0781,
+            0.8594,
+            1.2656,
+            1.7656,
+            1.0156
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.9194,
+          "min": 0.695,
+          "max": 1.6022,
+          "values": [
+            1.1787,
+            0.8678,
+            0.695,
+            0.971,
+            1.6022,
+            0.8077
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.3083,
+          "min": 0.2225,
+          "max": 0.4097,
+          "values": [
+            0.2904,
+            0.2225,
+            0.2376,
+            0.3368,
+            0.4097,
+            0.3263
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0062,
+          "min": 0.0049,
+          "max": 0.0085,
+          "values": [
+            0.0062,
+            0.0065,
+            0.0085,
+            0.0061,
+            0.0055,
+            0.0049
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0495,
+          "min": 0.0391,
+          "max": 0.0691,
+          "values": [
+            0.0484,
+            0.0419,
+            0.0391,
+            0.0691,
+            0.0589,
+            0.0506
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 288.7179,
+          "min": 288.7179,
+          "max": 288.7179,
+          "values": [
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 143.7339,
+          "min": 143.7339,
+          "max": 143.7339,
+          "values": [
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 143733877,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 9766,
+          "plain_frames": 9766,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 143606055,
+          "stored_frame_bytes": 143606055,
+          "frame_header_bytes": 126958,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 7.18669385,
+          "stored_payload_per_row": 7.18030275
+        }
+      },
+      "w4-timing": {
+        "spec": {
+          "name": "high-noise",
+          "pass": "w4-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "noise",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 4,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 1.5509,
+          "min": 1.1893,
+          "max": 1.9496,
+          "values": [
+            1.4325,
+            1.5992,
+            1.1893,
+            1.5025,
+            1.9496,
+            1.8233
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 1.7656,
+          "min": 1.375,
+          "max": 2.2031,
+          "values": [
+            1.7969,
+            1.7344,
+            1.375,
+            1.6719,
+            2.2031,
+            2.0312
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 1.1305,
+          "min": 0.858,
+          "max": 1.5743,
+          "values": [
+            1.0759,
+            1.1317,
+            0.858,
+            1.1293,
+            1.5743,
+            1.4615
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.3057,
+          "min": 0.2838,
+          "max": 0.4053,
+          "values": [
+            0.3012,
+            0.4053,
+            0.2838,
+            0.3098,
+            0.3075,
+            0.3039
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0061,
+          "min": 0.0053,
+          "max": 0.0064,
+          "values": [
+            0.0061,
+            0.0056,
+            0.0053,
+            0.0064,
+            0.0064,
+            0.006
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0529,
+          "min": 0.0412,
+          "max": 0.0596,
+          "values": [
+            0.0482,
+            0.055,
+            0.0412,
+            0.056,
+            0.0596,
+            0.0508
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 288.7179,
+          "min": 288.7179,
+          "max": 288.7179,
+          "values": [
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179,
+            288.7179
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 143.7339,
+          "min": 143.7339,
+          "max": 143.7339,
+          "values": [
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339,
+            143.7339
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 143733877,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 9766,
+          "plain_frames": 9766,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 143606055,
+          "stored_frame_bytes": 143606055,
+          "frame_header_bytes": 126958,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 7.18669385,
+          "stored_payload_per_row": 7.18030275
+        }
+      },
+      "plain-timing": {
+        "spec": {
+          "name": "high-noise",
+          "pass": "plain-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "noise",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": true,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 1.2372,
+          "min": 0.938,
+          "max": 2.0871,
+          "values": [
+            1.1413,
+            0.9918,
+            0.938,
+            1.5468,
+            2.0871,
+            1.3331
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 1.125,
+          "min": 0.875,
+          "max": 1.7031,
+          "values": [
+            1.0781,
+            0.8906,
+            0.875,
+            1.3281,
+            1.7031,
+            1.1719
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.8862,
+          "min": 0.6571,
+          "max": 1.5905,
+          "values": [
+            0.8023,
+            0.703,
+            0.6571,
+            1.1587,
+            1.5905,
+            0.9701
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.2936,
+          "min": 0.2348,
+          "max": 0.4243,
+          "values": [
+            0.2869,
+            0.2419,
+            0.2348,
+            0.327,
+            0.4243,
+            0.3003
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0062,
+          "min": 0.0051,
+          "max": 0.0063,
+          "values": [
+            0.0062,
+            0.0057,
+            0.0063,
+            0.0062,
+            0.0062,
+            0.0051
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0494,
+          "min": 0.0386,
+          "max": 0.064,
+          "values": [
+            0.0454,
+            0.0399,
+            0.0386,
+            0.0534,
+            0.064,
+            0.0565
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 289.5955,
+          "min": 289.5955,
+          "max": 289.5955,
+          "values": [
+            289.5955,
+            289.5955,
+            289.5955,
+            289.5955,
+            289.5955,
+            289.5955
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 144.1726,
+          "min": 144.1726,
+          "max": 144.1726,
+          "values": [
+            144.1726,
+            144.1726,
+            144.1726,
+            144.1726,
+            144.1726,
+            144.1726
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 144172641,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 9766,
+          "plain_frames": 9766,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 143606055,
+          "stored_frame_bytes": 143606055,
+          "frame_header_bytes": 126958,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 7.20863205,
+          "stored_payload_per_row": 7.18030275
+        }
+      },
+      "w0-profile": {
+        "spec": {
+          "name": "high-noise",
+          "pass": "w0-profile",
+          "mode": "flush",
+          "shape": "high",
+          "value": "noise",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": true,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 2,
+        "flush_s": {
+          "n": 2,
+          "median": 7.5516,
+          "min": 1.1766,
+          "max": 13.9267,
+          "values": [
+            1.1766,
+            13.9267
+          ]
+        },
+        "cpu_s": {
+          "n": 2,
+          "median": 1.7031,
+          "min": 1.125,
+          "max": 2.2812,
+          "values": [
+            1.125,
+            2.2812
+          ]
+        },
+        "encode_s": {
+          "n": 2,
+          "median": 6.7312,
+          "min": 0.8645,
+          "max": 12.598,
+          "values": [
+            0.8645,
+            12.598
+          ]
+        },
+        "archive_s": {
+          "n": 2,
+          "median": 0.7485,
+          "min": 0.2609,
+          "max": 1.2362,
+          "values": [
+            0.2609,
+            1.2362
+          ]
+        },
+        "manifest_s": {
+          "n": 2,
+          "median": 0.0097,
+          "min": 0.0062,
+          "max": 0.0132,
+          "values": [
+            0.0062,
+            0.0132
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 2,
+          "median": 0.0574,
+          "min": 0.0418,
+          "max": 0.073,
+          "values": [
+            0.0418,
+            0.073
+          ]
+        },
+        "io_write_mb": {
+          "n": 2,
+          "median": 288.7179,
+          "min": 288.7179,
+          "max": 288.7179,
+          "values": [
+            288.7179,
+            288.7179
+          ]
+        },
+        "io_read_mb": {
+          "n": 2,
+          "median": 143.7339,
+          "min": 143.7339,
+          "max": 143.7339,
+          "values": [
+            143.7339,
+            143.7339
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 143733877,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 9766,
+          "plain_frames": 9766,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 143606055,
+          "stored_frame_bytes": 143606055,
+          "frame_header_bytes": 126958,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 7.18669385,
+          "stored_payload_per_row": 7.18030275
+        },
+        "profile": {
+          "source": "v2-write-current-20261222",
+          "duration_s": 1.18,
+          "samples_ms": 1160,
+          "focus_ms": {
+            "feed": 0,
+            "ingest": 0,
+            "flush": 1110,
+            "merge": 0,
+            "gc": 0
+          },
+          "functions": {
+            "Table).flushLoop": {
+              "flat_ms": 0,
+              "cum_ms": 1110
+            },
+            "Table).writeMemtableParts": {
+              "flat_ms": 0,
+              "cum_ms": 1070
+            },
+            "Table).encodeMemtable": {
+              "flat_ms": 0,
+              "cum_ms": 810
+            },
+            "partWriter).addMemRows": {
+              "flat_ms": 20,
+              "cum_ms": 800
+            },
+            "partWriter).emitFrame": {
+              "flat_ms": 0,
+              "cum_ms": 330
+            },
+            "partStore).compress": {
+              "flat_ms": 0,
+              "cum_ms": 60
+            },
+            "zstd.(*Encoder).EncodeAll": {
+              "flat_ms": 0,
+              "cum_ms": 60
+            },
+            "zstd.(*fastEncoder).EncodeNoHist": {
+              "flat_ms": 30,
+              "cum_ms": 40
+            },
+            "columncodec.(*Encoder).Append": {
+              "flat_ms": 10,
+              "cum_ms": 390
+            },
+            "columncodec.(*Encoder).appendTile": {
+              "flat_ms": 0,
+              "cum_ms": 380
+            },
+            "qvp.(*Group).AddWords": {
+              "flat_ms": 0,
+              "cum_ms": 430
+            },
+            "archive.(*Image).Write": {
+              "flat_ms": 0,
+              "cum_ms": 270
+            },
+            "archive.(*Image).appendTo": {
+              "flat_ms": 0,
+              "cum_ms": 140
+            },
+            "archive.(*Store).Append": {
+              "flat_ms": 0,
+              "cum_ms": 230
+            },
+            "io.CopyN": {
+              "flat_ms": 0,
+              "cum_ms": 140
+            },
+            "os.(*File).Sync": {
+              "flat_ms": 0,
+              "cum_ms": 120
+            },
+            "runtime.cgocall": {
+              "flat_ms": 600,
+              "cum_ms": 610
+            },
+            "runtime.memmove": {
+              "flat_ms": 10,
+              "cum_ms": 10
+            }
+          },
+          "shares_of_samples": {
+            "feed": 0.0,
+            "ingest": 0.0,
+            "flush": 0.9569,
+            "merge": 0.0,
+            "gc": 0.0
+          }
+        }
+      }
+    },
+    "high-raw": {
+      "w0-timing": {
+        "spec": {
+          "name": "high-raw",
+          "pass": "w0-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "raw",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.4564,
+          "min": 0.3032,
+          "max": 0.5616,
+          "values": [
+            0.5616,
+            0.4737,
+            0.4392,
+            0.4999,
+            0.3032,
+            0.4349
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.4219,
+          "min": 0.2812,
+          "max": 0.4375,
+          "values": [
+            0.4375,
+            0.4219,
+            0.4219,
+            0.4375,
+            0.2812,
+            0.375
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3918,
+          "min": 0.2479,
+          "max": 0.4879,
+          "values": [
+            0.4879,
+            0.4119,
+            0.3718,
+            0.4282,
+            0.2479,
+            0.3594
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0089,
+          "min": 0.0053,
+          "max": 0.0094,
+          "values": [
+            0.0094,
+            0.0072,
+            0.0092,
+            0.0093,
+            0.0053,
+            0.0087
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0054,
+          "min": 0.0035,
+          "max": 0.0128,
+          "values": [
+            0.0111,
+            0.0035,
+            0.0052,
+            0.0056,
+            0.0053,
+            0.0128
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.05,
+          "min": 0.0442,
+          "max": 0.0549,
+          "values": [
+            0.0495,
+            0.0488,
+            0.0506,
+            0.0549,
+            0.0442,
+            0.0523
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        }
+      },
+      "w4-timing": {
+        "spec": {
+          "name": "high-raw",
+          "pass": "w4-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "raw",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 4,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.4276,
+          "min": 0.3267,
+          "max": 0.5654,
+          "values": [
+            0.4144,
+            0.5654,
+            0.3267,
+            0.5319,
+            0.4407,
+            0.3329
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.4062,
+          "min": 0.2969,
+          "max": 0.5312,
+          "values": [
+            0.3906,
+            0.4844,
+            0.2969,
+            0.5312,
+            0.4219,
+            0.2969
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.3507,
+          "min": 0.2546,
+          "max": 0.4725,
+          "values": [
+            0.323,
+            0.4725,
+            0.2707,
+            0.4494,
+            0.3785,
+            0.2546
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0093,
+          "min": 0.0088,
+          "max": 0.0106,
+          "values": [
+            0.0096,
+            0.0106,
+            0.0093,
+            0.0092,
+            0.0088,
+            0.0092
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.0155,
+          "min": 0.0057,
+          "max": 0.0258,
+          "values": [
+            0.0245,
+            0.0178,
+            0.0057,
+            0.0133,
+            0.006,
+            0.0258
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0508,
+          "min": 0.04,
+          "max": 0.063,
+          "values": [
+            0.0555,
+            0.063,
+            0.04,
+            0.0579,
+            0.0461,
+            0.0421
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        }
+      },
+      "plain-timing": {
+        "spec": {
+          "name": "high-raw",
+          "pass": "plain-timing-r1",
+          "mode": "flush",
+          "shape": "high",
+          "value": "raw",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": true,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": false,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 6,
+        "flush_s": {
+          "n": 6,
+          "median": 0.3511,
+          "min": 0.2856,
+          "max": 0.5703,
+          "values": [
+            0.2874,
+            0.3561,
+            0.2856,
+            0.359,
+            0.3461,
+            0.5703
+          ]
+        },
+        "cpu_s": {
+          "n": 6,
+          "median": 0.3047,
+          "min": 0.2188,
+          "max": 0.5156,
+          "values": [
+            0.25,
+            0.3438,
+            0.2188,
+            0.2969,
+            0.3125,
+            0.5156
+          ]
+        },
+        "encode_s": {
+          "n": 6,
+          "median": 0.284,
+          "min": 0.2124,
+          "max": 0.4621,
+          "values": [
+            0.222,
+            0.2844,
+            0.2124,
+            0.2949,
+            0.2835,
+            0.4621
+          ]
+        },
+        "archive_s": {
+          "n": 6,
+          "median": 0.0108,
+          "min": 0.0075,
+          "max": 0.0218,
+          "values": [
+            0.0125,
+            0.0106,
+            0.0078,
+            0.011,
+            0.0075,
+            0.0218
+          ]
+        },
+        "manifest_s": {
+          "n": 6,
+          "median": 0.015,
+          "min": 0.0069,
+          "max": 0.0249,
+          "values": [
+            0.0117,
+            0.0163,
+            0.0249,
+            0.0137,
+            0.0069,
+            0.0182
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 6,
+          "median": 0.0413,
+          "min": 0.038,
+          "max": 0.0653,
+          "values": [
+            0.0389,
+            0.0436,
+            0.038,
+            0.0382,
+            0.0476,
+            0.0653
+          ]
+        },
+        "io_write_mb": {
+          "n": 6,
+          "median": 5.1204,
+          "min": 5.1204,
+          "max": 5.1204,
+          "values": [
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204,
+            5.1204
+          ]
+        },
+        "io_read_mb": {
+          "n": 6,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 3870328,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 214,
+          "zstd_frames": 0,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 3476637,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 1.0,
+          "file_bytes_per_row": 0.1935164,
+          "stored_payload_per_row": 0.17383185
+        }
+      },
+      "w0-profile": {
+        "spec": {
+          "name": "high-raw",
+          "pass": "w0-profile",
+          "mode": "flush",
+          "shape": "high",
+          "value": "raw",
+          "points": 20000000,
+          "precision": 0,
+          "workers": 0,
+          "nocompress": false,
+          "disable_merge": false,
+          "handles": false,
+          "maxparts": 1000000,
+          "memtable_bytes": 1073741824,
+          "batch": 512,
+          "profile": true,
+          "sync": "synced"
+        },
+        "points": 20000000,
+        "timing_runs": 2,
+        "flush_s": {
+          "n": 2,
+          "median": 0.749,
+          "min": 0.4326,
+          "max": 1.0655,
+          "values": [
+            0.4326,
+            1.0655
+          ]
+        },
+        "cpu_s": {
+          "n": 2,
+          "median": 0.5469,
+          "min": 0.3594,
+          "max": 0.7344,
+          "values": [
+            0.3594,
+            0.7344
+          ]
+        },
+        "encode_s": {
+          "n": 2,
+          "median": 0.6533,
+          "min": 0.3332,
+          "max": 0.9735,
+          "values": [
+            0.3332,
+            0.9735
+          ]
+        },
+        "archive_s": {
+          "n": 2,
+          "median": 0.0069,
+          "min": 0.0057,
+          "max": 0.008,
+          "values": [
+            0.008,
+            0.0057
+          ]
+        },
+        "manifest_s": {
+          "n": 2,
+          "median": 0.024,
+          "min": 0.0066,
+          "max": 0.0414,
+          "values": [
+            0.0414,
+            0.0066
+          ]
+        },
+        "wal_truncate_s": {
+          "n": 2,
+          "median": 0.0626,
+          "min": 0.0475,
+          "max": 0.0777,
+          "values": [
+            0.0475,
+            0.0777
+          ]
+        },
+        "io_write_mb": {
+          "n": 2,
+          "median": 1.7401,
+          "min": 1.7401,
+          "max": 1.7401,
+          "values": [
+            1.7401,
+            1.7401
+          ]
+        },
+        "io_read_mb": {
+          "n": 2,
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "values": [
+            0.0,
+            0.0
+          ]
+        },
+        "frames": {
+          "files": 1,
+          "file_bytes": 490067,
+          "extents": 1,
+          "rows": 20000000,
+          "frames": 214,
+          "plain_frames": 0,
+          "zstd_frames": 214,
+          "raw_frame_bytes": 3476637,
+          "stored_frame_bytes": 468206,
+          "frame_header_bytes": 2782,
+          "stored_over_raw": 0.1346720983525171,
+          "file_bytes_per_row": 0.02450335,
+          "stored_payload_per_row": 0.0234103
+        },
+        "profile": {
+          "source": "v2-write-current-20261222",
+          "duration_s": 0.43152999999999997,
+          "samples_ms": 450,
+          "focus_ms": {
+            "feed": 0,
+            "ingest": 0,
+            "flush": 400,
+            "merge": 0,
+            "gc": 0
+          },
+          "functions": {
+            "Table).flushLoop": {
+              "flat_ms": 0,
+              "cum_ms": 400
+            },
+            "Table).writeMemtableParts": {
+              "flat_ms": 0,
+              "cum_ms": 320
+            },
+            "Table).encodeMemtable": {
+              "flat_ms": 0,
+              "cum_ms": 310
+            },
+            "partWriter).addMemRows": {
+              "flat_ms": 40,
+              "cum_ms": 300
+            },
+            "partWriter).emitFrame": {
+              "flat_ms": 0,
+              "cum_ms": 70
+            },
+            "partStore).compress": {
+              "flat_ms": 0,
+              "cum_ms": 70
+            },
+            "zstd.(*Encoder).EncodeAll": {
+              "flat_ms": 0,
+              "cum_ms": 70
+            },
+            "zstd.(*doubleFastEncoder).EncodeNoHist": {
+              "flat_ms": 40,
+              "cum_ms": 40
+            },
+            "columncodec.(*Encoder).Append": {
+              "flat_ms": 0,
+              "cum_ms": 120
+            },
+            "columncodec.(*Encoder).appendTile": {
+              "flat_ms": 0,
+              "cum_ms": 120
+            },
+            "qvp.(*Group).AddWords": {
+              "flat_ms": 0,
+              "cum_ms": 180
+            },
+            "archive.(*Store).Append": {
+              "flat_ms": 0,
+              "cum_ms": 10
+            },
+            "os.(*File).Sync": {
+              "flat_ms": 0,
+              "cum_ms": 60
+            },
+            "runtime.cgocall": {
+              "flat_ms": 120,
+              "cum_ms": 120
+            }
+          },
+          "shares_of_samples": {
+            "feed": 0.0,
+            "ingest": 0.0,
+            "flush": 0.8889,
+            "merge": 0.0,
+            "gc": 0.0
+          }
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@ V2 是嵌入 Go 程序的时序存储引擎。用 `tsdbv2.OpenStore` 打开实�
 | 查四个点或千个末值，理解实际读了多少数据 | [查询、快照与合并](queries.md) |
 | 设置内存和 WAL 预算，过期、备份、迁移或处理打开失败 | [配置与运维](operations.md) |
 | 看为什么这样设计，哪些优化已经采用、哪些仍有反例 | [设计决策、优化与证据](decisions.md) |
+| 复现或评估写入/压缩性能，接手研究任务 | [研究资产入口](../../tsdbv2/testdata/research/README.md) · [研究索引](../../tsdbv2/testdata/research/INDEX.md) · [当前交接](../../tsdbv2/testdata/research/HANDOFF.md) |
 
 ## 用一个测点认识系统
 

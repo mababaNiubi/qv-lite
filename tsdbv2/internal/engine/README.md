@@ -99,4 +99,4 @@ Store（实例目录：CATALOG + 实例独占锁）
 | 7. 分区数据区 `part` | [part.go](part.go) → [part_store.go](part_store.go) · [part_compression.go](part_compression.go) → [part_writer.go](part_writer.go) · [part_payload_writer.go](part_payload_writer.go) → [part_reader.go](part_reader.go) · [part_frame.go](part_frame.go) · [part_frame_cache.go](part_frame_cache.go) → [part_merge_cursor.go](part_merge_cursor.go) · [part_merge_rows.go](part_merge_rows.go) |
 | 8. 值转换与复合值 | [value_parse_int.go](value_parse_int.go) · [compound_value.go](compound_value.go) · [compound_read.go](compound_read.go) |
 
-运行测试：`go test ./tsdbv2/...`；运行示例：`go run ./docs/v2/example`。高基数容量与分区暂存诊断见 [write_budget](../../testdata/batchdiag/write_budget/README.md)。
+运行测试：`go test ./tsdbv2/...`；运行示例：`go run ./docs/v2/example`。高基数容量与分区暂存诊断见 [write_budget](../../testdata/research/studies/write_budget/README.md)。

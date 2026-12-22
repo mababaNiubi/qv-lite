@@ -96,6 +96,6 @@ if err := table.WriteRef(ref, sample.Tms, sample.V); err != nil { return err }
 
 ## 验证与测量
 
-在仓库根目录执行 `go test ./tsdbv2/...` 和 `go run ./docs/v2/example`。[研究与优化经验](../docs/v2/optimization-guide.md) · [写入历史研究](WRITE_PATH_RESEARCH.md) · [系统验证](SYSTEM_TESTS.md) · [性能基线](PERFORMANCE.md) · [查询长尾](QUERY_LATENCY.md)
+在仓库根目录执行 `go test ./tsdbv2/...` 和 `go run ./docs/v2/example`。[研究与优化经验](../docs/v2/optimization-guide.md) · [写入历史研究](WRITE_PATH_RESEARCH.md) · [研究资产索引与交接](testdata/research/README.md) · [系统验证](SYSTEM_TESTS.md) · [性能基线](PERFORMANCE.md) · [查询长尾](QUERY_LATENCY.md)
 
 历史基准中的独立 WAL、分区散文件和旧编码只在记录对应的提交上复现。

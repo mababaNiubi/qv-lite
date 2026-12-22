@@ -46,6 +46,19 @@ func (b *Buffer) appendRow(r Row) {
 			b.m.writeAlloc += bufferOverflowBytes
 		}
 		b.wrows = appendBudgeted(b.wrows, r)
+	} else if b.m != nil && b.m.writeChunkSlots == 0 && len(b.wrows) == cap(b.wrows) &&
+		(cap(b.wrows) == 32 || cap(b.wrows) == 48) &&
+		len(b.m.bufs.dense)+b.m.bufs.pagedSeries > 64 {
+		// 高基数默认表的序列每表约 33–42 行，Go 的 32→64 会多留 16 行空余；插入 48 行容量档
+		// （4→8→16→32→48→64）对 ≤48 行序列不增加分配/拷贝次数。低基数长序列仍走原 Go 增长，
+		// 避免多一次 32→48→64 的分配/拷贝。
+		nc := 48
+		if cap(b.wrows) == 48 {
+			nc = 64
+		}
+		nb := make([]Row, len(b.wrows), nc)
+		copy(nb, b.wrows)
+		b.wrows = append(nb, r)
 	} else {
 		b.wrows = append(b.wrows, r)
 	}

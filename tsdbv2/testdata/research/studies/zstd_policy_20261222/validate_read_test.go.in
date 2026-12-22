@@ -1,0 +1,401 @@
+//go:build windows
+
+package engine
+
+// 读路径实际测试：同一进程打开 d16/d8（或 d16/d8/d8-skip4/d8-skip16）保留 DB，
+// 交替顺序执行同一组公开 QueryFloat 查询，比较结果逐位一致性、墙钟与进程 CPU。
+// 由 validate_run.py --suite read 通过 -overlay 注入；不改生产源码。
+
+import (
+	"bufio"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"testing"
+	"time"
+)
+
+const rvEpoch int64 = 1704067200 * int64(time.Second)
+
+type rvDB struct {
+	Name string `json:"name"`
+	Dir  string `json:"dir"`
+}
+
+type rvSpec struct {
+	Name             string `json:"name"`
+	Kind             string `json:"kind"` // synthetic | field
+	FieldPath        string `json:"field_path"`
+	FieldPartitionNS int64  `json:"partition_interval_ns"`
+	DBs              []rvDB `json:"dbs"`
+	Reps             int    `json:"reps"`
+	Warmup           int    `json:"warmup"`
+}
+
+type rvQuery struct {
+	Class string `json:"class"`
+	Tag   string `json:"tag"`
+	Start int64  `json:"start"`
+	End   int64  `json:"end"`
+}
+
+type rvStats struct {
+	N       int       `json:"n"`
+	MinMS   float64   `json:"min_ms"`
+	MedianMS float64  `json:"median_ms"`
+	P95MS   float64   `json:"p95_ms"`
+	MaxMS   float64   `json:"max_ms"`
+	Values  []float64 `json:"values_ms,omitempty"`
+}
+
+type rvDBResult struct {
+	Name        string             `json:"name"`
+	Wall        rvStats            `json:"wall_ms"`
+	CPU         rvStats            `json:"cpu_ms"`
+	FullQuery   rvStats            `json:"full_query_ms"`
+	NarrowQuery rvStats            `json:"narrow_query_ms"`
+	PointsPerSet int               `json:"points_per_set"`
+	QueryCount  int                `json:"query_count"`
+	Consistency uint64             `json:"mismatch_queries"`
+}
+
+type rvResult struct {
+	Spec            rvSpec          `json:"spec"`
+	Kind            string          `json:"kind"`
+	FrameCacheBytes int             `json:"frame_cache_bytes"`
+	CacheNote       string          `json:"cache_note"`
+	QuerySummary    map[string]int  `json:"query_summary"`
+	Queries         []rvQuery       `json:"queries"`
+	Baseline        string          `json:"baseline"`
+	Reps            int             `json:"reps"`
+	Warmup          int             `json:"warmup"`
+	DBs             map[string]rvDBResult `json:"dbs"`
+	Cold            map[string]rvDBResult `json:"cold"`
+	PointsChecked   uint64          `json:"points_checked"`
+	MismatchTotal   uint64          `json:"mismatch_total"`
+	ConsistencyOK   bool            `json:"consistency_ok"`
+}
+
+func rvStat(vals []float64, keep bool) rvStats {
+	if len(vals) == 0 {
+		return rvStats{}
+	}
+	s := append([]float64(nil), vals...)
+	sort.Float64s(s)
+	p95 := s[min(len(s)-1, int(math.Ceil(0.95*float64(len(s))))-1)]
+	out := rvStats{N: len(s), MinMS: round4(s[0]), MedianMS: round4(rvMedian(s)), P95MS: round4(p95), MaxMS: round4(s[len(s)-1])}
+	if keep {
+		out.Values = make([]float64, len(s))
+		for i, v := range s {
+			out.Values[i] = round4(v)
+		}
+	}
+	return out
+}
+
+func round4(v float64) float64 { return math.Round(v*1e4) / 1e4 }
+func rvMedian(s []float64) float64 {
+	if len(s)%2 == 1 {
+		return s[len(s)/2]
+	}
+	return (s[len(s)/2-1] + s[len(s)/2]) / 2
+}
+
+func rvEqual(a, b []Sample) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Tms != b[i].Tms || math.Float64bits(a[i].V) != math.Float64bits(b[i].V) {
+			return false
+		}
+	}
+	return true
+}
+
+func rvProcNS() int64 {
+	p := processTimes()
+	return p.user.Nanoseconds() + p.kernel.Nanoseconds()
+}
+
+type rvOpenField struct {
+	tags   []string
+	minTs  int64
+	maxTs  int64
+}
+
+func rvLoadField(path string) (*rvOpenField, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	r := bufio.NewReaderSize(f, 1<<20)
+	var hdr struct {
+		Magic [4]byte
+		Tags  uint32
+		Rows  uint64
+	}
+	if err := binary.Read(r, binary.LittleEndian, &hdr); err != nil {
+		return nil, err
+	}
+	if string(hdr.Magic[:]) != "PAN1" {
+		return nil, fmt.Errorf("field magic %q", hdr.Magic[:])
+	}
+	out := &rvOpenField{tags: make([]string, hdr.Tags)}
+	for i := range out.tags {
+		var n uint16
+		if err := binary.Read(r, binary.LittleEndian, &n); err != nil {
+			return nil, err
+		}
+		b := make([]byte, n)
+		if _, err := io.ReadFull(r, b); err != nil {
+			return nil, err
+		}
+		out.tags[i] = string(b)
+	}
+	pos, err := f.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return nil, err
+	}
+	headerBytes := pos - int64(r.Buffered())
+	if headerBytes+int64(hdr.Rows)*20 != st.Size() {
+		return nil, fmt.Errorf("field size mismatch %d vs %d", st.Size(), headerBytes+int64(hdr.Rows)*20)
+	}
+	var first, last [20]byte
+	if _, err := f.ReadAt(first[:], headerBytes); err != nil {
+		return nil, err
+	}
+	if _, err := f.ReadAt(last[:], st.Size()-20); err != nil {
+		return nil, err
+	}
+	out.minTs = int64(binary.LittleEndian.Uint64(first[0:8]))
+	out.maxTs = int64(binary.LittleEndian.Uint64(last[0:8]))
+	return out, nil
+}
+
+func rvBuildQueries(spec rvSpec) ([]rvQuery, map[string]int, error) {
+	queries := []rvQuery{}
+	counts := map[string]int{"full": 0, "narrow": 0}
+	if spec.Kind == "synthetic" {
+		// 128 full-range + 128 narrow tags: enough per-set work to exceed Windows
+		// wall-clock (~0.5 ms) and process-CPU (~15.6 ms) granularity. The
+		// 8+8-tag pilot was kept under read-v0-coarse/ (consistency only).
+		for k := 0; k < 128; k++ {
+			id := k * 50000 / 128
+			queries = append(queries, rvQuery{Class: "full", Tag: fmt.Sprintf("sensor/%06d", id), Start: rvEpoch, End: rvEpoch + 399*int64(time.Millisecond)})
+			counts["full"]++
+			nid := id + 1
+			queries = append(queries, rvQuery{Class: "narrow", Tag: fmt.Sprintf("sensor/%06d", nid), Start: rvEpoch + 100*int64(time.Millisecond), End: rvEpoch + 109*int64(time.Millisecond)})
+			counts["narrow"]++
+		}
+		return queries, counts, nil
+	}
+	if spec.Kind == "field" {
+		field, err := rvLoadField(spec.FieldPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		n := len(field.tags)
+		fullIDs := []int{0, n / 8, 2 * n / 8, 3 * n / 8, 4 * n / 8, 5 * n / 8, 6 * n / 8, 7 * n / 8}
+		narrowIDs := []int{7, n/8 + 7, 2*n/8 + 7, 3*n/8 + 7, 4*n/8 + 7, 5*n/8 + 7, 6*n/8 + 7, 7*n/8 + 7}
+		mid := field.minTs + (field.maxTs-field.minTs)/2
+		for _, id := range fullIDs {
+			queries = append(queries, rvQuery{Class: "full", Tag: field.tags[id], Start: field.minTs, End: field.maxTs})
+			counts["full"]++
+		}
+		for _, id := range narrowIDs {
+			queries = append(queries, rvQuery{Class: "narrow", Tag: field.tags[id], Start: mid, End: mid + 24*int64(time.Hour)})
+			counts["narrow"]++
+		}
+		counts["field_min_ts"] = int(field.minTs)
+		counts["field_max_ts"] = int(field.maxTs)
+		return queries, counts, nil
+	}
+	return nil, nil, fmt.Errorf("unknown read kind %q", spec.Kind)
+}
+
+func rvRunSet(db *DB, queries []rvQuery, baseline [][]Sample, compare bool) (wallMS, cpuMS float64, points int, mismatches uint64, classNS map[string][]float64) {
+	qDur := make([]int64, len(queries))
+	t0 := time.Now()
+	c0 := rvProcNS()
+	for i, q := range queries {
+		qs := time.Now()
+		got, err := db.QueryFloat("points", q.Tag, q.Start, q.End)
+		qDur[i] = time.Since(qs).Nanoseconds()
+		if err != nil {
+			// encode error as empty result; caller reports mismatch/error
+			got = nil
+		}
+		points += len(got)
+		if compare {
+			if !rvEqual(got, baseline[i]) {
+				mismatches++
+			}
+		} else if baseline != nil {
+			baseline[i] = got
+		}
+	}
+	wallMS = float64(time.Since(t0).Nanoseconds()) / 1e6
+	cpuMS = float64(rvProcNS()-c0) / 1e6
+	classNS = map[string][]float64{}
+	for i, q := range queries {
+		classNS[q.Class] = append(classNS[q.Class], float64(qDur[i])/1e6)
+	}
+	return
+}
+
+func TestZstdValidateRead(t *testing.T) {
+	job := os.Getenv("QV2_READ_JOB")
+	if job == "" {
+		t.Skip("set QV2_READ_JOB (use validate_run.py)")
+	}
+	var spec rvSpec
+	if err := json.Unmarshal([]byte(os.Getenv("QV2_READ_SPEC")), &spec); err != nil {
+		t.Fatalf("decode QV2_READ_SPEC: %v", err)
+	}
+	if spec.Reps <= 0 || len(spec.DBs) < 2 {
+		t.Fatalf("bad read spec reps=%d dbs=%d", spec.Reps, len(spec.DBs))
+	}
+	if err := os.MkdirAll(job, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	queries, qsummary, err := rvBuildQueries(spec)
+	if err != nil {
+		t.Fatalf("build queries: %v", err)
+	}
+	opts := Options{Sync: Synced, FlushInterval: -1, FloatPrecision: 0, MemtableBytes: 32 << 20, MaxParts: 32, IngestBlock: 2048}
+	if spec.Kind == "field" {
+		opts.PartitionInterval = time.Duration(spec.FieldPartitionNS)
+	}
+	dbs := make([]*DB, len(spec.DBs))
+	for i, d := range spec.DBs {
+		db, err := Open(d.Dir, opts)
+		if err != nil {
+			t.Fatalf("open %s (%s): %v", d.Name, d.Dir, err)
+		}
+		dbs[i] = db
+		defer db.Close()
+	}
+	baseline := make([][]Sample, len(queries))
+	res := rvResult{
+		Spec: spec, Kind: spec.Kind, FrameCacheBytes: 4 << 20,
+		CacheNote: "default FrameCacheBytes=4MiB per table, OS page cache warm after warmup; no explicit cache flush; single-threaded alternating queries, no concurrent writes",
+		QuerySummary: qsummary, Queries: queries, Baseline: spec.DBs[0].Name,
+		Reps: spec.Reps, Warmup: spec.Warmup,
+		DBs: map[string]rvDBResult{}, Cold: map[string]rvDBResult{},
+	}
+	classVals := make([]map[string][]float64, len(spec.DBs))
+	wallVals := make([][]float64, len(spec.DBs))
+	cpuVals := make([][]float64, len(spec.DBs))
+	for i := range spec.DBs {
+		classVals[i] = map[string][]float64{}
+	}
+	pointsPerSet := make([]int, len(spec.DBs))
+	var totalMismatch uint64
+	var pointsChecked uint64
+	// cold pass: first DB establishes baseline, others compared bit-for-bit.
+	for i := range spec.DBs {
+		wall, cpu, points, mm, cls := rvRunSet(dbs[i], queries, baseline, i > 0)
+		if i == 0 {
+			pointsPerSet[i] = points
+		}
+		totalMismatch += mm
+		pointsChecked += uint64(points)
+		res.Cold[spec.DBs[i].Name] = rvDBResult{
+			Name: spec.DBs[i].Name, Wall: rvStat([]float64{wall}, false), CPU: rvStat([]float64{cpu}, false),
+			FullQuery: rvStat(cls["full"], false), NarrowQuery: rvStat(cls["narrow"], false),
+			PointsPerSet: points, QueryCount: len(queries), Consistency: mm,
+		}
+	}
+	runOrder := func(rep int, measured bool) {
+		order := make([]int, len(spec.DBs))
+		for i := range order {
+			order[i] = i
+		}
+		shift := rep % len(order)
+		order = append(order[shift:], order[:shift]...)
+		for _, i := range order {
+			wall, cpu, points, mm, cls := rvRunSet(dbs[i], queries, baseline, true)
+			totalMismatch += mm
+			pointsChecked += uint64(points)
+			if measured {
+				wallVals[i] = append(wallVals[i], wall)
+				cpuVals[i] = append(cpuVals[i], cpu)
+				pointsPerSet[i] = points
+				for class, vals := range cls {
+					classVals[i][class] = append(classVals[i][class], vals...)
+				}
+			}
+		}
+	}
+	for rep := 0; rep < spec.Warmup; rep++ {
+		runOrder(rep, false)
+	}
+	for rep := 0; rep < spec.Reps; rep++ {
+		runOrder(rep, true)
+	}
+	// Process-CPU phase: Windows GetProcessTimes granularity here is ~15.6 ms,
+	// too coarse for one query set. Run blocks of 10 alternating sets per DB
+	// and report CPU per set (block CPU / 10). Wall/query latency above is
+	// measured per single set in the alternating phase.
+	blockSize := 10
+	if blockSize > spec.Reps {
+		blockSize = spec.Reps
+	}
+	blocks := spec.Reps / blockSize
+	cpuBlockVals := make([][]float64, len(spec.DBs))
+	for b := 0; b < blocks; b++ {
+		order := make([]int, len(spec.DBs))
+		for i := range order {
+			order[i] = i
+		}
+		shift := b % len(order)
+		order = append(order[shift:], order[:shift]...)
+		for _, i := range order {
+			t0 := time.Now()
+			c0 := rvProcNS()
+			for k := 0; k < blockSize; k++ {
+				_, _, points, mm, _ := rvRunSet(dbs[i], queries, baseline, true)
+				totalMismatch += mm
+				pointsChecked += uint64(points)
+			}
+			cpuBlockVals[i] = append(cpuBlockVals[i], float64(rvProcNS()-c0)/1e6/float64(blockSize))
+			_ = t0
+		}
+	}
+	for i, d := range spec.DBs {
+		res.DBs[d.Name] = rvDBResult{
+			Name: d.Name, Wall: rvStat(wallVals[i], true), CPU: rvStat(cpuBlockVals[i], true),
+			FullQuery: rvStat(classVals[i]["full"], false), NarrowQuery: rvStat(classVals[i]["narrow"], false),
+			PointsPerSet: pointsPerSet[i], QueryCount: len(queries), Consistency: 0,
+		}
+	}
+	res.PointsChecked = pointsChecked
+	res.MismatchTotal = totalMismatch
+	res.ConsistencyOK = totalMismatch == 0
+	payload, err := json.MarshalIndent(res, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(job, "result.json"), append(payload, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range spec.DBs {
+		r := res.DBs[d.Name]
+		t.Logf("%s %s: wall_med=%.2fms p95=%.2fms cpu_med=%.2fms full_med=%.3fms narrow_med=%.3fms pts/set=%d mismatch=%d",
+			spec.Name, d.Name, r.Wall.MedianMS, r.Wall.P95MS, r.CPU.MedianMS, r.FullQuery.MedianMS, r.NarrowQuery.MedianMS, r.PointsPerSet, totalMismatch)
+	}
+	if totalMismatch > 0 {
+		t.Errorf("readback results differ from baseline %s: %d mismatches", spec.DBs[0].Name, totalMismatch)
+	}
+}

@@ -1,0 +1,29 @@
+--- a/tsdbv2/internal/engine/part_writer.go
++++ b/tsdbv2/internal/engine/part_writer.go
+@@ -13,7 +13,7 @@
+ //
+ // 封帧与压缩策略：
+ //   - 普通刷盘且组内 run < 16 时帧目标 16 KiB（减小短序列查询读放大），其余及合并时帧目标 64 KiB。
+-//   - 自适应 Zstd：从默认档起步；若上一帧原长 >= 4 KiB 且节省字节 < 1/16，则切换快速档。
++//   - 自适应 Zstd：从默认档起步；若上一帧原长 >= 4 KiB 且节省字节 < 1/8，则切换快速档。
+ //   - 压缩后不比原样更小（含打平）时直接存原样载荷（PlainFrame），避免无收益解压。
+ type partWriter struct {
+ 	schemaRevision uint32
+@@ -28,7 +28,7 @@
+ 	pos            int64
+ 	raw            []byte // 当前尚未封帧压缩的原始字节
+ 	comp           []byte
+-	fastFrame      bool // 上一帧原长 >= 4 KiB 且外层压缩节省不足 1/16，本帧先切快速档
++	fastFrame      bool // 上一帧原长 >= 4 KiB 且外层压缩节省不足 1/8，本帧先切快速档
+ 	compLens       []int32
+ 	frames         int
+ 	g              qvp.Group
+@@ -132,7 +132,7 @@
+ 
+ func (pw *partWriter) writeFrame(raw, comp []byte) {
+ 	// 相邻行组通常数值分布接近，但仍逐帧尝试压缩，一旦序列切换立刻能省空间。
+-	pw.fastFrame = len(raw) >= 4<<10 && len(raw)-len(comp) < len(raw)/16
++	pw.fastFrame = len(raw) >= 4<<10 && len(raw)-len(comp) < len(raw)/8
+ 	codec := pw.store.frameCodec()
+ 	if len(comp) >= len(raw) {
+ 		comp, codec = raw, qvp.PlainFrame

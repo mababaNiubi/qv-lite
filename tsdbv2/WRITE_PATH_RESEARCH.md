@@ -1,151 +1,88 @@
 # V2 持续写入研究记录
 
-## 2026-12-21　高基数 part 合并瓶颈与嵌入式影响评估
+## 2026-12-23　内存占用优化：高基数短序列 48 行容量档（已采纳）
 
-基线 `5e0facb`，未改生产代码。背景：外测 `c50000` 触发 1 次同步合并后刷盘骤慢（约 `4.84 s`），且引擎目标为可嵌入场景，须同时满足**内存可控、低资源占用、不显著拖垮查询、重启与各类掉电可正确恢复**。
+目标为引擎实时内存（非配置用法）。基线 `2d82f59`；20M/32MiB表/无预算；堆采样 `GOMEMLIMIT=off`，A/B `512MiB`；
+Windows amd64、`GOGC=100`、`GOMAXPROCS=4`、512点/批、Synced。原始 `bin/audit/v2-memoryopt-20261223/`；精简说明
+[memory_layout_20261223](testdata/research/studies/memory_layout_20261223/README.md)。
 
-### 研究问题、预设与推翻条件
+- **定位（feed结束实时堆）**：行数组占 live 69–85%：dense 51.5/60.5MB、handles 109.1/155.7MB、noise
+  131.1/190.5MB；高基数序列槽 `memSeries.alloc` 另占 handles22.1MB、noise33.4MB（`seriesSlot=200B`）。
+  高基数每序列每表约33–42行，Go append `4→8→16→32→64` 使40行占cap64（约38%空余）。
+- **已采纳改动（只改 `internal/memtable/table.go` 的 `Buffer.appendRow`）**：对无预算且活动表已登记序列>64
+  的高基数表，在 `len==cap` 且 cap=32/48 时依次扩到48/64（`4→8→16→32→48→64`）；≤48行序列分配/拷贝次数
+  不变、每序列每表省16行（256B）；低基数长序列走原Go增长，预算表仍 `appendBudgeted`；不改值/顺序/格式/锁/提交。
+- **实测（5对A/B）**：`high-dec2-handles` 峰值WS **236.9→223.9MB（−5.5%）**、总分配1.27→1.13GB（−11%）、
+  配对CPU **0.863（−13.7%；逐对0.816/1.009/0.811/0.980/0.863）**；`high-noise-nomerge` 峰值WS
+  **480.3→416.4MB（−13.3%）**、总分配1.52→1.38GB（−9%）、配对CPU **1.009（中性）**、GC19→19；
+  `dense-dec2` 门控不触发、峰值/行为不变。实时堆辅证：handles `appendRow`109→49.5MB、总inuse156→84.9MB；
+  noise `appendRow`131→116MB、总inuse190.5→177.8MB（采样活表数有波动）。
+- **回退**：1.5×小切片增长（4→6→9→13…）内存降但CPU dense **+10%**、handles **+13%**；未门控48档使dense
+  CPU+6% → 加高基数门控后采纳。
+- **验证/边界**：`go test ./tsdbv2/internal/memtable ./tsdbv2/internal/engine -count=1`、memtable `-race` 通过；
+  A/B 24项重开校验0错。只测20M单表、高基数短序列；高基数更长序列、field实采、混合基数、多表/查询快照、
+  60M/120M未测；阈值64为工程取值。
 
-- **问题**：高基数触发单分区合并时，耗时到底花在归并 CPU、编码压缩还是文件 I/O？现有全分区同步合并及各优化方向对嵌入式资源、查询和掉电安全有何影响？
-- **原有假设与预期**：
-  - **H1（停摆根因）**：`flushLoop` 同步跑 `mergeIfNeeded`，期间不释放 `WriteBufferBytes` 内存表引用，导致写入干等。若采样中 `sealWait` / 刷盘提交被合并占满且 `releaseWriteMemtable` 延后，则成立。
-  - **H2（合并 CPU 主导）**：合并耗时主要由 `cursorHeap` 归并、行组解码和 Zstd 压缩决定，文件写占比较小。若 `cgocall`（文件读写/同步）成为大头，则推翻。
-  - **H3（选区策略）**：`tier-k8-r8` 分级合并能同时压低多轮累计重写放大与稳态活跃区数（避免 `latest16` 的 `32/15` 退化与 10–13× 读放大）。
-- **推翻条件**：实测 I/O 占比高于预期（推翻 H2）、并发/分桶导致工作内存或编码器数随并发度倍增（否决默认开启）、或任一改动破坏掉电原子性。
+## 2026-12-22　V2 写入/压缩定位与候选实测（默认路径无代码落地）
 
-### 口径与实测（未改代码）
+基线 `2d82f59`，生产默认未改。20M单表、512点/批、Synced、Windows amd64；主机有外部负载，结论用交错中位、
+逐对CPU、Stats/帧字节、profile与实际读查询。原始 `bin/audit/v2-write-current-{20261222,final-20261222}`、
+`v2-zstd-policy-20261222`、`v2-zstd-validate-20261222`；简化结果见
+[write_current](testdata/research/studies/write_current/) 与 [zstd_policy_20261222](testdata/research/studies/zstd_policy_20261222/)。
 
-Windows amd64、Go 1.26.5、`Synced`、`FlushInterval=-1`、`MaxParts=32`、`tags=50000`、`batchSize=512`、`PrepareTags` + `WriteBatchRefs`、单分区（时间步长 `10 µs`、`overlaps=0`）。每个场景跑两段：在线触发 1 次合并（`ONLINE` + `FLUSH_TIMING`），以及 `MaxParts=1000` 构造 33 个未合并区后单独抓 1 次 `mergeParts` CPU profile（`ISOLATED_MERGE`）。
+- **定位**：高基数默认字符串写 `seriesCatalog.resolve` 占样本33.1%；公开 `PrepareTags`+`WriteFloatBatchRefs`
+  wall5.41→3.25s、CPU9.27→5.69s，**是调用方用法不是引擎优化**；tag探针表布局实验仍维持4槽最优。
+  低基数/句柄写入 `ingestLoop` 忙占feed 93–96%，压缩非主瓶颈。高熵薄L0默认Zstd省7.10%略高于6.25%阈值，
+  几乎全走默认档（Zstd约29%样本、flushLoop42%、4次阻塞）；孤立整表时全PlainFrame。
+- **阈值1/8**（[candidate.patch](testdata/research/studies/zstd_policy_20261222/candidate.patch) 未应用）：
+  高熵20M Flush1.74→0.50s / 1.63→0.57s、阻塞→0、L0字节+0.22%、无合并CPU配对−16.2%；复核70次写入
+  （6×60M+64×20M、逐位校验1.64B行、0错）+读路径284.7M返回点0 mismatch：60M高熵 Flush−65%、L0+0.23%、
+  CPU0.910；多分区/读路径无回归。但 `mixed` 20M 3/3轮CPU>1.05（1.084）、`field` 新2轮CPU约1.17
+  （旧5轮1.019，冲突）→ **未过全场景门禁，不默认采用**；仅在纯高熵场景作限定候选。
+- **skip-window**（opt-in原型，默认0）：高熵 skip4 比d8配对CPU−11–14%、L0字节+5.5–5.7%、等待0；field
+  字节+5.15%、skip16+13.15%且mixed CPU无益→skip16否决；skip4仅为显式CPU↔磁盘取舍，不默认启用。
+- **否决/不列候选**：1/4阈值、首帧fast（0.14%帧、无收益）、全局 `noCompress`（dec2膨胀8–10×）、
+  `CompressWorkers=4`（小帧无益/高熵更慢）；普通刷盘直写未实现/未验掉电（旧 `687c3af` 只改合并路径，
+  普通仍走 Image 溢盘拷贝）。
+- **微优化教训**：7项局部微改（WAL构帧预扩、`appendRow` 2×、lastTS缓存、roundValue/帧内联、resolve8×与
+  自适应）均未采纳并回退：`appendRow`2×虽CPU−4.8%/分配−36%，峰值WS却+35%（GOGC=50下CPU−10.9%、峰值
+  +37%）；resolve8×全进程A/B看似−7%，同进程直接微基准4× min54.7/avg66.9ns vs 8× min58.6/avg67.9ns，
+  **并不更快**，handles路径还回退约+4%；其余微基准收益未传到端到端或CPU退化。
+- **GC背压**（GOGC=100，3次中位）：`GOMEMLIMIT=off/512MiB` 在dense、high-card几乎相同；high-noise峰值
+  约465MB已近512软限。降到256MiB：high-noise GC约19→60、CPU13.62→16.91s（+24%）、wall+14%、峰值
+  465→309MB；dense 160MiB wall+16%/CPU+8%；high-card 256MiB wall+12%。高熵保留≥512MiB；GC压力下
+  分配优化收益放大但仍以峰值内存为代价。
 
-| 场景 | 配置 | 在线刷出 / 合并 | 孤立合并墙钟 / 输出 | 主要瓶颈（profile 样本） |
-|---|---|---|---:|---|
-| **A（薄区）** | `memMB=8`，13M 点，`prec=2`，58 区 | `ingest=3.554s` + `flush=0.169s`，`sealWait=53 (1.967s)`，`commit max=1.005s` | `1.436 s` / `0.98 MB`（9.06 M 行/s） | 堆 ~25–30%（`heap.down` 18.31%、`prefix` 6.34%、`sid` 5.63%、`Less` 9.86%）；`DecodeColumns` 33.10%；`mergeOutput.add` 18.31%；`zstd` ~10%；`cgocall` 5.63% |
-| **B（可压缩）** | `memMB=32`，60M 点，`prec=2`，34 区 | `ingest=7.355s` + `flush=2.115s`，`commit max=2.099s` | `1.988 s` / `7.25 MB`（30.17 M 行/s） | `fillFrameTicks` 24.49%；`DecodeColumns` 23.98%；堆（`heap.down` 11.73%、`Less` 6.63%、`sid` 4.08%）；`cgocall` 9.69%（190 ms）；`zstd` ~6% |
-| **C（高熵噪声）** | `memMB=32`，60M 点，`prec=0`，34 区 | `ingest=9.734s` + `flush=4.613s`，`sealWait=26 (2.428s)`，`commit max=3.822s` | `3.180 s` / `482.53 MB`（18.87 M 行/s） | **`cgocall` 54.02%（1.68 s / 3.11 s 样本）**：写 `.tmp` 440 ms、读 410 ms（旧 `.qvp` 280 ms + 回读 `.tmp` 130 ms）、`FlushFileBuffers` 370 ms、`Pwrite` 最终 `.qvp` 270 ms、`Seek` 110 ms、删 `.tmp` 60 ms；`DecodeColumns` 13.83%；`heap.down` 3.86%；`zstd` ~6% |
+## 2026-12-21　高基数 part 合并瓶颈与嵌入式影响（三批已落地）
 
-- **偏差与推翻**：**H2 在高熵不可压缩场景 C 被推翻**。代码已确认根因：`table_merge.go:83` 固定置 `w.merged = true`，`archive/store.go:125` 因此必定新建独立 `p<pid>-<serial>.qvp`；但 `archive/image.go:9` 超过 `4 MiB` 先溢盘到 `.qv-extent-*.tmp`，`part_writer.go:122-123` 再分两次无缓冲写入 13B 帧头和载荷，最后 `io.CopyN`（32 KiB 缓冲）整份拷入最终 `.qvp` 并删除 `.tmp`。场景 C 产生了 **`482.53 MB × 2 ≈ 965 MB` 临时占盘峰值**与约 **900 ms（~28%）** 的双写/删临时文件/小 syscall 浪费。
-- **H1 确认**：`table_flush.go:148-150` 在 `tbl.commit(m)` 返回后才 `releaseWriteMemtable(m)`，而 `table_commit.go:88-92` 在 `commitMemtable` 末尾同步执行 `mergeIfNeeded(p.pid)`，合并全程占住内存表引用与额度（与 2026-12-09 记录中 `12.87 s` 额度干等一致）。
+基线 `5e0facb`；后续 `687c3af`、`4559044`。50k序列、512点批、单分区、`Synced`、Windows amd64。原长记录
+（假设、逐步失败与细表）已压缩；保留落地改动、关键数字、掉电不变量与未测项。
 
-### 多轮选区模型与代码资源核算
-
-同一分区、每单元 = 1 次刷出、无过期/覆盖：
-
-| 策略 | 33 次刷出（重写倍 / 单次最大合并 / 活跃区上限） | 129 次 | 183 次 | 256 次 |
-|---|---|---|---|---|
-| `full(>32)`（现行） | `1.00× / 33 / 32` | `2.51× / 129 / 32` | `2.65× / 161 / 32` | `3.53× / 225 / 32` |
-| `latest16(>32)`（已否决） | `0.48× / 16 / 32` | `3.31× / 106 / 32` | `5.47× / 166 / 32` | `7.09× / 226 / 32` |
-| `tier-k8-r8`（分层） | `0.97× / 8 / 10` | `1.98× / 64 / 15` | `1.66× / 64 / 15` | `2.00× / 64 / 17` |
-| `tier-k4-r4`（分层） | `1.94× / 16 / 7` | `2.98× / 64 / 10` | — | `4.00× / 256 / 12` |
-
-嵌入式资源核算（公式来自当前源码，不含 `seriesCatalog` 与查询结果）：
-- **合并游标工作内存**（`part_merge_cursor.go` / `qvp/part_format.go`）：每游标含行组 `TS + Words`（上限 `MergeGroupRows=4096 × 16 B = 64 KiB`）、`MergeScratch`（值 `32 KiB` + 时间约 `32 KiB`）及 `readBuf`（典型 `FrameTarget=64 KiB`，硬限 `FrameLimit=256 KiB`）。33 路全合并约 `4 MiB` 行组/解码缓冲 + `2–8 MiB` 帧缓冲；`tier-k8-r8`（8 路）降至 **~1/4（约 `1–2 MiB`）**。若为游标加顺序预读缓冲，必须设总上限（如 `min(128 KiB, 4 MiB / len(parts))`，总新增硬封顶 `4 MiB`）。
-- **编码器内存放大**：`part_compression.go:82-94` 使用 `zstd.WithWindowSize(1<<20)`（1 MiB 窗口），`encoders` 与 `fastEncoders` 各占独立 `sync.Pool`。按 `W` 并行合并或 `K` 桶并发写盘会倍增活跃编码器与帧缓冲，不利于嵌入式低内存目标。
-- **句柄池**：`archive/handles.go:82-85` 固定 `[32]` 读槽、`[8]` 写槽。直写新 `.qvp` 应使用独立临时 `*os.File`，`Sync` 并关闭后再交给 `archive.Store` 登记，避免挤占写槽；`tier-k8-r8` 最多读 8 个文件，避免 33+ 文件按 `serial % 32` 撞槽。
-- **查询缓存友好性**：合并**不改逻辑值**，`table_merge.go:51-65` 不递增 `commitGen`（仅 `publishFlush` 和 `Expire` 递增），因此不冲掉 `committedCache`；合并游标也绕过默认 `4 MiB` `frameCache`。
-
-### 重启与掉电安全边界
-
-现行机制（`archive/store.go`、`archive/recovery.go`、`manifest.go`、`table_recovery.go`）：
-1. 写新归档文件时，必须先写完整正文、回填头尾并完成 **`fd.Sync()`** + 新建文件所在目录 **`disk.SyncDir(dataDir)`**，**之后**才允许向 `MANIFEST` 追加提交记录并 `fsync`。
-2. `MANIFEST` 提交前任意时刻掉电：未认领的新 `.qvp`（无论空、半截还是完整）在重启时会被 `archives.Discover` 忽略并由 `archives.Reconcile` 删除（`end == 0`），旧 `part` 继续生效，数据不丢。
-3. `MANIFEST` 追加中途掉电：末尾半条记录由 `readManifest` 记录 `tornAt` 并截断回滚，旧 `part` 保持生效。
-4. `MANIFEST` 落盘后、旧 `.qvp` 删完前掉电：重启只认 `MANIFEST` 中的新 `part`，`Reconcile` 自动删掉不再被引用的旧 `.qvp`（或裁掉尾段），不重复也不丢数。
-
-改后必须新增/守住的掉电不变量：
-- **合并直写新 `.qvp`（Step 1）**：写缓冲 `Flush` → 回填 `QVA1`（32B）与 `QVP2`（80B）头 → **`fd.Sync()`** → **`fd.Close()`** → **`disk.SyncDir(dataDir)`** → **最后才写 `MANIFEST`**；严禁在 `SyncDir` 之前让 `MANIFEST` 引用新文件名，否则 ext4 等文件系统掉电后可能出现清单指向不存在文件的致命错误。
-- **无重叠快路径（Step 3A）**：仅改变内存遍历方式，不改落盘格式与提交顺序，掉电语义与现行完全一致。
-- **异步分级合并（Step 2，若实施）**：① `MANIFEST` 必须持久化每个 `part` 的顺序字段（如 `maxSeq`），确保掉电重启后“后台合并产物（`part.id` 较大）”不会错误覆盖合并期间并发刷出的较新区；② 释放 `mergeMu` 后并发 `Expire` 可能推进过期线，提交合并前必须在 `mergeMu` 下核对所有输入 `part` 仍在 `s.parts` 且重新校验 `expireBefore`；③ 合并全程持有旧 `snapshot`，物理文件删除仍等最后一个读者退出。
-
-### 适用条件、未测项与下一步
-
-- **适用条件**：上述 profile 来自 `tags=50000`、`overlaps=0`、单分区、Windows amd64（NTFS 语义与 Linux ext4 目录同步细节不同；实现 Step 1 时必须补 Linux/通用 `SyncDir` 与断电点注入回归测试）。原始 `.pprof` 与临时探针仅保存在会话 scratch 目录，未提交进仓库。
-- **未测项**：Step 1 + Step 3A 改后的 A/B/C 实际耗时与临时占盘、`tier-k8-r8` 相对 1 区态与 32 区态的**四点 / 首次末值 / 全范围查询读帧数与 P99**、以及 2–4 核小机上异步合并与并发读写的尾延迟。
-- **下一项待评估（待用户拍板）**：是否先落地零格式改动的 **Step 1（合并直写新 `.qvp` + 有界缓冲 + 合并头载荷写）+ Step 3A（无重叠快路径）**，补齐掉电点回归并复测后再决定是否推进 **Step 2（`MANIFEST` 增 `maxSeq` + 单协程异步 `tier-k8-r8`）**；**Step 3B（多核并行合并）**与 **Step 4（分桶 / 零重压）**因内存与复杂度过高，建议默认暂缓。
-
-### 第一批落地与复测（直写新 `.qvp` + 有界顺序预读 + 无重叠紧凑堆）
-
-零磁盘格式改动落地三项：
-- **合并直写 `archive.DirectWriter`**（`internal/qvp/archive/direct_writer.go`）：合并路径跳过 `archive.Image` 与 `.qv-extent-*.tmp`，`<= 256 KiB` 留内存（全过期零建文件、不耗 `serial`），`> 256 KiB` 锁外懒创建新 `.qvp` 并挂 `256 KiB bufio.Writer`；`Commit(true)` 严守 `Flush → 回填 QVA1/QVP2 头 → fd.Sync → Close → SyncDir → 短锁登记`。普通小刷盘仍走 `archive.Image`。
-- **有界顺序预读 `seqReader`**（`internal/engine/part_frame.go`）：直接包在现有 `p.f.ReadAt` 外层（0 新增 OS 句柄），单游标 `min(dataBytes, 128 KiB, 4 MiB / activeParts)`（低于 `16 KiB` 不启用），总新增读缓冲硬封顶 **4 MiB**；前景查询不受影响。
-- **无重叠紧凑堆**（`internal/engine/part_merge_rows.go`）：按 `(minTs, maxTs, id)` 排序确认严格 `prev.maxTs < next.minTs` 后，改用无接口装箱的 `[]uint64` 小顶堆（键 `sid<<32 | order`），单游标直接顺序消费；遇到 `==` 或任何重叠仍回退原有 `cursorHeap`。
-
-验证：`go vet ./tsdbv2/...`、`go test -race`（`archive` 及 `DirectWriter`/`Merge`/`Archive`/`Crash`/`ParallelPartCompression`/`WriteBuffer`/`SharedWAL`/`CompoundArchiveSchemaMerge`）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [direct_writer_test.go](internal/qvp/archive/direct_writer_test.go) 与 [merge_direct_test.go](internal/engine/merge_direct_test.go)）。
-
-| 场景 | `ISOLATED_MERGE` 基线 → 改后 | 吞吐（M 行/s） | 每行 ns | 在线 `flush` / `commit max` | `cgocall` 样本 |
-|---|---:|---:|---:|---|---|
-| **A（薄区，13M，`memMB=8`）** | `1.436 s` → **`0.942 s`（−34.4%）** | `9.06` → **`13.81`** | `110.4` → **`72.4`** | `0.169` → `0.143 s` / `1.005` → `1.053 s` | `5.63%` → 未进前 15 |
-| **B（可压缩，60M，`memMB=32`）** | `1.988 s` → **`1.777 s`（−10.6%）** | `30.17` → **`33.76`** | `33.1` → **`29.6`** | `2.115` → **`1.763 s`** / `2.099` → **`1.781 s`** | `190 ms (9.69%)` → **`50 ms (2.78%)`** |
-| **C（高熵噪声，60M，`memMB=32`）** | `3.180 s` → **`2.149 s`（−32.4%）** | `18.87` → **`27.92`** | `53.0` → **`35.8`** | `4.613` → `4.392 s` / `3.822` → `3.651 s` | `1,680 ms (54.02%)` → **`810 ms (38.57%)`** |
-
-场景 C `cgocall` 细项（输出均为 `482.53 MB`）：
-- **写入**（原 `.tmp` 写 `440 ms` + 最终 `.qvp` `Pwrite` `270 ms` = `710 ms`）→ **`150 ms`**（−78.9%）；
-- **读取**（原读旧 `.qvp` `280 ms` + 回读 `.tmp` `130 ms` = `410 ms`）→ **`140 ms`**（−65.9%）；
-- **`Seek`** `110 ms` → **`0 ms`**；**`DeleteFile`（`.tmp`）** `60 ms` → **`0 ms`**；其它 `20 ms` → **`0 ms`**；
-- **`FlushFileBuffers`（`Fsync`）** `370 ms` → **`520 ms`**（掉电安全必须保留，属 482 MB 真实落盘耗时波动；扣除它后，全部可避免 I/O 由 **`1,310 ms` 降至 `290 ms`（−77.9%）**）。
-- 场景 C **临时占盘峰值**由 `~965 MB`（`.tmp` + `.qvp`）降为 `~483 MB`（减半）。
-- 场景 A 堆开销由 ~25–30% 降至 `siftDownUint64` `30 ms (3.23%)`。
-- **偏差与适用条件**：场景 B 在线 `ingest` 单轮波动（`7.355` → `9.921 s`）未作改动归因，以孤立合并与 `flush` 计时为准。`DirectWriter` 与 `seqReader` 仅改善合并路径；若仍触发大体积高熵合并，剩余 `FlushFileBuffers` 与场景 B 的 `fillFrameTicks`（`440 ms / 24.44%`）分别是下一步的 I/O 下限与 CPU 热点。
-- **下一项待评估**：① **第二批（零格式改动）**：无重叠长段/不可压 `run` 直接拷贝 `run.Values` 字节，绕过解码和 `fillFrameTicks`；② **第三批（需改 `MANIFEST` 增 `maxSeq`）**：单协程可取消异步 `mergeLoop` + `tier-k8-r8`（且合并产物不设为 `a.active[pid]`，避免长寿区钉死 L0 旧字节）+ 四点/末值/全范围查询 P99 实测。
-
-### 第二批落地与复测（值列原样直搬 + 同精度 `frameTicks` 整数刻度直通）
-
-零磁盘格式改动、**不改前台查询解码入口**（`readFrameTicks` 保持原样，避免冷查询回归）落地两项：
-- **长段值列原样直搬**（`columncodec.ValidateDenseHeader`、`qvp.Group.AddRawValues`、`partWriter.addRawValues`）：严格无重叠定长合并中，行数 `>= 256` 且 `ts[0] >= cutoff` 的 run 只校验 `QVC\x01` 头即原样拷字节，跳过解码与重编码；横跨 `cutoff` 时通过 `MergeScratch.DecodeRawWords` 懒解码裁剪。
-- **同精度十进制整数刻度直通**（`columncodec/frame_ticks_merge.go`、`exactFrameTick` 避免 `math.Round` 慢路径、`qvp.Group.AddFrameTicks`）：`FloatPrecision > 0` 的合并路径直接以 `(-2^62, 2^62)` 整数刻度 `q` 搬运并重编码 `frameTicks`（含 8 种布局与 `constant`），遇到其他模式、`NaN`/`-0.0`、精度不匹配或越界刻度自动回退常规 `DecodeDenseWords`。
-
-验证：`go vet ./tsdbv2/...`、`go test -race`（`columncodec`、`qvp`、`archive` 及 `engine` 合并/直写/崩溃/预算测试）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [frame_ticks_merge_test.go](internal/columncodec/frame_ticks_merge_test.go) 与 `TestMergeRawValuePassThroughAndMultiRound`）。
-
-| 场景 | 基线 → 第一批 → **第二批** `ISOLATED_MERGE` | 吞吐（M 行/s） | 每行 ns | 输出 MB | 在线 `flush` / `commit max` |
-|---|---|---:|---:|---:|---|
-| **A（薄区，13M，`memMB=8`）** | `1.436s` → `0.942s` → **`1.072s`**（总 −25.3%） | `9.06` → `13.81` → `12.12` | `110.4` → `72.4` → `82.5` | `0.98` → `0.98` → **`0.98`** | `0.143s` → `0.152s` / `1.053s` → **`0.507s`** |
-| **B（可压缩，60M，`memMB=32`）** | `1.988s` → `1.777s` → **`1.279s`**（较 B1 **−28.0%**，总 **−35.7%**） | `30.17` → `33.76` → **`46.91`** | `33.1` → `29.6` → **`21.3`** | `7.25` → `7.25` → **`7.25`** | `1.763s` → **`1.606s`** / `1.781s` → **`1.616s`** |
-| **C（高熵噪声，60M，`memMB=32`）** | `3.180s` → `2.149s` → **`2.188s`**（总 **−31.2%**） | `18.87` → `27.92` → `27.43` | `53.0` → `35.8` → `36.5` | `482.53` → `482.53` → **`482.53`** | `4.392s` → **`2.835s`** / `3.651s` → **`2.068s`** |
-
-两轮历史直搬合并实测（`tags=50000`、`memMB=32`，第 1 轮 34 区 `60M` 行 → 每序列 `1,200` 行触发第 2 轮直搬，加新薄区 `1.8M` 行）：
-- **`prec=2`（可压缩）**：R1 `1.190 s` / `7.25 MB`（`50.41 M/s`，`19.8 ns/row`）｜R2 `1.229 s` / `7.25 MB`（`50.29 M/s`，`19.9 ns/row`），**零字节膨胀**。
-- **`prec=0`（高熵噪声）**：R1 `1.920 s` / `482.53 MB`（`31.25 M/s`，`32.0 ns/row`）｜R2 `2.357 s` / `482.53 MB`（`26.22 M/s`，`38.1 ns/row`），**零字节膨胀**。
-
-- **热点变化与偏差分析**：
-  - 场景 B 中原占比最高的 `fillFrameTicks`（`440 ms / 24.44%`）+ `tickReference`（`310 ms / 17.22%`）+ `math.Float64bits`（`170 ms / 9.44%`）已完全消失，降为 `appendFrameTickTile`（`150 ms / 11.81%`）+ `readFrameTickValues`（`160 ms / 12.60%`）。
-  - 场景 A 孤立合并略高（`0.942s` → `1.072s`）：约 5 行/段的极薄区不会命中 `rawMinRows=256`，同时多了 `rawRun` 与短瓦片 `DecodeDenseFrameTicks` 检查开销；但在线总耗时由 `3.804s` 降至 `2.688s`（`commit max` `1.053s` → `0.507s`）。
-  - **两轮直搬并未把 R2 压到 R1 远下方**：即使 `hist` 的值列跳过了解码和重编码，全量 `60M` 行仍需解/重编时间戳（`DecodeTimeBlock` / `AppendTimeBlock`）、解压/重压 Zstd 帧及 `memmove`（`prec=0` 还要受 `~483 MB` 读写 + `fsync` 制约）。若要让“历史冷区”在后续合并中接近零成本，需要**第三批（改 `MANIFEST` 增 `maxSeq` + 单协程可取消异步分级合并 `tier-k8-r8`）**避免频繁重写历史大区。
-- **下一项待评估**：第三批（异步 `mergeLoop` + `tier-k8-r8` + 合并产物不设为 `a.active[pid]` + 四点/末值/全范围查询 P99 实测）。
-
-### 第三批落地与复测（`MANIFEST` `seq` + 异步可取消 `mergeLoop` + `tier-k8-r8` 分层 + 归档物理分代）
-
-改动内容：
-- **`MANIFEST` 持久化逻辑顺序号 `seq`**（`internal/engine/manifest.go`、`part.go`、`table_snapshot.go`、`table_recovery.go`、`table_commit.go`）：`adds` 记录 `(partID, partition, seq)`，重开与 `manifest.compact()` 完整保留；`sortParts` 与 `cursorHeap.Less` 统一按 `(seq desc, id desc)` 判新旧，确保后台合完的旧区（ID 较大）不会盖过并发新刷出的新区。
-- **单协程可取消异步 `mergeLoop` + `tier-k8-r8`**（`internal/engine/table_merge.go`、`table.go`、`table_flush.go`、`table_close.go`、`part_merge_rows.go`）：
-  - `MaxParts >= 8` 时按连续 8 区窗口 `w[7] <= 4*w[3]` 选中（抗 1–3 个极小碎区毒化，不拉入大区），超硬上限 `MaxParts` 退化为总行数最小连续窗口兜底；`MaxParts < 8` 保留整分区折叠语义以兼容既有小阈值测试。
-  - `flushLoop` 提交 L0 后**立即**调 `releaseWriteMemtable(m)` 归还 `WriteBufferBytes`，再调 `waitMergeBackpressure`（仅超硬上限 `MaxParts` 才等）。
-  - 归并读写全在 `mergeMu` 锁外执行并持有旧 `snapshot`；提交前短持 `mergeMu` 核对全部 `selected` 仍在 `cur.parts` 中且复查 `expireBefore`（防并发 `Expire` 复活）；`Close()` / `abortWorkers()` 置 `cancel=true` 快速中止并清理未提交 `.qvp`。
-  - 修复过程中暴露的 1 处恢复缺陷：`table_recovery.go` 中 `Reconcile` 须在 `restoreParts()`（含 `quarantine`）**之后**重新取 `tbl.man.liveRefs()`，否则已隔离损坏区的文件不会被物理删除（已被 `TestCorruptionIsDetected/directory` 捕获并回归）。
-- **L0 / L1+ 归档物理分代**（`internal/qvp/archive/direct_writer.go`、`part_writer.go`）：`DirectWriter.Commit(durable, activate)` 在分层模式传 `activate=false`，合并产物不再设为 `a.active[pid]`，避免后续 L0 追加进长寿 L1/L2 文件导致旧字节无法回收。
-
-验证：`go vet ./tsdbv2/...`、`go test -race`（`archive` 及 `engine` 专项/合并/崩溃/过期/预算/恢复测试）、全量 `go test ./tsdbv2/... -count=1` 全部通过（含新增 [merge_async_test.go](internal/engine/merge_async_test.go)）。
-
-在线写入对比（`tags=50000`、`MaxParts=32`、单分区；第三批取单独复跑值，另附首轮含竞态后热噪声数据供参考）：
-
-| 场景 | 基线 → 第三批 `flush` | 基线 → 第三批 `commit max` | 第三批 `ingest` / `settle` / `total_fg` | `merges` / `liveParts` / `mergeMB` |
-|---|---|---|---|---|
-| **A（薄区，13M，`memMB=8`）** | `0.169s` → `0.266s` | `1.005s` → **`0.169s`（−83.2%）** | `3.964s` / `0.021s` / `4.229s`（3.07 M/s） | `7` / `9` / `3.26` |
-| **B（可压缩，60M，`memMB=32`）** | `2.115s` → **`0.123s`（−94.2%）** | `2.099s` → **`0.258s`（−87.7%）** | `9.339s` / `0.124s` / **`9.461s`（6.34 M/s）** | `4` / `6` / **`4.33`**（基线 `7.19`） |
-| **C（高熵噪声，60M，`memMB=32`）** | `4.613s` → **`1.003s`（−78.3%）** | `3.822s` → **`0.407s`（−89.4%）** | `10.077s` / `0.166s` / **`11.080s`（5.42 M/s，总 +29.7%）** | `4` / `6` / **`467.43`**（基线 `477.25`） |
-| **D（`WriteBufferBytes=64 MiB`，30M）** | — → **`0.079s`** | — → **`0.317s`** | `7.453s` / `0.006s` / `7.532s`（3.98 M/s，`sealWait=0`，`wbPeak=64.0 MiB`） | `5` / `18` / `2.71` |
-
-*注：首轮紧接竞态测试后的采样中 B/C `ingest` 曾抖动至 `13.243s` / `12.101s`；单独复跑回落至 `9.339s` / `10.077s`（同时 B `commit` 总量由 `6.382s` 降至 `4.700s`），`flush` 与 `commit max` 两轮高度一致。*
-
-冷重开查询 P99 与读放大（`60M` 点、5 万序列、`prec=2`、默认 `4 MiB` 帧缓存，对比 `tier-k8-r8` 稳态 6 区与强制压实 1 区）：
-
-| 查询类型 | `tier-k8-r8`（`6` 区） | 强制压实（`1` 区） | 对比 |
-|---|---:|---:|---|
-| **四点（4,096 次）** | `4,174` 读 / **`9.03 MB`** / P99 **`1.127 ms`** | `4,241` 读 / `16.24 MB` / P99 `1.353 ms` | 字节 **−44.4%**、P99 更低 |
-| **首次末值（1,000 序列）** | **`46` 读 / `0.28 MB`** / P99 **`0.000 ms`** | `1,000` 读 / `3.84 MB` / P99 `1.398 ms` | 字节 **−92.8%** |
-| **全范围（256 次）** | `1,338` 读 / `2.94 MB` / P99 **`1.327 ms`** | **`264` 读 / `1.00 MB`** / P99 `1.507 ms` | 仅 **2.9×** 字节，P99 仍持平略优 |
-
-- **结论与适用条件**：三批全部完成后，**合并停摆（`commit max`）降低 83%–89%、场景 C 总写入吞吐提高 29.7%、临时占盘峰值减半、无格式退化**；`tier-k8-r8` 在 6 区态不仅没有出现 `latest16` 的 10–13× 读放大，反而因短 L0/L1 行组和时间剪枝在四点与末值查询上显著少读字节（全范围仅 2.9×）。后续若在 2–4 核极低算力设备或持续多百 MB 写入下发现 `mergeLoop` 争用明显，可再评估限速/让步或更高 `memtable` 配置。
-
-[异步分层合并](internal/engine/table_merge.go) · [合并触发与提交](internal/engine/table_commit.go) · [提交账本](internal/engine/manifest.go) · [直写归档](internal/qvp/archive/direct_writer.go) · [刻度直通编解码](internal/columncodec/frame_ticks_merge.go) · [归档写入与回收](internal/qvp/archive/store.go) · [临时镜像溢盘](internal/qvp/archive/image.go) · [启动对账](internal/qvp/archive/recovery.go) · [表恢复流程](internal/engine/table_recovery.go)
+- **根因/选型**：H1成立——`flushLoop` 在含同步merge的`commit(m)`返回后才释放内存表引用，合并占住
+  `WriteBufferBytes` 额度导致 `sealWait`/提交阻塞；H2在高熵C场景被推翻——`.tmp` 双写/拷贝+fsync占I/O
+  主因（isolated merge中 `cgocall`54%、临时占盘峰值约965MB），故先做零格式直写；H3：`latest16`（32/15
+  退化、读放大10–13×、累计重写反超）否决，采用 `tier-k8-r8` 分层。
+- **落地三批**：
+  1. **直写与有界预读**：`archive.DirectWriter`（≤256KiB留内存，>256KiB锁外懒建新`.qvp`+256KiB缓冲；
+     `Flush→回填QVA1/QVP2头→fd.Sync→Close→SyncDir→短锁登记`）；`seqReader`总新增硬封顶4MiB；无重叠紧凑堆。
+     孤立合并 A 1.436→0.942s、B 1.988→1.777s、C 3.180→2.149s；C临时占盘965→483MB。
+  2. **值列直搬+刻度直通**：行数≥256且`ts[0]>=cutoff`的无重叠run校验`QVC`头后原样拷字节；同精度十进制
+     用整数刻度直搬/重编`frameTicks`，其他模式/NaN/-0.0/越界回退。孤立合并 A→1.072s、B→1.279s、C→2.188s；
+     两轮直搬零字节膨胀。
+  3. **MANIFEST seq+异步可取消mergeLoop+tier-k8-r8+归档物理分代**：持久化`(partID,partition,seq)`并统一按
+     `(seq desc,id desc)`排序；`MaxParts>=8`选8区窗 `w[7]<=4*w[3]`（超硬上限用总行数最小窗，`<8`整区折叠）；
+     L0提交后立即归还内存表；合并锁外持旧快照、提交前核对selected仍在且复查`expireBefore`；L0与L1+物理分代
+     （合并产物不设`active[pid]`）。在线 `commit max`：A 1.005→0.169s（−83%）、B 2.099→0.258s（−88%）、
+     C 3.822→0.407s（−89%）；C总写入吞吐+29.7%；6区态vs强制压实：四点读字节−44%、首次末值−93%、
+     全范围2.9×字节且P99持平略优。
+- **掉电/并发不变量**：新`.qvp`正文→头尾→`fd.Sync`→`Close`→`SyncDir`→最后才写MANIFEST；MANIFEST半条
+  记录截断回滚；未认领新文件启动对账删除；合并产物靠持久化`seq`排序不压并发新区；提交前核对输入区与过期线；
+  全程持旧快照。已过全量`go test ./tsdbv2/...`与`-race`专项（异步/崩溃/恢复）。
+- **边界/后续**：50k tags、无重叠、单分区、Windows；Linux目录同步/断电点注入部署前补验。单协程异步合并
+  若在2–4核弱机持续多百MB写入时争用明显，可再评估限速/让步或更高memtable配置（配置使用另议）；多核并行
+  合并/分桶因内存与复杂度过高暂缓。入口：[table_merge.go](internal/engine/table_merge.go)、
+  [direct_writer.go](internal/qvp/archive/direct_writer.go)、[frame_ticks_merge.go](internal/columncodec/frame_ticks_merge.go)、
+  [manifest.go](internal/engine/manifest.go)。
 
 ## 2026-12-11　多场景写入、瓶颈与归并评估
 
@@ -268,16 +205,16 @@ Windows amd64、i5-1135G7（4 核 8 逻辑）、Go 1.26.5、`GOMAXPROCS=4`、`GO
 
 **适用条件与未解问题。** 单分区、无过期、25 万序列、512 点/批、`GOMAXPROCS=4`、单进程、无并发查询；120M 点落在一个分区不都代表现场（实采组 10 次刷出、0 次归并，归并项不适用）。未解：每（表×序列）成本随序列数是否线性；128 MiB 表在更长历史下第一次折并的开销；额度与表的合适比例；大表刷出时延对查询可见性的影响。能改变判断的结果：固定成本不随序列数增长，或现场必须低内存运行。
 
-[矩阵驱动](testdata/batchdiag/write_matrix/matrix.py) · [汇总](testdata/batchdiag/write_matrix/summarize.py) · [杠杆脚本](testdata/batchdiag/write_matrix/levers.py) · [方法](testdata/batchdiag/write_matrix/README.md) · [20M 结果](testdata/batchdiag/write_matrix/matrix-results.json) · [60M 稳态](testdata/batchdiag/write_matrix/steady-60m-results.json) · [120M 稳态](testdata/batchdiag/write_matrix/steady-120m-results.json) · [杠杆结果](testdata/batchdiag/write_matrix/lever-results.json) · [布局微基准](testdata/batchdiag/write_matrix/resolve_layout_test.go.in) · [布局结果](testdata/batchdiag/write_matrix/resolve-layout-results.json) · [WAL 写结果](testdata/batchdiag/write_matrix/wal-write-results.json) · [单点 A/B](testdata/batchdiag/write_matrix/writeref-results.json)
+[矩阵驱动](testdata/research/studies/write_matrix/matrix.py) · [汇总](testdata/research/studies/write_matrix/summarize.py) · [杠杆脚本](testdata/research/studies/write_matrix/levers.py) · [方法](testdata/research/studies/write_matrix/README.md) · [20M 结果](testdata/research/studies/write_matrix/matrix-results.json) · [60M 稳态](testdata/research/studies/write_matrix/steady-60m-results.json) · [120M 稳态](testdata/research/studies/write_matrix/steady-120m-results.json) · [杠杆结果](testdata/research/studies/write_matrix/lever-results.json) · [布局微基准](testdata/research/studies/write_matrix/resolve_layout_test.go.in) · [布局结果](testdata/research/studies/write_matrix/resolve-layout-results.json) · [WAL 写结果](testdata/research/studies/write_matrix/wal-write-results.json) · [单点 A/B](testdata/research/studies/write_matrix/writeref-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-write-matrix-7546da2
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-merge-steady-60m --points 60000000 --cases high high-no-merge
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-merge-steady-120m --points 120000000 --timing-only --cases high-no-merge high
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-eval-120m-m64 --points 120000000 --memtable 67108864 --timing-only --cases high
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-eval-handles-60m --points 60000000 --handles --timing-only --cases high high-writers
-python -B tsdbv2/testdata/batchdiag/write_matrix/matrix.py bin/audit/v2-eval-zstd-fast-60m --points 60000000 --zstd-fast --timing-only --cases high
-python -B tsdbv2/testdata/batchdiag/write_matrix/levers.py
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-write-matrix-7546da2
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-merge-steady-60m --points 60000000 --cases high high-no-merge
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-merge-steady-120m --points 120000000 --timing-only --cases high-no-merge high
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-eval-120m-m64 --points 120000000 --memtable 67108864 --timing-only --cases high
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-eval-handles-60m --points 60000000 --handles --timing-only --cases high high-writers
+python -B tsdbv2/testdata/research/studies/write_matrix/matrix.py bin/audit/v2-eval-zstd-fast-60m --points 60000000 --zstd-fast --timing-only --cases high
+python -B tsdbv2/testdata/research/studies/write_matrix/levers.py
 go test -overlay bin/audit/v2-resolve-bench/overlay.json -run "^$" -bench "^BenchmarkResolve$" -benchtime=3000000x -count=5 ./tsdbv2/internal/engine
 ~~~
 
@@ -330,10 +267,10 @@ Windows amd64、Go 1.26.5、GOMAXPROCS=4、Synced。两版由同一实验二进�
 
 第 48 次候选累计重写量已经反超。整分区触发时两者差距会跳变。第 183 次候选已合并 11 次，首次输出中的点又被重写了 10 次。按同一规则继续增长，候选累计旧点重写与现行规则的渐近比为 `32/15`。本次在真实归档入口通过了三个候选触发点的迟到与跨区重复覆盖回归，核对范围、末值、重开和最终压实后的值。多轮大数据量的数字来自模型。固定最新 16 区在这个 2,000 万点窗口有写入收益，读取放大和持续累积重写使它不适合作为默认策略。下一项若继续研究选区，需要先给出限制已合并大区再次入选的规则，以及对四点和长范围的读取预算。
 
-[实验与回归](testdata/batchdiag/merge_schedule/latest16_test.go.in) · [复现驱动](testdata/batchdiag/merge_schedule/latest16.py) · [原始记录和多轮模型](testdata/batchdiag/merge_schedule/latest16-results.json)
+[实验与回归](testdata/research/studies/merge_schedule/latest16_test.go.in) · [复现驱动](testdata/research/studies/merge_schedule/latest16.py) · [原始记录和多轮模型](testdata/research/studies/merge_schedule/latest16-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/merge_schedule/latest16.py bin/audit/v2-latest16-repro
+python -B tsdbv2/testdata/research/studies/merge_schedule/latest16.py bin/audit/v2-latest16-repro
 ~~~
 
 ## 2026-12-09　归并游标复用数值解码缓冲
@@ -368,10 +305,10 @@ Windows amd64、Go 1.26.5、GOMAXPROCS=4、Synced。两版都由一个调用者�
 | 10 万次全范围，基线先跑 | 178.3 → 127.8 µs | 251.9 → 198.7 µs | 28.3 → 21.7 µs |
 | 10 万次全范围，复用先跑 | 161.7 → 166.5 µs | 180.1 → 155.4 µs | 26.5 → 24.4 µs |
 
-在 16 次重置引擎帧缓存的短窗口中，全范围窗口 P99 中位数两对为 145.1 → 78.5 µs、165.1 → 79.4 µs。10 万次全范围总耗时为 600.47 → 499.18 ms、602.50 → 557.47 ms。同文件短范围和首次末值也未观察到可重复的退化。测试重置的是引擎缓存，系统文件缓存按正常运行保留。通过 `go test ./tsdbv2/...`，并在竞态检查下通过数值及结构归并、慢盘背压、旧快照、WAL 恢复和提交崩溃回归。[回归测试](internal/engine/merge_rows_test.go#L15) · [复现驱动](testdata/batchdiag/write_pprof/merge_buffer.py) · [原始结果](testdata/batchdiag/write_pprof/merge-buffer-results.json)
+在 16 次重置引擎帧缓存的短窗口中，全范围窗口 P99 中位数两对为 145.1 → 78.5 µs、165.1 → 79.4 µs。10 万次全范围总耗时为 600.47 → 499.18 ms、602.50 → 557.47 ms。同文件短范围和首次末值也未观察到可重复的退化。测试重置的是引擎缓存，系统文件缓存按正常运行保留。通过 `go test ./tsdbv2/...`，并在竞态检查下通过数值及结构归并、慢盘背压、旧快照、WAL 恢复和提交崩溃回归。[回归测试](internal/engine/merge_rows_test.go#L15) · [复现驱动](testdata/research/studies/write_pprof/merge_buffer.py) · [原始结果](testdata/research/studies/write_pprof/merge-buffer-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/write_pprof/merge_buffer.py bin/audit/v2-merge-buffer-repro
+python -B tsdbv2/testdata/research/studies/write_pprof/merge_buffer.py bin/audit/v2-merge-buffer-repro
 ~~~
 
 ## 2026-12-09　持续单点的瓶颈定位
@@ -380,7 +317,7 @@ python -B tsdbv2/testdata/batchdiag/write_pprof/merge_buffer.py bin/audit/v2-mer
 
 ### 实测
 
-同一台 Windows amd64 主机，Go 1.26.5，GOMAXPROCS=4，`Synced`。每组使用固定构造数据，实际调用 2,000 万次 `Write`。单点返回时已接入，持续吞吐计到最终 `Flush` 和 `Sync`，未在每次写后读或同步。新增两组采样均通过排干和重开抽查。表内吞吐来自关闭剖析的基线，样本秒数按跨 goroutine 的堆栈归因，Windows 下也可包含系统调用栈。函数样本包含子调用，与所属阶段重叠。排干秒数按实际计时另算。[测试驱动](testdata/batchdiag/write_pprof/single_write.py) · [本轮数据](testdata/batchdiag/write_pprof/single-bottleneck-results.json)
+同一台 Windows amd64 主机，Go 1.26.5，GOMAXPROCS=4，`Synced`。每组使用固定构造数据，实际调用 2,000 万次 `Write`。单点返回时已接入，持续吞吐计到最终 `Flush` 和 `Sync`，未在每次写后读或同步。新增两组采样均通过排干和重开抽查。表内吞吐来自关闭剖析的基线，样本秒数按跨 goroutine 的堆栈归因，Windows 下也可包含系统调用栈。函数样本包含子调用，与所属阶段重叠。排干秒数按实际计时另算。[测试驱动](testdata/research/studies/write_pprof/single_write.py) · [本轮数据](testdata/research/studies/write_pprof/single-bottleneck-results.json)
 
 | 场景 | 排干吞吐，万点/s | 样本与主要开销 |
 |---|---:|---|
@@ -390,7 +327,7 @@ python -B tsdbv2/testdata/batchdiag/write_pprof/merge_buffer.py bin/audit/v2-mer
 
 高基数投喂阶段墙钟 33.82 s。按进入条件等待的源码位置归因，内存额度不足累计 **12.87 s**，额度可用但摄入队列没位置累计 **4.26 s**，合计约占单写者投喂的 51%。刷出 34 次，第 33 个数据区触发一次合并，封存队列等空位为零。刷出线程提交新区后在同一次任务里归并整分区，任务结束才释放它持有的内存表引用。如果还有旧查询快照，最终释放由最后一个读者决定。当前阻塞采样能区分前台睡眠的条件，精确分摊到刷出、归并和磁盘则需要逐段时间线。[额度等待](internal/engine/write_budget.go#L130) · [刷出任务](internal/engine/flush.go#L93) · [提交和在线合并](internal/engine/commit.go#L66)
 
-共享 WAL 的提交调用在四张表的摄入线程累计等待 1.11 s，其中等待追加结果 0.89 s，提交请求入队 0.22 s。追加应答未单独计量文件写、调度和同步时延。已有同盘限带宽窗口用另一组实采数据与批量入口，将带宽限制为 32 MiB/s 后，摄入队列满期间的 WAL 追加由 29.4% 升到 72.9%。当前四表样本支持先查接入路径。受限磁盘要分别核对 `File.Write` 和 `Sync` 的墙钟，优先级可能不同。[共享日志调用](internal/engine/shared_table.go#L136) · [带宽受限时间线](testdata/batchdiag/order_check/bandwidth.json)
+共享 WAL 的提交调用在四张表的摄入线程累计等待 1.11 s，其中等待追加结果 0.89 s，提交请求入队 0.22 s。追加应答未单独计量文件写、调度和同步时延。已有同盘限带宽窗口用另一组实采数据与批量入口，将带宽限制为 32 MiB/s 后，摄入队列满期间的 WAL 追加由 29.4% 升到 72.9%。当前四表样本支持先查接入路径。受限磁盘要分别核对 `File.Write` 和 `Sync` 的墙钟，优先级可能不同。[共享日志调用](internal/engine/shared_table.go#L136) · [带宽受限时间线](testdata/research/studies/order_check/bandwidth.json)
 
 ### 待评估的改动
 
@@ -422,10 +359,10 @@ Windows amd64、Go 1.26.5、GOMAXPROCS=4、Synced，每组 2,000 万点。低基
 
 低基数每个单点列帧平均 216 点，每个摄入块平均 636 点。共享 WAL 组每个单点列帧平均 239 点。共享组的摄入块数也是交给库写线程的记录数，多个记录仍可能拼成一次文件写。限额高基数在单点模式下仍从 79 次刷出降至 34 次，排干吞吐为旧索引的 2.15 倍，两版额度峰值均在 64 MiB 内。八槽高基数的 512 点这次比单点墙钟慢，后台提交累计为 17.31 s 和 11.18 s，512 点进程 CPU 反而较低。上一轮同配置的 512 点排干是 12.64–12.90 s，因此这个单对墙钟顺序不能用来认定单点比批量快。
 
-低基数单点另外采了一次 pprof。总样本 4.82 s，接入入口 `WriteBatch` 占 1.51 s，其中 `reserveBatch` 0.50 s、tag 解析 `catalog.resolve` 0.39 s、`acceptBatch` 0.37 s。后台构行构帧有 1.04 s，独立 WAL 追加 0.87 s。阻塞采样在 `reserveBatch` 归入约 0.49 s。接入和摄入同时进行，CPU 样本与阻塞时间分别计量。单点验收以后单列，不沿用 512 点结果外推。若要优先改善浮点单点，先评估接入锁和批号更新；若现场每次写完接着读或等持久化，单列发布与同步屏障的负载，再决定改动。[对照驱动](testdata/batchdiag/write_pprof/single_write.py) · [原始数据](testdata/batchdiag/write_pprof/single-results.json)
+低基数单点另外采了一次 pprof。总样本 4.82 s，接入入口 `WriteBatch` 占 1.51 s，其中 `reserveBatch` 0.50 s、tag 解析 `catalog.resolve` 0.39 s、`acceptBatch` 0.37 s。后台构行构帧有 1.04 s，独立 WAL 追加 0.87 s。阻塞采样在 `reserveBatch` 归入约 0.49 s。接入和摄入同时进行，CPU 样本与阻塞时间分别计量。单点验收以后单列，不沿用 512 点结果外推。若要优先改善浮点单点，先评估接入锁和批号更新；若现场每次写完接着读或等持久化，单列发布与同步屏障的负载，再决定改动。[对照驱动](testdata/research/studies/write_pprof/single_write.py) · [原始数据](testdata/research/studies/write_pprof/single-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/write_pprof/single_write.py bin/audit/v2-single-write-e9b9080 --profile dense
+python -B tsdbv2/testdata/research/studies/write_pprof/single_write.py bin/audit/v2-single-write-e9b9080 --profile dense
 ~~~
 
 ## 2026-12-08　八槽直接页接入验收
@@ -481,11 +418,11 @@ python -B tsdbv2/testdata/batchdiag/write_pprof/single_write.py bin/audit/v2-sin
 | 稀疏四点 | 109.569 → 105.717 ms / 2.1 → 2.1 µs | 104.034 → 111.771 ms / 2.7 → 2.2 µs |
 | 稀疏末值 | 73.398 → 88.534 ms / 1.6 → 1.9 µs | 83.165 → 73.111 ms / 1.9 → 1.6 µs |
 
-放大窗口后，低基数四点的 P99 两对均相同，稀疏末值两对方向相反。稀疏活跃表中每条只有四点，256 次全范围的尾部波动可同上面的 10 万次等价四点读对照。归档长范围按真实窗口单独核对。验收采用八槽直接页和升序快路，生产库沿用同一文件格式，累计分配与写入额度仍按各自口径报告。[生产对照及预热复测](testdata/batchdiag/mem_index/production-results.json)
+放大窗口后，低基数四点的 P99 两对均相同，稀疏末值两对方向相反。稀疏活跃表中每条只有四点，256 次全范围的尾部波动可同上面的 10 万次等价四点读对照。归档长范围按真实窗口单独核对。验收采用八槽直接页和升序快路，生产库沿用同一文件格式，累计分配与写入额度仍按各自口径报告。[生产对照及预热复测](testdata/research/studies/mem_index/production-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-production-5f71dcd --production --cases high-budget high dense sparse
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-production-active --active-control
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-production-5f71dcd --production --cases high-budget high dense sparse
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-production-active --active-control
 ~~~
 
 低基数活跃表的首轮四点查询只用了 3–4 ms，稀疏末值一轮约 0.7–1.1 ms，两对的总时间和 P99 均出现生产版偏慢。低基数的 ID 走原有连续快路，稀疏末值每次查一次分页索引。先查两版的编译内联与调用链，再用预热后的长查询窗口确认这个差异。只复测纯内存查询，复用相同数据构造和换序，排干及压实验收已经完成。
@@ -508,7 +445,7 @@ Go 1.26.5，Windows amd64，GOMAXPROCS=4，按直接页、紧凑页、紧凑页�
 | 3 | 160 → 128 B | −约 800 kB | 0 | 219 → 142 ns |
 | 8 | 160 → 160 B | +约 800 kB | +25,000 | 267 → 221 ns |
 
-全部填满时，两次查找分别从 165.5 → 201.3 ns 和 369.0 → 240.0 ns，方向相反。两成员也一快一慢，三成员两次候选均较快。查找基准包含活动表读锁和随机 ID 顺序，样本不足以把中位数变化单独归到位图或类型分派。可以确认的代价是每个升格组新增一次实际分配，紧凑数组在升格后不再占留驻额度。[索引探针](testdata/batchdiag/mem_index/adaptive_index_test.go.in)
+全部填满时，两次查找分别从 165.5 → 201.3 ns 和 369.0 → 240.0 ns，方向相反。两成员也一快一慢，三成员两次候选均较快。查找基准包含活动表读锁和随机 ID 顺序，样本不足以把中位数变化单独归到位图或类型分派。可以确认的代价是每个升格组新增一次实际分配，紧凑数组在升格后不再占留驻额度。[索引探针](testdata/research/studies/mem_index/adaptive_index_test.go.in)
 
 两成员场景首轮少了 5 次刷出，排干却从 30.415 s 到 40.262 s。差值主要出现在最后一批返回前，进程 CPU 和后台提交累计时间也上升。固定输入、批量和额度，仅交换这一组的运行顺序。如果排干方向改变，首轮差值按本机波动保留。如果刷出下降能够复现但持续吞吐依然没有可靠收益，就保留直接页。
 
@@ -541,12 +478,12 @@ Go 1.26.5，Windows amd64，GOMAXPROCS=4，按直接页、紧凑页、紧凑页�
 
 两成员场景换序后仍少刷 5 次，整轮累计分配少约 0.09–0.12 GB，排干却慢了 4.5% 和 32.4%。不同顺序间，直接页的后台提交累计时间为 19.64 s 和 26.61 s，紧凑页为 25.27 s 和 27.42 s。首轮墙钟差值大于换序结果，无法用局部查找基准解释。可以确认的是该形状的节省还不足以改善排干。
 
-混合场景中，紧凑页减少的索引额度使封表接近正常阈值，分配和进程 CPU 都下降。快速填满的组则明确多分配一次，单对持续写入中这笔开销未压过其他成本。当前建议保留两档直接页作为通用实现，紧凑档作为有条件的原型。若现场确实在混合 ID 密度下因写入额度频繁产生小表，才值得用同样的排干和活跃查询口径单独验证。阈值附近的收益需要现场封表数据支持。[对照驱动](testdata/batchdiag/mem_index/adaptive_compare.py) · [紧凑页实现](testdata/batchdiag/mem_index/adaptive_page.go.in) · [完整数据](testdata/batchdiag/mem_index/adaptive-results.json)
+混合场景中，紧凑页减少的索引额度使封表接近正常阈值，分配和进程 CPU 都下降。快速填满的组则明确多分配一次，单对持续写入中这笔开销未压过其他成本。当前建议保留两档直接页作为通用实现，紧凑档作为有条件的原型。若现场确实在混合 ID 密度下因写入额度频繁产生小表，才值得用同样的排干和活跃查询口径单独验证。阈值附近的收益需要现场封表数据支持。[对照驱动](testdata/research/studies/mem_index/adaptive_compare.py) · [紧凑页实现](testdata/research/studies/mem_index/adaptive_page.go.in) · [完整数据](testdata/research/studies/mem_index/adaptive-results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-fa717a3 --phase micro
-python -B tsdbv2/testdata/batchdiag/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-e2e-fa717a3 --phase e2e
-python -B tsdbv2/testdata/batchdiag/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-pair-reverse --phase write --cases page-pair --reverse
+python -B tsdbv2/testdata/research/studies/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-fa717a3 --phase micro
+python -B tsdbv2/testdata/research/studies/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-e2e-fa717a3 --phase e2e
+python -B tsdbv2/testdata/research/studies/mem_index/adaptive_compare.py bin/audit/v2-adaptive-page-pair-reverse --phase write --cases page-pair --reverse
 ~~~
 
 ## 2026-12-08　高基数内存表索引的预算与原型
@@ -582,7 +519,7 @@ python -B tsdbv2/testdata/batchdiag/mem_index/adaptive_compare.py bin/audit/v2-a
 
 64 MiB 的两对排干吞吐分别约为 2.47 倍和 2.09 倍。GC 周期两对都是 84 → 38 次，额度峰值仍接近 64 MiB。累计分配减少约 56%，主要因为更少次封表就能消化相同输入。无额度、稀疏、低基数、实采各仅一对。无额度原版这一轮慢于上轮，稀疏的墙钟和 CPU 方向相反，实采墙钟增加约 12% 且进程 CPU 接近，因此只能保留实际观察值。
 
-第二对限额写入在排干计时外分别强制最终归并，退役旧数据区，关闭、压缩清单并重开。两版逐位回读各 2,000 万点。最终均为一个 475,716 B 的 QVP，SERIES 为 6,250,000 B，MANIFEST 为 17 B。整库 **6,725,733 B，即 0.3363 B/点**，实际分配 **6,729,752 B**。WAL 单列 20 B。这组数据的值和时间易压缩，整库比例与现场数据的压缩率无直接对应。最终归并本身由 2.752 s 到 0.760 s，此时原版与候选等待合并的输入区数量不同。两份独立库的查询 P99，四点 117 → 165 µs、千序列首次末值 143 → 151 µs、每条 80 点全范围读 88 → 93 µs。该组查询各跑一次。[整链路及终态数据](testdata/batchdiag/mem_index/results.json)
+第二对限额写入在排干计时外分别强制最终归并，退役旧数据区，关闭、压缩清单并重开。两版逐位回读各 2,000 万点。最终均为一个 475,716 B 的 QVP，SERIES 为 6,250,000 B，MANIFEST 为 17 B。整库 **6,725,733 B，即 0.3363 B/点**，实际分配 **6,729,752 B**。WAL 单列 20 B。这组数据的值和时间易压缩，整库比例与现场数据的压缩率无直接对应。最终归并本身由 2.752 s 到 0.760 s，此时原版与候选等待合并的输入区数量不同。两份独立库的查询 P99，四点 117 → 165 µs、千序列首次末值 143 → 151 µs、每条 80 点全范围读 88 → 93 µs。该组查询各跑一次。[整链路及终态数据](testdata/research/studies/mem_index/results.json)
 
 ### 顺序快路与同文件查询
 
@@ -610,15 +547,15 @@ python -B tsdbv2/testdata/batchdiag/mem_index/adaptive_compare.py bin/audit/v2-a
 
 现有约束下首选 **连续切片加 8 槽分页，刷出保留升序快路**。已排除靠 ID 跨度分配的全量向量，也没有理由只换排序而保留高基数的重复封表。页宽 8 在原有 96 B 新序列索引预留内，可把密集组的索引成本降到 20 B/条。页宽 4 对成对稀疏的局部页少占 32 B，但密集时为 32 B/条，绕回测试也多约 2.8 ms 构造有序索引。生产接入前仍将实采写入、实时活跃查询和压实后读作为验收项。后续优化在线合并另行评估合并输入量和读放大。
 
-原型通过 Go overlay 构建，具体索引和顺序快路的代码分别在模板和驱动中。复现使用上轮校验过的 BDG 面板。[索引原型](testdata/batchdiag/mem_index/index.go.in) · [对照驱动](testdata/batchdiag/mem_index/compare.py) · [实验结果](testdata/batchdiag/mem_index/results.json)
+原型通过 Go overlay 构建，具体索引和顺序快路的代码分别在模板和驱动中。复现使用上轮校验过的 BDG 面板。[索引原型](testdata/research/studies/mem_index/index.go.in) · [对照驱动](testdata/research/studies/mem_index/compare.py) · [实验结果](testdata/research/studies/mem_index/results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-20m-ad91413 --panel bin/audit/write-pprof-20m-139d581/field-20m.bin
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-pages-micro --micro
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-pages-ordered-micro --micro --ordered
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-pages-ordered-confirm --ordered --candidate-only --cases high-budget
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-pages-read --read-control --ordered
-python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-pages-read-25k --read-control --ordered --latest-count 25000
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-20m-ad91413 --panel bin/audit/write-pprof-20m-139d581/field-20m.bin
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-pages-micro --micro
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-pages-ordered-micro --micro --ordered
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-pages-ordered-confirm --ordered --candidate-only --cases high-budget
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-pages-read --read-control --ordered
+python -B tsdbv2/testdata/research/studies/mem_index/compare.py bin/audit/v2-index-pages-read-25k --read-control --ordered --latest-count 25000
 ~~~
 
 ## 2026-12-08　2,000 万点写入的 pprof 排查
@@ -672,22 +609,22 @@ python -B tsdbv2/testdata/batchdiag/mem_index/compare.py bin/audit/v2-index-page
 
 ### 复现
 
-用测试 overlay 将探针加入 engine 的测试包。CPU 由 Go 自带的 net/http/pprof Profile 处理器采样，请求在进程内执行，从开始采样后投喂，到最终 Sync 返回时取消。使用同一包的 Handler 获取 allocs、block、mutex，probe 在采样后重开抽查。无需启动服务或监听端口。原始 .pprof、测试二进制、平坦和累计报告按场景留在输出目录。[采集与实采面板准备](testdata/batchdiag/write_pprof/capture.py) · [探针](testdata/batchdiag/write_pprof/probe_test.go) · [汇总原始数值](testdata/batchdiag/write_pprof/results.json)
+用测试 overlay 将探针加入 engine 的测试包。CPU 由 Go 自带的 net/http/pprof Profile 处理器采样，请求在进程内执行，从开始采样后投喂，到最终 Sync 返回时取消。使用同一包的 Handler 获取 allocs、block、mutex，probe 在采样后重开抽查。无需启动服务或监听端口。原始 .pprof、测试二进制、平坦和累计报告按场景留在输出目录。[采集与实采面板准备](testdata/research/studies/write_pprof/capture.py) · [探针](testdata/research/studies/write_pprof/probe_test.go) · [汇总原始数值](testdata/research/studies/write_pprof/results.json)
 
 ~~~powershell
-python -B tsdbv2/testdata/batchdiag/write_pprof/capture.py bin/audit/write-pprof-20m-139d581
-python -B tsdbv2/testdata/batchdiag/write_pprof/capture.py bin/audit/write-pprof-20m-139d581-control --timing-only --cases high high-no-merge high-budget
-python -B tsdbv2/testdata/batchdiag/write_pprof/summarize.py bin/audit/write-pprof-20m-139d581 --controls bin/audit/write-pprof-20m-139d581-control
+python -B tsdbv2/testdata/research/studies/write_pprof/capture.py bin/audit/write-pprof-20m-139d581
+python -B tsdbv2/testdata/research/studies/write_pprof/capture.py bin/audit/write-pprof-20m-139d581-control --timing-only --cases high high-no-merge high-budget
+python -B tsdbv2/testdata/research/studies/write_pprof/summarize.py bin/audit/write-pprof-20m-139d581 --controls bin/audit/write-pprof-20m-139d581-control
 go tool pprof -list='memSeries\).sorted' bin/audit/write-pprof-20m-139d581/write-profile.test.exe bin/audit/write-pprof-20m-139d581/high-budget/cpu.pprof
 ~~~
 
 ## 写入内存和架构收敛
 
-V2 的优先问题回到写入内存难以评估、高基数吞吐下降。源码核算和实际探针确认三个预算缺口。每序列短行槽位按实际容量计明显高于现有封存记账。旧读者在刷出完成后还可能持有内存表。回放能在 4 MiB 封存阈值下恢复出约 20 MiB 的单张活动表。跨分区对照表明，按序列建立全量范围索引会在高基数迟到输入上增大工作内存。限制同时处理的分区数可压低容量，代价是增加扫描和排序。候选方案从统一写入额度和复用刷出空间开始，再压缩短序列固定状态。实际读数、反例、口径和复跑方法见[核算与实验记录](testdata/batchdiag/write_budget/README.md)。
+V2 的优先问题回到写入内存难以评估、高基数吞吐下降。源码核算和实际探针确认三个预算缺口。每序列短行槽位按实际容量计明显高于现有封存记账。旧读者在刷出完成后还可能持有内存表。回放能在 4 MiB 封存阈值下恢复出约 20 MiB 的单张活动表。跨分区对照表明，按序列建立全量范围索引会在高基数迟到输入上增大工作内存。限制同时处理的分区数可压低容量，代价是增加扫描和排序。候选方案从统一写入额度和复用刷出空间开始，再压缩短序列固定状态。实际读数、反例、口径和复跑方法见[核算与实验记录](testdata/research/studies/write_budget/README.md)。
 
-单表第一步已实现。独立浮点表可以用 `WriteBufferBytes` 控制接入、WAL 工作区和内存表的预留额度，旧快照释放后才归还。恢复按完整帧受相同额度控制。高基数对照发现已有提交进行中时，继续因预算压力封表会产生过多小提交。修正后，32 MiB 额度在 10 万序列、120 万点的两轮对照中从 113–116 次提交收敛至 25 次，后台在线合并从三次降至零次。充足额度和关闭额度的对照均为 16 次提交。持续吞吐及阶段边界见[单表验收](testdata/batchdiag/write_budget/README.md#排干结果)。
+单表第一步已实现。独立浮点表可以用 `WriteBufferBytes` 控制接入、WAL 工作区和内存表的预留额度，旧快照释放后才归还。恢复按完整帧受相同额度控制。高基数对照发现已有提交进行中时，继续因预算压力封表会产生过多小提交。修正后，32 MiB 额度在 10 万序列、120 万点的两轮对照中从 113–116 次提交收敛至 25 次，后台在线合并从三次降至零次。充足额度和关闭额度的对照均为 16 次提交。持续吞吐及阶段边界见[单表验收](testdata/research/studies/write_budget/README.md#排干结果)。
 
-第二项针对短序列重复预留。新版本按已分配槽块计入前四行，溢出数组及读者可能看到的旧数组仍占额度。在相同 32 MiB、十万序列和 120 万点下，提交由两次 25 降为 16、17，四轮重开抽查结果一致。两对排干都更快，旧版墙钟波动较大。详细计量、算式与反例见[按槽位容量结算](testdata/batchdiag/write_budget/README.md#按短序列的实际槽位容量结算)。
+第二项针对短序列重复预留。新版本按已分配槽块计入前四行，溢出数组及读者可能看到的旧数组仍占额度。在相同 32 MiB、十万序列和 120 万点下，提交由两次 25 降为 16、17，四轮重开抽查结果一致。两对排干都更快，旧版墙钟波动较大。详细计量、算式与反例见[按槽位容量结算](testdata/research/studies/write_budget/README.md#按短序列的实际槽位容量结算)。
 
 ### 提交发布顺序收拢
 
@@ -729,11 +666,11 @@ V2 全量回归通过，覆盖清单提交各阶段崩溃、过期与刷出并�
 
 希望一个分区积累了历史数据后，写下一百万个点仍主要为新增数据付费，已稳定的历史尽量少重编，前台很少被后台压实拖住。写入以相同持久化条件下能持续确认的数据量衡量，同时记录 API 接收、查询可见和刷出完成三个时刻。
 
-第二个目标是紧凑、易迁移的整库。全部可见点刷出，完成最终压实、清理旧文件后，合计所有数据文件、SERIES、MANIFEST 及其他必需文件的长度，另列实际分配字节。WAL 和运行时旧代单列。第三个目标是让四点查询少解无关行，控制千序列首次末值的长尾及长范围读取量。每个来源与自身基线比较。季度电表的 2.40 B/点是一个已知参照，各现场的精度、采样规律和基数会不同。[最终整库口径与现场比较](testdata/batchdiag/archive_profile/README.md) · [查询与重编基线](testdata/batchdiag/frame_cost/RESULTS.md)
+第二个目标是紧凑、易迁移的整库。全部可见点刷出，完成最终压实、清理旧文件后，合计所有数据文件、SERIES、MANIFEST 及其他必需文件的长度，另列实际分配字节。WAL 和运行时旧代单列。第三个目标是让四点查询少解无关行，控制千序列首次末值的长尾及长范围读取量。每个来源与自身基线比较。季度电表的 2.40 B/点是一个已知参照，各现场的精度、采样规律和基数会不同。[最终整库口径与现场比较](testdata/research/studies/archive_profile/README.md) · [查询与重编基线](testdata/research/studies/frame_cost/RESULTS.md)
 
 ## 2026-12-07　为什么从压实选区转向写入等待
 
-季度电表 317.7 万点的一次对照中，原型按预测少重编 1,062,023 个旧点。写入经过时间却从 1.957 s 到 2.168 s，控制封存边界的区间从 1.531 s 到 1.769 s。最终整库完全相同，统一压实前长范围读取字节增加 74.5%。这条选区规则已停止。下一问题是正常自动封存时，写入者究竟在等摄入工作线程发布新点，还是已经封存的内存表堵住了刷出队列。[该次预测、原件和结论](testdata/batchdiag/merge_schedule/RESULTS.md)
+季度电表 317.7 万点的一次对照中，原型按预测少重编 1,062,023 个旧点。写入经过时间却从 1.957 s 到 2.168 s，控制封存边界的区间从 1.531 s 到 1.769 s。最终整库完全相同，统一压实前长范围读取字节增加 74.5%。这条选区规则已停止。下一问题是正常自动封存时，写入者究竟在等摄入工作线程发布新点，还是已经封存的内存表堵住了刷出队列。[该次预测、原件和结论](testdata/research/studies/merge_schedule/RESULTS.md)
 
 ### 测量前的推断与判据
 
@@ -742,11 +679,11 @@ V2 全量回归通过，覆盖清单提交各阶段崩溃、过期与刷出并�
 3. 先预测在这个负载上，写入方等摄入队列腾位的时间多于工作线程直接等封存队列空位。为区分两者，只跑一次现行 V2。沿用此前的 31 天分区、批量 512、单写者、Synced，使用引擎的 32 MiB、120 秒自动封存和 MaxParts=32。记录直接进入条件等待的区间，与同一时钟上的构帧及内存追加、WAL 追加和内存发布取交集。生产默认分区是 1 小时，结果的适用条件包括这里显式选择的 31 天分区。[配置默认值](internal/engine/options.go)
 4. 如果封存背压占据主要等待，继续沿后台刷出和持久化定位。如果主要等待落在摄入工作线程，则估计各阶段可优化的时间预算。如果大部分等待都对不上已测阶段，保留未归因时间。从单轮观察给出工作量与理想上限，改动前评估是否足以影响持续写入。到结果能区分这些情况就停，从这里转向实现前再讨论。
 
-源文件校验后，在启动引擎前从该年数据得到 1,552 条序列、13,255,006 点、8,760 个非空小时，跨 13 个 31 天分区。由记账方式与 2,048 点摄入块上限，每次按大小封存落在 2,087,840 至 2,099,199 行之间。上下界都推出 6 次自动封存，另有一次收尾刷出、零次在线合并。若封存按表龄提前触发，须重新核对这个预测。[样本准备与计算](testdata/batchdiag/ingest_waits/panel.py)
+源文件校验后，在启动引擎前从该年数据得到 1,552 条序列、13,255,006 点、8,760 个非空小时，跨 13 个 31 天分区。由记账方式与 2,048 点摄入块上限，每次按大小封存落在 2,087,840 至 2,099,199 行之间。上下界都推出 6 次自动封存，另有一次收尾刷出、零次在线合并。若封存按表龄提前触发，须重新核对这个预测。[样本准备与计算](testdata/research/studies/ingest_waits/panel.py)
 
 ### 实验结果
 
-在基线 `505ea71` 上只做了一次实采回放。6 次按大小自动封存每次实际含 2,088,448 至 2,089,984 行，收尾时余 718,686 行。7 次刷出提交生成 19 个数据区，在线合并 0 次。工作线程在封存队列等待空位 **0 次**。后台提交累计用时 1.542 s，其中 1.364 s 与前台连续提交批次重合。[实测汇总](testdata/batchdiag/ingest_waits/receipt.json)
+在基线 `505ea71` 上只做了一次实采回放。6 次按大小自动封存每次实际含 2,088,448 至 2,089,984 行，收尾时余 718,686 行。7 次刷出提交生成 19 个数据区，在线合并 0 次。工作线程在封存队列等待空位 **0 次**。后台提交累计用时 1.542 s，其中 1.364 s 与前台连续提交批次重合。[实测汇总](testdata/research/studies/ingest_waits/receipt.json)
 
 | 同一写入过程的时间边界 | 经过时间 | 对应吞吐 |
 |---|---:|---:|
@@ -756,7 +693,7 @@ V2 全量回归通过，覆盖清单提交各阶段崩溃、过期与刷出并�
 | 最后一次 Sync | 6.392 ms | |
 | 首批开始到 Flush、Sync 均完成 | **2.277 s** | **582.1 万点/s** |
 
-25,889 次 WriteBatch 中，6,368 次因摄入队列满而进入条件等待。等待累计 1,405.5 ms。用工作线程取走待处理块的时刻切开，有 **1,091.5 ms** 期间队列确实没有空位，另有 **313.9 ms** 落在已有空位到写线程重新得到锁并退出等待之间。后者包含唤醒、调度和重新取得锁。以下按真正没有空位的 1,091.5 ms 计算占比，时间按区间交集归类。[队列观测位置](testdata/batchdiag/ingest_waits/overlay.py) · [区间核算](testdata/batchdiag/ingest_waits/summarize.py)
+25,889 次 WriteBatch 中，6,368 次因摄入队列满而进入条件等待。等待累计 1,405.5 ms。用工作线程取走待处理块的时刻切开，有 **1,091.5 ms** 期间队列确实没有空位，另有 **313.9 ms** 落在已有空位到写线程重新得到锁并退出等待之间。后者包含唤醒、调度和重新取得锁。以下按真正没有空位的 1,091.5 ms 计算占比，时间按区间交集归类。[队列观测位置](testdata/research/studies/ingest_waits/overlay.py) · [区间核算](testdata/research/studies/ingest_waits/summarize.py)
 
 | 尚无空位期间工作线程正在做什么 | 与等待重合 | 占比 |
 |---|---:|---:|
@@ -767,15 +704,15 @@ V2 全量回归通过，覆盖清单提交各阶段崩溃、过期与刷出并�
 | 自动封存内存表 | 0.117 ms | 0.01% |
 | 其余未归因时间 | 49.7 ms | 4.6% |
 
-按 6 次自然封存切成 7 个写入窗口，每一段都是“内存行与 WAL 构帧”占比最高，占 42.9% 至 68.4%。在 WAL 追加重合的 321.3 ms 中，313.8 ms 位于文件 Write 调用内，等待 WAL 互斥锁的调用区间为 0.99 ms。整个回放共 6,490 次 WAL 文件写，累计 138,228,100 B。分组同步由另一条路径执行，时间交集也包含线程被抢占的时间。[逐窗口和 WAL 子阶段数据](testdata/batchdiag/ingest_waits/receipt.json) · [同步路径](internal/wal/wal_sync.go)
+按 6 次自然封存切成 7 个写入窗口，每一段都是“内存行与 WAL 构帧”占比最高，占 42.9% 至 68.4%。在 WAL 追加重合的 321.3 ms 中，313.8 ms 位于文件 Write 调用内，等待 WAL 互斥锁的调用区间为 0.99 ms。整个回放共 6,490 次 WAL 文件写，累计 138,228,100 B。分组同步由另一条路径执行，时间交集也包含线程被抢占的时间。[逐窗口和 WAL 子阶段数据](testdata/research/studies/ingest_waits/receipt.json) · [同步路径](internal/wal/wal_sync.go)
 
-计时结束后，每个分区都通过最终归并，回收旧文件并压缩清单。重开后从 API 校验了全部 13,255,006 个时间戳和值，浮点值逐位相同。最终 13 个 QVP 共 37,686,217 B，SERIES 为 49,460 B，MANIFEST 为 52 B。**整库 37,735,729 B，即 2.847 B/点**，文件系统实际分配 37,761,080 B。最终 WAL 为 20 B，已单列。2017 与上一轮 2016 一季度包含不同观测，两个大小不用于判断压缩率变动。[终态检查](testdata/batchdiag/ingest_waits/probe_test.go) · [文件计量](testdata/batchdiag/ingest_waits/receipt.json)
+计时结束后，每个分区都通过最终归并，回收旧文件并压缩清单。重开后从 API 校验了全部 13,255,006 个时间戳和值，浮点值逐位相同。最终 13 个 QVP 共 37,686,217 B，SERIES 为 49,460 B，MANIFEST 为 52 B。**整库 37,735,729 B，即 2.847 B/点**，文件系统实际分配 37,761,080 B。最终 WAL 为 20 B，已单列。2017 与上一轮 2016 一季度包含不同观测，两个大小不用于判断压缩率变动。[终态检查](testdata/research/studies/ingest_waits/probe_test.go) · [文件计量](testdata/research/studies/ingest_waits/receipt.json)
 
 ### 这次能判断什么
 
 这个样本中，消除“工作线程等刷出队列空位”能直接节省的等待为零，在线合并也没有发生。优化后台刷出仍可能影响收尾的 177 ms 或 CPU、磁盘争用。此前固定封存的两轮只保留了合计时间，本轮无法还原当时多出的 238 ms 来自哪一项。
 
-本次是 Windows x64、Go 1.26.5、GOMAXPROCS=4 下的单写者连续回放。逐块放置时钟观测，绝对吞吐仅作本轮基线。31 天分区共 13 个，若用默认的 1 小时分区，此输入会触及 8,760 个分区。按本轮接收速度连续写，后台仅有 2.093 s / 8,760 ≈ **239 µs/分区** 的平均总预算。每个非空分区至少写一次 QVP，本轮的 Synced 模式还要同步文件。如果仅写文件和同步就超过这个预算，刷出在持续写入时就赶不上前台。这个数字由工作量推得，小时分区的实际耗时尚未测量。这轮也没有并发查询，不据此估计线上查询长尾。[文件追加和同步](internal/qvp/archive/store.go) · [原始事件](testdata/batchdiag/ingest_waits/trace.json.gz)
+本次是 Windows x64、Go 1.26.5、GOMAXPROCS=4 下的单写者连续回放。逐块放置时钟观测，绝对吞吐仅作本轮基线。31 天分区共 13 个，若用默认的 1 小时分区，此输入会触及 8,760 个分区。按本轮接收速度连续写，后台仅有 2.093 s / 8,760 ≈ **239 µs/分区** 的平均总预算。每个非空分区至少写一次 QVP，本轮的 Synced 模式还要同步文件。如果仅写文件和同步就超过这个预算，刷出在持续写入时就赶不上前台。这个数字由工作量推得，小时分区的实际耗时尚未测量。这轮也没有并发查询，不据此估计线上查询长尾。[文件追加和同步](internal/qvp/archive/store.go) · [原始事件](testdata/research/studies/ingest_waits/trace.json.gz)
 
 ### 下一项待评估
 
@@ -785,12 +722,12 @@ V2 全量回归通过，覆盖清单提交各阶段崩溃、过期与刷出并�
 
 ### 复核与复现
 
-第一条命令只从入库的原始事件重算结果，不启动引擎。后两条用于重新准备相同源文件的 2017 面板并运行一次连续回放，输出到本机忽略目录。准备脚本核对已归档源文件 SHA-256，驱动在写入前再次核对面板 SHA-256。[源文件位置和版本](testdata/batchdiag/archive_profile/field_series.py) · [回放驱动](testdata/batchdiag/ingest_waits/replay.py)
+第一条命令只从入库的原始事件重算结果，不启动引擎。后两条用于重新准备相同源文件的 2017 面板并运行一次连续回放，输出到本机忽略目录。准备脚本核对已归档源文件 SHA-256，驱动在写入前再次核对面板 SHA-256。[源文件位置和版本](testdata/research/studies/archive_profile/field_series.py) · [回放驱动](testdata/research/studies/ingest_waits/replay.py)
 
 ```powershell
-python -B tsdbv2/testdata/batchdiag/ingest_waits/summarize.py
-python -B tsdbv2/testdata/batchdiag/ingest_waits/panel.py
-python -B tsdbv2/testdata/batchdiag/ingest_waits/replay.py
+python -B tsdbv2/testdata/research/studies/ingest_waits/summarize.py
+python -B tsdbv2/testdata/research/studies/ingest_waits/panel.py
+python -B tsdbv2/testdata/research/studies/ingest_waits/replay.py
 ```
 
 ## 2026-12-07　用 CPU profile 拆分写入工作线程
@@ -803,7 +740,7 @@ python -B tsdbv2/testdata/batchdiag/ingest_waits/replay.py
 
 ### CPU 花在哪里
 
-四个窗口共有 1,622 个全进程样本，折合 16.22 CPU 秒，Windows 的进程内核态与用户态计时合计 16.078 s。多个线程可同时用 CPU。按调用栈互斥归类，后台刷出线程占 513 个样本（31.6%），摄入工作线程中 `appendBatch` 占 477 个（29.4%），同一线程的其余工作占 179 个（11.0%），前台 `WriteBatch` 占 212 个（13.1%），其余 241 个（14.9%）。后台刷出消耗 CPU，与上轮前台等封存队列空位为零可以同时成立。[采样边界](testdata/batchdiag/ingest_cpu/profile_test.go) · [进程计时与输入指纹](testdata/batchdiag/ingest_cpu/capture.json)
+四个窗口共有 1,622 个全进程样本，折合 16.22 CPU 秒，Windows 的进程内核态与用户态计时合计 16.078 s。多个线程可同时用 CPU。按调用栈互斥归类，后台刷出线程占 513 个样本（31.6%），摄入工作线程中 `appendBatch` 占 477 个（29.4%），同一线程的其余工作占 179 个（11.0%），前台 `WriteBatch` 占 212 个（13.1%），其余 241 个（14.9%）。后台刷出消耗 CPU，与上轮前台等封存队列空位为零可以同时成立。[采样边界](testdata/research/studies/ingest_cpu/profile_test.go) · [进程计时与输入指纹](testdata/research/studies/ingest_cpu/capture.json)
 
 | `appendBatch` 内的源码调用点 | 窗口 1 | 窗口 2 | 窗口 3 | 窗口 4 | 合计 | 函数内占比 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -812,13 +749,13 @@ python -B tsdbv2/testdata/batchdiag/ingest_waits/replay.py
 | 共用循环、精度处理和其他 | 6 | 8 | 6 | 7 | 27 | 5.7% |
 | 合计 | 119 | 124 | 116 | 118 | 477 | 100% |
 
-内存表的 384 个样本中，比较上一时间戳的源码行占 289 个，相邻非空检查占 3 个，查找序列缓冲占 35 个，追加内存行占 46 个，登记本块触及的序列占 11 个。WAL 侧有 55 个在逐点成帧调用点，11 个在拼帧与校验调用点。四个窗口的排序一致，两项测前预测均符合。用原生 `pprof -list` 交叉核对，函数累计 477 个样本，比较所在行 289 个。累计样本已经包含子函数。[逐栈计数与分组](testdata/batchdiag/ingest_cpu/summarize.py) · [写入循环](internal/engine/write.go)
+内存表的 384 个样本中，比较上一时间戳的源码行占 289 个，相邻非空检查占 3 个，查找序列缓冲占 35 个，追加内存行占 46 个，登记本块触及的序列占 11 个。WAL 侧有 55 个在逐点成帧调用点，11 个在拼帧与校验调用点。四个窗口的排序一致，两项测前预测均符合。用原生 `pprof -list` 交叉核对，函数累计 477 个样本，比较所在行 289 个。累计样本已经包含子函数。[逐栈计数与分组](testdata/research/studies/ingest_cpu/summarize.py) · [写入循环](internal/engine/write.go)
 
 ### 比较操作为何值得继续查
 
-CPU 样本给出采样时的指令位置。按同一构建配置重新编译，仅查看机器码，将 ASLR 加载地址换算为模块内偏移核对。比较所在行的 289 个直接样本中，有 285 个停在 `0x266fdf` 的 `NOPL`。它前一条指令从该序列行数组尾部载入上一个时间戳，后一条才比较寄存器。该现象支持检验“读到另一处内存里的上一时间戳形成依赖”这一解释。缓存未命中次数和删除这次取数后的速度仍需实验证实。[指令、样本指纹与各窗口结果](testdata/batchdiag/ingest_cpu/capture.json) · [源码及未优化掉的顺序检查](internal/engine/write.go)
+CPU 样本给出采样时的指令位置。按同一构建配置重新编译，仅查看机器码，将 ASLR 加载地址换算为模块内偏移核对。比较所在行的 289 个直接样本中，有 285 个停在 `0x266fdf` 的 `NOPL`。它前一条指令从该序列行数组尾部载入上一个时间戳，后一条才比较寄存器。该现象支持检验“读到另一处内存里的上一时间戳形成依赖”这一解释。缓存未命中次数和删除这次取数后的速度仍需实验证实。[指令、样本指纹与各窗口结果](testdata/research/studies/ingest_cpu/capture.json) · [源码及未优化掉的顺序检查](internal/engine/write.go)
 
-四窗分别写入并逐点回读 13,255,006 个时间戳和值，均经历 7 次刷出、0 次在线合并。完整压实后整库均为 **37,735,729 B，2.847 B/点**，WAL 单列为 20 B。带采样的写入耗时为 2.004 至 2.115 s，本项只验证热点归因。[采样原件 1](testdata/batchdiag/ingest_cpu/window-1.pprof) · [原件 2](testdata/batchdiag/ingest_cpu/window-2.pprof) · [原件 3](testdata/batchdiag/ingest_cpu/window-3.pprof) · [原件 4](testdata/batchdiag/ingest_cpu/window-4.pprof)
+四窗分别写入并逐点回读 13,255,006 个时间戳和值，均经历 7 次刷出、0 次在线合并。完整压实后整库均为 **37,735,729 B，2.847 B/点**，WAL 单列为 20 B。带采样的写入耗时为 2.004 至 2.115 s，本项只验证热点归因。[采样原件 1](testdata/research/studies/ingest_cpu/window-1.pprof) · [原件 2](testdata/research/studies/ingest_cpu/window-2.pprof) · [原件 3](testdata/research/studies/ingest_cpu/window-3.pprof) · [原件 4](testdata/research/studies/ingest_cpu/window-4.pprof)
 
 ### 待评估的单变量原型
 
@@ -828,12 +765,12 @@ CPU 样本给出采样时的指令位置。按同一构建配置重新编译，�
 
 ### 如何查看这批 CPU 样本
 
-从仓库根目录运行。第一条选取同一配置的四个原始窗口。按源码行看 `appendBatch` 使用 `-list`，要看调用图可换成 `-http=127.0.0.1:0`。最后一条只用原始 profile 重算互斥统计，无需重跑引擎。[复现实采驱动](testdata/batchdiag/ingest_cpu/capture.py)
+从仓库根目录运行。第一条选取同一配置的四个原始窗口。按源码行看 `appendBatch` 使用 `-list`，要看调用图可换成 `-http=127.0.0.1:0`。最后一条只用原始 profile 重算互斥统计，无需重跑引擎。[复现实采驱动](testdata/research/studies/ingest_cpu/capture.py)
 
 ```powershell
-$cpuProfiles = (Get-ChildItem 'tsdbv2/testdata/batchdiag/ingest_cpu/window-*.pprof').FullName
+$cpuProfiles = (Get-ChildItem 'tsdbv2/testdata/research/studies/ingest_cpu/window-*.pprof').FullName
 go tool pprof -sample_index=samples -list=appendBatch @cpuProfiles
-python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
+python -B tsdbv2/testdata/research/studies/ingest_cpu/summarize.py
 ```
 
 ## 2026-12-07　缓存每条序列最近追加的时间戳
@@ -848,7 +785,7 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
 
 ### 实测与取舍
 
-**保留现行 V2 写路径。** 真实交错写入中，缓存最近时间戳让追加循环在四对中的三对缩短，但含刷出和同步的吞吐两胜两负。连续写一个标签时，原型在三对中降低了吞吐。按测前判据，没有依据为所有活动序列增加这次写操作。[16 次独立回放的原始结果](testdata/batchdiag/last_timestamp/measurements.json) · [实际对照的改动](testdata/batchdiag/last_timestamp/candidate.patch)
+**保留现行 V2 写路径。** 真实交错写入中，缓存最近时间戳让追加循环在四对中的三对缩短，但含刷出和同步的吞吐两胜两负。连续写一个标签时，原型在三对中降低了吞吐。按测前判据，没有依据为所有活动序列增加这次写操作。[16 次独立回放的原始结果](testdata/research/studies/last_timestamp/measurements.json) · [实际对照的改动](testdata/research/studies/last_timestamp/candidate.patch)
 
 每行依次列现行 V2 / 原型，时间单位为秒。持续写入从第一次 WriteBatch 到最后 Flush、Sync 都完成。吞吐变化按同一对的「现行耗时 ÷ 原型耗时 − 1」计算。追加循环计工作线程在维护内存行和构造 WAL 帧上的经过时间，进程 CPU 则累加所有线程，两列会与前台写入、后台刷出重叠。使用 Windows/amd64、Go 1.26.5、GOMAXPROCS=4、单写者。每次另起进程和新库。
 
@@ -865,18 +802,18 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
 
 交错第 1 对最能检验测前推断。追加循环省了 **92 ms**，但前台提交完最后一批晚了 34 ms，随后到 Flush、Sync 完成又多用 64 ms，端到端吞吐下降 5.4%。第 3 对账面收益最大，现行版最后一批返回后还用 **2.218 s**，原型用 **0.186 s**。仅这个收尾区间就相差 **2.032 s**，约占两次总耗时差的 48%。16 次都只有 7 次刷出、0 次在线合并。现有计时没有把这个慢窗口拆到具体的编码、磁盘或调度事件。四对交错吞吐变化的中位数虽为 +25.4%，用它预测生产收益会掩盖前两对的退化。
 
-单序列四对的吞吐变化中位数为 **−18.8%**，追加循环与端到端在每对中变化同向。这种访问顺序下，上一行通常是刚写过的，原型却仍需逐点写字段，还改变了缓冲槽的内存布局。本次没有采集硬件缓存未命中次数，无法把退化归因到其中一项。对照人为把不同电表的值串到同一个标签上，因此仅在该负载内比较两个实现的写入、大小和查询。[负载构造与测量](testdata/batchdiag/last_timestamp/study_test.go)
+单序列四对的吞吐变化中位数为 **−18.8%**，追加循环与端到端在每对中变化同向。这种访问顺序下，上一行通常是刚写过的，原型却仍需逐点写字段，还改变了缓冲槽的内存布局。本次没有采集硬件缓存未命中次数，无法把退化归因到其中一项。对照人为把不同电表的值串到同一个标签上，因此仅在该负载内比较两个实现的写入、大小和查询。[负载构造与测量](testdata/research/studies/last_timestamp/study_test.go)
 
 ### 压实整库、查询和内存
 
-每次把 13 个分区全部走过最终归并、回收旧代、压缩 MANIFEST 后重新打开，逐点核对 13,255,006 个时间戳和浮点位模式。相同负载的八次结果连文件名与内容的 SHA-256 汇总也完全相同。两个口径都计入 13 个 QVP、SERIES 和 MANIFEST，WAL 单列。[逐文件计量方法](testdata/batchdiag/archive_profile/run.py)
+每次把 13 个分区全部走过最终归并、回收旧代、压缩 MANIFEST 后重新打开，逐点核对 13,255,006 个时间戳和浮点位模式。相同负载的八次结果连文件名与内容的 SHA-256 汇总也完全相同。两个口径都计入 13 个 QVP、SERIES 和 MANIFEST，WAL 单列。[逐文件计量方法](testdata/research/studies/archive_profile/run.py)
 
 | 负载 | QVP 合计 B | SERIES B | MANIFEST B | 最终整库 B | B/点 | 实际分配 B | 另列 WAL B |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1,552 条实采交错 | 37,686,217 | 49,460 | 52 | **37,735,729** | 2.847 | 37,761,080 | 20 |
 | 单序列连续对照 | 50,654,795 | 18 | 52 | **50,654,865** | 3.822 | 50,675,792 | 20 |
 
-下表是每个版本四次测量的中位数。每种查询各自重新打开数据库，以空的 4 MiB 引擎缓存起步，保留操作系统文件缓存。总耗时逐次累加 API 调用，P99 按单个请求统计。帧数及文件读取字节是在引擎缓存下方、系统缓存上方实测，同一负载同一查询的八次计数完全相同。千序列末值中，每个标签只访问一次。[查询及校验代码](testdata/batchdiag/clock_steps/read_test.go.in)
+下表是每个版本四次测量的中位数。每种查询各自重新打开数据库，以空的 4 MiB 引擎缓存起步，保留操作系统文件缓存。总耗时逐次累加 API 调用，P99 按单个请求统计。帧数及文件读取字节是在引擎缓存下方、系统缓存上方实测，同一负载同一查询的八次计数完全相同。千序列末值中，每个标签只访问一次。[查询及校验代码](testdata/research/studies/clock_steps/read_test.go.in)
 
 | 负载及查询 | 请求 / 返回行 | 总耗时 ms，现行 / 原型 | 单请求 P99 ms，现行 / 原型 | 读帧数 | 文件读取 B |
 |---|---:|---:|---:|---:|---:|
@@ -889,7 +826,7 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
 
 实采千序列末值的单请求最大耗时，现行版四次落在 **0.906–2.217 ms**，原型落在 **0.796–2.508 ms**。查询计时有升有降。归档路径没有访问写线程的时间戳字段，文件、返回行和解压量也一致，暂不能把计时差归功于该字段。本轮覆盖压实后查询，未测边写边查。
 
-单独构造十万条各含一个点的活动序列，预先分配相同的序列对象，再按现行分配路径建立内存表。下表为 GC 后存活堆的增量。每槽多 8 B，常用的 128 槽整块从 25,600 B 增至 26,624 B，在本机 Go 分配器中同落入 27,264 B 的规格。这个结论限于本次分配方式和工具链。[槽分配代码](internal/memtable/index.go) · [堆测量](testdata/batchdiag/last_timestamp/study_test.go)
+单独构造十万条各含一个点的活动序列，预先分配相同的序列对象，再按现行分配路径建立内存表。下表为 GC 后存活堆的增量。每槽多 8 B，常用的 128 槽整块从 25,600 B 增至 26,624 B，在本机 Go 分配器中同落入 27,264 B 的规格。这个结论限于本次分配方式和工具链。[槽分配代码](internal/memtable/index.go) · [堆测量](testdata/research/studies/last_timestamp/study_test.go)
 
 | 十万活动序列 | 缓冲结构 B | 含四行预留的槽 B | 已分配槽数 | 存活堆增量 B |
 |---|---:|---:|---:|---:|
@@ -898,19 +835,19 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/summarize.py
 
 ### 回归、复现及下一项待评估的问题
 
-两个构建各通过七组回归。新增用例先同步序列目录和 WAL，在数据尚未刷成分区文件时模拟中断，重开后立即向同一缓冲写迟到点及重复点。它也覆盖乱序后时间再次上升但仍低于历史最大值、时间戳为零、跨封存同时间覆盖和二次重开的情况，同时检查范围、末值和内部有序段边界。[重放与在线写入交接回归](testdata/batchdiag/last_timestamp/invariants_test.go) · [全部用例及执行顺序](testdata/batchdiag/last_timestamp/run_study.py)
+两个构建各通过七组回归。新增用例先同步序列目录和 WAL，在数据尚未刷成分区文件时模拟中断，重开后立即向同一缓冲写迟到点及重复点。它也覆盖乱序后时间再次上升但仍低于历史最大值、时间戳为零、跨封存同时间覆盖和二次重开的情况，同时检查范围、末值和内部有序段边界。[重放与在线写入交接回归](testdata/research/studies/last_timestamp/invariants_test.go) · [全部用例及执行顺序](testdata/research/studies/last_timestamp/run_study.py)
 
-在仓库根目录运行以下命令可复现对照。输入沿用[2017 电表准备脚本及来源](testdata/batchdiag/ingest_waits/panel.py)，驱动校验面板指纹。输出路径需为新文件。
+在仓库根目录运行以下命令可复现对照。输入沿用[2017 电表准备脚本及来源](testdata/research/studies/ingest_waits/panel.py)，驱动校验面板指纹。输出路径需为新文件。
 
 ```powershell
-python -B tsdbv2/testdata/batchdiag/last_timestamp/run_study.py --input bin/audit/v2spike/ingest-waits/bdg-2017.bin --output bin/audit/v2spike/ingest-waits/last-timestamp-replay.json
+python -B tsdbv2/testdata/research/studies/last_timestamp/run_study.py --input bin/audit/v2spike/ingest-waits/bdg-2017.bin --output bin/audit/v2spike/ingest-waits/last-timestamp-replay.json
 ```
 
 **建议下一项只定位现行 V2 收尾偶发的秒级等待。** 同一实采数据、同一现行版本，四次从最后一批返回到持久化完成分别为 159、154、2,218、192 ms。先沿用现有刷出时间线，对齐最后一批发布、最后一次后台提交和最终 Sync，再区分编码、数据文件与清单的持久化。若某阶段确实占据慢窗口，才值得围绕它讨论优化。如果只捕获到正常窗口，就记录观测边界，保持当前实现。理想结果是解释持续写入何时被收尾拖慢，并确定可以省下的时间。这一步供评估。[Flush 的等待边界](internal/engine/flush.go) · [提交步骤](internal/engine/commit.go) · [已有刷出时段观测](internal/engine/flushtiming.go)
 
 ## 2026-12-07　最后一批写入到持久化的等待
 
-上轮现行 V2 的慢窗口为 2,218.485 ms，记录只含最后一批 WriteBatch 返回和 Flush、Sync 都完成的时刻。另一份已有实采时间线可以还原一次正常收尾，合计 184.074 ms。前台等此前批次发布用 0.400 ms，封存用 0.008 ms，等刷出用 177.275 ms，最后 Sync 用 6.392 ms。从最后一批返回算，第六次后台提交还占了 98.181 ms，第七次占 79.494 ms。只看最后一张表会漏掉仍在处理的前一张。[原有时间线](testdata/batchdiag/ingest_waits/trace.json.gz) · [原有四次现行 V2 测量](testdata/batchdiag/last_timestamp/measurements.json)
+上轮现行 V2 的慢窗口为 2,218.485 ms，记录只含最后一批 WriteBatch 返回和 Flush、Sync 都完成的时刻。另一份已有实采时间线可以还原一次正常收尾，合计 184.074 ms。前台等此前批次发布用 0.400 ms，封存用 0.008 ms，等刷出用 177.275 ms，最后 Sync 用 6.392 ms。从最后一批返回算，第六次后台提交还占了 98.181 ms，第七次占 79.494 ms。只看最后一张表会漏掉仍在处理的前一张。[原有时间线](testdata/research/studies/ingest_waits/trace.json.gz) · [原有四次现行 V2 测量](testdata/research/studies/last_timestamp/measurements.json)
 
 **测前判断。** 这批数据的大小足以使六张内存表自动封存，还剩约 72 万点随手动 Flush 提交。工作线程发布已接收的点，后台刷出线程按顺序提交各张表。预计常态下最大的前台等待是已封存表完成提交。如果再次出现秒级收尾，先检查前一张表是否还在处理，再看当前表的阶段。若时间主要落在等待发布、封存或最终 Sync，便推翻“慢在等后台提交”的解释。若提交占主导，还需区分生成编码数据、追加分区文件并同步、发布清单和回收 WAL。经过时间可以定位在哪个调用中等待，单凭它无法判定 CPU、介质或操作系统调度的物理原因。[刷出队列](internal/engine/flush.go) · [数据和清单提交顺序](internal/engine/commit.go)
 
@@ -918,7 +855,7 @@ python -B tsdbv2/testdata/batchdiag/last_timestamp/run_study.py --input bin/audi
 
 ### 四次收尾的去向
 
-**四次收尾为 158–517 ms，均低于预设的 1,000 ms。原来那次 2,218 ms 的原因仍未定位。** 在本轮实际捕获的窗口中，96.4%–98.8% 的收尾时间用于等待后台提交。前台等待已接收的点发布均低于 0.4 ms，最终 Sync 为 5.46–6.96 ms。四次都经历了 7 次刷出、19 个数据区、0 次在线合并。[逐窗结果](testdata/batchdiag/flush_tail/receipt.json) · [可重算的原始时间线](testdata/batchdiag/flush_tail/trace.json.gz)
+**四次收尾为 158–517 ms，均低于预设的 1,000 ms。原来那次 2,218 ms 的原因仍未定位。** 在本轮实际捕获的窗口中，96.4%–98.8% 的收尾时间用于等待后台提交。前台等待已接收的点发布均低于 0.4 ms，最终 Sync 为 5.46–6.96 ms。四次都经历了 7 次刷出、19 个数据区、0 次在线合并。[逐窗结果](testdata/research/studies/flush_tail/receipt.json) · [可重算的原始时间线](testdata/research/studies/flush_tail/trace.json.gz)
 
 | 窗口 | 首批到最终 Sync，s | 最后一批返回后，ms | 等发布，ms | 封存，ms | 等后台提交，ms | 最终 Sync，ms |
 |---|---:|---:|---:|---:|---:|---:|
@@ -927,7 +864,7 @@ python -B tsdbv2/testdata/batchdiag/last_timestamp/run_study.py --input bin/audi
 | 3 | 2.037 | **212.867** | 0.229 | 0.008 | 206.251 | 6.380 |
 | 4 | 1.541 | **157.772** | 0.203 | 0.005 | 152.108 | 5.456 |
 
-每次最终封存时，第六张表都还在提交，第七张表随后才由同一个刷出线程处理。下表的各阶段只计它们与前台等提交窗口重合的毫秒。左侧两列按表分，右侧按操作分。生成行组与帧包含逐序列分区、时间和值编码、压缩以及写入暂存图像。补完图像包含尾帧、目录与页脚。余项含序列目录同步、快照切换、提交退出及前台唤醒等时间。[提交路径](internal/engine/commit.go) · [行处理](internal/engine/flush_rows.go) · [阶段和文件调用的区间核算](testdata/batchdiag/flush_tail/stages.py)
+每次最终封存时，第六张表都还在提交，第七张表随后才由同一个刷出线程处理。下表的各阶段只计它们与前台等提交窗口重合的毫秒。左侧两列按表分，右侧按操作分。生成行组与帧包含逐序列分区、时间和值编码、压缩以及写入暂存图像。补完图像包含尾帧、目录与页脚。余项含序列目录同步、快照切换、提交退出及前台唤醒等时间。[提交路径](internal/engine/commit.go) · [行处理](internal/engine/flush_rows.go) · [阶段和文件调用的区间核算](testdata/research/studies/flush_tail/stages.py)
 
 | 窗口 | 第六张表 | 第七张表 | 生成行组与帧 | 补完图像 | 追加并持久化 QVP | 发布清单 | 解绑缓冲并回收 WAL | 余项 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -936,11 +873,11 @@ python -B tsdbv2/testdata/batchdiag/last_timestamp/run_study.py --input bin/audi
 | 3 | 143.61 | 62.62 | **84.31** | 2.12 | 26.45 | 11.88 | **81.45** | 0.04 |
 | 4 | 75.45 | 76.64 | **98.34** | 1.90 | 24.53 | 11.69 | 12.62 | 3.04 |
 
-最慢和最快两窗的收尾相差 358.96 ms，其中 **291.46 ms（81.2%）** 的差额落在生成行组与帧的调用区间。第 1、2 窗的第六张表恰好都是 2,088,960 点。第 1 窗在最后一批返回前 371 ms 就已开始提交，生成行组与帧全程仍用了 629.62 ms。第 2 窗提前 116 ms 开始，同一阶段用了 188.53 ms。这两次的差异既体现在已经做了多少工作，也体现在近似工作量实际花了多久。第 1 窗的整个收尾内，Windows 记录的全进程 CPU 约 **234 ms**，其中生成行组与帧的经过时间为 **390 ms**。这两个时钟足以说明，不能把 390 ms 都计作可通过改编码器消除的 CPU 开销。[计时边界](testdata/batchdiag/flush_tail/probe_test.go) · [暂存图像写入](internal/qvp/archive/image.go)
+最慢和最快两窗的收尾相差 358.96 ms，其中 **291.46 ms（81.2%）** 的差额落在生成行组与帧的调用区间。第 1、2 窗的第六张表恰好都是 2,088,960 点。第 1 窗在最后一批返回前 371 ms 就已开始提交，生成行组与帧全程仍用了 629.62 ms。第 2 窗提前 116 ms 开始，同一阶段用了 188.53 ms。这两次的差异既体现在已经做了多少工作，也体现在近似工作量实际花了多久。第 1 窗的整个收尾内，Windows 记录的全进程 CPU 约 **234 ms**，其中生成行组与帧的经过时间为 **390 ms**。这两个时钟足以说明，不能把 390 ms 都计作可通过改编码器消除的 CPU 开销。[计时边界](testdata/research/studies/flush_tail/probe_test.go) · [暂存图像写入](internal/qvp/archive/image.go)
 
 第 2、3 窗的收尾都约 212 ms，构成却不同。第 3 窗有 81.45 ms 在解绑缓冲并回收 WAL 的区间，第 2 窗只有 19.13 ms。这个区间包含取锁、必要的轮转和旧文件清理。另看第 1 窗，53.24 ms 的 QVP 阶段内，归档文件写调用占 10.06 ms，文件 Sync 占 40.93 ms。18.48 ms 的清单阶段内，清单文件 Sync 占 18.22 ms。这些文件调用均计在相应的父阶段内。[分区追加](internal/qvp/archive/store.go) · [清单持久化](internal/engine/manifest.go) · [WAL 回收](internal/wal/wal.go)
 
-四个库完成 13 个分区的最终归并、回收旧代并压缩清单后，分别重开并逐位核对了全部 13,255,006 点。每个库都是 **37,735,729 B，2.847 B/点**，实际分配 37,761,080 B，另有 WAL 20 B。文件名及内容的汇总 SHA-256 与上一轮现行 V2 一致。这里复用了写入参数和归档校验，查询只做逐点正确性核对。[回放驱动](testdata/batchdiag/flush_tail/capture.py)
+四个库完成 13 个分区的最终归并、回收旧代并压缩清单后，分别重开并逐位核对了全部 13,255,006 点。每个库都是 **37,735,729 B，2.847 B/点**，实际分配 37,761,080 B，另有 WAL 20 B。文件名及内容的汇总 SHA-256 与上一轮现行 V2 一致。这里复用了写入参数和归档校验，查询只做逐点正确性核对。[回放驱动](testdata/research/studies/flush_tail/capture.py)
 
 ### 如何继续判断秒级慢窗口
 
@@ -949,8 +886,8 @@ python -B tsdbv2/testdata/batchdiag/last_timestamp/run_study.py --input bin/audi
 从仓库根目录运行第一条可直接用已归档的数据重算四个窗口。第二条从已有的实采面板重新采集，预算和提前停止条件与本轮相同。
 
 ```powershell
-python -B tsdbv2/testdata/batchdiag/flush_tail/stages.py
-python -B tsdbv2/testdata/batchdiag/flush_tail/capture.py
+python -B tsdbv2/testdata/research/studies/flush_tail/stages.py
+python -B tsdbv2/testdata/research/studies/flush_tail/capture.py
 ```
 
 ## 2026-12-07　持续写入的 CPU 热点与磁盘带宽
@@ -969,9 +906,9 @@ python -B tsdbv2/testdata/batchdiag/flush_tail/capture.py
 
 WAL 构帧器现在遇到第一个不同的时间戳才创建时间列。到那一行时批量填好前缀，随后按已有格式编码。全帧同一时间戳时省下全部时间差写入，列的有无直接由已写字节数决定。决定发生在原来的逐点写入过程中，无需预扫描或判断设备类型。对照编码器的回归覆盖全帧相同、第一行或最后一行变化、回到基准时间以及复用带旧内容的缓冲区。旧实现首先在应当跳过的前缀上触发回归断言。[生产实现](internal/engine/frame.go) · [回归与分场景基准](internal/engine/frame_time_test.go)
 
-用 BDG 2017 年 1,552 个实采计量序列的 13,255,006 点，按原始到达顺序和每批 512 点构建 WAL。25,889 帧中有 17,149 帧整帧同一时间，覆盖 8,780,126 点。计入混合帧的同时间前缀，共省去 11,013,653 次逐点零差编码。新旧产出的 138,228,100 B（含帧头和 CRC）逐字节相同。以 32 帧为单位，在同一固定操作系统线程上交替运行两个版本，先旧后新时每点由 56.69 降至 49.15 周期，先新后旧时由 56.43 降至 48.85 周期，合计 **56.56 → 49.00 周期/点，减少 13.4%**。计时只包含构帧，数据准备、散列和比对均在计时区间外。[实采逐帧结果](testdata/batchdiag/order_check/field_frame.json) · [计时与字节核对](testdata/batchdiag/order_check/field_frame_test.go)
+用 BDG 2017 年 1,552 个实采计量序列的 13,255,006 点，按原始到达顺序和每批 512 点构建 WAL。25,889 帧中有 17,149 帧整帧同一时间，覆盖 8,780,126 点。计入混合帧的同时间前缀，共省去 11,013,653 次逐点零差编码。新旧产出的 138,228,100 B（含帧头和 CRC）逐字节相同。以 32 帧为单位，在同一固定操作系统线程上交替运行两个版本，先旧后新时每点由 56.69 降至 49.15 周期，先新后旧时由 56.43 降至 48.85 周期，合计 **56.56 → 49.00 周期/点，减少 13.4%**。计时只包含构帧，数据准备、散列和比对均在计时区间外。[实采逐帧结果](testdata/research/studies/order_check/field_frame.json) · [计时与字节核对](testdata/research/studies/order_check/field_frame_test.go)
 
-另用三种固定时间形状检查代价。下表是两对相反顺序运行的结果，正值表示每帧更费时。混合帧与逐点变化不能从这两次墙钟计时中得出稳定提速，两者较差的一对分别退化 27.8% 和 6.1%。实采构帧的总收益只适用于上述时间分布。三种形状都复用缓冲区，基准记录均为 0 allocs/op。[两对原始读数](testdata/batchdiag/order_check/frame_bench.json)
+另用三种固定时间形状检查代价。下表是两对相反顺序运行的结果，正值表示每帧更费时。混合帧与逐点变化不能从这两次墙钟计时中得出稳定提速，两者较差的一对分别退化 27.8% 和 6.1%。实采构帧的总收益只适用于上述时间分布。三种形状都复用缓冲区，基准记录均为 0 allocs/op。[两对原始读数](testdata/research/studies/order_check/frame_bench.json)
 
 | 512 点帧的时间分布 | 第一对耗时变化 | 第二对耗时变化 |
 |---|---:|---:|
@@ -979,7 +916,7 @@ WAL 构帧器现在遇到第一个不同的时间戳才创建时间列。到那�
 | 中点换一次 | −4.2% | +27.8% |
 | 逐点变化 | −3.8% | +6.1% |
 
-同一批实采点再走一次完整写入对照，只替换 `frame.go`。包含 `Flush`、`Sync` 的经过时间为 5.116 → 2.511 s（259.1 → 527.9 万点/s），进程 CPU 为 5.594 → 4.922 s。本轮先跑原版再跑新版，此前相同原版在同一机器上也曾达到 573–809 万点/s。这个差异大于单独构帧节省的周期，单对墙钟结果不能用来预测部署后的吞吐增幅。两个库在最终归并、清理和重开后逐位核对全部点，文件名及内容汇总 SHA-256 相同，整库均为 **37,735,729 B（另计 20 B WAL）**。完整链路所用的构帧代码与三形状基准只有注释差异。[端到端原始结果](testdata/batchdiag/order_check/frame_chain.json)
+同一批实采点再走一次完整写入对照，只替换 `frame.go`。包含 `Flush`、`Sync` 的经过时间为 5.116 → 2.511 s（259.1 → 527.9 万点/s），进程 CPU 为 5.594 → 4.922 s。本轮先跑原版再跑新版，此前相同原版在同一机器上也曾达到 573–809 万点/s。这个差异大于单独构帧节省的周期，单对墙钟结果不能用来预测部署后的吞吐增幅。两个库在最终归并、清理和重开后逐位核对全部点，文件名及内容汇总 SHA-256 相同，整库均为 **37,735,729 B（另计 20 B WAL）**。完整链路所用的构帧代码与三形状基准只有注释差异。[端到端原始结果](testdata/research/studies/order_check/frame_chain.json)
 
 | 压实后查询 | 读取帧数（两版相同） | 总耗时，旧 → 新 | 单次 P99，旧 → 新 | 单次最慢，旧 → 新 |
 |---|---:|---:|---:|---:|
@@ -987,11 +924,11 @@ WAL 构帧器现在遇到第一个不同的时间戳才创建时间列。到那�
 | 一千条不同序列各查一次末值 | 124 | 30.59 → 27.74 ms | 0.412 → 0.388 ms | 3.024 → 2.056 ms |
 | 长范围，128 次 | 1,531 | 324.05 → 299.62 ms | 6.212 → 5.105 ms | 6.771 → 5.500 ms |
 
-三类查询各自返回的点数、读取的文件字节和展开字节逐项相同。四点最慢的一次多用 0.125 ms，这组查询只做一次对照，延迟波动按实保留。[查询实现与计数](testdata/batchdiag/clock_steps/read_test.go.in)
+三类查询各自返回的点数、读取的文件字节和展开字节逐项相同。四点最慢的一次多用 0.125 ms，这组查询只做一次对照，延迟波动按实保留。[查询实现与计数](testdata/research/studies/clock_steps/read_test.go.in)
 
 ### 磁盘变慢时，背压出现在哪一步
 
-基线与限带宽窗口均用原版 V2、同一实采面板、512 点/批和 `Synced`。WAL 由摄入线程写，QVP 由刷出线程写，共用盘。带宽窗口只在这两条路径的文件写入前共用 32 MiB/s 预算，可突发 1 MiB，仍实际写文件并执行原有同步。限速区间从开始投喂至 `Flush`、`Sync` 返回，最终压实和校验单独进行。耗时占比的分母是前台因摄入队列确实满而无法继续的时间，队列已腾出空位后等待唤醒的时间单列。[基线](testdata/batchdiag/ingest_waits/receipt.json) · [限带宽结果](testdata/batchdiag/order_check/bandwidth.json) · [原始时间线](testdata/batchdiag/order_check/bandwidth_trace.json.gz)
+基线与限带宽窗口均用原版 V2、同一实采面板、512 点/批和 `Synced`。WAL 由摄入线程写，QVP 由刷出线程写，共用盘。带宽窗口只在这两条路径的文件写入前共用 32 MiB/s 预算，可突发 1 MiB，仍实际写文件并执行原有同步。限速区间从开始投喂至 `Flush`、`Sync` 返回，最终压实和校验单独进行。耗时占比的分母是前台因摄入队列确实满而无法继续的时间，队列已腾出空位后等待唤醒的时间单列。[基线](testdata/research/studies/ingest_waits/receipt.json) · [限带宽结果](testdata/research/studies/order_check/bandwidth.json) · [原始时间线](testdata/research/studies/order_check/bandwidth_trace.json.gz)
 
 | 指标 | 本机 NVMe | 同一 NVMe，共享 32 MiB/s |
 |---|---:|---:|
@@ -1004,11 +941,11 @@ WAL 构帧器现在遇到第一个不同的时间戳才创建时间列。到那�
 
 基线平均每点实际追加 **10.43 B WAL + 2.92 B 在线 QVP**，WAL 占两条写流量的 **78.2%**。7 次提交、19 次 QVP 追加，本窗口没有在线归并。按合计 13.344 B/点推算，这两条写流共享 32 MiB/s 时的稳态上限约 251 万点/s，64 MiB/s 时约 503 万点/s。若要写 500 万点/s，仅这两项就需要 63.6 MiB/s。此外，基线 6,490 次 WAL 写调用平均 2,042 点/次。如果每次调用平均阻塞 0.5 ms，单个摄入线程即使有充足带宽，上限也约 408 万点/s。该算例指 `File.Write`，其延迟与持久化 `Sync` 应分别观察。[WAL 写入与同步](internal/wal/wal.go) · [QVP 追加](internal/qvp/archive/store.go)
 
-本机 C、D 卷位于同一块物理 NVMe。上述窗口验证了带宽受限时等待转移到 WAL 追加。高同步延迟、随机寻道、持续在线归并同时发生时的瓶颈位置仍需对应设备或部署记录才能确定。若后台未完成的封存表持续增加且封存队列开始等空位，再沿 QVP 写入、数据文件及清单 `Sync` 排查。本轮两个库分别在最终归并后逐位核对了 13,255,006 点，整库均为 **37,735,729 B，2.847 B/点**，实际分配 37,761,080 B。WAL 尾文件 20 B 另计。[整库计量](testdata/batchdiag/archive_profile/run.py) · [带宽计量位置](testdata/batchdiag/order_check/bandwidth.py)
+本机 C、D 卷位于同一块物理 NVMe。上述窗口验证了带宽受限时等待转移到 WAL 追加。高同步延迟、随机寻道、持续在线归并同时发生时的瓶颈位置仍需对应设备或部署记录才能确定。若后台未完成的封存表持续增加且封存队列开始等空位，再沿 QVP 写入、数据文件及清单 `Sync` 排查。本轮两个库分别在最终归并后逐位核对了 13,255,006 点，整库均为 **37,735,729 B，2.847 B/点**，实际分配 37,761,080 B。WAL 尾文件 20 B 另计。[整库计量](testdata/research/studies/archive_profile/run.py) · [带宽计量位置](testdata/research/studies/order_check/bandwidth.py)
 
 ### 未采用的序列时间顺序优化
 
-同一版摄入线程另做过一次对照，只把逐序列的尾行时间检查换成前述全表最大时间与到达位置判断。实采两对按旧→新、新→旧的次序，单序列与倒序补传各做一对。下表按“原版 → 候选”列数值。吞吐从开始写到 `Flush`、`Sync` 返回，循环周期只计 `appendBatch` 所在的逐块构行与构帧区间。[候选补丁](testdata/batchdiag/order_check/candidate.patch.gz) · [全部写入与查询读数](testdata/batchdiag/order_check/measurements.json)
+同一版摄入线程另做过一次对照，只把逐序列的尾行时间检查换成前述全表最大时间与到达位置判断。实采两对按旧→新、新→旧的次序，单序列与倒序补传各做一对。下表按“原版 → 候选”列数值。吞吐从开始写到 `Flush`、`Sync` 返回，循环周期只计 `appendBatch` 所在的逐块构行与构帧区间。[候选补丁](testdata/research/studies/order_check/candidate.patch.gz) · [全部写入与查询读数](testdata/research/studies/order_check/measurements.json)
 
 | 数据与批量 | 循环周期/点 | 持续写入，万点/s | 吞吐变化 |
 |---|---:|---:|---:|
@@ -1017,7 +954,7 @@ WAL 构帧器现在遇到第一个不同的时间戳才创建时间列。到那�
 | 单序列连续时间，1 | 222.47 → 240.36 | 136.6 → 217.0 | +58.9% |
 | 整年实采倒序补传，8192 | 200.07 → 249.89 | 477.9 → 357.6 | **−25.2%** |
 
-倒序时真实尾行仍要读，额外判断的成本在热循环和端到端同时可见。原始顺序的局部收益也未稳定转成持续吞吐，生产代码保留原顺序判断。各窗口均重开库逐位核对全部输入。原始、单序列、倒序的最终整库分别为 37,735,729、3,973,818、37,693,297 B，同一负载新旧相等。四点、末值、长范围三组查询载入的帧数也逐一相等。原始与倒序组的归档文件名及内容汇总散列完全相同，单序列组汇总散列不同，保留的汇总记录无法定位到具体文件。[归档校验与查询口径](testdata/batchdiag/order_check/probe_test.go)
+倒序时真实尾行仍要读，额外判断的成本在热循环和端到端同时可见。原始顺序的局部收益也未稳定转成持续吞吐，生产代码保留原顺序判断。各窗口均重开库逐位核对全部输入。原始、单序列、倒序的最终整库分别为 37,735,729、3,973,818、37,693,297 B，同一负载新旧相等。四点、末值、长范围三组查询载入的帧数也逐一相等。原始与倒序组的归档文件名及内容汇总散列完全相同，单序列组汇总散列不同，保留的汇总记录无法定位到具体文件。[归档校验与查询口径](testdata/research/studies/order_check/probe_test.go)
 
 ### 下一项待评估的问题
 
@@ -1031,53 +968,53 @@ V2 当前每个目录存一张浮点表，写入、WAL 重放和查询返回值�
 
 #### 先按帧核算 WAL 字节
 
-给定到达顺序、序列 ID、切帧和编码规则，累计追加的 WAL 帧字节可以精确计算。现行帧的固定头为 17 B，另计基准时间、行数、标志、各列及必要的位图。分段文件每创建一个另有 20 B 文件头。沿用已有 BDG 记录的 512 点批量，默认无损值列恰好是 13,255,006 × 8 = **106,040,048 B**。当时的帧总量为 138,228,100 B，因此更换值表示时可直接复用其余 **32,188,052 B**。这两个口径都指累计写入，检查点回收决定某个时刻还有多少 WAL 留在盘上。[帧格式](internal/engine/frame.go) · [段头](internal/wal/wal.go) · [已有整帧记录](testdata/batchdiag/order_check/field_frame.json)
+给定到达顺序、序列 ID、切帧和编码规则，累计追加的 WAL 帧字节可以精确计算。现行帧的固定头为 17 B，另计基准时间、行数、标志、各列及必要的位图。分段文件每创建一个另有 20 B 文件头。沿用已有 BDG 记录的 512 点批量，默认无损值列恰好是 13,255,006 × 8 = **106,040,048 B**。当时的帧总量为 138,228,100 B，因此更换值表示时可直接复用其余 **32,188,052 B**。这两个口径都指累计写入，检查点回收决定某个时刻还有多少 WAL 留在盘上。[帧格式](internal/engine/frame.go) · [段头](internal/wal/wal.go) · [已有整帧记录](testdata/research/studies/order_check/field_frame.json)
 
 以上一轮提出的 Float32 无损收窄为例。假设沿用标志字节标识模式，每帧在原值和收窄两种写法中取较短者。帧内 `n` 个值中有 `k` 个能从 Float32 扩宽回完全相同的 Float64 位。全能收窄时省 `4n` B。混合帧用每 64 行 8 B 的位图区分原值，净省 `max(0, 4k − 8 × ceil(n/64))` B。一帧 512 点混合值至少要有 17 个值能收窄才省空间。这个模型给出该表示逐帧能省的最多字节，若写入时快速筛选跳过某些帧，收益还会减少。
 
-为估计这个现场的 `k` 分布，按到达顺序把 25,888 个完整帧均分为 32 组，每组 809 帧，用 Python `random.Random(20261207).sample` 顺次在各组选 4 个不同的帧，另计最后的 350 点。直接读取既有输入面板中的 **65,886 点（0.497%）**，以 Float32 往返后的 64 位逐位相等为判据。样本中 15,941 个值可收窄。按组帧数加权、尾帧单算，预计节省 **11.16 MB，0.842 B/点**，累计 WAL 帧从 **138.23 MB 降到约 127.07 MB（−8.1%）**。按整帧抽样、用各组有限总体方差估算的近似 95% 区间为 125.90–128.24 MB，仅反映该面板的抽样误差。全部大小按十进制 MB 表示。[输入面板与记录布局](testdata/batchdiag/archive_profile/field_inputs.py)
+为估计这个现场的 `k` 分布，按到达顺序把 25,888 个完整帧均分为 32 组，每组 809 帧，用 Python `random.Random(20261207).sample` 顺次在各组选 4 个不同的帧，另计最后的 350 点。直接读取既有输入面板中的 **65,886 点（0.497%）**，以 Float32 往返后的 64 位逐位相等为判据。样本中 15,941 个值可收窄。按组帧数加权、尾帧单算，预计节省 **11.16 MB，0.842 B/点**，累计 WAL 帧从 **138.23 MB 降到约 127.07 MB（−8.1%）**。按整帧抽样、用各组有限总体方差估算的近似 95% 区间为 125.90–128.24 MB，仅反映该面板的抽样误差。全部大小按十进制 MB 表示。[输入面板与记录布局](testdata/research/studies/archive_profile/field_inputs.py)
 
-若在线 QVP 仍追加基线的 38,645,127 B，32 MiB/s 共享写带宽对应的理论上限从约 251 万点/s 提高到约 268 万点/s。这是选择是否值得做原型的依据。只有候选节省的字节值得付出构帧成本，才需要实测快盘新增的 CPU 和受限磁盘的持续吞吐，并验证恢复语义。本次预测只读取了样本，没有启动数据库。[基线写入字节](testdata/batchdiag/ingest_waits/receipt.json)
+若在线 QVP 仍追加基线的 38,645,127 B，32 MiB/s 共享写带宽对应的理论上限从约 251 万点/s 提高到约 268 万点/s。这是选择是否值得做原型的依据。只有候选节省的字节值得付出构帧成本，才需要实测快盘新增的 CPU 和受限磁盘的持续吞吐，并验证恢复语义。本次预测只读取了样本，没有启动数据库。[基线写入字节](testdata/research/studies/ingest_waits/receipt.json)
 
 **复用已有 WAL 表示的对照。** 现有重放器同一帧就能读缩放整数和原始浮点。固定一个候选规则，在每帧首、三分之一、三分之二、末行上选择能逐位往返的最小十进制小数位（0–7）。四点找不到共同刻度时保留整帧原值。找到刻度后，只将逐位往返且有符号 varint 短于 8 B 的行计入整数列，其余保留原值。核算时计入 1 B 小数位和混合帧的位图，按较短表示计费。预计十进制计量值能获益，带有平均或换算尾数的帧容易回退。用同一批 BDG 样本比较两种表示，再以另一来源的楼宇温湿度面板按 8 组、每组 3 帧加尾帧作对照。只有预期节省足以改变优先级，才讨论新增的每点 CPU 支出。[四点候选的先例](../internal/columncodec/frame_scale.go) · [当前重放器](internal/engine/frame.go)
 
-若有 `k` 行能用较短的整数表示，整数部分共 `L` 字节，纯整数帧较原值省 `8k − L − 1` B。混合帧再扣除 `8 × ceil(n/64)` B 位图。整帧净省为正才采用。该公式与 Float32 核算使用同一组帧和同一份原值，避免把不同时间段的数据分布算成方案差异。[只读取抽样帧的字节计算器](testdata/batchdiag/wal_value_bytes.py)
+若有 `k` 行能用较短的整数表示，整数部分共 `L` 字节，纯整数帧较原值省 `8k − L − 1` B。混合帧再扣除 `8 × ceil(n/64)` B 位图。整帧净省为正才采用。该公式与 Float32 核算使用同一组帧和同一份原值，避免把不同时间段的数据分布算成方案差异。[只读取抽样帧的字节计算器](testdata/research/harness/wal_value_bytes.py)
 
 | 默认无损浮点，512 点/批 | Float32 加原值，预计省 B/点 | 沿用 WAL 缩放整数加原值，预计省 B/点 | 采用缩放可省空间的样本帧 |
 |---|---:|---:|---:|
 | BDG 年度电表 | 0.84 | **4.31** | 124 / 129 |
 | 另一来源的楼宇温湿度 | 0.31 | **1.21** | 9 / 25 |
 
-BDG 在现有缩放格式下预计从 138.23 MB 减至 **81.04 MB（−41.4%）**，同口径的近似 95% 抽样区间为 **78.79–83.29 MB**。如果在线 QVP 字节保持基线水平，32 MiB/s 设备的两条写流量上限相应由 251 万提高到 **372 万点/s**。这是带宽算式，实际吞吐还受摄入 CPU 和同步等待影响。楼宇温湿度共取 12,702 点，缩放方案在 25 个样本帧中有 16 个回退，预计每点节省的近似 95% 区间为 0.48–1.94 B。两种浮点来源的估值只归入各自的类型和分布。[对照面板来源与规模](testdata/batchdiag/value_split/panel-inputs.json)
+BDG 在现有缩放格式下预计从 138.23 MB 减至 **81.04 MB（−41.4%）**，同口径的近似 95% 抽样区间为 **78.79–83.29 MB**。如果在线 QVP 字节保持基线水平，32 MiB/s 设备的两条写流量上限相应由 251 万提高到 **372 万点/s**。这是带宽算式，实际吞吐还受摄入 CPU 和同步等待影响。楼宇温湿度共取 12,702 点，缩放方案在 25 个样本帧中有 16 个回退，预计每点节省的近似 95% 区间为 0.48–1.94 B。两种浮点来源的估值只归入各自的类型和分布。[对照面板来源与规模](testdata/research/studies/value_split/panel-inputs.json)
 
 **建议优先评估现有 WAL 的无损缩放写法。** 解码器已经按帧内的小数位还原。候选写入器需要把推断的小数位写入帧，内存表继续持有原始 Float64 位。现在影响取舍的未知量是四点探测、逐点往返检查、写位图与 varint 的 CPU 成本，以及少复制和少做 CRC 带回的收益。下一项若采用该方向，只做内存中的完整构帧 CPU 对照，同时覆盖电表上多能缩放的帧和温湿度上多回退的帧。若 CPU 代价已足以使目标摄入速度无法达到，即可停在这一步。压实后的 QVP 布局和查询不参与本轮字节计算。
 
 预测可直接从已有面板重算，命令只读取抽中的帧。
 
 ```powershell
-python -B tsdbv2/testdata/batchdiag/wal_value_bytes.py bin/audit/v2spike/ingest-waits/bdg-2017.bin
-python -B tsdbv2/testdata/batchdiag/wal_value_bytes.py bin/audit/v2spike/value-split-layout/_panels/building-all.bin --strata 8 --per-stratum 3
+python -B tsdbv2/testdata/research/harness/wal_value_bytes.py bin/audit/v2spike/ingest-waits/bdg-2017.bin
+python -B tsdbv2/testdata/research/harness/wal_value_bytes.py bin/audit/v2spike/value-split-layout/_panels/building-all.bin --strata 8 --per-stratum 3
 ```
 
-从仓库根目录可按需复核。实采回放使用固定校验和的 BDG 2017 面板，可复用现有缓存或按原始电表 CSV 生成。已归档的读数可直接查看。[面板生成与输入校验](testdata/batchdiag/ingest_waits/panel.py) · [候选比较驱动](testdata/batchdiag/order_check/compare.py) · [逐帧比较驱动](testdata/batchdiag/order_check/field_frame.py)
+从仓库根目录可按需复核。实采回放使用固定校验和的 BDG 2017 面板，可复用现有缓存或按原始电表 CSV 生成。已归档的读数可直接查看。[面板生成与输入校验](testdata/research/studies/ingest_waits/panel.py) · [候选比较驱动](testdata/research/studies/order_check/compare.py) · [逐帧比较驱动](testdata/research/studies/order_check/field_frame.py)
 
 ```powershell
 $benchDir = 'bin/audit/v2spike/ingest-waits/order-check'
-python -B tsdbv2/testdata/batchdiag/order_check/field_frame.py --out "$benchDir/field_frame.json"
-python -B tsdbv2/testdata/batchdiag/order_check/compare.py --wal-frame --out $benchDir
-python -B tsdbv2/testdata/batchdiag/order_check/bandwidth.py --out $benchDir
-python -B tsdbv2/testdata/batchdiag/order_check/compare.py --out $benchDir
+python -B tsdbv2/testdata/research/studies/order_check/field_frame.py --out "$benchDir/field_frame.json"
+python -B tsdbv2/testdata/research/studies/order_check/compare.py --wal-frame --out $benchDir
+python -B tsdbv2/testdata/research/studies/order_check/bandwidth.py --out $benchDir
+python -B tsdbv2/testdata/research/studies/order_check/compare.py --out $benchDir
 go test -count=1 ./tsdbv2/...
 go test ./tsdbv2/... -run '^$' -bench '^BenchmarkWALFrameBuild$' -benchtime=400ms -cpu=1
 ```
 
 ## 2026-12-07　WAL 暂缓后的 QVP 写入与压缩方向
 
-WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净成本”指同一批输入从开始组织 WAL 帧到完成 CRC，新旧实现的线程周期之差除以点数。少复制和少算 CRC 的收益、额外探测和逐位验证的代价都算在里面，磁盘写入与同步单独计。缩放整数候选的 41.4% 是 BDG 累计 WAL 字节的预计降幅，这个候选的 CPU 差额尚无实测。[既有字节预测](testdata/batchdiag/wal_value_bytes.py)
+WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净成本”指同一批输入从开始组织 WAL 帧到完成 CRC，新旧实现的线程周期之差除以点数。少复制和少算 CRC 的收益、额外探测和逐位验证的代价都算在里面，磁盘写入与同步单独计。缩放整数候选的 41.4% 是 BDG 累计 WAL 字节的预计降幅，这个候选的 CPU 差额尚无实测。[既有字节预测](testdata/research/harness/wal_value_bytes.py)
 
 **第一项建议先省刷出和合并时的值列搬运。** 刷出把 `row` 拆成时间和值两个切片，再单独遍历 `[]float64` 写入 QVC 所需的 `[]uint64`。合并输出也先收集 `[]float64`，再经过同一适配层。可以在从行中取值或收集合并输出时直接放入原始 64 位字数组，沿用同一 QVC 编码器和分帧规则。每百万个被编码的点，目标是省一次 8 MB 的中间列写入及一次 8 MB 的读回。这里算的是程序搬运量，缓存会影响实际耗时。验收看同一输入的 QVP 字节能否逐字节对齐，以及刷出与合并每百万点的 CPU 成本。持续写入仍按 `WriteBatch` 至 `Flush`、`Sync` 全部完成计时，摄入线程或磁盘先饱和时，后台少花 CPU 未必能提高持续吞吐。[刷出转列](internal/engine/part_writer.go) · [合并输出](internal/engine/merge_rows.go) · [浮点位适配](internal/qvp/value_column.go)
 
-**第二项建议针对压实后真正占空间的值数据。** BDG 年度电表最终整库 37,735,729 B，其中 QVP 占 37,686,217 B（99.87%），QVP 中还包含时间、目录、帧头和校验。同步短序列则有 73,728 B 未压缩的 QVC 头，与数据、目录一起压过后全部帧正文才 12,788 B。按未压缩头长推算可节省的磁盘字节会高估收益。优先评估已有值编码在十进制刻度不适用时的选择条件，利用有界抽样区分 Float32 扩宽与相邻 Float64 只变化少数低位的读数，并保留原值回退。复用已有的变压器数据和缓慢漂移反例定位差异，用独立来源验收。对照固定行组、帧切点与 Zstd 档位，以持续写入和最终整库 B/点决定取舍，四点、末值和长范围查询覆盖读侧代价。[电表整库记录](testdata/batchdiag/order_check/frame_chain.json) · [短序列的落盘字节](testdata/batchdiag/archive_profile/README.md) · [已有值编码的收益与反例](testdata/batchdiag/frame_fallback/README.md)
+**第二项建议针对压实后真正占空间的值数据。** BDG 年度电表最终整库 37,735,729 B，其中 QVP 占 37,686,217 B（99.87%），QVP 中还包含时间、目录、帧头和校验。同步短序列则有 73,728 B 未压缩的 QVC 头，与数据、目录一起压过后全部帧正文才 12,788 B。按未压缩头长推算可节省的磁盘字节会高估收益。优先评估已有值编码在十进制刻度不适用时的选择条件，利用有界抽样区分 Float32 扩宽与相邻 Float64 只变化少数低位的读数，并保留原值回退。复用已有的变压器数据和缓慢漂移反例定位差异，用独立来源验收。对照固定行组、帧切点与 Zstd 档位，以持续写入和最终整库 B/点决定取舍，四点、末值和长范围查询覆盖读侧代价。[电表整库记录](testdata/research/studies/order_check/frame_chain.json) · [短序列的落盘字节](testdata/research/studies/archive_profile/README.md) · [已有值编码的收益与反例](testdata/research/studies/frame_fallback/README.md)
 
 ### 先找出各写入场景中实际付费的步骤
 
@@ -1085,11 +1022,11 @@ WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净�
 
 若值列搬运没有占到足以影响写入的 CPU，就优先检查采样栈里实际消耗时间或制造分配的调用。若瓶颈来自等待，核对封表队列等待与实际提交耗时，再决定后台优化能否传导到持续吞吐。预期只改变内存处理的实现可保留最终 QVP 内容和查询工作量。用同一场景的基线和候选比较整条链路，单次采样难以区分的小差异不作收益结论。
 
-**结论。** 压实游标复用 QVC 的解码缓冲，确实能消除几乎所有逐短列分配，但这一版没有通过持续写入验收。实现和回归保存在本地分支 `codex/v2-qvp-decode-scratch`，开发分支继续使用原解码路径。本轮能确认高基数下的后台提交限制了摄入，也能定量区分分配、CPU 和文件等待。最慢的两个写入窗口仍缺少足以归因的调用时间线。[各窗口原始计数、查询与文件指纹](testdata/batchdiag/ingest_cpu/scenarios-results.json)
+**结论。** 压实游标复用 QVC 的解码缓冲，确实能消除几乎所有逐短列分配，但这一版没有通过持续写入验收。实现和回归保存在本地分支 `codex/v2-qvp-decode-scratch`，开发分支继续使用原解码路径。本轮能确认高基数下的后台提交限制了摄入，也能定量区分分配、CPU 和文件等待。最慢的两个写入窗口仍缺少足以归因的调用时间线。[各窗口原始计数、查询与文件指纹](testdata/research/studies/ingest_cpu/scenarios-results.json)
 
 #### 负载与瓶颈
 
-实采组取 UCI 住宅能耗面板的 18 路室内温湿度，共 355,230 点。把原样读数平移到四个互不重叠的时段，共 1,420,920 点，实采来源仍是一段。高基数组是可重建的同步轮询负载，32,768 路 × 64 点，共 2,097,152 点。每个写者只持有一批待写点，四写者在首轮注册后各负责互不重叠的序列，逐序列有序。内存对照只改 Go 软目标，所有组都用 4 MiB 封表记账阈值、单分区最多 4 个区、31 天分区、`Synced` 及 `GOMAXPROCS=4`。这是主动触发在线压实的配置。此前默认 32 MiB 内存表、最多 32 个区的年度 BDG 实采写入，在线合并次数为零。[实采输入校验](testdata/batchdiag/value_split/panel-inputs.json) · [场景驱动](testdata/batchdiag/ingest_cpu/scenarios_test.go) · [默认配置的既有实测](testdata/batchdiag/ingest_waits/receipt.json)
+实采组取 UCI 住宅能耗面板的 18 路室内温湿度，共 355,230 点。把原样读数平移到四个互不重叠的时段，共 1,420,920 点，实采来源仍是一段。高基数组是可重建的同步轮询负载，32,768 路 × 64 点，共 2,097,152 点。每个写者只持有一批待写点，四写者在首轮注册后各负责互不重叠的序列，逐序列有序。内存对照只改 Go 软目标，所有组都用 4 MiB 封表记账阈值、单分区最多 4 个区、31 天分区、`Synced` 及 `GOMAXPROCS=4`。这是主动触发在线压实的配置。此前默认 32 MiB 内存表、最多 32 个区的年度 BDG 实采写入，在线合并次数为零。[实采输入校验](testdata/research/studies/value_split/panel-inputs.json) · [场景驱动](testdata/research/studies/ingest_cpu/scenarios_test.go) · [默认配置的既有实测](testdata/research/studies/ingest_waits/receipt.json)
 
 - 实采长序列首次剖面中，Zstd 的 `EncodeNoHist` 含子调用占 15.8% CPU 样本。这里发生 6 次提交、0 次在线合并，持续写入期间没有执行候选改动的旧值列解码。这个场景也用来观察机器本身的计时波动。
 - 高基数单写者首次剖面中，后台 `commit` 占 61.7% CPU 样本，在线归并行占 28.3%，包含在提交内。最初想去掉的浮点转位复制行只有 20 / 4,490 ms 样本。一次真实后台提交路径的分配剖面则把约 115 万个对象归到 `columncodec.decode`，占该路径采样对象约 98%。每个短值列都重新分配输出，即使相邻列只有两个点。回归先在原版复现了预热后 1 次分配/列，候选降到 0 次/列。游标和查询各自持有缓冲，头部种类、行数与稠密性在扩容前校验，编码方式相同。
@@ -1097,7 +1034,7 @@ WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净�
 
 #### 吞吐、整库和查询
 
-吞吐用两次窗口的总点数除以总耗时，每组按原版、候选、候选、原版顺序运行。计时从第一批投喂到 `Flush`、`Sync` 返回。比较窗口关闭 CPU 采样，内存与 GC 计数取自 Go 运行时，进程 CPU 取同一 Windows 主机上全部线程的内核态与用户态之和。最后单独强制每个分区合并成一个区、压缩清单、回收旧代，再重开逐点逐位核对。每库剩下的 20 B WAL 单列。[驱动和复现入口](testdata/batchdiag/ingest_cpu/scenarios.py)
+吞吐用两次窗口的总点数除以总耗时，每组按原版、候选、候选、原版顺序运行。计时从第一批投喂到 `Flush`、`Sync` 返回。比较窗口关闭 CPU 采样，内存与 GC 计数取自 Go 运行时，进程 CPU 取同一 Windows 主机上全部线程的内核态与用户态之和。最后单独强制每个分区合并成一个区、压缩清单、回收旧代，再重开逐点逐位核对。每库剩下的 20 B WAL 单列。[驱动和复现入口](testdata/research/studies/ingest_cpu/scenarios.py)
 
 | 场景，512 点/批 | 持续写入，百万点/s，原版 → 候选 | 变化 | 进程 CPU，ns/点 | 写入区间累计分配，MiB | 最终整库 / 实际分配，B |
 |---|---:|---:|---:|---:|---:|
@@ -1112,7 +1049,7 @@ WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净�
 
 实采整库为 3.8324 B/点，高基数构造流为 0.3251 B/点。前者的 20 个 QVP 合计 5,445,213 B，后者的单个 QVP 为 59,115 B。两种实现的最终文件长度和物理分配量逐组相等。四写者有一个原版窗口少封存一次，区 ID 和头部校验相应变化。按分区校验，从压缩帧正文到目录、尾部的字节在每组均相同。
 
-每种查询都重新开库，V2 帧缓存从空开始，系统页缓存可复用。表中是同一组请求累计 API 耗时的两个窗口范围。高基数组三类请求各读 11 帧，实采依次读 164、6、291 帧，两端的读取字节数也逐项相同。长范围在实采组返回全部 142 万点，高基数组返回 128 路的全部 8,192 点。[逐请求计时与结果核对](testdata/batchdiag/clock_steps/read_test.go.in)
+每种查询都重新开库，V2 帧缓存从空开始，系统页缓存可复用。表中是同一组请求累计 API 耗时的两个窗口范围。高基数组三类请求各读 11 帧，实采依次读 164、6、291 帧，两端的读取字节数也逐项相同。长范围在实采组返回全部 142 万点，高基数组返回 128 路的全部 8,192 点。[逐请求计时与结果核对](testdata/research/studies/clock_steps/read_test.go.in)
 
 | 查询 | 原版，ms | 候选，ms |
 |---|---:|---:|
@@ -1127,15 +1064,15 @@ WAL 值表示留到多类型设计时一并评估。上节的“构帧 CPU 净�
 
 **建议先评估封表队列已经积压时，将两张相邻内存表按序列一起刷出。** 高基数单写者的两轮都实际发生了 32 次刷出、7 次在线全分区合并。每张表触达约 32,768 路时，按每路 96 B 和每点 16 B 记账，4 MiB 约能容下每路两点。后台刚把很多两点短列编码、同步到文件，很快又要读回来合并。多写者在等队列，复用一个解码缓冲仍要执行这整套工作。[内存表记账](internal/memtable/table.go) · [刷出后触发合并](internal/engine/commit.go)
 
-可以先从规则算出值得争取的上限。假设单分区、各表等大、顺序追加、没有覆盖和过期，32 次刷出各 65,536 点，上限为 4 个区。原版每新增百万点会在线重编约 **350 万旧点**。如果理想情况下每两张都能合刷，16 次刷出各 131,072 点，模型给出 **150 万旧点/百万新增点**，在线合并从 7 次变成 3 次。这里的旧点指本次刷出之前已经落盘的点，最终强制压实单列。真实收益取决于后台取表时第二张是否已经就绪，以及两个表覆盖哪些分区。之前延迟合并大旧区的实验在统一压实前增加了 74.5% 长范围读取字节，这次先评估减少新产生的区。[重编公式与上次选区代价](testdata/batchdiag/merge_schedule/RESULTS.md)
+可以先从规则算出值得争取的上限。假设单分区、各表等大、顺序追加、没有覆盖和过期，32 次刷出各 65,536 点，上限为 4 个区。原版每新增百万点会在线重编约 **350 万旧点**。如果理想情况下每两张都能合刷，16 次刷出各 131,072 点，模型给出 **150 万旧点/百万新增点**，在线合并从 7 次变成 3 次。这里的旧点指本次刷出之前已经落盘的点，最终强制压实单列。真实收益取决于后台取表时第二张是否已经就绪，以及两个表覆盖哪些分区。之前延迟合并大旧区的实验在统一压实前增加了 74.5% 长范围读取字节，这次先评估减少新产生的区。[重编公式与上次选区代价](testdata/research/studies/merge_schedule/RESULTS.md)
 
 单张已就绪就立即刷出。若同刷两张，必须在发布前保留两张的可见数据，同一时间戳取后写值，过期、失败和崩溃恢复遵循连续 WAL 水位。目标是从源头减少短列构建、文件同步和旧点重编。风险是延后最早那张表的持久化、增加短时内存和查询等待。评估先核算现有队列时间线中可合刷的比例，再决定是否实现。此轮到解码候选验收为止。
 
 复查时可在任一分支的仓库根目录使用同一驱动，每次选新的输出目录。默认读取本机已校验的实采面板。`--source` 可以指定另一份引擎源码，`--binary` 可以对同一构建复测。第一条只做计时，第二条在高基数提交上采集 CPU、分配、阻塞和调度跟踪。
 
 ```powershell
-python -B tsdbv2/testdata/batchdiag/ingest_cpu/scenarios.py bin/audit/v2spike/write-timing --cases field high --timing-only --reads
-python -B tsdbv2/testdata/batchdiag/ingest_cpu/scenarios.py bin/audit/v2spike/write-profile --cases high --allocs --block
+python -B tsdbv2/testdata/research/studies/ingest_cpu/scenarios.py bin/audit/v2spike/write-timing --cases field high --timing-only --reads
+python -B tsdbv2/testdata/research/studies/ingest_cpu/scenarios.py bin/audit/v2spike/write-profile --cases high --allocs --block
 ```
 
 ## 2026-12-07　两张已封内存表有多少机会一起刷出
@@ -1144,9 +1081,9 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/scenarios.py bin/audit/v2spike/wr
 
 #### 哪些写入确实有第二张表
 
-在 `e019a6b` 的高基数单写者记录里，32,768 路轮询写入 2,097,152 点，512 点/批，队列上限为两张已封表。持续写入窗口为 2.718 s，其中摄入线程累计 1.829 s 等待封表。后台前两次取表时各只有一张。取第 3 至 31 张时，下一张都已入队。31 个相邻边界里有 29 个可配对，从前往后取互不重叠的对，得到 15 对。[逐表时间线](testdata/batchdiag/sealed_pairs/high-trace.json) · [原窗口计数](testdata/batchdiag/ingest_cpu/scenarios-results.json)
+在 `e019a6b` 的高基数单写者记录里，32,768 路轮询写入 2,097,152 点，512 点/批，队列上限为两张已封表。持续写入窗口为 2.718 s，其中摄入线程累计 1.829 s 等待封表。后台前两次取表时各只有一张。取第 3 至 31 张时，下一张都已入队。31 个相邻边界里有 29 个可配对，从前往后取互不重叠的对，得到 15 对。[逐表时间线](testdata/research/studies/sealed_pairs/high-trace.json) · [原窗口计数](testdata/research/studies/ingest_cpu/scenarios-results.json)
 
-还原依据是代码里的先后关系。上一张提交结束早于本次出队，本次开始计时晚于出队。封表时的时钟读数在入队之前，同一摄入线程下一块的 WAL 追加在入队之后。另有一道交叉核对，封表串行且队列容量为二，第 `j` 张因队满而阻塞时，队里必然是 `j−2`、`j−1` 两张。每次阻塞证明一个可配对边界，相邻边界可能共用一张表。只有总计数时，`B` 次阻塞至少能证明 `⌈B/2⌉` 个互不重叠的对。[入队与取表](internal/engine/flush.go) · [Go 跟踪提取器](testdata/batchdiag/sealed_pairs/extract.py)
+还原依据是代码里的先后关系。上一张提交结束早于本次出队，本次开始计时晚于出队。封表时的时钟读数在入队之前，同一摄入线程下一块的 WAL 追加在入队之后。另有一道交叉核对，封表串行且队列容量为二，第 `j` 张因队满而阻塞时，队里必然是 `j−2`、`j−1` 两张。每次阻塞证明一个可配对边界，相邻边界可能共用一张表。只有总计数时，`B` 次阻塞至少能证明 `⌈B/2⌉` 个互不重叠的对。[入队与取表](internal/engine/flush.go) · [Go 跟踪提取器](testdata/research/studies/sealed_pairs/extract.py)
 
 | 已有原版写入窗口 | 封表数 | 封表碰到满队列 | 原轨迹可配对数 |
 |---|---:|---:|---:|
@@ -1156,11 +1093,11 @@ python -B tsdbv2/testdata/batchdiag/ingest_cpu/scenarios.py bin/audit/v2spike/wr
 | 同上，单写者，批量分别为 1、8,192 | 32 / 32 | 28 / 28 | 分别至少 14 / 14 对 |
 | 18 路楼宇温湿度实采，四段平移回放，512 点/批 | 6 / 6 | 2 / 3 | 分别至少 1 / 2 对，原版均零在线合并 |
 
-BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB 内存表和每分区最多 32 个区。同一输入的六个归档窗口各封七张表，共 **0/36 个可配对边界**。最接近的一次，前表开始刷出后至少 73.88 ms，后表才有可能入队。将 WAL 和 QVP 的共享写带宽限制为 32 MiB/s 的窗口也有至少 406.89 ms 的间隔。六次均无在线合并。这种负载如果主动等第二张，会直接增加第一张的等待。[四次刷出时间线](testdata/batchdiag/flush_tail/trace.json.gz) · [摄入时间线](testdata/batchdiag/ingest_waits/trace.json.gz) · [带宽受限时间线](testdata/batchdiag/order_check/bandwidth_trace.json.gz)
+BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB 内存表和每分区最多 32 个区。同一输入的六个归档窗口各封七张表，共 **0/36 个可配对边界**。最接近的一次，前表开始刷出后至少 73.88 ms，后表才有可能入队。将 WAL 和 QVP 的共享写带宽限制为 32 MiB/s 的窗口也有至少 406.89 ms 的间隔。六次均无在线合并。这种负载如果主动等第二张，会直接增加第一张的等待。[四次刷出时间线](testdata/research/studies/flush_tail/trace.json.gz) · [摄入时间线](testdata/research/studies/ingest_waits/trace.json.gz) · [带宽受限时间线](testdata/research/studies/order_check/bandwidth_trace.json.gz)
 
 #### 单分区积压时能省多少
 
-下表固定上述 32 张表的原始切点和就绪判定，按原先顺序组合，一个组合写一个区。分区超过四个区时在线合成一个。旧点只计本组合之前已落盘、这次又经过在线合并的点。同步只计持续写入期间的 QVP 和 MANIFEST，原跟踪各观察到 39 次文件同步。最终强制压实单列。[全分区合并规则](internal/engine/merge.go) · [可离线复算的模型](testdata/batchdiag/sealed_pairs/assess.py)
+下表固定上述 32 张表的原始切点和就绪判定，按原先顺序组合，一个组合写一个区。分区超过四个区时在线合成一个。旧点只计本组合之前已落盘、这次又经过在线合并的点。同步只计持续写入期间的 QVP 和 MANIFEST，原跟踪各观察到 39 次文件同步。最终强制压实单列。[全分区合并规则](internal/engine/merge.go) · [可离线复算的模型](testdata/research/studies/sealed_pairs/assess.py)
 
 | 策略 | 合刷对数 | 刷出次数 | 在线合并 | QVP + MANIFEST 同步 | 每新增 100 万点在线重编的旧点 |
 |---|---:|---:|---:|---:|---:|
@@ -1168,7 +1105,7 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 | 按原轨迹取所有互不重叠的对 | 15 | 17 | 4 | 42 | 225.0万–230.3万 |
 | 保留在途表上限，合刷后按单刷一次估算 | 10 | 22 | 5 | 54 | 265.6万–271.9万 |
 
-模型可用表数复核。三行中，各次合并触及的旧点分别来自累计 112、72、85 张原表（同一张表多次被合并就多次计入）。轮询使每张满表在碰到 4 MiB 阈值前已覆盖全部序列，按 96 B/序列和 16 B/点算，阈值对应 65,536 点。每块最多 2,048 点，512 点一批，跨过阈值最多再带 1,536 点。参与旧点计数的都是非末表，每张在 65,536–67,072 点之间，得表中范围。最后一张由显式 `Flush` 收尾，分母取已核对的全部 2,097,152 点。[写入样本生成](testdata/batchdiag/ingest_cpu/scenarios_test.go) · [按块检查封表阈值](internal/engine/write.go)
+模型可用表数复核。三行中，各次合并触及的旧点分别来自累计 112、72、85 张原表（同一张表多次被合并就多次计入）。轮询使每张满表在碰到 4 MiB 阈值前已覆盖全部序列，按 96 B/序列和 16 B/点算，阈值对应 65,536 点。每块最多 2,048 点，512 点一批，跨过阈值最多再带 1,536 点。参与旧点计数的都是非末表，每张在 65,536–67,072 点之间，得表中范围。最后一张由显式 `Flush` 收尾，分母取已核对的全部 2,097,152 点。[写入样本生成](testdata/research/studies/ingest_cpu/scenarios_test.go) · [按块检查封表阈值](internal/engine/write.go)
 
 #### 第一张表的落盘时间和内存代价
 
@@ -1180,7 +1117,7 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 
 预期收益集中在**写入期间**。高基数单分区有望少编码短列、少同步、少重编旧点。慢盘上要看省下多少同步等待，CPU 吃紧时要看省下多少合并工作。以相同分区、相同有序点流强制最终压实后，预计整库大小接近原版。该高基数原库为 681,722 B，磁盘实际分配 684,048 B，均排除 WAL。刷出的区变少可能减少查询读取，联合提交也会让首表在内存里停留更久。最值得看的是写入并行时的四点查询和首次千序列末值。原型验收先比较会触发的高基数与 64 MiB 受限对照，记录实际配对、持续吞吐、首表检查点延迟和驻留内存，再核对压实后整库和查询。默认年度电表已有逐边界证据，单表路径可以直接做正确性覆盖。本轮数值均来自原版轨迹及其推算。
 
-在仓库根目录运行 `python -B tsdbv2/testdata/batchdiag/sealed_pairs/assess.py` 可从已入库的记录复核各项计数。高基数时间线保留了原始 Go trace 的 SHA-256，可用同目录 `extract.py` 和原 trace 重提取。
+在仓库根目录运行 `python -B tsdbv2/testdata/research/studies/sealed_pairs/assess.py` 可从已入库的记录复核各项计数。高基数时间线保留了原始 Go trace 的 SHA-256，可用同目录 `extract.py` 和原 trace 重提取。
 
 ## 2026-12-07　积压时合刷两张内存表的原型
 
@@ -1196,7 +1133,7 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 
 #### 持续写入与压实后大小
 
-单写者、32,768 路 × 64 点、512 点/批、4 MiB 内存表、单分区四区上限、`Synced`、四个逻辑处理器。普通内存组关闭 Go 软内存目标。每种场景原版和原型各两次，交替顺序按组反转。每次用新进程和空库，从首批接收到 `Flush`、`Sync` 返回计时。吞吐用两次总点数除以两次总耗时。混合场景同时查询并在每七轮写入后等本组读写结束，单独报告。工作集用 Windows 在写入结束时返回的进程历史峰值，位于强制压实及全量回读之前。[计时与最终校验](testdata/batchdiag/sealed_pairs/study_windows_test.go) · [16 个窗口原始记录](testdata/batchdiag/sealed_pairs/study-results.json.gz)
+单写者、32,768 路 × 64 点、512 点/批、4 MiB 内存表、单分区四区上限、`Synced`、四个逻辑处理器。普通内存组关闭 Go 软内存目标。每种场景原版和原型各两次，交替顺序按组反转。每次用新进程和空库，从首批接收到 `Flush`、`Sync` 返回计时。吞吐用两次总点数除以两次总耗时。混合场景同时查询并在每七轮写入后等本组读写结束，单独报告。工作集用 Windows 在写入结束时返回的进程历史峰值，位于强制压实及全量回读之前。[计时与最终校验](testdata/research/studies/sealed_pairs/study_windows_test.go) · [16 个窗口原始记录](testdata/research/studies/sealed_pairs/study-results.json.gz)
 
 | 场景 | 吞吐，百万点/s，原版 → 原型 | 合计变化 | 两对分别变化 | 进程 CPU，ns/点，原版 → 原型 | 写入工作集峰值范围，MiB，原版 → 原型 |
 |---|---:|---:|---:|---:|---:|
@@ -1222,7 +1159,7 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 
 #### 写入并行时的四点与千序列首次末值
 
-每窗口 256 次四点查询读已经接收的历史区间，1,000 次末值查询各访问不同序列。按请求开始时写者是否仍在本轮接收入库计算，各窗口分别有 185–248 次、720–967 次和写入重叠。下表的 P99 是两次窗口各自分位数的范围，最大值和超过 10 ms 的次数跨两次汇总。[并发读写驱动与值校验](testdata/batchdiag/sealed_pairs/live_reads_test.go)
+每窗口 256 次四点查询读已经接收的历史区间，1,000 次末值查询各访问不同序列。按请求开始时写者是否仍在本轮接收入库计算，各窗口分别有 185–248 次、720–967 次和写入重叠。下表的 P99 是两次窗口各自分位数的范围，最大值和超过 10 ms 的次数跨两次汇总。[并发读写驱动与值校验](testdata/research/studies/sealed_pairs/live_reads_test.go)
 
 | 条件与请求 | P99，ms，原版 → 原型 | 最大，ms，原版 → 原型 | 超过 10 ms，原版 → 原型 |
 |---|---:|---:|---:|
@@ -1235,7 +1172,7 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 
 #### 长尾定位与下一项选择
 
-追加的一对 64 MiB 混合窗口将同一查询内的可见性等待、摄入线程等封表位置的区间、后台在线合并区间分别计时。原版最慢末值为 50.56 ms，其中 50.55 ms 在 `waitIngest`，与封表等待重叠 50.22 ms。原型最慢末值为 **66.757 ms**，其中 **66.749 ms** 在 `waitIngest`，**65.116 ms** 与封表等待重叠。这两次最慢请求与在线合并的重叠均为零。原型四次超过 10 ms 的末值中，有三次的大部分时间在可见性等待。这次跟踪没有重现 453 ms。额外插桩窗口整段原版 2.814 s、原型 6.061 s，单独保留。[逐请求、封表与合并时间线](testdata/batchdiag/sealed_pairs/tail-results.json.gz) · [采集边界](testdata/batchdiag/sealed_pairs/tail_test.go)
+追加的一对 64 MiB 混合窗口将同一查询内的可见性等待、摄入线程等封表位置的区间、后台在线合并区间分别计时。原版最慢末值为 50.56 ms，其中 50.55 ms 在 `waitIngest`，与封表等待重叠 50.22 ms。原型最慢末值为 **66.757 ms**，其中 **66.749 ms** 在 `waitIngest`，**65.116 ms** 与封表等待重叠。这两次最慢请求与在线合并的重叠均为零。原型四次超过 10 ms 的末值中，有三次的大部分时间在可见性等待。这次跟踪没有重现 453 ms。额外插桩窗口整段原版 2.814 s、原型 6.061 s，单独保留。[逐请求、封表与合并时间线](testdata/research/studies/sealed_pairs/tail-results.json.gz) · [采集边界](testdata/research/studies/sealed_pairs/tail_test.go)
 
 **建议保留独立原型，下一项先研究读者等待的批次何时已经可见。** 当前摄入线程在 `drain` 写出 WAL 并发布内存行后，可能在 `sealLocked` 等队列位置。供查询检查的 `ingest.done` 要到这次取走的一组块都处理完才推进。读者等的是自己调用前已接收的批次。如果目标已发布，可以考虑在封表等待前通知这批读者。如果目标仍在后续入库块中，提前通知无法消除真实积压。先用可控的满队列区分这两种情况，再评估只在有读者等待时通知的成本，以及对失败传播、`Flush` 和 `Sync` 的影响。合刷本身已经减少写放大，现有两个普通内存纯写窗口与混合查询极值仍不足以支持作为默认策略。[行发布与封表顺序](internal/engine/write.go) · [读者等待的批次及完成通知](internal/engine/ingest.go)
 
@@ -1243,8 +1180,8 @@ BDG2017 年度电表实采有 1,552 路、13,255,006 点，采用默认 32 MiB �
 
 ```powershell
 $pairSource = 'C:/Users/Administrator/.codex/worktrees/v2-sealed-pair-flush/qv-lite'
-python -B tsdbv2/testdata/batchdiag/sealed_pairs/study.py bin/audit/v2spike/pair-ab --baseline . --candidate $pairSource
-python -B tsdbv2/testdata/batchdiag/sealed_pairs/study.py bin/audit/v2spike/pair-waits --baseline . --candidate $pairSource --trace-wait
+python -B tsdbv2/testdata/research/studies/sealed_pairs/study.py bin/audit/v2spike/pair-ab --baseline . --candidate $pairSource
+python -B tsdbv2/testdata/research/studies/sealed_pairs/study.py bin/audit/v2spike/pair-waits --baseline . --candidate $pairSource --trace-wait
 ```
 
 ## 2026-12-07　查询等待的批次什么时候已经可见
@@ -1261,13 +1198,13 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/study.py bin/audit/v2spike/pair
 
 #### 持续负载和时间边界
 
-对照与原型都用双表合刷。每个进程从空库写入 32,768 条序列，每条 64 点，定时轮询，批量 512，单写者，`GOMAXPROCS=4`，`GOMEMLIMIT=64MiB`。这个 Go 内存软限额允许进程工作集超过 64 MiB。纯写按 A/B/B/A，混合按 B/A/A/B，各自从首批写入计到 `Flush` 和 `Sync` 均返回。混合窗口内同时完成 256 次历史四点查和 1,000 条不同序列各一次的末值查。额外一对混合进程单独插桩。每个库在最终合并、清单压紧、关闭后计整库字节，重开后按输入模型核对全部时间戳和值。[工作负载与持久化边界](testdata/batchdiag/sealed_pairs/study_windows_test.go) · [本轮比较驱动](testdata/batchdiag/sealed_pairs/visibility.py)
+对照与原型都用双表合刷。每个进程从空库写入 32,768 条序列，每条 64 点，定时轮询，批量 512，单写者，`GOMAXPROCS=4`，`GOMEMLIMIT=64MiB`。这个 Go 内存软限额允许进程工作集超过 64 MiB。纯写按 A/B/B/A，混合按 B/A/A/B，各自从首批写入计到 `Flush` 和 `Sync` 均返回。混合窗口内同时完成 256 次历史四点查和 1,000 条不同序列各一次的末值查。额外一对混合进程单独插桩。每个库在最终合并、清单压紧、关闭后计整库字节，重开后按输入模型核对全部时间戳和值。[工作负载与持久化边界](testdata/research/studies/sealed_pairs/study_windows_test.go) · [本轮比较驱动](testdata/research/studies/sealed_pairs/visibility.py)
 
-诊断窗口在查询持有摄入锁时记录其目标批次，在每个摄入块发布完毕时记录连续批次上界。匹配第一个覆盖目标的块。取得目标后至其发布，表示读者等待此前接收的数据。目标已经可见至查询退出等待，还包括唤醒和线程调度。两段分别和摄入线程实测的封表等待区间求交集。取得锁之前与退出等待之后的耗时另可由原始时间线还原。[采集点](testdata/batchdiag/sealed_pairs/visibility_probe.go.in) · [逐请求记录结构](testdata/batchdiag/sealed_pairs/visibility_trace_test.go)
+诊断窗口在查询持有摄入锁时记录其目标批次，在每个摄入块发布完毕时记录连续批次上界。匹配第一个覆盖目标的块。取得目标后至其发布，表示读者等待此前接收的数据。目标已经可见至查询退出等待，还包括唤醒和线程调度。两段分别和摄入线程实测的封表等待区间求交集。取得锁之前与退出等待之后的耗时另可由原始时间线还原。[采集点](testdata/research/studies/sealed_pairs/visibility_probe.go.in) · [逐请求记录结构](testdata/research/studies/sealed_pairs/visibility_trace_test.go)
 
 #### 持续吞吐、查询和最终字节
 
-吞吐取每个版本两个窗口的总点数除以总时长。表中两次变化分别用相邻基线计算。CPU 包含整个进程，混合窗口还包含并发读取。所有窗口各处理 32 张表，合刷 10 对，发生 22 次提交、5 次在线合并。[全部窗口与诊断原件](testdata/batchdiag/sealed_pairs/visibility-results.json.gz)
+吞吐取每个版本两个窗口的总点数除以总时长。表中两次变化分别用相邻基线计算。CPU 包含整个进程，混合窗口还包含并发读取。所有窗口各处理 32 张表，合刷 10 对，发生 22 次提交、5 次在线合并。[全部窗口与诊断原件](testdata/research/studies/sealed_pairs/visibility-results.json.gz)
 
 | 负载 | 持续写入，百万点/s，对照 → 提前通知 | 合计变化 | 两次相邻比较 | CPU，ns/点 | 写入期峰值工作集，MiB |
 |---|---:|---:|---:|---:|---:|
@@ -1285,7 +1222,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/study.py bin/audit/v2spike/pair
 
 #### 能去掉哪一段等待
 
-下表使用额外的诊断窗口。每行的后两项取对应时间段与封表等待的交集，单位均为 ms。总 API 时间还包括获得目标前的工作及退出等待后的实际读数时间。两次诊断的整段写入时间为 1.696 s 和 2.963 s，分解用于解释同一次请求。[目标批次、块发布和封表等待时间线](testdata/batchdiag/sealed_pairs/visibility-results.json.gz)
+下表使用额外的诊断窗口。每行的后两项取对应时间段与封表等待的交集，单位均为 ms。总 API 时间还包括获得目标前的工作及退出等待后的实际读数时间。两次诊断的整段写入时间为 1.696 s 和 2.963 s，分解用于解释同一次请求。[目标批次、块发布和封表等待时间线](testdata/research/studies/sealed_pairs/visibility-results.json.gz)
 
 | 同一次请求 | API | 等目标发布 | 已可见后等返回 | 发布前与封表等待重叠 | 发布后与封表等待重叠 |
 |---|---:|---:|---:|---:|---:|
@@ -1301,12 +1238,12 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/study.py bin/audit/v2spike/pair
 ```powershell
 $paired = 'C:/Users/Administrator/.codex/worktrees/v2-sealed-pair-flush/qv-lite'
 $visible = 'C:/Users/Administrator/.codex/worktrees/v2-visible-batches/qv-lite'
-python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike/visibility-repeat --baseline $paired --candidate $visible
+python -B tsdbv2/testdata/research/studies/sealed_pairs/visibility.py bin/audit/v2spike/visibility-repeat --baseline $paired --candidate $visible
 ```
 
 #### 下一项供评估
 
-**提前通知留在原型分支。下一项建议评估后台在线合并期间，封表名额能否安全地提前归还一个。** 当前双表刷出在数据区和清单已经发布、旧表已从新快照移除后，还在同一个提交调用中删除已覆盖的 WAL、执行在线合并。队列把两张表都算作在刷，直到整个提交返回。复算上一轮合刷诊断的现有区间，2,854.21 ms 的封表等待中，1,835.26 ms（64.3%）与在线合并重叠。五次合并由双表提交触发，前四次均和封表等待重叠。这个比例表示过去有多少等待落在合并期间，实际能提前的工作最多只到下一个封表位置。[提交顺序](internal/engine/commit.go) · [上轮封表与合并原始区间](testdata/batchdiag/sealed_pairs/tail-results.json.gz)
+**提前通知留在原型分支。下一项建议评估后台在线合并期间，封表名额能否安全地提前归还一个。** 当前双表刷出在数据区和清单已经发布、旧表已从新快照移除后，还在同一个提交调用中删除已覆盖的 WAL、执行在线合并。队列把两张表都算作在刷，直到整个提交返回。复算上一轮合刷诊断的现有区间，2,854.21 ms 的封表等待中，1,835.26 ms（64.3%）与在线合并重叠。五次合并由双表提交触发，前四次均和封表等待重叠。这个比例表示过去有多少等待落在合并期间，实际能提前的工作最多只到下一个封表位置。[提交顺序](internal/engine/commit.go) · [上轮封表与合并原始区间](testdata/research/studies/sealed_pairs/tail-results.json.gz)
 
 先用已有时间线和在途表数量估算提前一个名额能让多少待写入批次发布，再决定原型是否值得做。条件是旧表的写侧引用能及时释放，仍被查询快照持有的内存能计入预算，且 `Flush` 与关闭继续等到原定的持久化边界。收益预期是减少一次合并期间的摄入停顿，最终整库由同样的点和编码生成。磁盘或压实 CPU 长期饱和时，后台服务速度仍决定持续吞吐。验收必须计到后台排干，并保留进程峰值内存和混合查询最大等待。
 
@@ -1320,7 +1257,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 
 沿用单写者、32,768 路轮询、512 点/批、4 MiB 封表记账、64 MiB Go 内存软限额的受压场景。一张满表先付 32,768 × 96 B 的序列记账，余量按每点 16 B 容纳 65,536 点。摄入块最多 2,048 点，只在整块发布后封表，故一张满表有 128–131 批。双表在刷时已有一张排队，摄入线程卡在后一张满表的封表操作上。那张满表的点已经可见。归还一个名额后可以把它入队，然后处理**下一张**活动表。入队上限是一个摄入块，在这条负载上至多四批能在摄入停住时已经排队，后续写者还须陆续供数。
 
-具有精确合并起止的双表窗口写入 2,097,152 点，计到排干为 6.061 s。下表每行单独回放原轨迹中的一次机会。把摄入的恢复时间前移实际与合并重叠的时长，保留原观察到的唤醒延迟和下一张表的供数、处理节奏。下一对表取走时，两表都已封完，因此可给填满新表的时间设上界。逐轮核对了混合驱动的读者放行时刻，所需批次没有尚未结束的前一轮读请求拦住。合并与摄入同时争用 CPU、磁盘的速度变化无法从单条轨迹还原。[精确合并与封表区间](testdata/batchdiag/sealed_pairs/tail-results.json.gz) · [离线回放](testdata/batchdiag/sealed_pairs/release_slot.py)
+具有精确合并起止的双表窗口写入 2,097,152 点，计到排干为 6.061 s。下表每行单独回放原轨迹中的一次机会。把摄入的恢复时间前移实际与合并重叠的时长，保留原观察到的唤醒延迟和下一张表的供数、处理节奏。下一对表取走时，两表都已封完，因此可给填满新表的时间设上界。逐轮核对了混合驱动的读者放行时刻，所需批次没有尚未结束的前一轮读请求拦住。合并与摄入同时争用 CPU、磁盘的速度变化无法从单条轨迹还原。[精确合并与封表区间](testdata/research/studies/sealed_pairs/tail-results.json.gz) · [离线回放](testdata/research/studies/sealed_pairs/release_slot.py)
 
 | 触发合并的第几次提交 | 可提前发布的批次 | 同节奏下每批可前移 | 填满该表耗时上界 | 同节奏下整表至少早于原合并结束 |
 |---|---:|---:|---:|---:|
@@ -1332,7 +1269,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 
 四个局部机会合计 515–522 批和 1,835.26 ms 的封表重叠。这条轨迹的 256 次四点查、1,000 次末值查，实际可见性等待与五段合并交集均为 **0 ms**。这里没有观测到正等这张新表的查询。目标已经可见、读者仍未被唤醒的情形见上一节。
 
-另外两条诊断各有 1,256 次请求，记录了每个摄入块的发布时间和每次查询所等的真实批次。按块重建 32 个封表切点，逐提交核对行数。利用同一进程内“末块发布及封表等待结束 ≤ 表封存时间 ≤ 下一块发布”对齐时钟，两条记录的偏移不确定宽度分别为 0.349 和 0.366 ms。这两条记录缺少 WAL 修剪完成的时刻。用该次清单已持久化作为最早可放行边界、下次提交开始作为最晚边界，只给节省上限。[逐块发布与查询目标](testdata/batchdiag/sealed_pairs/visibility-results.json.gz)
+另外两条诊断各有 1,256 次请求，记录了每个摄入块的发布时间和每次查询所等的真实批次。按块重建 32 个封表切点，逐提交核对行数。利用同一进程内“末块发布及封表等待结束 ≤ 表封存时间 ≤ 下一块发布”对齐时钟，两条记录的偏移不确定宽度分别为 0.349 和 0.366 ms。这两条记录缺少 WAL 修剪完成的时刻。用该次清单已持久化作为最早可放行边界、下次提交开始作为最晚边界，只给节省上限。[逐块发布与查询目标](testdata/research/studies/sealed_pairs/visibility-results.json.gz)
 
 | 记录与命中的查询 | 封表时已发布 → 查询目标 | 当时确实已接收、未发布 | 原查询 | 保持块服务时间，可少等目标发布 |
 |---|---:|---:|---:|---:|
@@ -1345,7 +1282,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 
 两种公开查询都先通过批次等待，才取得快照，并在 API 返回前释放。范围结果复制样本，末值按值返回。用“退出等待至 API 返回”包住可能的快照持有时间。精确轨迹的五个可放行时刻都没有前台查询持有旧快照的可能。另外两条诊断把每次检查扩宽到“清单持久化至下次提交开始”，合计十个区间也没有命中。三条轨迹在这些位置，**前台旧查询额外保留的已提交内存表均为 0 张、0 B**。合并自己在切换后的快照上工作。已有队列中的表若也被该快照引用，按同一对象只计一次。[快照生命周期](internal/engine/snapshot.go) · [范围输出](internal/engine/query.go) · [末值输出](internal/engine/latest.go)
 
-当前合刷代码在 `commit` 返回后还将两张输入表传给 `ftiming.flushed` 读取封表时间和排序耗时。仅改变队列计数，两张旧表仍被刷出线程引用。用现有 Windows/amd64 诊断二进制的 DWARF 核对，`seriesBuf` 为 136 B，含四个内联行的 `seriesSlot` 为 200 B。这个负载每张满表有 32,768 个不同序列，按实际扩容分配 263 个块、32,895 个槽。计入查找索引每路至少一个指针及块目录，载荷下限为 6.53 MiB。Go 1.26.5 将 256 个 25,600 B 的整块各按 27,264 B 分配，同一张满表可归属的堆内存下限为 **7,273,440 B（6.94 MiB）**。索引余量、稀疏映射、临时缓冲和 GC 驻留可继续增加占用。两份切片共享的内联行只算一次。[槽分配](internal/memtable/index.go) · [记账与解除序列引用](internal/memtable/table.go) · [内存算式](testdata/batchdiag/sealed_pairs/release_schedule.py)
+当前合刷代码在 `commit` 返回后还将两张输入表传给 `ftiming.flushed` 读取封表时间和排序耗时。仅改变队列计数，两张旧表仍被刷出线程引用。用现有 Windows/amd64 诊断二进制的 DWARF 核对，`seriesBuf` 为 136 B，含四个内联行的 `seriesSlot` 为 200 B。这个负载每张满表有 32,768 个不同序列，按实际扩容分配 263 个块、32,895 个槽。计入查找索引每路至少一个指针及块目录，载荷下限为 6.53 MiB。Go 1.26.5 将 256 个 25,600 B 的整块各按 27,264 B 分配，同一张满表可归属的堆内存下限为 **7,273,440 B（6.94 MiB）**。索引余量、稀疏映射、临时缓冲和 GC 驻留可继续增加占用。两份切片共享的内联行只算一次。[槽分配](internal/memtable/index.go) · [记账与解除序列引用](internal/memtable/table.go) · [内存算式](testdata/research/studies/sealed_pairs/release_schedule.py)
 
 归还后至下一次出队，最多有两张排队和一张活动表。若刷出线程已释放旧表引用，读者持有本次旧表 0、1、2 张时，三者合计分别至多 3、4、5 张。若两张旧表都还在，旧对至少 **13.87 MiB**。与原来四张的上限相比，第五张写满至少多 **6.94 MiB**。更早快照仍单独持有的表也要按身份并入。三条诊断记录的写入期进程峰值为 85.0–86.0 MiB，无法从峰值反推出某一刻的旧表字节或释放时间。长查询跨过快照切换时，若要守住四张预算，就须等足够的旧表释放才能花这个名额。
 
@@ -1353,7 +1290,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 
 先固定提交分组和各次后台服务时长。精确轨迹中，前四次合并结束到下次提交开始的间隙合计至多 **0.088 ms**，当时后台很快就拿到下一张。再把第一次放行以后所有提交交接都算上。有精确结束戳的直接用它，其余从清单持久化开始就一律视为可消除的间隙，连实际仍在做的收尾也计入。总上限为 **50.99 ms / 6.061 s**。在收尾同步耗时相同的前提下，即使把这些间隙全部消掉，吞吐增幅也至多 **0.85%**。发生重新分组或磁盘、GC 服务时间变化时，这个上界只描述原分组的空隙。
 
-再允许后台按现有规则取走当时所有已就绪的表，并继续饱和供数。用 19 个已有合刷窗口核对，覆盖普通内存和 64 MiB、纯写和混合负载。关闭提前归还时，模型逐次复现了所有窗口的提交分组。4 个窗口从第 2 次提交开始合刷，五次合并都由单表提交触发，策略全程无机会。另 15 个从第 3 次提交开始合刷。若第 5 次提交触发首次合并时归还名额，则第 6 次提交直接取两张，后面的第 9、13、17、21 次变成单表提交。这一回放中只有第 5 次提交直接用到额外名额。后续批次可能因调度改变而早或晚，原轨迹没有它们在新调度下的发布时间。[取队与合并分组回放](testdata/batchdiag/sealed_pairs/release_schedule.py)
+再允许后台按现有规则取走当时所有已就绪的表，并继续饱和供数。用 19 个已有合刷窗口核对，覆盖普通内存和 64 MiB、纯写和混合负载。关闭提前归还时，模型逐次复现了所有窗口的提交分组。4 个窗口从第 2 次提交开始合刷，五次合并都由单表提交触发，策略全程无机会。另 15 个从第 3 次提交开始合刷。若第 5 次提交触发首次合并时归还名额，则第 6 次提交直接取两张，后面的第 9、13、17、21 次变成单表提交。这一回放中只有第 5 次提交直接用到额外名额。后续批次可能因调度改变而早或晚，原轨迹没有它们在新调度下的发布时间。[取队与合并分组回放](testdata/research/studies/sealed_pairs/release_schedule.py)
 
 | 精确轨迹的同一组 32 张输入表 | 原分组 | 第一次就归还并继续取队 |
 |---|---:|---:|
@@ -1363,19 +1300,19 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 | 在线合并实际输入总点数 | 6,285,824 | 6,285,824 |
 | 其中在触发本次刷出前就已落盘的旧点 | 5,621,248 | 5,886,464–5,888,512 |
 
-最后一行增加是因为四次触发合并的提交从双表变成单表，部分点更早进入旧区。算上本次新刷出的点，实际重编总量相同。统一压实用同一有序点流与文件格式，此输入既有整库为 681,722 B（不含 WAL），该调度没有压缩收益来源。默认配置的 BDG 年度电表实采在已有窗口中零在线合并，按条件直接得到零机会。这次只读取已有记录，没有运行新的数据库负载或改动引擎。[实采对照](testdata/batchdiag/sealed_pairs/assess.py)
+最后一行增加是因为四次触发合并的提交从双表变成单表，部分点更早进入旧区。算上本次新刷出的点，实际重编总量相同。统一压实用同一有序点流与文件格式，此输入既有整库为 681,722 B（不含 WAL），该调度没有压缩收益来源。默认配置的 BDG 年度电表实采在已有窗口中零在线合并，按条件直接得到零机会。这次只读取已有记录，没有运行新的数据库负载或改动引擎。[实采对照](testdata/research/studies/sealed_pairs/assess.py)
 
-在仓库根目录运行 `python -B tsdbv2/testdata/batchdiag/sealed_pairs/release_slot.py` 可重新计算以上结果，包括逐提交批次范围、命中的请求、快照边界、表内存和排干上界。
+在仓库根目录运行 `python -B tsdbv2/testdata/research/studies/sealed_pairs/release_slot.py` 可重新计算以上结果，包括逐提交批次范围、命中的请求、快照边界、表内存和排干上界。
 
 ## 2026-12-08　触发在线合并时直接从内存表归并（待评估）
 
 建议优先研究刷出时即将超过 `MaxParts` 的分区。当前 `commit` 先把新点独立编码为 QVP 数据区、写清单并推进 WAL 检查点，再调用 `mergeIfNeeded` 读回这个新区，与已有区一起解码、归并并再次提交。候选做法是让封存内存表作为最新的一路输入，和旧区游标按序列及时间直接归并，用现有行组、值编码器和压缩策略生成合并结果。同一张表涉及多个分区时，其全部输出都准备好后，才能用一条清单记录加入输出、移除被合并的旧区并推进共同的 WAL 水位。候选首先在 V2 主分支的单表刷出路径上评估。[刷出与检查点](internal/engine/commit.go) · [在线合并](internal/engine/merge.go) · [合并行与重复时间戳](internal/engine/merge_rows.go)
 
-可从已有记录核算省掉的一遍临时区编码和随后的解码。固定表切点与合并触发位置，32,768 路、单分区、同步持久化的既有高压窗口中，主线单表刷出共 32 次，7 个触发合并的区合计 **465,408 点**，QVP 和清单同步合计可从 **78 次降至 64 次**。独立双表合刷原型对应 5 个区、664,576 点、54 次降至 44 次。季度电表的 5 次合并只涉及 81,920 个新点，默认配置年度电表的既有窗口没有在线合并。这些数只反映可省的工作量。历史区仍需归并，最终整库预计持平。[高压窗口原件](testdata/batchdiag/sealed_pairs/tail-results.json.gz) · [季度电表的实际输入](testdata/batchdiag/merge_schedule/RESULTS.md) · [年度电表记录](testdata/batchdiag/sealed_pairs/assess.py)
+可从已有记录核算省掉的一遍临时区编码和随后的解码。固定表切点与合并触发位置，32,768 路、单分区、同步持久化的既有高压窗口中，主线单表刷出共 32 次，7 个触发合并的区合计 **465,408 点**，QVP 和清单同步合计可从 **78 次降至 64 次**。独立双表合刷原型对应 5 个区、664,576 点、54 次降至 44 次。季度电表的 5 次合并只涉及 81,920 个新点，默认配置年度电表的既有窗口没有在线合并。这些数只反映可省的工作量。历史区仍需归并，最终整库预计持平。[高压窗口原件](testdata/research/studies/sealed_pairs/tail-results.json.gz) · [季度电表的实际输入](testdata/research/studies/merge_schedule/RESULTS.md) · [年度电表记录](testdata/research/studies/sealed_pairs/assess.py)
 
 评审通过后的第一步是用已有文件和提交记录，逐分区估算临时区字节、实际同步成本，以及从清单第一次可发布到整个合并完成的时间差。它决定内存表、旧快照和 WAL 可能多留多久。只有这笔账显示排干吞吐有改善空间，才值得做原型。验收看首批写入至 `Flush`、`Sync` 完成的吞吐、最终压实后排除 WAL 的整库、并发四点查询和千序列末值长尾，并核对重复覆盖、过期和提交中断重开。若重复工作在实采里很少，或延后的检查点会使受限内存下的背压吃掉收益，就结束该方向。
 
-压缩率的下一顺位是实采长序列的首次刷出。已有 18 路温湿度窗口发生 6 次提交、零在线合并，Zstd 的 `EncodeNoHist` 含子调用占 15.8% CPU 样本。可先从已有帧核算值列编码后再做整帧压缩省下的字节，结合已有 CPU 剖面判断哪些帧值得花这笔算力，再用留出时段验证。最终判断看不含 WAL 的压实整库 B/点和持续写入，短序列的目录也计入整库。[实采与高基数对照](testdata/batchdiag/ingest_cpu/scenarios-results.json) · [整帧与整库记录](testdata/batchdiag/archive_profile/README.md)
+压缩率的下一顺位是实采长序列的首次刷出。已有 18 路温湿度窗口发生 6 次提交、零在线合并，Zstd 的 `EncodeNoHist` 含子调用占 15.8% CPU 样本。可先从已有帧核算值列编码后再做整帧压缩省下的字节，结合已有 CPU 剖面判断哪些帧值得花这笔算力，再用留出时段验证。最终判断看不含 WAL 的压实整库 B/点和持续写入，短序列的目录也计入整库。[实采与高基数对照](testdata/research/studies/ingest_cpu/scenarios-results.json) · [整帧与整库记录](testdata/research/studies/archive_profile/README.md)
 
 ## 2026-12-08　多表共享日志的首次端到端验收
 
@@ -1389,7 +1326,7 @@ python -B tsdbv2/testdata/batchdiag/sealed_pairs/visibility.py bin/audit/v2spike
 
 ### 实测与适用范围
 
-Windows x64、Go 1.26.5、GOMAXPROCS=4，代码为 `97ac4db`。下表每格依次列 **独立 WAL / 共享 WAL**。两种入口在同一机器上串行执行；每张表的序列数、输入、同步周期和封表阈值相同。四点与长范围各测 128 个窗口，长范围是单序列的全部 512 点。千路末值是重开后首次查询 1,000 个不同的表和 tag 组合，计整轮墙钟，表句柄已打开，操作系统页缓存可能仍热。[复跑方法](testdata/batchdiag/managed_store/README.md) · [首轮完整读数](testdata/batchdiag/managed_store/results.json) · [交换顺序的完整读数](testdata/batchdiag/managed_store/cold-reverse.json)
+Windows x64、Go 1.26.5、GOMAXPROCS=4，代码为 `97ac4db`。下表每格依次列 **独立 WAL / 共享 WAL**。两种入口在同一机器上串行执行；每张表的序列数、输入、同步周期和封表阈值相同。四点与长范围各测 128 个窗口，长范围是单序列的全部 512 点。千路末值是重开后首次查询 1,000 个不同的表和 tag 组合，计整轮墙钟，表句柄已打开，操作系统页缓存可能仍热。[复跑方法](testdata/research/studies/managed_store/README.md) · [首轮完整读数](testdata/research/studies/managed_store/results.json) · [交换顺序的完整读数](testdata/research/studies/managed_store/cold-reverse.json)
 
 | 场景 | 写至排干 ms | 持续吞吐 万点/s | 四点 p99 ms | 千路首次末值 ms | 长范围 p99 ms |
 |---|---:|---:|---:|---:|---:|

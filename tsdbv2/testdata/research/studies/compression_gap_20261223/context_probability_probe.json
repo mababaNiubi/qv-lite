@@ -1,0 +1,52 @@
+{
+  "note": "context probability feasibility measured: pooled conditional entropy vs actual static per-context table cost (varint residual symbol + varint count, 49 prevBucket contexts); plus bitwise raw lower-bit decomposition; compare text baseline",
+  "static_context_table": {
+    "field": {
+      "contexts": 49,
+      "distinct_ctx_symbol_pairs": 2120932,
+      "cond_entropy_MB": 26.64,
+      "table_bytes": 8407727,
+      "table_MB": 8.41,
+      "cond_plus_table_MB": 35.05,
+      "text_value_MB": 27.187,
+      "delta_text_value_MB": 25.653,
+      "verdict": "far worse"
+    },
+    "bdg": {
+      "contexts": 49,
+      "distinct_ctx_symbol_pairs": 1730312,
+      "cond_entropy_MB": 17.76,
+      "table_bytes": 6817959,
+      "table_MB": 6.82,
+      "cond_plus_table_MB": 24.58,
+      "text_value_MB": 18.63,
+      "verdict": "far worse"
+    }
+  },
+  "prev2_context_upper_bound": {
+    "field": {
+      "cond_entropy_MB": 24.54,
+      "verdict": "even before table only 1.1MB below delta-text25.65; prev2 contexts2182 / more pairs, table cost far larger than1.1MB; no net expected"
+    }
+  },
+  "bitwise_decomposition": {
+    "field": {
+      "avg_residual_bit_length": 13.34,
+      "raw_lower_bits_MB": 31.24,
+      "H(k|prevBucket)_MB": 7.18,
+      "H(sign|k)_MB": 2.11,
+      "sum_before_lowerbits_context_MB": 40.54,
+      "verdict": "raw lower bits alone exceed text27.19; not a viable base"
+    },
+    "bdg": {
+      "avg_bit_length": 13.29,
+      "raw_lower_bits_MB": 20.62,
+      "H(k|prevBucket)_MB": 4.69,
+      "H(sign|k)_MB": 1.39,
+      "sum_MB": 26.7,
+      "text_value_MB": 18.63
+    }
+  },
+  "verdict": "context probability model has theoretical conditional entropy signal but actual model/table cost eats it: static prevBucket context total35.05/24.58MB vs text27.19/18.63; prev2 ideal24.54 only1.1MB below delta25.65 before bigger tables; per-series11.59 is overfit. no actual context coder can be expected to deliver >=10%; stop this line.",
+  "overall_conclusion": "all cross-domain structural variants tested (PBWT, raw bitshuffle, bitplane direct RLE/pack/entropy, simple8b direct, context probability with table cost) fail to beat the text baseline; only real wins are decimal integer-delta text+BWT value reduction (5-17% on decimal-dominant sources, not integrated) and enumerative rank for exception side (10-33% of small side). No >=10% general/net improvement found; production unchanged."
+}

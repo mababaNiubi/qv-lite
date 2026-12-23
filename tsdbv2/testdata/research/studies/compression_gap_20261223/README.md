@@ -481,3 +481,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4as. 枚举零/非零支撑：主值域不成立
 
 - field零15.3%，零支撑秩0.829+非零文本24.609=25.438 vs完整差分文本25.148（更差）；buoy小赢0.006，building/room/hourly/allfive持平小波动，parking更差。例外位置枚举仍是唯一稳正收益。
+
+
+## 4at. 精确线性约束/不变量预检：hourly常数偏移组仅省4.6KB
+
+- building/room满秩、无常数差/和、行和非常数；buoy/allfive无；hourly-strict/mixed有110条同形+常数偏移组，但仅省约4.6KB（这些序列本来就~43B/条）。精确不变量真存在但收益极小，不成立。

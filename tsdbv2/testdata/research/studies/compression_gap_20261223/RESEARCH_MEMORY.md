@@ -277,3 +277,10 @@
 ## 35. 几何混合模型仍无改善 → 参数概率线停
 
 - K=12 log尺度几何混合、每块EM、权重8bit头；field bits38.371（单几何38.312）total38.917 vs38.897；building1.062 vs1.061、room0.078 vs0.075、hourly0.477 vs0.467；全部远差文本。参数模型（单/混合）无可落地收益；主方向停。
+
+
+## 36. 新思路验证：共享坐标/场浮点低秩全负；XOR基预检不支持
+
+- 值空间低秩：room K1 324KB vs28KB、hourly740 vs425、building1.537MB vs339KB；增量低秩：room200 vs29、hourly670 vs406；模型+残差+side全计；残差文本远大于原delta，低秩毁稀疏模式。
+- GF2秩：room30/buoy28/building58/hourly58/field59(64)，无稀疏低维XOR基证据。
+- 结论：新思路无收益，停；不调K。生产不改。

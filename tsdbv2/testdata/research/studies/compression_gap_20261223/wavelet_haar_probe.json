@@ -1,0 +1,42 @@
+{
+  "note": "precheck of reversible integer Haar lifting (4 levels) on q4 integer series from image/audio transform coding; ideal 0-order entropy of all detail levels + approx (no coding overhead) compared to ideal 0-order entropy of first differences; exceptions side noted; not a complete codec",
+  "panels": {
+    "building-all": {
+      "rows": 355230,
+      "exceptions": 106587,
+      "raw_diff_ideal_MB": 0.27,
+      "haar_ideal_MB": 0.34,
+      "text_value_MB": 0.326,
+      "verdict": "haar worse than diff ideal"
+    },
+    "room-jitter": {
+      "rows": 151935,
+      "raw_diff_ideal_MB": 0.03,
+      "haar_ideal_MB": 0.05,
+      "text_value_MB": 0.028,
+      "verdict": "worse"
+    },
+    "buoy": {
+      "rows": 219911,
+      "raw_diff_ideal_MB": 0.09,
+      "haar_ideal_MB": 0.12,
+      "text_value_MB": 0.113,
+      "verdict": "worse"
+    },
+    "hourly-strict": {
+      "rows": 247632,
+      "raw_diff_ideal_MB": 0.17,
+      "haar_ideal_MB": 0.32,
+      "text_value_MB": 0.429,
+      "verdict": "haar worse than diff ideal"
+    },
+    "parking": {
+      "rows": 240678,
+      "raw_diff_ideal_MB": 0.03,
+      "haar_ideal_MB": 0.02,
+      "text_value_MB": 0.0063,
+      "verdict": "still far above text"
+    }
+  },
+  "verdict": "change-of-basis Haar lifting is not better than simple first difference coefficient entropy on 4/5 panels and far above actual text+BWT baseline; no reason to build codec; genuine linear transform (not prediction/copy), essence judged, negative."
+}

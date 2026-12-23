@@ -1,0 +1,36 @@
+{
+  "scope": "local full-tile code-length model feasibility; no tag history, no sampling, no double encoding",
+  "field_dump": {
+    "runs": 50717,
+    "changed_or_failed_runs": 24608,
+    "wins": 12704,
+    "losses": 0,
+    "saved_body_bytes": 24753193,
+    "old_floatTail_single_tile_runs": 9515,
+    "old_floatTail_model_exact": 9515,
+    "old_raw_model_exact": 157
+  },
+  "prototype_model": {
+    "field_initial_qvp_bytes": 37168438,
+    "bdg_initial_qvp_bytes": 25129982,
+    "field_baseline_qvp_bytes": 55917421,
+    "bdg_baseline_qvp_bytes": 38649815,
+    "paired_cpu_ratio": {
+      "field": 1.413,
+      "bdg": 1.478
+    },
+    "paired_wall_ratio": {
+      "field": 1.7,
+      "bdg": 1.665
+    },
+    "repair_tick_estimate_ratio_at_actual_p": {
+      "median": 1.03,
+      "p10": 0.95,
+      "p90": 1.12,
+      "min": 0.46,
+      "max": 24.76
+    },
+    "note": "full-stat p loop + old fallback exact cost; no guard; 1.4x CPU; rough tick model can be 25x off on structured integer predictors; therefore not accepted"
+  },
+  "decision": "not adopted; stop expanding local model per pre-agreed rule; see README 4d"
+}

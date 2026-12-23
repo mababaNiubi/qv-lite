@@ -260,5 +260,19 @@
     "total_value_bytes": 31500000,
     "bits_per_value": 12.598,
     "verdict": "block-level dictionary/prior raises value estimate from27.04MB (whole-dataset dictionary) to31.5MB, still below current candidate final36.35 total but much of margin gone; no time/headers; per-block dictionary is required for streaming and cost is material."
+  },
+  "h5_shared_growing_dict_field": {
+    "scope": "field20M split into 18 31-day time partitions; block0 builds sorted dictionary+frequency table (stored); later blocks share the growing dictionary, store only sorted-delta definitions of new symbols (~0.88MB total), use Laplace-smoothed global counts from already decoded history as per-series Dirichlet prior (alpha=1024); no per-block full freq table; code length model, not arithmetic bitstream; no time/headers",
+    "dictionary_total_MB": 0.88,
+    "content_MB": 27.14,
+    "exception_MB": 0.5,
+    "total_value_MB": 28.52,
+    "bits_per_value": 11.408,
+    "comparison": {
+      "independent_block_dict_MB": 31.5,
+      "global_dataset_dict_MB": 27.04,
+      "current_candidate_total_MB": 36.35
+    },
+    "verdict": "shared growing dictionary recovers most of the 4.46MB dictionary overhead of independent blocks (value estimate28.52 vs31.50), while remaining streaming-legal (no whole-dataset dictionary); still needs actual arithmetic coder for dynamic dictionary/prior and full time/header test"
   }
 }

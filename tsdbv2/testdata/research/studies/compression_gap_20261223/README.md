@@ -440,3 +440,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - PBWT灵感前缀排序：field符号面板bz2 8.541→8.430MB（−1.3%），run−1.7%，排序表36KB；building无改善→只有1%信号，不足。
 - bitshuffle+BWT：building0.565→2.230MB、buoy0.207→0.585等，大幅变差；不能生搬。
 - 下一步：真正动态PBWT匹配长度熵/逆成本；枚举编码mask/例外组合秩；自适应位轴排列；神经压缩长线。详见 CROSS_DOMAIN_PBWT.md。
+
+
+## 4al. PBWT适配性修正：绝对符号/无差分/无bzip2→不成立
+
+- runs：building−1.9%、buoy−0.2%、room−7.8%、hourly−11.1%、ghcn−93.8%；但ghcn每列99%行换位，排列side0.82MB+RLE67KB >值基线351KB；parking/all-five无共同时间网格不适用。纯PBWT不成立，停。
+- 下一步：simple8b直测、枚举编码组合秩、位面直接编码、上下文模型实测（不以bzip2为裁判）。

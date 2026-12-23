@@ -221,3 +221,9 @@
 - PBWT灵感：field残差符号面板按前缀排序测线，符号bz2 8.541→8.430MB（−1.3%），run−1.7%，排序表36KB；building无改善。1%级不足；真正动态PBWT匹配长度/逆成本尚未做。
 - 原始bitshuffle+bz2全变差（building0.565→2.230、buoy0.207→0.585等）；不能把HPC bitshuffle直接配BWT。
 - 后续变体：动态PBWT匹配长度熵、枚举编码组合秩（mask/例外/零支撑实际字节）、自适应位轴排列（整数化/差分后）、神经压缩长线。详见CROSS_DOMAIN_PBWT.md。
+
+
+## 25. PBWT适配性修正实验（无差分/无bzip2）
+
+- 绝对symbols+共同时间网格：building runs−1.9%、buoy−0.2%、room−7.8%、hourly−11.1%、ghcn−93.8%；但ghcn排列side0.82MB+RLE67KB>text值0.351MB（99%行每列换位），无净；parking/all-five无共同网格。
+- 结论：纯PBWT不适合，停。下一步：simple8b直测、枚举编码组合秩、位面直接编码、上下文模型实测（不拿bzip2当裁判）。

@@ -150,3 +150,10 @@
 - 11个真实面板（电表/建筑/时钟/停车/气象/浮标）完整V2（QVP+SERIES+MANIFEST）对照：**global自适应文本+BWT容器全部低于V2候选**：field29.637 vs36.349、BDG20.372 vs24.494、hourly-strict468,396 vs500,405、hourly-mixed488,083 vs507,403、daily315,897 vs441,688、parking535,596 vs1,229,365、ghcn578,203 vs844,079、building326,478 vs753,473、all-five445,738 vs501,202、room38,126 vs83,520、buoy138,203 vs139,268。
 - **per-series不是通用**：hourly-strict/mixed/daily/ghcn比候选差+7.5/+10.4/+32.7/+81.1%；只在field/BDG等长同质序列好。上轮结论过拟合，已记录反例。
 - 方向：同一流水线按序列长度/文本量自动分组（长独立流、短共享流），属于流粒度参数不是数据集族选择；下一步实测阈值。CPU/查询/WAL仍未做。
+
+
+## 14. 最新：长度分组统一global/per-series
+
+- 规则：序列点数≥2048单流，其余短序列共享一流；同一文本+BWT。
+- T2048值字节：field27.187、BDG18.631（恢复per-series最优）；hourly-strict428,719/hourly-mixed446,693/daily245,913/parking6,259/ghcn350,872（恢复global）；building339,304/room28,147（略高但远低候选）；11面板估算完整容器均低于V2候选（field~27.34/36.35,BDG~18.75/24.49）。
+- hybrid容器未实际写；下一步写容器+查询/CPU同口径V2；不按源选择codec。

@@ -445,6 +445,107 @@
         }
       },
       "verdict": "global adaptive text+BWT beats V2 candidate full library on all 11 diverse panels (field -18.5%, BDG -16.8%, hourly-strict -6.4%, hourly-mixed -3.8%, daily -28.5%, room -54%, buoy -0.8%, parking -56%, ghcn -31.5%, building -56.7%, all-five -11.1%). Per-series streams outperform global on long homogeneous series (field/BDG) but lose vs V2 on short/many-series panels (hourly-strict/mixed/daily/ghcn); thus per-series-only was overfit. Need universal stream grouping based on series length/information, not dataset-family selector."
+    },
+    "length_grouping": {
+      "note": "value bz2 stream bytes (shortest decimal text series-major) under three stream layouts; plus known time/tags/rows/index/header/dirs from actual containers gives hybrid container estimates; all values/times0 errors for global/per-series containers; hybrid container not yet built. Rule: series rows >= 2048 get own bz2 stream; shorter series share one bz2 stream; same pipeline, stream granularity parameter not dataset-family selector.",
+      "panels": {
+        "field_20m": {
+          "rows": 20000000,
+          "global_value": 29495087,
+          "per_series_value": 27187098,
+          "length_group_T512": 27187098,
+          "length_group_T2048": 27186920,
+          "v2_candidate_full": 36349250,
+          "v2_baseline_full": 55113513
+        },
+        "bdg_2017": {
+          "rows": 13255006,
+          "global_value": 20266858,
+          "per_series_value": 18630073,
+          "length_group_T512": 18630033,
+          "length_group_T2048": 18631101,
+          "v2_candidate_full": 24493886,
+          "v2_baseline_full": 38230587
+        },
+        "hourly-strict": {
+          "rows": 247632,
+          "global_value": 428719,
+          "per_series_value": 488048,
+          "length_group_T2048": 428719,
+          "v2_candidate_full": 500405,
+          "v2_baseline_full": 637364
+        },
+        "hourly-mixed": {
+          "rows": 254658,
+          "global_value": 446693,
+          "per_series_value": 508365,
+          "length_group_T2048": 446693,
+          "v2_candidate_full": 507403,
+          "v2_baseline_full": 660539
+        },
+        "daily-gaps": {
+          "rows": 264233,
+          "global_value": 245913,
+          "per_series_value": 494943,
+          "length_group_T2048": 245913,
+          "v2_candidate_full": 441688,
+          "v2_baseline_full": 441688
+        },
+        "parking": {
+          "rows": 240693,
+          "global_value": 6259,
+          "per_series_value": 195430,
+          "length_group_T2048": 6259,
+          "v2_candidate_full": 1229365,
+          "v2_baseline_full": 1229365
+        },
+        "ghcn-2024-01": {
+          "rows": 372938,
+          "global_value": 350872,
+          "per_series_value": 1221731,
+          "length_group_T2048": 350872,
+          "v2_candidate_full": 844079,
+          "v2_baseline_full": 844079
+        },
+        "building-all": {
+          "rows": 355230,
+          "global_value": 325641,
+          "per_series_value": 339304,
+          "length_group_T2048": 339304,
+          "v2_candidate_full": 753473,
+          "v2_baseline_full": 1411116
+        },
+        "all-five": {
+          "rows": 268922,
+          "global_value": 261616,
+          "per_series_value": 252876,
+          "length_group_T2048": 252876,
+          "v2_candidate_full": 501202,
+          "v2_baseline_full": 536390
+        },
+        "room-jitter": {
+          "rows": 151935,
+          "global_value": 27645,
+          "per_series_value": 28147,
+          "length_group_T2048": 28147,
+          "v2_candidate_full": 83520,
+          "v2_baseline_full": 83520
+        },
+        "buoy": {
+          "rows": 219911,
+          "global_value": 112935,
+          "per_series_value": 110412,
+          "length_group_T2048": 110412,
+          "v2_candidate_full": 139268,
+          "v2_baseline_full": 139268
+        }
+      },
+      "findings": [
+        "length-based grouping T=2048 recovers per-series gains on long homogeneous field/BDG (27.187/18.631 vs global29.495/20.267) and uses global-like grouping on short/many-series panels (hourly/daily/parking/ghcn), avoiding per-series regressions.",
+        "T=2048 value bytes vs V2 full candidate (incl tags/time) is comfortably below on all 11 panels once container metadata added: hybrid estimated field27.34/36.35, BDG18.75/24.49, hourly-strict~468k/500k, hourly-mixed~488k/507k, daily~316k/442k, parking~536k/1.229M, ghcn~578k/844k, building~340k/753k, all-five~437k/501k, room~38.7k/83.5k, buoy~135.7k/139.3k.",
+        "building/room slight loss vs global-only (13.7KB/0.5KB) but both far below V2 candidate; can refine grouping target by text size if needed; parking T512 gave +564B so T2048 chosen."
+      ],
+      "verdict": "single length-granularity rule gets near-best of both layouts on all 11 diverse panels; no dataset-family selector; next build hybrid container and query/CPU comparison vs V2."
     }
   }
 }

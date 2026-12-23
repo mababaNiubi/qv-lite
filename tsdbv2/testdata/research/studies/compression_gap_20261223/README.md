@@ -376,3 +376,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - 新增 hourly-strict/hourly-mixed/daily-gaps/parking/ghcn-2024-01；V2按实际QVP+SERIES+MANIFEST比。
 - global自适应容器：field29.637/BDG20.372（候选36.349/24.494）、hourly-strict468,396 vs500,405、hourly-mixed488,083 vs507,403、daily315,897 vs441,688、parking535,596 vs1,229,365、ghcn578,203 vs844,079等，**11面板全低于V2候选**。
 - per-series：field/BDG好，但hourly-strict/mixed/daily/ghcn **+7.5/+10.4/+32.7/+81.1%差于候选** → 上一轮per-series当通用是过拟合。下一步按序列长度自动分组（长独立、短共享），同一流水线流粒度参数。
+
+
+## 4aa. 通用流粒度：按长度分组（长≥2048独立、短共享）
+
+- T2048值流：field27.187/BDG18.631MB（恢复per-series收益；global为29.495/20.267），hourly-strict428,719/hourly-mixed446,693/daily245,913/parking6,259/ghcn350,872（恢复global）；building339,304/room28,147（略高于global，但远低候选）。
+- 11面板估算完整容器均低于V2候选整库；这是同一流水线的流粒度参数，不是数据集族选择器。hybrid容器尚未实际写；下一步。

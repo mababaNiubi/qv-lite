@@ -307,6 +307,19 @@
       "no time skeleton/block headers/directories/random access",
       "only field/BDG same family",
       "prototype slow/unoptimized"
-    ]
+    ],
+    "side_verification": {
+      "field": {
+        "sideOK": true,
+        "side_consumed": 1569746,
+        "encode_decode_sec": 21.95
+      },
+      "bdg2017": {
+        "sideOK": true,
+        "side_consumed": 1203672,
+        "encode_decode_sec": 17.34
+      },
+      "scope": "dictionary+count definitions, active sid/row counts, firstQ, all exception records decoded from side stream and compared; residual arithmetic streams already 0 mismatches -> full value bits reconstructible"
+    }
   }
 }

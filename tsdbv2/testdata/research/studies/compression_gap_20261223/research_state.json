@@ -206,6 +206,19 @@
         "buoy": 24624
       },
       "next": "H5 complete container A/B; text+BWT query/random-access & CPU optimization; buoy binary/exponent value; all-five time block size"
+    },
+    "parallel_two_stage": {
+      "field_bz2_whole_MB": 29.495,
+      "field_chunk8_sum_MB": 29.474,
+      "field_par_compress_sec": 8.8,
+      "field_par_decompress_sec": 2.6,
+      "field_text_build_sec": 11.2,
+      "bdg_chunk8_sum_MB": 20.241,
+      "bdg_par_compress_sec": 7.2,
+      "bdg_par_decompress_sec": 3.2,
+      "bdg_text_build_sec": 4.1,
+      "extreme_random_bits_ratio_to_raw": 1.16,
+      "verdict": "parallel chunked BWT cuts wall time with no ratio loss; not a selector; still needs chunked container/query integration and verbatim fallback"
     }
   }
 }

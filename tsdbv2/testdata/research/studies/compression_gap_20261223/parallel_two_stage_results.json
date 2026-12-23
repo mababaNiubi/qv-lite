@@ -1,0 +1,120 @@
+{
+  "parallel_bwt_chunks": {
+    "note": "same two-stage pipeline: shortest exact decimal text (series-major) -> bzip2 in independent byte chunks; 8 worker processes; exact decompress/verify; chunking is intra-stage parallelism not mode selection",
+    "field_20M": {
+      "text_build_sec": 11.2,
+      "whole_bz2_MB": 29.495087,
+      "chunk4": {
+        "sum_MB": 29.482569,
+        "seq_compress_sec": 23.0,
+        "par_compress_sec": 9.3,
+        "dec_seq_sec": 4.3,
+        "dec_par_sec": 2.7
+      },
+      "chunk8": {
+        "sum_MB": 29.473648,
+        "seq_compress_sec": 26.6,
+        "par_compress_sec": 8.8,
+        "dec_seq_sec": 3.8,
+        "dec_par_sec": 2.6
+      },
+      "chunk16": {
+        "sum_MB": 29.485765,
+        "seq_compress_sec": 21.4,
+        "par_compress_sec": 9.4,
+        "dec_seq_sec": 4.2,
+        "dec_par_sec": 2.7
+      }
+    },
+    "bdg2017": {
+      "text_build_sec": 4.1,
+      "whole_bz2_MB": 20.267,
+      "chunk4": {
+        "sum_MB": 20.216455,
+        "seq_compress_sec": 12.6,
+        "par_compress_sec": 6.8,
+        "dec_seq_sec": 3.7,
+        "dec_par_sec": 3.0
+      },
+      "chunk8": {
+        "sum_MB": 20.240611,
+        "seq_compress_sec": 15.2,
+        "par_compress_sec": 7.2,
+        "dec_seq_sec": 3.5,
+        "dec_par_sec": 3.2
+      },
+      "chunk16": {
+        "sum_MB": 20.236058,
+        "seq_compress_sec": 12.8,
+        "par_compress_sec": 7.0,
+        "dec_seq_sec": 3.3,
+        "dec_par_sec": 2.6
+      }
+    }
+  },
+  "canonical_float_text": {
+    "note": "universal shortest token among exact decimal repr, Float32-widened shortest, trimmed hex, raw-bit fallback; exact bit roundtrip verified; bz2 on series-major text",
+    "building_all": {
+      "repr_bz2_MB": 0.326159,
+      "canonical_bz2_MB": 0.328185,
+      "raw_text_MB_repr": 3.191536,
+      "canonical": 3.173534
+    },
+    "all_five": {
+      "repr_bz2_MB": 0.261703,
+      "canonical_bz2_MB": 0.254365,
+      "raw_text_MB_repr": 3.120107,
+      "canonical": 2.098813
+    },
+    "room_jitter": {
+      "repr_bz2_MB": 0.027667,
+      "canonical_bz2_MB": 0.028458
+    },
+    "buoy": {
+      "repr_bz2_MB": 0.112895,
+      "canonical_bz2_MB": 0.105462
+    },
+    "verdict": "mixed/small (<4%); canonicalization not a breakthrough vs shortest repr; shorten text for all-five/buoy but worsens building/room; keep shortest decimal as default, no extra selector"
+  },
+  "extreme_cases": {
+    "ulp_ramp_1s_65536": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.001,
+      "verdict": "tiny"
+    },
+    "ulp_ramp_16s_65536": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.001,
+      "verdict": "tiny"
+    },
+    "decimal_outliers_8s_65536": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.006,
+      "verdict": "tiny"
+    },
+    "uniform_random_float": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.504,
+      "ratio": 0.96,
+      "verdict": "near raw"
+    },
+    "random_walk": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.519,
+      "ratio": 0.99,
+      "verdict": "near raw"
+    },
+    "random_64bit_patterns": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.61,
+      "ratio": 1.16,
+      "verdict": "expands 16%; NaN payload not preserved by repr -> needs raw/verbatim fallback"
+    },
+    "alternating_ulp": {
+      "raw8n_MB": 0.524288,
+      "text_bz2_MB": 0.001,
+      "verdict": "tiny"
+    }
+  },
+  "verdict": "parallel chunking of the same BWT stage cuts field compress wall24->8.8s, BDG15.2->7.2s with nearly identical/even slightly smaller bytes (chunks independent; 8 workers); decompress also faster. Still text build ~11s/4.1s and no full container integration/query; random bit patterns require verbatim escape fallback; canonical float tokenization is neutral, so keep single shortest-decimal pipeline."
+}

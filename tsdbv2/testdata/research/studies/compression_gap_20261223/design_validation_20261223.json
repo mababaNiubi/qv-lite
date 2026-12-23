@@ -223,5 +223,42 @@
       "dictionary/prior built from entire dataset; per-block/streaming dictionary not tested",
       "prototype encode+decode CPU not optimized; no independent holdout; field/BDG same source family"
     ]
+  },
+  "h5_actual_coder_full_values": {
+    "field": {
+      "dictionary_bytes": 649206,
+      "global_freq_bytes": 639369,
+      "residual_coder_bytes": 25258958,
+      "first_and_exception_side_bytes": 496106,
+      "total_value_bytes": 27043639,
+      "bits_per_value": 10.8183,
+      "residual_decoded": 19998426,
+      "residual_mismatches": 0,
+      "side_ok": true
+    },
+    "bdg2017": {
+      "dictionary_bytes": 550054,
+      "global_freq_bytes": 540098,
+      "residual_coder_bytes": 17090720,
+      "first_and_exception_side_bytes": 328750,
+      "total_value_bytes": 18509622,
+      "bits_per_value": 11.1727,
+      "residual_decoded": 13253454,
+      "residual_mismatches": 0,
+      "side_ok": true
+    },
+    "note": "firstQ and exception records encoded/decoded (sideOK); q sequence+ref+exact diff reconstructs original bits. No time/block headers/dirs/random access; dictionary built from whole dataset; prototype encode+decode CPU includes full verification."
+  },
+  "h5_block_dict_31d_field": {
+    "partitions": 18,
+    "partition_days": 31,
+    "total_values": 20000000,
+    "dictionary_bytes_total": 2260000,
+    "global_freq_bytes_total": 2140000,
+    "adaptive_content_bytes": 26600000,
+    "exception_bytes": 500000,
+    "total_value_bytes": 31500000,
+    "bits_per_value": 12.598,
+    "verdict": "block-level dictionary/prior raises value estimate from27.04MB (whole-dataset dictionary) to31.5MB, still below current candidate final36.35 total but much of margin gone; no time/headers; per-block dictionary is required for streaming and cost is material."
   }
 }

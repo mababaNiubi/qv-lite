@@ -1,0 +1,52 @@
+{
+  "note": "cross-domain pilot experiments: PBWT-style prefix sorting on residual symbol panel and raw bitshuffle+ bzip2; not full lossless value codecs.",
+  "pbwt_prefix_sort": {
+    "field": {
+      "orig_symbol_bz2_MB": 8.541,
+      "prefix_sorted_symbol_bz2_MB": 8.43,
+      "reduction_pct": 1.3,
+      "orig_runs": 14423353,
+      "sorted_runs": 13988295,
+      "perm_bytes_est": 36388
+    },
+    "building-all": {
+      "orig_bz2_MB": 0.157,
+      "sorted_bz2_MB": 0.157,
+      "verdict": "no gain"
+    },
+    "verdict": "only ~1% symbol-stream signal; not worth full codec without stronger dynamic PBWT; true dynamic PBWT match-length entropy/inverse cost not yet done"
+  },
+  "bitshuffle_raw_bzip2": {
+    "building-all": {
+      "raw_bz2_MB": 0.565,
+      "shuf_bz2_MB": 2.23
+    },
+    "buoy": {
+      "raw": 0.207,
+      "shuf": 0.585
+    },
+    "all-five": {
+      "raw": 0.266,
+      "shuf": 1.066
+    },
+    "room-jitter": {
+      "raw": 0.044,
+      "shuf": 0.364
+    },
+    "hourly-strict": {
+      "raw": 0.523,
+      "shuf": 1.415
+    },
+    "ghcn": {
+      "raw": 0.375,
+      "shuf": 1.383
+    },
+    "verdict": "fixed raw bitshuffle+BWT much worse; domain idea not drop-in; adaptive bit-axis order on integerized residuals remains untested"
+  },
+  "next_variants": [
+    "full dynamic PBWT with match-length side, measure actual entropy+inverse cost",
+    "enumerative coding of masks/exception positions/zero support vs current bytes",
+    "adaptive bit/byte-axis permutation after integerization/delta",
+    "neural byte compressor long-term"
+  ]
+}

@@ -214,3 +214,10 @@
 - 二进制固定点+差分文本全量（补宽指数）：building0.508、all-five0.335、buoy0.132、hourly0.801、ghcn0.829、room0.114、parking0.010，全部差于原文本（building0.326/allfive0.262/buoy0.113/hourly0.429/ghcn0.351...）；之前部分行好数据是假信号。
 - field条件熵：pooled uncond29.11→prev2Bucket24.54MB（−15.7%）；per-series20.74→11.59（过拟合）；24.54 vs delta text25.65仅低1.1MB、未计表/模型，不能宣布。
 - 当前实际值域提升=十进制整数差分文本+BWT：field−5.6%、BDG−6.6%、hourly−17%；未入容器。达到≥10%只能：①做完整十进制差分容器（约5–6%整库）；②真正上下文概率编码原型（实测能否拿条件熵余量；拿不到就停）。
+
+
+## 24. 跨域实验第一轮（PBWT/bitshuffle）
+
+- PBWT灵感：field残差符号面板按前缀排序测线，符号bz2 8.541→8.430MB（−1.3%），run−1.7%，排序表36KB；building无改善。1%级不足；真正动态PBWT匹配长度/逆成本尚未做。
+- 原始bitshuffle+bz2全变差（building0.565→2.230、buoy0.207→0.585等）；不能把HPC bitshuffle直接配BWT。
+- 后续变体：动态PBWT匹配长度熵、枚举编码组合秩（mask/例外/零支撑实际字节）、自适应位轴排列（整数化/差分后）、神经压缩长线。详见CROSS_DOMAIN_PBWT.md。

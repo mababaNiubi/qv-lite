@@ -1,6 +1,6 @@
 # 压缩率差距研究：VM 对照、V2 字节归因与 QVC 自动小数位修复（2026-12-23）
 
-**研究路线/思路树/决策图（先看）**：[`RESEARCH_ROADMAP.md`](RESEARCH_ROADMAP.md)（图：`research_route.png`）；本轮范围已从“旧候选 FrameTicksRepair”扩展到时间/值域/熵编码/多步文本+通用压缩/二维结构等完整决策记录，当前**无新格式入生产**。
+**接手先读的 Agent 记忆**：[`RESEARCH_MEMORY.md`](RESEARCH_MEMORY.md) + [`research_state.json`](research_state.json)；**研究路线/思路树/决策图**：[`RESEARCH_ROADMAP.md`](RESEARCH_ROADMAP.md)（图 `research_route.png` 仅辅助）；本轮范围已从“旧候选 FrameTicksRepair”扩展到时间/值域/熵编码/多步文本+通用压缩/二维结构等完整决策记录，当前**无新格式入生产**。
 目标：解释 VictoriaMetrics 等时序库为何压缩率更高，并给出/验证可落地的 V2 改进。**不猜收益；先同数据、同口径拆账。**
 基线 `2d82f59`（当前 HEAD；既有内存优化不改压缩编码）；本目录 `cross_tsdb_notes.md` 是跨库能力文献分析（task-5）。
 原始运行 `bin/audit/vm-compare-20261223/`；本文件只保留关键表、结论、失败项和下一轮；测试代码/输入在 raw 目录。

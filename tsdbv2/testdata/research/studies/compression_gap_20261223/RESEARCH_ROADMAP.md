@@ -3,6 +3,8 @@
 **目标**：解释 V2 终态与 VM 的压缩差距，并寻找能经得起真实整库/独立留出/CPU/随机访问检验的新编码方案。
 **边界**：不把“双编码取短、tag历史画像、抽样选路”当正式架构；无损逐位；不把值域/估算冒充整库。生产全程未改。
 
+**本文件是给人看的路由图；我（Agent）的决策记忆本体是 [`RESEARCH_MEMORY.md`](RESEARCH_MEMORY.md) + [`research_state.json`](research_state.json)，接手/续研优先读那两个。**
+
 详细结果见同目录 `README.md`、`design_validation_20261223.json`、`DESIGN_NEXT_ENCODING.md`、`CONCLUSION_20261223.md`。
 
 ## 1. 路线总图（Mermaid）

@@ -1,0 +1,80 @@
+{
+  "schema": "qv-lite.compression_research_state/v1",
+  "as_of": "2026-12-23",
+  "production_changed": false,
+  "goal": "找出能真正缩小 V2 整库、可整库/逐位/独立留出/CPU 验证的下一代时序编码",
+  "status": "research_only_no_format_accepted",
+  "starting_gap": {
+    "field_20m": {"v2_baseline_MB": 55.11, "vm_total_MB": 43.39, "old_candidate_repair_MB": 36.35},
+    "bdg_2017": {"v2_baseline_MB": 38.23, "vm_total_MB": 30.95, "old_candidate_repair_MB": 24.49},
+    "root_cause_old": "FrameTicks exact-decimal failure -> floatTail 60% of value bytes"
+  },
+  "user_constraints": [
+    "不要只归纳现有研究/只调参数；要大胆假设、跨领域、有自己的新表示/新机制",
+    "不要想当然；实验/估算/实际整库分清，不能拿值域/理想熵冒充整库",
+    "不要只考虑时序；要覆盖浮点位域(指数/尾数)、数值表示变换、多维结构、ML共性、多步文本+通用压缩等",
+    "不要丢掉旧候选；保持候选库存，按适用域与总码长取舍",
+    "明确否决：全量双编码取短作正式架构、tag历史统计画像、抽样决定选路",
+    "每阶段正反结果都总结，失败保留；最终要看我能读懂并执行的记忆路线"
+  ],
+  "evidence_levels": {
+    "actual_full_library_or_bitstream": [
+      "FrameTicksRepair overlay: field 55.11->36.35MB, BDG 38.23->24.49MB; rejected/not adopted",
+      "time GCD in current whole-frame Zstd: raw time -80% but whole file +0.24%/+0.17% => stop single-column",
+      "H5 static/dynamic shared residual dict + online Dirichlet + arithmetic: actual value-domain field 28.73MB / BDG 19.45MB; residual 0 mismatch, sideOK; no time/header/container",
+      "independent fixed-p4 H5: room 0.032MB positive; building 0.948>candidate 0.753; all-five 0.838>0.501; buoy 1.067>>0.139",
+      "baselines: delta+simple8b best per-series p field 33.97 / BDG 22.36; Gorilla field 117 / BDG 75; buoy Gorilla 0.614 >> current 0.139",
+      "text+BWT/bzip2 shortest-decimal series-major value-only: field 29.50 / BDG 20.27 / building 0.326 / all-five 0.262 / room 0.028 / buoy 0.113 MB (exact roundtrip verified; no time/header/CPU)"
+    ],
+    "full_count_code_length_or_estimate_only": [
+      "q4 residual per-series ideal entropy + exceptions: field 21.24 / BDG 13.89MB; static Huffman+table 31.68/22.3; bit-decomposed 38.09; topK256 dict+escape 32.87",
+      "ordered value palette + rank delta value+dict+table estimates: building 0.524 / all-five 0.307 / room 0.043 / buoy 0.115MB; field/BDG raw palette fail 52.95/36.37",
+      "binary fixed point: buoy all values exact at 2^-28; building/all-five exception 8.2%/7.8%; ideal q-diff 0.285/0.219/0.115MB",
+      "panel structure: field log-value top10 PCs 79% variance; increment rank50 62.7%, residual std 0.156 vs temporal diff 0.256; anchor regression / factor AR1 did NOT net gain",
+      "full-library projection 30.2/20.4MB = actual value+time skeleton + ESTIMATED directory/meta, NOT actual container; do not cite as measured"
+    ],
+    "idea_untested": [
+      "exponent+mantissa field coding (beyond trailing-zero/XOR)",
+      "affine/calibration/radix/ordered-IEEE generalized integerization",
+      "2D reversible wavelet/DCT; waveform templates + motion compensation",
+      "shared table-level generative/AI model (high CPU/model cost, cold data only)"
+    ]
+  },
+  "dead_ends_do_not_reopen": [
+    {"id": "time_gcd_single_column", "why": "raw time -80% but whole-frame Zstd whole library +0.17~0.24%", "reopen_if": "jointly designed with shared outer layout/entropy, not single-column"},
+    {"id": "shortest_decimal_core", "why": "field 60.25 vs fixed49.90MB (1.21x worse)", "reopen_if": "varying-precision source without shared decimal lattice"},
+    {"id": "static_huffman_per_series", "why": "codebook/table 10.3MB eats gains"},
+    {"id": "whole_dataset_dictionary_as_streaming", "why": "partition dictionaries value 31.5 vs whole-data 27.04; shared growing dict 28.5/28.73 actual"},
+    {"id": "fixed_p4_h5_as_general", "why": "building/all-five/buoy p4 exception 30/42/81%, value domain blows up"},
+    {"id": "simple_s8b_gorilla_selector", "why": "buoy Gorilla0.614 still worse current0.139; all-five selector0.605>0.501; H5 better only decimal"},
+    {"id": "value_palette_universal", "why": "field/BDG unique ratio8-10%, palette52.95/36.37; codebook/table cost real -> low-cardinality only"},
+    {"id": "double_encode_guard_tag_history_sampling", "why": "explicitly vetoed by user"}
+  ],
+  "live_candidates": [
+    {"id": "text_bwt_bz2", "priority": "P0", "evidence": "value-only actual compressed bytes strong across all real panels; field/BDG close to H5 (0.8MB gap), low-cardinality beats current; series-major > time-major; text > Zstd/LZMA", "next": "actual bitstream/decoder + time skeleton/headers/CRC/dirs + CPU/decompress/random-access"},
+    {"id": "binary_fixed_point_exponent_mantissa", "priority": "P0", "evidence": "buoy exact at 2^-28, building/all-five exception ~8% vs decimal30/42; ideal q-diff promising; not actual bitstream", "next": "per-series s + exception side + q-diff arithmetic, 0-mismatch full decode; compare text+bz2/H5/current"},
+    {"id": "h5_shared_residual_dict_dirichlet_arithmetic", "priority": "P1", "evidence": "actual value-domain field28.73/BDG19.45, residual0/sideOK; CPU high; fixed p4 fails holdouts", "next": "keep for field/BDG; container/time/CPU only if text+BWT doesn't beat it"},
+    {"id": "decimal_frame_ticks_repair", "priority": "baseline", "evidence": "real candidate full-library 36.35/24.49, not adopted; room positive", "next": "keep as decimal baseline; selection/guard unresolved"},
+    {"id": "ordered_value_palette_rank_delta", "priority": "discrete-only", "evidence": "low-cardinality positive estimates; field/BDG fail; direct-ID entropy improves 30-46% by rank-delta", "next": "compare against text+bz2/binary on low-card sources; dictionary+table cost included"},
+    {"id": "delta_simple8b_gorilla", "priority": "baseline", "evidence": "field/BDG worse than H5; buoy Gorilla0.614; simple8b per-series p 33.97/22.36", "next": "mandatory baseline only"},
+    {"id": "panel_low_rank_2d_template", "priority": "P2", "evidence": "field structure real (79%/62.7%) but simple predictors/AR not net gain", "next": "one MDL total accounting: factor/template code + residual code vs best candidate; no net => stop"},
+    {"id": "shared_generative_ai", "priority": "P3", "evidence": "none; high CPU/model cost", "next": "long-term/offline only; no hot-path claim"},
+    {"id": "affine_calibration_radix", "priority": "P3", "evidence": "concept; decimal vs binary coverage shows value-lattice diversity", "next": "full-data exact rate + total bit cost screening; no samples"}
+  ],
+  "next_actions_in_order": [
+    "1. Text+BWT actual prototype: canonical shortest exact decimal (series-major) -> bzip2/BWT -> actual stream/decoder; add time skeleton, block headers, CRC, directories; measure full-library bytes, compress/decompress CPU, memory, random access.",
+    "2. Binary fixed-point/exponent-mantissa actual codec: per-series s, q=round(x*2^s), exact bit-difference exceptions, q-diff arithmetic; full bit-exact decode on building-all/all-five/buoy; compare to text+bz2/H5/current.",
+    "3. Full container A/B on field/BDG + independent panels vs current candidate/VM; write CPU/decompress/query all included; only then promote a candidate.",
+    "4. Keep H5 for field/BDG; panel/template only one MDL experiment; no new speculative family without target data/performance constraints."
+  ],
+  "artifact_anchors": {
+    "study": "tsdbv2/testdata/research/studies/compression_gap_20261223/",
+    "memory_route": "RESEARCH_MEMORY.md",
+    "decision_roadmap": "RESEARCH_ROADMAP.md",
+    "roadmap_image": "research_route.png",
+    "evidence_json": "design_validation_20261223.json",
+    "raw_code": "bin/audit/vm-compare-20261223/h5_arith.go, h5_dynamic.go, codec_compare.go, text_zstd_probe.go, text_orders.go",
+    "prior_design_read": ["docs/v2/encoding.md", "tsdbv2/internal/columncodec/README.md", "tsdbv2/testdata/research/studies/frame_fallback/README.md"],
+    "last_roadmap_commit": "14984cd"
+  }
+}

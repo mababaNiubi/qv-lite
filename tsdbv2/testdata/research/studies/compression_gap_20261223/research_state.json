@@ -1183,6 +1183,91 @@
       },
       "new_warm_result_cache_ms": 0.0,
       "note": "result cache vs V2 frame cache not apples; build still 3-5x V2 write wall"
+    },
+    "delta_text_transform": {
+      "note": "new encoding-logic step: for each series q=round(v*1e4) int ticks; text = first q + signed first-difference integers in decimal lines; exceptions (exact bit diff/positions) in side bytes; then bz2/BWT. Actual value compressed bytes + side (not full container); compare raw shortest-decimal-value text+BWT.",
+      "decimal_sources": {
+        "field": {
+          "raw_per_series_bz2_MB": 27.187,
+          "raw_global_bz2_MB": 29.495,
+          "delta_per_series_bz2_MB": 25.154,
+          "delta_global_bz2_MB": 26.312,
+          "exceptions": 242865,
+          "exception_side_bytes": 499389,
+          "delta_per_series_plus_side_MB": 25.653,
+          "delta_global_plus_side_MB": 26.811,
+          "raw_delta_text_MB": 113.67
+        },
+        "bdg_2017": {
+          "raw_per_series_bz2_MB": 18.63,
+          "raw_global_bz2_MB": 20.267,
+          "delta_per_series_bz2_MB": 17.076,
+          "delta_global_bz2_MB": 17.839,
+          "exceptions": 159554,
+          "exception_side_bytes": 330036,
+          "delta_per_series_plus_side_MB": 17.406,
+          "delta_global_plus_side_MB": 18.169,
+          "raw_delta_text_MB": 75.08
+        },
+        "hourly-strict": {
+          "raw_per_series_bz2_MB": 0.488048,
+          "raw_global_bz2_MB": 0.428719,
+          "delta_per_series_bz2_MB": 0.411,
+          "delta_global_bz2_MB": 0.348,
+          "exceptions": 2542,
+          "side_bytes": 6616,
+          "delta_global_plus_side_MB": 0.354,
+          "vs_raw_global": -0.075
+        },
+        "room-jitter": {
+          "raw_per_series_bz2_MB": 0.028147,
+          "raw_global_bz2_MB": 0.027645,
+          "delta_per_series_bz2_MB": 0.029,
+          "delta_global_bz2_MB": 0.028,
+          "exceptions": 0,
+          "side_bytes": 15,
+          "delta_global_plus_side_MB": 0.028
+        }
+      },
+      "non_decimal_or_high_exception": {
+        "building-all": {
+          "raw_global_bz2_MB": 0.325641,
+          "delta_global_bz2_MB": 0.271,
+          "side_bytes": 648069,
+          "delta_plus_side_MB": 0.919,
+          "exceptions": 106587,
+          "verdict": "p4 exceptions30% destroy; need per-series scale/binary"
+        },
+        "all-five": {
+          "raw_global_bz2_MB": 0.261616,
+          "delta_global_bz2_MB": 0.219,
+          "side_bytes": 621924,
+          "delta_plus_side_MB": 0.841,
+          "exceptions": 112282
+        },
+        "buoy": {
+          "raw_global_bz2_MB": 0.112935,
+          "delta_global_bz2_MB": 0.105,
+          "side_bytes": 974122,
+          "delta_plus_side_MB": 1.08,
+          "exceptions": 177389
+        },
+        "ghcn-2024-01": {
+          "raw_global_bz2_MB": 0.350872,
+          "delta_global_bz2_MB": 0.371,
+          "side_bytes": 13265,
+          "delta_plus_side_MB": 0.384,
+          "exceptions": 0
+        },
+        "parking": {
+          "raw_global_bz2_MB": 0.006259,
+          "delta_global_bz2_MB": 0.006,
+          "side_bytes": 3799,
+          "delta_plus_side_MB": 0.01,
+          "exceptions": 0
+        }
+      },
+      "verdict": "integer-delta text + BWT lowers decimal metric values materially: field value27.187->25.653MB (-5.6%), BDG18.630->17.406 (-6.6%), hourly-strict0.4287->0.354 (-17%); exceptions side must be counted; p4-delta fails on mixed/binary sources (30-81% exceptions). Needs scale selection/binary fixed-point delta to generalize; not yet in container/Go."
     }
   }
 }

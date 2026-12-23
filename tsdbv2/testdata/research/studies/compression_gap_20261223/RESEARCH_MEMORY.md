@@ -191,3 +191,10 @@
 - token cache：field build13.56s（text2.36/compress6.24/time2.70）、BDG8.37s（text1.81/compress3.64/time1.60）；verify5.92/4.09s；bytes不变。V2写wall2.5–3.4/1.7–2.6s；仍4–5×/3–5×。
 - 冷查询field16–18ms、BDG10.7–11.2ms vs V2首次53.9/35.3ms：冷更快。V2 warm frame cache1.14/0.60ms；新每序列结果cache≈0ms（160KB/序列，非公平frame cache），range缓存0–0.5ms。
 - 下一步：Go profile（bz2/时间）、frame/流cache+时间块索引、同口径P99；WAL/恢复未做。
+
+
+## 21. 编码逻辑新进展：整数差分文本+BWT
+
+- 对十进制主导源：q=round(v*1e4)；文本=首个q+一阶差分整数（十进制定长行）；例外位差side；BWT/bz2。
+- field值27.187→delta25.154+side0.499=**25.653MB**（−1.53）；BDG18.630→17.076+0.330=17.406（−1.22）；hourly-strict0.429→0.354；room持平。
+- building/all-five/buoy p4例外30–81%导致delta+side反差；ghcn/parking无收益。需每序列尺度/二进制固定点选择后delta文本；还未入Go容器。

@@ -413,3 +413,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - field build16.3→13.56s（BDG16.7→8.37s），bytes不变；verify5.92/4.09s。
 - 冷查询field16–18ms/BDG10.7–11.2ms比V2首次53.9/35.3ms快；V2 warm cache1.14/0.60ms；新warm是每序列结果cache≈0ms（不能直接比），range缓存0–0.5ms。写CPU仍field~4–5×、BDG~3–5×V2。
+
+
+## 4ah. 编码逻辑新步骤：整数差分文本→BWT
+
+- field per-series raw value bz2 27.187→delta整数文本25.154+例外side0.499=**25.653MB**（−1.53MB）；BDG18.630→17.076+0.330=**17.406**（−1.22MB）；hourly-strict0.429→0.354；room持平。
+- p4-delta在building/all-five/buoy因例外30–81%变差；需每序列尺度/二进制固定点选择后做delta文本。目前值流+side，未入Go容器。

@@ -321,5 +321,44 @@
       },
       "scope": "dictionary+count definitions, active sid/row counts, firstQ, all exception records decoded from side stream and compared; residual arithmetic streams already 0 mismatches -> full value bits reconstructible"
     }
+  },
+  "full_library_projection": {
+    "scope": "field/BDG new design: dynamic shared-dictionary value bitstream+side (verified), partition-level exact GCD time skeleton (computed size only), projected current metadata/directory sizes; NOT a complete container implementation",
+    "field": {
+      "value_bytes": 28729740,
+      "time_bytes": 1161892,
+      "time_refs_estimate_bytes": 55028,
+      "series_bytes": 50157,
+      "directory_estimate_bytes": 158473,
+      "header_estimate_bytes": 50000,
+      "projected_total_bytes": 30205290,
+      "projected_MB": 30.21,
+      "B_per_point": 1.51,
+      "current_candidate_final_total_MB": 36.35,
+      "baseline_final_MB": 55.11,
+      "VM_total_MB": 43.39
+    },
+    "bdg2017": {
+      "value_bytes": 19451023,
+      "time_bytes": 738275,
+      "time_refs_estimate_bytes": 36708,
+      "series_bytes": 50061,
+      "directory_estimate_bytes": 99022,
+      "header_estimate_bytes": 50000,
+      "projected_total_bytes": 20425089,
+      "projected_MB": 20.43,
+      "B_per_point": 1.541,
+      "current_candidate_final_total_MB": 24.49,
+      "baseline_final_MB": 38.23,
+      "VM_total_MB": 30.95
+    },
+    "time_vector_facts": {
+      "field_unique_vectors_at_partition_level": 1821,
+      "field_unique_rows_in_vectors": 1209006,
+      "bdg_unique_vectors": 1143,
+      "bdg_unique_rows": 766357,
+      "note": "much fewer than V2 group-level 41,233/28,416; block-level time sharing is strong"
+    },
+    "verdict": "projected ~30.2MB/20.4MB full library (~1.51/1.54 B/pt) vs current candidate36.35/24.49 and VM43.39/30.95; still projection (no actual container/query/read path)"
   }
 }

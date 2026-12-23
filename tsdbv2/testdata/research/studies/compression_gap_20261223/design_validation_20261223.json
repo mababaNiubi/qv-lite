@@ -29,7 +29,7 @@
       "shortest_decimal_simple_bytes": 60252262,
       "ratio": 1.2076
     },
-    "verdict": "negative on field; do not make core; maybe variable-precision sources only"
+    "verdict": "negative on field; not core"
   },
   "literature": [
     "ALP SIGMOD 2024",
@@ -38,5 +38,54 @@
     "Survey on FP Time Series Compression 2025",
     "Beyond Compression VLDB 2025",
     "Lossless Compression benchmark arXiv 2509.21002"
-  ]
+  ],
+  "time_lattice_end_to_end": {
+    "field": {
+      "baseline_initial_qvp_bytes": 55949030,
+      "timegcd_initial_qvp_bytes": 56085260,
+      "delta_bytes": 136230,
+      "raw_time_block_baseline": 16763646,
+      "raw_time_block_timegcd": 3310115,
+      "frame_payload_baseline": 55605454,
+      "frame_payload_timegcd": 55772316,
+      "impact": "full library +0.24% (worse), though raw time block -80.2% and rawFrames -16.8%"
+    },
+    "bdg2017": {
+      "baseline_initial_qvp_bytes": 38646799,
+      "timegcd_initial_qvp_bytes": 38714262,
+      "delta_bytes": 67463,
+      "impact": "full library +0.17% (worse)"
+    },
+    "verdict": "exact GCD time lattice saves raw time bytes but hurts whole library under current whole-frame Zstd/geometry; do not adopt time codec alone; needs outer layout redesign/entropy that avoids per-frame Zstd dependence"
+  },
+  "time_lattice_actual": {
+    "field": {
+      "run_count": 50717,
+      "unique_vectors": 41233,
+      "constant_vectors": 36059,
+      "time_block_baseline_bytes": 16763646,
+      "time_block_gcd_bytes": 3310115,
+      "raw_frames_baseline": 79938511,
+      "raw_frames_gcd": 66524653,
+      "frame_payload_baseline": 55605454,
+      "frame_payload_gcd": 55772316,
+      "initial_qvp_baseline": 55949030,
+      "initial_qvp_gcd": 56085260,
+      "delta_qvp_bytes": 136230,
+      "full_checks": "20M exact"
+    },
+    "bdg2017": {
+      "run_count": 34107,
+      "unique_vectors": 28416,
+      "constant_vectors": 25073,
+      "time_block_baseline_bytes": 10820895,
+      "time_block_gcd_bytes": 2120646,
+      "initial_qvp_baseline": 38646799,
+      "initial_qvp_gcd": 38714262,
+      "delta_qvp_bytes": 67463,
+      "full_checks": "13.255M exact",
+      "raw_frames_baseline_placeholder": null
+    },
+    "verdict": "raw time -80%, raw frames -17%, but full library +0.24%/+0.17% under current whole-frame Zstd/frame geometry; reject time-codec-only, needs outer entropy/stream redesign"
+  }
 }

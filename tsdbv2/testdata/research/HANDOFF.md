@@ -17,7 +17,7 @@
   全时间戳对齐、值大多4位小数，差距主因不是精度，而是 V2 `FrameTicks` 失败后 floatTail 占 60%值字节
   （6.8B/行）。自动小数位精确 `TickRepairs` 回退（新策略 `FrameTicksRepair`；保留原 AdaptiveFrameTicks 语义，columncodec/engine 全量测试及 -race 通过）
   后 field/BDG 终态整库 **55.11→36.35MB（−34.1%）**、**38.23→24.49MB（−35.9%）**；高基数/噪声/ULP控制无退化，
-  全量逐位校验0错。VM indexdb 7.7–9.1MB 致 V2 候选总盘反低于 VM（36.35 vs43.39；24.49 vs30.95MB），但 V2
+  单块硬保险已加（repair与旧Auto实编取短；交替异常反例未保险1047B→保险后21B=旧值）；9份留出字节无退化。全量逐位校验0错。VM indexdb 7.7–9.1MB 致 V2 候选总盘反低于 VM（36.35 vs43.39；24.49 vs30.95MB），但 V2
   数据区仍约大5–6%。Zstd 高档仅 −1.5–2.9%/2–6×CPU、初写 QVC tile4096 基本持平（终态未再测）、表精度有损
   旋钮单列。见 [`compression_gap_20261223`](studies/compression_gap_20261223/README.md)。
 - **合并优化（2026-12-21，已落地）**：DirectWriter 合并直写、值列直搬+frameTicks整数刻度直通、
@@ -49,7 +49,7 @@
 
 ## 下一步（仅在有明确场景时）
 
-1. 压缩候选：审阅 `candidate_autoplaces.patch`（4处源码：新策略 `FrameTicksRepair`）并补该策略单元/控制回归、
+1. 压缩候选：审阅 `candidate_autoplaces.patch`（4处源码：新策略 `FrameTicksRepair`+单块大小保险）；整库级“不更大”需帧/分区比较回退（未实现，勿把单块保险当整库硬保证）；补该策略单元/控制回归、
    全量 tests/race、引擎输出期望、CPU/写速/查询对照；确认终态后再考虑入生产。其次才是时间 delta2 或更大块（数据区仍差5–6%）。
 2. 内存：把高基数48档扩展到 field实采/混合基数/多表/60M，确认收益与门控阈值；高基数更长序列另测。
 3. 若限定纯高熵：1/8需先查清 mixed CPU回归与field冲突；skip4只作显式配置，需补 mixed/合并/60M读路径。

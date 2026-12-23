@@ -13,10 +13,10 @@
 - **主因**：FrameTicks 要求整组逐位精确十进制刻度，field约1.2%值有小数/尾数偏差→整组失败，旧回退 Auto 走
   floatTail；既有 `AdaptiveFrameTicks` 无提示只试 places=3、还会选 Binary32Rows（ULP-ramp 反例）。候选：
   `Strategy=AdaptiveFrameTicks`（保留 FloatPrecision 提示），无提示时先2位置×0..7位 cheap 预筛→16点选最佳
-  小数位→调用已有 `appendTickRepairs`（逐位精确修复）；不选 Binary32Rows。`candidate_autoplaces.patch`。
+  小数位→调用已有 `appendTickRepairs`（逐位精确修复）；不选 Binary32Rows。`candidate_autoplaces.patch`。**单块大小保险**：repair与旧Auto都实际编码，仅repair严格更短才采纳；构造的“两个相差1 ULP的3位小数交替”反例中，未保险repair 1,047B vs 旧Auto 21B，保险后21B、320个异常模式0退化。整库仍按字节封帧，单块保证不等于任意输入整库硬保证；需帧/分区级比较回退后才能默认，当前未实现。
 - **实测（overlay，3对交错；全量逐位0错）**：field终态 **55.11→36.35MB（−34.1%，1.818B/点）**，BDG
   **38.23→24.49MB（−35.9%，1.848B/点）**；终态floatTail 37.10→0.176MB/27.31→0.123MB（FrameTicks26,351/16,356；
-  TickRepairs11,321/8,456；ticks7,544/5,201）。初写 field55.94→37.40MB、BDG38.65→25.23MB（−33.2%/−34.7%）。
+  TickRepairs11,321/8,456；ticks7,544/5,201）。初写 field55.94→37.42MB、BDG38.65→25.21MB（−33.1%/−34.7%）。
   新策略 `FrameTicksRepair`（保留旧 AdaptiveFrameTicks 语义；既有 columncodec/engine 全量测试及 -race 通过，新控制单测通过）。配对CPU：field0.997、
   high-noise0.983、high-noise-nomerge1.005、dense0.958、BDG0.885（前一轮1.068，约中性）；high-dec2模式/字节相同，
   本轮计时1.225受负载干扰（前测0.97），未定位到代码路径差异。

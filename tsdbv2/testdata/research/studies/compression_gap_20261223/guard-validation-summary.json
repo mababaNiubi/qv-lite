@@ -1,0 +1,138 @@
+{
+  "holdout": {
+    "hourly-strict": {
+      "qvp": 453259,
+      "checks": 247632
+    },
+    "hourly-mixed": {
+      "qvp": 458693,
+      "checks": 254658
+    },
+    "daily-gaps": {
+      "qvp": 372017,
+      "checks": 264233
+    },
+    "room-jitter": {
+      "qvp": 82987,
+      "checks": 151935
+    },
+    "buoy": {
+      "qvp": 138859,
+      "checks": 219911
+    },
+    "parking": {
+      "qvp": 1168581,
+      "checks": 240693
+    },
+    "ghcn-2024-01": {
+      "qvp": 538735,
+      "checks": 372938
+    },
+    "building-all": {
+      "qvp": 753032,
+      "checks": 355230
+    },
+    "all-five": {
+      "qvp": 500698,
+      "checks": 268922
+    }
+  },
+  "paired": {
+    "field": {
+      "cpu_ratio": 0.956,
+      "wall_ratio": 0.975,
+      "base_cpu": [
+        4.3,
+        5.86,
+        5.3
+      ],
+      "cand_cpu": [
+        4.92,
+        5.22,
+        5.06
+      ],
+      "base_wall": [
+        2.53,
+        3.44,
+        2.63
+      ],
+      "cand_wall": [
+        2.52,
+        2.65,
+        2.56
+      ]
+    },
+    "bdg": {
+      "cpu_ratio": 1.05,
+      "wall_ratio": 1.051,
+      "base_cpu": [
+        3.2,
+        3.41,
+        3.5
+      ],
+      "cand_cpu": [
+        3.34,
+        3.58,
+        3.77
+      ],
+      "base_wall": [
+        1.62,
+        1.78,
+        1.87
+      ],
+      "cand_wall": [
+        1.7,
+        2.63,
+        1.96
+      ]
+    },
+    "high-noise-nomerge": {
+      "cpu_ratio": 1.132,
+      "wall_ratio": 1.104,
+      "base_cpu": [
+        10.08,
+        12.23,
+        9.95
+      ],
+      "cand_cpu": [
+        11.41,
+        11.89,
+        11.56
+      ],
+      "base_wall": [
+        5.02,
+        6.21,
+        4.75
+      ],
+      "cand_wall": [
+        5.54,
+        6.39,
+        5.85
+      ]
+    },
+    "ghcn": {
+      "cpu_ratio": 1.0,
+      "wall_ratio": 0.983,
+      "base_cpu": [
+        0.19,
+        0.22,
+        0.11
+      ],
+      "cand_cpu": [
+        0.19,
+        0.17,
+        0.16
+      ],
+      "base_wall": [
+        0.15,
+        0.17,
+        0.13
+      ],
+      "cand_wall": [
+        0.15,
+        0.14,
+        0.13
+      ]
+    }
+  }
+}

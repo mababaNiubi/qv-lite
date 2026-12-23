@@ -85,8 +85,9 @@ QVC 值列按 run 模式（mode/字节/行数；`floatTail=8`、`ticks=7`、`tic
 生产选择 `valueOptions.Strategy=FrameTicksRepair`，**保留** `Decimal=FloatPrecision>0, Places=FloatPrecision` 提示。
 无提示（Decimal=false）且 FrameTicks 失败的**至少 64 行** tile 才尝试回退：先做 2 个位置×0–7 位 cheap 预筛，
 再 16 点选最佳 places，调用已有 `appendTickRepairs`（逐位精确修复；失败回原 Auto）。**不选 Binary32Rows**
-（旧 ULP-ramp 反例；无提示时 ULP 控制字节与基线完全相同）。短 tile 保持旧 Auto；显式精度提示沿用旧
-AdaptiveFrameTicks fallback。源码：`candidate/{part_store.go,codec.go,float.go,frame_fallback.go}`；
+（旧 ULP-ramp 反例；无提示时 ULP 控制字节与基线完全相同）。**同时加了单块大小保险**：repair 成功时也把旧的
+Auto 回退实际编码一遍，只有 repair **严格更短**才采用，否则退回旧 Auto（相同则用旧 Auto）。短 tile 保持旧 Auto；
+显式精度提示沿用旧 AdaptiveFrameTicks fallback 并同样经过大小比较。源码：`candidate/{part_store.go,codec.go,float.go,frame_fallback.go}`；
 `candidate_autoplaces.patch`（4 文件；`git apply --check` 通过）。**既有 columncodec、engine 全量测试及两者 `-race` 在候选 overlay 下均通过**（`go test -overlay ... ./tsdbv2/internal/columncodec ./tsdbv2/internal/engine -count=1`；`-race` 同包通过）；新增的 `candidate/frame_ticks_repair_test.go`（ULP-ramp 不变、decimal-outliers 选中 TickRepairs、短 tile 不变）通过。
 （更早的 `AdaptiveFrameTicks` 直接原型会改变旧 `AdaptiveFrameTicks` 对 Binary32Rows/短 tile 的约定并导致两条既有
 单测失败，因此改为新策略；找不到失败根因前不要重开那个做法。）
@@ -95,10 +96,10 @@ AdaptiveFrameTicks fallback。源码：`candidate/{part_store.go,codec.go,float.
 
 | 场景 | 初写 QVP 基线 → 候选 | 配对 CPU 中位（3对） | wall 中位 | 备注 |
 |---|---:|---:|---:|---|
-| `field-20m` | 55.94 → **37.40 MB（−33.2%）** | 0.997 | 1.095（外部负载/候选r1波动；autoplaces4前测1.024） | 20M 全量位校验 |
-| `bdg-2017` | 38.65 → **25.23 MB（−34.7%）** | 0.885 | 0.989 | 13.25M 全量位校验；前一轮1.068，CPU约中性 |
+| `field-20m` | 55.94 → **37.42 MB（−33.1%）** | 0.956 | 0.975 | 20M 全量位校验；guard 已启用 |
+| `bdg-2017` | 38.65 → **25.21 MB（−34.7%）** | 1.05 | 1.051 | 13.25M 全量位校验；guard 已启用 |
 | `high-noise` | 144.96 → 144.96（含合并247.17） | 0.983 | 0.933 | 噪声帧字节不变 |
-| `high-noise-nomerge` | 144.96 → 144.96 | 1.005 | 1.006 | 探针开销未增（优化后） |
+| `high-noise-nomerge` | 144.96 → 144.96 | 1.132 | 1.104 | guard 版计时比基线高约13%；模式/字节相同，需复测 |
 | `high-dec2`（precision2提示保留） | 2.12 → 2.13 MB | 1.225* | 1.321* | 模式/行数/字节相同（FrameTicks 262644、constant96、rawFrames相同），本轮主机负载异常；前测0.97 |
 | `dense-dec2` | 0.38 → 0.38 MB | 0.958 | 0.85 | 模式相同 |
 | `ulp-ramp-1s/16s` 控制 | 33,292 / 11,893 B → **完全相同** | — | — | Binary32Rows 不在默认回退 |
@@ -110,8 +111,8 @@ AdaptiveFrameTicks fallback。源码：`candidate/{part_store.go,codec.go,float.
 
 | 输入 | 初写 QVP 基线→候选 | 终态整库 基线→候选 | 终态降幅 | 候选终态 B/点 |
 |---|---:|---:|---:|---:|
-| `field-20m` | 55.94 → 37.40MB | 55.11 → **36.35MB** | **−34.1%** | 1.818 |
-| `bdg-2017` | 38.65 → 25.23MB | 38.23 → **24.49MB** | **−35.9%** | 1.848 |
+| `field-20m` | 55.94 → 37.42MB | 55.11 → **36.35MB** | **−34.1%** | 1.818 |
+| `bdg-2017` | 38.65 → 25.21MB | 38.23 → **24.49MB** | **−35.9%** | 1.848 |
 
 候选终态 byte 归因（全量 checks 通过）：field `qvcBody`61.67→36.91MB、`rawFrames`80.11→55.52MB、
 `framePayload`54.86→36.11MB；`floatTail` 19,563 runs/37.10MB→**696 runs/0.176MB**；`frameTicks`26,351、
@@ -156,6 +157,34 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
     需要单独测）；缺测/NaN/-0/Inf、跨批次、60M/多表、查询读放大、写速/峰值内存未测；
   ④ `TickRepairs` 成功并不等于一定比原 Auto/floatTail 小——本轮所有控制与留出均未出现字节膨胀，但没有统一
     与 Auto 比较长度；若默认启用，建议加“候选必须≤原回退长度”或更广留出验证，以防分布外反例。
+
+## 4c. 修补后反而变大：异常情况、单块保险与整库边界
+
+按用户追问补查了“repair 成功但比原回退更长”的分布，并做了单块级硬保险（`candidate/float.go`）：
+`FrameTicksRepair` 在 FrameTicks 失败后，**把 repair 和旧 Auto 都实际编码**；只有 `len(repair) < len(auto)`
+才输出 repair，否则输出 auto（相等也保留旧 auto）。这使单块选择不依赖拟合数据，而是每次按真实字节数取小。
+
+- **构造反例已找到**：512 行、只在两个相差1 ULP 的 3 位小数值之间交替（两者都不在精确刻度上）。旧 Auto
+  `21B`；未加保险的 repair 为 `1,047B`（约 50 倍，因为每行都记一个位置+修正）；单块保险输出 `21B`，
+  与旧 Auto 逐字节相同。随机搜 320 个异常模式，其中 40 个交替模式复现了这种“未保险 repair 更大”，
+  加保险后 **0 个单块退化**（`candidate/frame_ticks_repair_test.go` 的 `TestFrameTicksRepairGuard`）。
+- **其他异常类型**：
+  * 重复/周期/常量数据：旧 Auto 可以利用重复把字节压到极小；repair 可能为了逐位修正付出更大代价——上述反例。
+  * 抽样点刚好都便宜、实际大量例外：抽样可能误放行；repair 可能偏大或耗时；保险可保证字节不超旧 Auto，
+    但 CPU/耗时仍可能白试（成本由 `costlyTickRepairs` 与预算限制；仍需监控）。
+  * 大量整数刻度但彼此无关：整数刻度本身难压；修复表也不便宜；保险选择旧 Auto。
+  * 数值超 int64 范围、NaN/Inf/负零、有效值很少或 <64 行：`tickReference` 失败/短块不试，回旧路径；保险兜底。
+  * 小数位超过7位或整数部分占满：无合适候选；无变化。
+- **单块保证仍不等于整库保证**：V2 的行组/帧边界是按**编码后的字节数**封的（`GroupTarget=32KiB`、
+  `FrameTarget=64KiB`），repair 让某些块变短可能改变分组/切帧；更小的原始帧在极端分布下也可能因外层压缩
+  或 fast 档切换使**整库**反而多几字节（旧 `clock_steps` 已出现过“时间区缩小但整库变大”的先例）。
+  本轮所有测试（field/BDG终态、9份留出、合成/控制）整库都未变大；field 终态相对未加保险候选只多
+  0.0008MB（36.35003 vs 36.34923MB），BDG多0.0005MB，仍远低于基线。但要承诺“任意输入整库绝不更大”，
+  还需做**帧/分区级比较回退**（同一组数据同时得到新旧帧，存较小者），当前还没实现；不能把单块保险
+  冒充整库硬保证。若合入默认前要求硬保证，应加这一层，或保持 opt-in/逐表启用。
+- **性能代价**：保险会在 repair 成功的块上多编码一遍旧 Auto。3 对交错：field CPU0.956、BDG1.05、
+  high-noise-nomerge1.132（噪声本来就不选 repair，但计时偏高，需复测）、ghcn1.0；9份留出 guard 版字节与
+  guard 前相同，全量校验0错。CPU 复测与上面的整库级保险是合入前剩下的两件事。
 
 ## 5. 本轮结论与后续方向（按优先级）
 

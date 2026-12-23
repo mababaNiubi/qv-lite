@@ -54,3 +54,29 @@ func TestFrameTicksRepairControls(t *testing.T) {
         if _, err := Encode(Column{Kind: Float64, Words: words}, o); err != nil { t.Fatal(err) }
     }
 }
+
+
+func TestFrameTicksRepairGuard(t *testing.T) {
+    // Alternating two off-grid decimal values: old Auto is 21 bytes for the
+    // tile, while naive TickRepairs would write 1047 bytes. The guard must
+    // choose the old Auto path, never the larger repair.
+    words := make([]uint64, 512)
+    for i := range words {
+        v := float64(1000+i%2) / 1000.0
+        words[i] = math.Float64bits(math.Nextafter(v, math.Inf(1)))
+    }
+    o := Options{Strategy: FrameTicksRepair}
+    base, err := Encode(Column{Kind: Float64, Words: words}, Options{Strategy: FrameTicks})
+    if err != nil { t.Fatal(err) }
+    got, err := Encode(Column{Kind: Float64, Words: words}, o)
+    if err != nil { t.Fatal(err) }
+    if !bytes.Equal(got, base) { t.Fatalf("guard chose larger repair: base=%d guarded=%d", len(base), len(got)) }
+    e := new(Encoder)
+    baseTile := e.appendFloats(nil, words, Options{Strategy: FrameTicks})
+    repair, ok := e.appendFrameTicksRepairFallback(nil, words, o)
+    if !ok || len(repair) <= len(baseTile) {
+        t.Fatalf("fixture did not trigger larger repair: baseTile=%d repair=%d ok=%v", len(baseTile), len(repair), ok)
+    }
+    guarded := e.appendFloats(nil, words, o)
+    if len(guarded) != len(baseTile) { t.Fatalf("guard tile=%d want base=%d", len(guarded), len(baseTile)) }
+}

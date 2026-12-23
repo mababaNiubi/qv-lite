@@ -28,7 +28,10 @@
       "v2_candidate_final_qvp_bytes": 36298327,
       "v2_candidate_final_meta_bytes": 50904,
       "v2_baseline_final_qvp_bytes": 55062713,
-      "v2_candidate_final_B_per_point": 1.8175
+      "v2_candidate_final_B_per_point": 1.8175,
+      "guard_initial_qvp_bytes": 37424043,
+      "guard_initial_library_bytes": 37474713,
+      "guard_final_bytes": 36350030
     },
     "bdg-2017": {
       "points": 13255006,
@@ -52,7 +55,10 @@
       "v2_candidate_final_qvp_bytes": 24443805,
       "v2_candidate_final_meta_bytes": 50061,
       "v2_baseline_final_qvp_bytes": 38180506,
-      "v2_candidate_final_B_per_point": 1.8479
+      "v2_candidate_final_B_per_point": 1.8479,
+      "guard_initial_qvp_bytes": 25205129,
+      "guard_initial_library_bytes": 25255034,
+      "guard_final_bytes": 24494392
     }
   },
   "attribution_field_baseline_final": {
@@ -266,7 +272,14 @@
     "production_applied": false,
     "engine_tests_with_overlay": "PASS",
     "race_with_overlay": "PASS",
-    "repair_control_unit_test": "PASS"
+    "repair_control_unit_test": "PASS",
+    "size_guard": "enabled: encode repair and old Auto, choose strictly shorter; adversarial alt pattern guard picks21B not1047B; per-tile non-growth; full-file geometry caveat documented",
+    "tests_after_guard": {
+      "codec": "PASS",
+      "engine": "PASS",
+      "race": "PASS",
+      "guard_control": "PASS"
+    }
   },
   "heldout_real": {
     "hourly-strict": {
@@ -514,5 +527,11 @@
         }
       ]
     }
+  },
+  "guard_adversarial": {
+    "patterns_tested": 320,
+    "unguarded_repair_larger_patterns": 40,
+    "example": "alternating two off-grid 3-decimal values +1ULP: base/auto=21B, unguarded repair=1047B, guarded=21B",
+    "guarded_regressions": 0
   }
 }

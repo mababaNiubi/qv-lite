@@ -24,9 +24,18 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 			}
 		}
 		if o.Strategy == FrameTicksRepair {
-			if data, ok := e.appendFrameTicksRepairFallback(dst, v, o); ok {
-				return keepOrRaw(dst, data, v)
+			// Never take a repair path merely because it succeeded: encode the
+			// ordinary Auto fallback into a separate buffer as well and keep the
+			// strictly shorter representation. This bounds FrameTicksRepair by
+			// the old FrameTicks/AdaptiveFrameTicks output for every input.
+			repair, repaired := e.appendFrameTicksRepairFallback(nil, v, o)
+			autoOpt := o
+			autoOpt.Strategy = Auto
+			base := e.appendFloats(nil, v, autoOpt)
+			if repaired && len(repair) < len(base) {
+				return append(dst, repair...)
 			}
+			return append(dst, base...)
 		}
 		o.Strategy = Auto
 	}

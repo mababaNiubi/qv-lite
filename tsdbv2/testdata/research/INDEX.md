@@ -28,7 +28,7 @@
 | 研究 | 状态 | 结论/用途 | 文档与入口 |
 |---|---|---|---|
 | [`archive_profile`](studies/archive_profile/README.md) | baseline | 终态整库口径、实采 SERIES/有界抽样 | `README.md`、`run.py`、`field_series.py`、`field_series.json`、`baseline.json` |
-| [`compression_gap_20261223`](studies/compression_gap_20261223/README.md) | prototype（候选待审） | 同数据 VM/V2 拆账；field/BDG floatTail 占60%值字节→新增 FrameTicksRepair 自动小数位 TickRepairs 回退，终态整库 −34.1%/−35.9%，总盘低于 VM；Zstd/精度/ULP控制已核对 | `README.md`、`candidate_autoplaces.patch`、`results.json`、`cross_tsdb_notes.md` |
+| [`compression_gap_20261223`](studies/compression_gap_20261223/README.md) | prototype（候选待审） | 同数据 VM/V2 拆账；field/BDG floatTail 占60%值字节→新增 FrameTicksRepair 自动小数位 TickRepairs 回退+单块大小保险，终态整库 −34.1%/−35.9%，总盘低于 VM；Zstd/精度/ULP控制/交替异常反例已核对；整库硬保证待帧级回退 | `README.md`、`candidate_autoplaces.patch`、`results.json`、`cross_tsdb_notes.md` |
 | [`frame_cost`](studies/frame_cost/RESULTS.md) | baseline | 查询解码行数、合并旧点重编与复用率 | `RESULTS.md`、`build_probe.py`、`run_probe.py`、`measurements.json.gz` |
 | [`frame_fallback`](studies/frame_fallback/README.md) | partial-landed | 十进制/Float32 回退；提示修复入默认，回退仅显式选项 | `README.md`、`replay.zip` |
 | [`clock_steps`](studies/clock_steps/README.md) | rejected | 时间向量步长压缩原型；保留原时间编码 | `README.md`、`RESULTS.md`、`run_study.py`、`*.json.gz` |

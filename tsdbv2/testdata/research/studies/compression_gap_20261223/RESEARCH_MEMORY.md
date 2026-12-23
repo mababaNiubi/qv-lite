@@ -199,3 +199,11 @@
 - 对十进制主导源：q=round(v*1e4)；文本=首个q+一阶差分整数（十进制定长行）；例外位差side；BWT/bz2。
 - field值27.187→delta25.154+side0.499=**25.653MB**（−1.53）；BDG18.630→17.076+0.330=17.406（−1.22）；hourly-strict0.429→0.354；room持平。
 - building/all-five/buoy p4例外30–81%导致delta+side反差；ghcn/parking无收益。需每序列尺度/二进制固定点选择后delta文本；还未入Go容器。
+
+
+## 22. 数据变性普查第一轮
+
+- 十进制/二进制格点互补：building30→8.2%、all-five42→7.8%、buoy81→0%、room0→26.5%、field/BDG十进制。
+- 十进制整数差分文本+BWT：field值27.187→25.653、BDG18.630→17.406、hourly−17%；building/allfive/buoy例外爆炸变差。
+- 二进制差分文本buoy0.132>0.113；building/allfive部分行有信号但跳过宽指数系列，不能算；指数+尾数朴素估计building/allfive/hourly略好、buoy/room/parking/ghcn差，切换点开销大。
+- 下一步补全每序列尺度选择/指数分段，完整总账需比text基线低≥10%才做Go码流。

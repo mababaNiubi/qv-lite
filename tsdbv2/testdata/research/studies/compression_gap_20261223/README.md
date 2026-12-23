@@ -419,3 +419,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - field per-series raw value bz2 27.187→delta整数文本25.154+例外side0.499=**25.653MB**（−1.53MB）；BDG18.630→17.076+0.330=**17.406**（−1.22MB）；hourly-strict0.429→0.354；room持平。
 - p4-delta在building/all-five/buoy因例外30–81%变差；需每序列尺度/二进制固定点选择后做delta文本。目前值流+side，未入Go容器。
+
+
+## 4ai. 数据变性普查第一轮
+
+- 十进制p4 vs 二进制格点：building30→8.2%、all-five42→7.8%、buoy81→0%；room反向0→26.5%。field/BDG十进制。
+- 十进制整数差分文本+BWT：field值27.187→25.653（−5.6%）、BDG18.630→17.406（−6.6%）、hourly0.429→0.354（−17%）；building/allfive/buoy因例外变差。
+- 二进制差分文本buoy0.132>text0.113；building/allfive只保留部分行不能算；指数+尾数朴素估计部分源−6~−27%但buoy/room/parking/ghcn更差。下一步补全尺度/指数分段+总账。

@@ -19,7 +19,7 @@
   后 field/BDG 终态整库 **55.11→36.35MB（−34.1%）**、**38.23→24.49MB（−35.9%）**；高基数/噪声/ULP控制无退化，
   单块硬保险已加（repair与旧Auto实编取短；交替异常反例未保险1047B→保险后21B=旧值）；9份留出字节无退化。全量逐位校验0错。VM indexdb 7.7–9.1MB 致 V2 候选总盘反低于 VM（36.35 vs43.39；24.49 vs30.95MB），但 V2
   数据区仍约大5–6%。Zstd 高档仅 −1.5–2.9%/2–6×CPU、初写 QVC tile4096 基本持平（终态未再测）、表精度有损
-  旋钮单列。见 [`compression_gap_20261223`](studies/compression_gap_20261223/README.md)。 其后的时间GCD/H5/二进制固定点/文本+bz2/二维结构等路线、正反结果与下一步优先级见 Agent 记忆 [`RESEARCH_MEMORY.md`](studies/compression_gap_20261223/RESEARCH_MEMORY.md) + [`research_state.json`](studies/compression_gap_20261223/research_state.json)，人读路线 [`RESEARCH_ROADMAP.md`](studies/compression_gap_20261223/RESEARCH_ROADMAP.md)/`research_route.png`；当前无新格式入生产。
+  旋钮单列。见 [`compression_gap_20261223`](studies/compression_gap_20261223/README.md)。 其后的时间GCD/H5/二进制固定点/文本+bz2/二维结构等路线、正反结果与下一步优先级见 Agent 记忆 [`RESEARCH_MEMORY.md`](studies/compression_gap_20261223/RESEARCH_MEMORY.md) + [`research_state.json`](studies/compression_gap_20261223/research_state.json)，人读路线 [`RESEARCH_ROADMAP.md`](studies/compression_gap_20261223/RESEARCH_ROADMAP.md)/`research_route.png`；最新结论：当前只是“数值→最短十进制文本→bzip2”的强基线（见 [`CONCLUSION_20261224.md`](studies/compression_gap_20261223/CONCLUSION_20261224.md)），不是新理论；无新格式入生产。
 - **合并优化（2026-12-21，已落地）**：DirectWriter 合并直写、值列直搬+frameTicks整数刻度直通、
   MANIFEST seq+单协程异步tier-k8-r8+归档物理分代；`commit max` −83–89%、C总写入+29.7%、临时盘峰值减半；
   6区态读字节约−44%（四点）/−93%（首次末值）/全范围2.9×、P99持平。掉电不变量与Linux/弱机未测项见 WPR。

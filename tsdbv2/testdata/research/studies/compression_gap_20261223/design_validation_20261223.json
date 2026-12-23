@@ -360,5 +360,41 @@
       "note": "much fewer than V2 group-level 41,233/28,416; block-level time sharing is strong"
     },
     "verdict": "projected ~30.2MB/20.4MB full library (~1.51/1.54 B/pt) vs current candidate36.35/24.49 and VM43.39/30.95; still projection (no actual container/query/read path)"
+  },
+  "h5_dynamic_holdout_panels": {
+    "scope": "same dynamic q4 arithmetic coder on independent local PAN1 panels (fixed p4, no domain/scale selection); value bytes include coder+side+dict, no time/headers; compare current candidate final total (includes time/etc) for context only",
+    "room-jitter": {
+      "values": 151935,
+      "p4_exception_rate": 0.0,
+      "value_bytes": 32371,
+      "baseline_qvp": 82987,
+      "candidate_qvp": 82987,
+      "verdict": "value much smaller than current total"
+    },
+    "building-all": {
+      "values": 355230,
+      "p4_exception_rate": 0.3001,
+      "value_bytes": 948133,
+      "baseline_qvp": 1410586,
+      "candidate_qvp": 752943,
+      "verdict": "value alone > candidate total (0.948 vs0.753MB); fixed p4 bad; 30% non-decimal values need bit domain"
+    },
+    "all-five": {
+      "values": 268922,
+      "p4_exception_rate": 0.4175,
+      "value_bytes": 838209,
+      "baseline_qvp": 535886,
+      "candidate_qvp": 500698,
+      "verdict": "value alone much larger than current total; fixed decimal domain unsuitable"
+    },
+    "buoy": {
+      "values": 219911,
+      "p4_exception_rate": 0.8066,
+      "value_bytes": 1067220,
+      "baseline_qvp": 138859,
+      "candidate_qvp": 138859,
+      "verdict": "value 7.7x current total; 81% exceptions; needs binary/bit-domain (and float32/frameTicks-type handling)"
+    },
+    "verdict": "H5 dynamic coder is strongly domain-dependent; fixed q4 is overfit to hourly electricity. Must add full-data scale/domain selection (decimal p vs binary bits vs raw) before any generality claim; current independent holdout shows negative on mixed/arbitrary sources."
   }
 }

@@ -529,5 +529,56 @@
     },
     "verdict": "promising new non-decimal/symbolic axis on low-cardinality real sensors (building/all-five/buoy); value+codebook+table estimates beat current candidate total on building/all-five and come close on buoy; field/BDG fail due high cardinality -> need principled palette-vs-continuous selection/hybrid. Not yet an actual bitstream/container.",
     "self_critique": "Essentially dictionary/palette coding plus ordinal rank deltas; codebook and per-series tables cost real bytes. Only low-cardinality sources work (field/BDG fail). Rank deltas improve over direct IDs by 30-46% ideal, so ordering helps, but this is not a universal/disruptive replacement; it is a candidate for discrete/low-cardinality sensors and hybrid palette+continuous-tail."
+  },
+  "float_field_binary_lattice_probe": {
+    "idea": "leave decimal-only: split IEEE sign/exponent/mantissa; choose per-series power-of-two fixed-point scale s; q=round(v*2^s), ref=q/2^s, bit-exact else exception; encode q first-difference with entropy coder; deferred exceptions exact",
+    "scope": "full values; per-series oracle s in 0..48 chosen to minimize exceptions; q-diff ideal 0-order entropy per series (not an actual bitstream); exception side rough only; no time/meta; compare same panels",
+    "panels": {
+      "building-all": {
+        "rows": 355230,
+        "decimal_p4_exceptions": 0.3001,
+        "binary_best_s_exception_rate": 0.082,
+        "avg_s": 47.4,
+        "ideal_qdiff_MB": 0.285,
+        "varint_qdiff_MB": 1.738,
+        "rough_side_MB": 0.059,
+        "current_candidate_total_MB": 0.753,
+        "h5_q4_MB": 0.948
+      },
+      "all-five": {
+        "rows": 268922,
+        "decimal_p4_exceptions": 0.4175,
+        "binary_best_s_exception_rate": 0.078,
+        "avg_s": 31.6,
+        "ideal_qdiff_MB": 0.219,
+        "varint_qdiff_MB": 1.397,
+        "rough_side_MB": 0.042,
+        "current_candidate_total_MB": 0.501,
+        "h5_q4_MB": 0.838
+      },
+      "buoy": {
+        "rows": 219911,
+        "decimal_p4_exceptions": 0.8066,
+        "binary_best_s_exception_rate": 0.0,
+        "avg_s": 22.6,
+        "ideal_qdiff_MB": 0.115,
+        "varint_qdiff_MB": 0.59,
+        "rough_side_MB": 0.0,
+        "current_candidate_total_MB": 0.139,
+        "h5_q4_MB": 1.067
+      },
+      "room-jitter": {
+        "rows": 151935,
+        "decimal_p4_exceptions": 0.0,
+        "binary_best_s_exception_rate": 0.265,
+        "avg_s": 22.5,
+        "ideal_qdiff_MB": 0.028,
+        "varint_qdiff_MB": 0.309,
+        "rough_side_MB": 0.081,
+        "current_candidate_total_MB": 0.083,
+        "h5_q4_MB": 0.032
+      }
+    },
+    "verdict": "binary/fixed-point lattice is an independent value-domain axis: buoy all values exact at2^-28, building/all-five exceptions 8%/8% vs decimal 30%/42%; field/room-jitter decimal wins; actual arithmetic/table/exception bitstream not yet implemented"
   }
 }

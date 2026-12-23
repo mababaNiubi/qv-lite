@@ -453,5 +453,72 @@
       "on arbitrary/float32 sources buoy/all-five selector of S8B/Gorilla still far worse than current V2 candidate; H5 fixed decimal fails; need better bit-domain and include existing V2 modes",
       "no selector of only these codecs beats current V2 on all holdouts; selector is not a magic bullet"
     ]
+  },
+  "ordered_value_palette_probe": {
+    "idea": "exact raw float64 values -> sorted palette in numeric order (use ordered IEEE bits) -> per-series rank sequence; encode first rank + rank deltas; codebook stored once; rank-delta captures both exact repetition (low cardinality) and closeness in numeric order; no decimal assumption",
+    "measurement": "full data; codebook sorted ordered-int varint delta; rank-delta zigzag varint actual byte counts; per-series 0-order ideal entropy and static-Huffman+table estimates from full counts; value+dict only, no time/meta/container",
+    "panels": {
+      "building-all": {
+        "rows": 355230,
+        "unique_values": 34520,
+        "unique_ratio": 0.0972,
+        "dict_bytes": 207392,
+        "varint_rank_total_MB": 0.652,
+        "ideal_rank_total_MB": 0.487,
+        "huffman_table_total_MB": 0.524,
+        "candidate_total_MB": 0.753,
+        "h5_fixed_q4_MB": 0.948
+      },
+      "all-five": {
+        "rows": 268922,
+        "unique_values": 13898,
+        "unique_ratio": 0.0517,
+        "dict_bytes": 84340,
+        "varint_rank_total_MB": 0.405,
+        "ideal_rank_total_MB": 0.3,
+        "huffman_table_total_MB": 0.307,
+        "candidate_total_MB": 0.501,
+        "h5_fixed_q4_MB": 0.838
+      },
+      "room-jitter": {
+        "rows": 151935,
+        "unique_values": 811,
+        "unique_ratio": 0.0053,
+        "dict_bytes": 5704,
+        "varint_rank_total_MB": 0.16,
+        "ideal_rank_total_MB": 0.033,
+        "huffman_table_total_MB": 0.043,
+        "candidate_total_MB": 0.083,
+        "h5_fixed_q4_MB": 0.032
+      },
+      "buoy": {
+        "rows": 219911,
+        "unique_values": 880,
+        "unique_ratio": 0.004,
+        "dict_bytes": 5873,
+        "varint_rank_total_MB": 0.231,
+        "ideal_rank_total_MB": 0.11,
+        "huffman_table_total_MB": 0.115,
+        "candidate_total_MB": 0.139,
+        "h5_fixed_q4_MB": 1.067
+      },
+      "field": {
+        "rows": 20000000,
+        "unique_values": 1636460,
+        "unique_ratio": 0.0818,
+        "dict_bytes": 8515227,
+        "varint_rank_total_MB": 52.953,
+        "verdict": "high-cardinality metric data: raw value palette too big; H5 residual coding28.73MB wins"
+      },
+      "bdg2017": {
+        "rows": 13255006,
+        "unique_values": 1387866,
+        "unique_ratio": 0.1047,
+        "dict_bytes": 7297017,
+        "varint_rank_total_MB": 36.368,
+        "verdict": "raw palette too big; H5 19.45MB wins"
+      }
+    },
+    "verdict": "promising new non-decimal/symbolic axis on low-cardinality real sensors (building/all-five/buoy); value+codebook+table estimates beat current candidate total on building/all-five and come close on buoy; field/BDG fail due high cardinality -> need principled palette-vs-continuous selection/hybrid. Not yet an actual bitstream/container."
   }
 }

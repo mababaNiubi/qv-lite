@@ -1,0 +1,42 @@
+{
+  "time_lattice": {
+    "field": {
+      "runs": 50717,
+      "unique_vectors": 41233,
+      "constant_vectors": 36059,
+      "baseline_time_block_bytes": 17219293,
+      "new_actual_bytes": 3041975,
+      "saving_pct": 82.33,
+      "roundtrip": "all unique vectors exact"
+    },
+    "bdg2017": {
+      "runs": 34107,
+      "unique_vectors": 28416,
+      "constant_vectors": 25073,
+      "baseline_time_block_bytes": 10820895,
+      "new_actual_bytes": 1946326,
+      "saving_pct": 82.01,
+      "roundtrip": "all unique vectors exact"
+    },
+    "caveat": "raw decoded time-vector bytes, not final library after outer Zstd; time codec prototype in test only"
+  },
+  "shortest_decimal": {
+    "field": {
+      "values": 20000000,
+      "series": 1574,
+      "exceptions_at_p4": 242865,
+      "fixed4_simple_bytes": 49895625,
+      "shortest_decimal_simple_bytes": 60252262,
+      "ratio": 1.2076
+    },
+    "verdict": "negative on field; do not make core; maybe variable-precision sources only"
+  },
+  "literature": [
+    "ALP SIGMOD 2024",
+    "Chimp VLDB 2022",
+    "NeaTS ICDE 2025",
+    "Survey on FP Time Series Compression 2025",
+    "Beyond Compression VLDB 2025",
+    "Lossless Compression benchmark arXiv 2509.21002"
+  ]
+}

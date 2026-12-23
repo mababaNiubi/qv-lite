@@ -1,0 +1,36 @@
+{
+  "note": "new cheap reversible axis permutation: reshape time order by phase (hour of day, weekday-hour, weekday) within each series; raw shortest-decimal text per-series bzip2; deterministic from timestamps (no side if timestamps known); not prediction, not copy",
+  "natural_vs_fold_perSeriesBz2_MB": {
+    "building-all": {
+      "natural": 0.339,
+      "hour": 0.427,
+      "week_hour": 0.474,
+      "weekday": 0.398
+    },
+    "room-jitter": {
+      "natural": 0.028,
+      "hour": 0.039,
+      "week_hour": 0.052,
+      "weekday": 0.034
+    },
+    "buoy": {
+      "natural": 0.11,
+      "hour": 0.154,
+      "week_hour": 0.186,
+      "weekday": 0.143
+    },
+    "hourly-strict": {
+      "natural": 0.486,
+      "hour": 0.489,
+      "week_hour": 0.491,
+      "weekday": 0.49
+    },
+    "parking": {
+      "natural": 0.191,
+      "hour": 0.23,
+      "week_hour": 0.23,
+      "weekday": 0.23
+    }
+  },
+  "verdict": "phase folding/axis reshape is negative on all tested panels; natural temporal order is what BWT/text benefits from; aligning same hour/weekday destroys local sequential patterns. Cheap permutation is not automatically useful; essence check: it is a genuine time-axis permutation, but no gain."
+}

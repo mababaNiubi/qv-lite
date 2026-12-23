@@ -486,3 +486,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4at. 精确线性约束/不变量预检：hourly常数偏移组仅省4.6KB
 
 - building/room满秩、无常数差/和、行和非常数；buoy/allfive无；hourly-strict/mixed有110条同形+常数偏移组，但仅省约4.6KB（这些序列本来就~43B/条）。精确不变量真存在但收益极小，不成立。
+
+
+## 4au. 参数化几何残差模型实测：全负
+
+- q4残差块1024零膨胀几何+块均值尺度：field38.897MB vs文本27.187、BDG25.596 vs18.630；building1.062 vs0.326、room0.075 vs0.0276、buoy1.246 vs0.113、hourly0.467 vs0.429、parking0.511 vs0.0063、ghcn0.915 vs0.351。参数少但分布错配；primary方向未成立。

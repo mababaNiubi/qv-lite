@@ -32,5 +32,20 @@
     },
     "note": "full-stat p loop + old fallback exact cost; no guard; 1.4x CPU; rough tick model can be 25x off on structured integer predictors; therefore not accepted"
   },
-  "decision": "not adopted; stop expanding local model per pre-agreed rule; see README 4d"
+  "decision": "not adopted; stop expanding local model per pre-agreed rule; see README 4d",
+  "streaming_followup": {
+    "scope": "single-pass full-tile stats: one loop over values updates all 8 decimal scales; old fallback formula still computed; no sampling/history/double encode",
+    "field_initial_qvp_bytes": 37178400,
+    "bdg_initial_qvp_bytes": 25134500,
+    "paired_cpu_ratio": {
+      "field": 1.284,
+      "bdg": 1.41
+    },
+    "paired_wall_ratio": {
+      "field": 1.183,
+      "bdg": 1.392
+    },
+    "checks": "20M/13.255M full checks pass, 0 errors",
+    "decision": "single pass reduced model overhead vs multipass (1.41\u21921.28 field; 1.48\u21921.41 BDG) but still too expensive; repair tick estimate still up to 24.8x off; stop, old default"
+  }
 }

@@ -1,0 +1,184 @@
+{
+  "path": "bin/audit/write-pprof-20m-139d581/field-20m.bin",
+  "nrows": 20000000,
+  "ntags": 1574,
+  "nblocks": 18,
+  "container_bytes": 35208913,
+  "container_MB": 35.208913,
+  "tags_bytes": 34401,
+  "value_bz2_bytes": 33894681,
+  "value_raw_bytes": 130021458,
+  "time_section_bytes": 1278890,
+  "block_header_and_crc_bytes": 540,
+  "directory_bytes": 369,
+  "build_wall_sec": 37.47785234451294,
+  "compress_sec_sum": 24.59485936164856,
+  "blocks": [
+    {
+      "time_bytes": 94003,
+      "value_bz2": 1798623,
+      "value_raw": 7041540,
+      "block_bytes": 1892656,
+      "compress_sec": 1.2223145961761475,
+      "nvec": 128,
+      "active": 1525
+    },
+    {
+      "time_bytes": 95736,
+      "value_bz2": 1732463,
+      "value_raw": 6664345,
+      "block_bytes": 1828229,
+      "compress_sec": 1.0890309810638428,
+      "nvec": 141,
+      "active": 1527
+    },
+    {
+      "time_bytes": 63222,
+      "value_bz2": 1647781,
+      "value_raw": 6550509,
+      "block_bytes": 1711033,
+      "compress_sec": 1.073456048965454,
+      "nvec": 88,
+      "active": 1526
+    },
+    {
+      "time_bytes": 69009,
+      "value_bz2": 1789094,
+      "value_raw": 7044518,
+      "block_bytes": 1858133,
+      "compress_sec": 1.2372753620147705,
+      "nvec": 96,
+      "active": 1525
+    },
+    {
+      "time_bytes": 62041,
+      "value_bz2": 1874771,
+      "value_raw": 7176242,
+      "block_bytes": 1936842,
+      "compress_sec": 1.3737549781799316,
+      "nvec": 91,
+      "active": 1528
+    },
+    {
+      "time_bytes": 59298,
+      "value_bz2": 1934537,
+      "value_raw": 7352589,
+      "block_bytes": 1993865,
+      "compress_sec": 1.3799700736999512,
+      "nvec": 86,
+      "active": 1526
+    },
+    {
+      "time_bytes": 78440,
+      "value_bz2": 1941585,
+      "value_raw": 7340345,
+      "block_bytes": 2020055,
+      "compress_sec": 1.4412646293640137,
+      "nvec": 121,
+      "active": 1527
+    },
+    {
+      "time_bytes": 89022,
+      "value_bz2": 1967706,
+      "value_raw": 7333878,
+      "block_bytes": 2056758,
+      "compress_sec": 1.6232070922851562,
+      "nvec": 133,
+      "active": 1529
+    },
+    {
+      "time_bytes": 80693,
+      "value_bz2": 1996446,
+      "value_raw": 7410455,
+      "block_bytes": 2077169,
+      "compress_sec": 1.519160270690918,
+      "nvec": 117,
+      "active": 1530
+    },
+    {
+      "time_bytes": 63256,
+      "value_bz2": 1934509,
+      "value_raw": 7287413,
+      "block_bytes": 1997795,
+      "compress_sec": 1.4911155700683594,
+      "nvec": 87,
+      "active": 1522
+    },
+    {
+      "time_bytes": 58184,
+      "value_bz2": 1944079,
+      "value_raw": 7181959,
+      "block_bytes": 2002293,
+      "compress_sec": 1.4435226917266846,
+      "nvec": 82,
+      "active": 1519
+    },
+    {
+      "time_bytes": 75779,
+      "value_bz2": 1917581,
+      "value_raw": 7308803,
+      "block_bytes": 1993390,
+      "compress_sec": 1.3758454322814941,
+      "nvec": 107,
+      "active": 1537
+    },
+    {
+      "time_bytes": 66849,
+      "value_bz2": 1897959,
+      "value_raw": 7497982,
+      "block_bytes": 1964838,
+      "compress_sec": 1.469550371170044,
+      "nvec": 93,
+      "active": 1534
+    },
+    {
+      "time_bytes": 59764,
+      "value_bz2": 1994088,
+      "value_raw": 7366665,
+      "block_bytes": 2053882,
+      "compress_sec": 1.237436056137085,
+      "nvec": 91,
+      "active": 1542
+    },
+    {
+      "time_bytes": 76129,
+      "value_bz2": 1888411,
+      "value_raw": 7528605,
+      "block_bytes": 1964570,
+      "compress_sec": 1.532020092010498,
+      "nvec": 105,
+      "active": 1527
+    },
+    {
+      "time_bytes": 65846,
+      "value_bz2": 1975582,
+      "value_raw": 7491188,
+      "block_bytes": 2041458,
+      "compress_sec": 1.5458238124847412,
+      "nvec": 86,
+      "active": 1529
+    },
+    {
+      "time_bytes": 54407,
+      "value_bz2": 1870329,
+      "value_raw": 7537378,
+      "block_bytes": 1924766,
+      "compress_sec": 1.324110984802246,
+      "nvec": 71,
+      "active": 1531
+    },
+    {
+      "time_bytes": 67212,
+      "value_bz2": 1789137,
+      "value_raw": 6907044,
+      "block_bytes": 1856379,
+      "compress_sec": 1.2160003185272217,
+      "nvec": 98,
+      "active": 1530
+    }
+  ],
+  "decode_verify_sec": 19.710970163345337,
+  "verified_values": 20000000,
+  "verified_times": 20000000,
+  "verify_ok": true
+}

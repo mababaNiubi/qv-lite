@@ -1,0 +1,137 @@
+{
+  "note": "actual full prototype containers: tags/time skeleton/row metadata/block headers/CRC/directory+values; full value/timestamp verification0\u9519; Python/BWT prototype, no query path/WAL/FS allocation; per-block vs global value stream tradeoff",
+  "global_value_stream": {
+    "field": {
+      "container_MB": 30.812359,
+      "value_bz2_MB": 29.495087,
+      "time_sec_bytes": 1278890,
+      "tags_bytes": 34401,
+      "rows_meta_bytes": 3150,
+      "compress_sec": 28.52,
+      "decompress_sec": 5.14,
+      "verify_ok": true
+    },
+    "bdg2017": {
+      "container_MB": 21.12061,
+      "value_bz2_MB": 20.266858,
+      "time_sec_bytes": 816136,
+      "tags_bytes": 33940,
+      "rows_meta_bytes": 3103,
+      "compress_sec": 14.77,
+      "decompress_sec": 3.07,
+      "verify_ok": true
+    },
+    "building_all": {
+      "container_MB": 0.326473,
+      "value_bz2_MB": 0.325641,
+      "time_sec_bytes": 425,
+      "tags_bytes": 90,
+      "rows_meta_bytes": 55,
+      "value_raw_MB": 3.191553,
+      "compress_sec": 0.278,
+      "decompress_sec": 0.078,
+      "verify_ok": true
+    },
+    "all_five": {
+      "container_MB": 0.445694,
+      "value_bz2_MB": 0.261616,
+      "time_sec_bytes": 182153,
+      "tags_bytes": 31,
+      "rows_meta_bytes": 15,
+      "compress_sec": 0.396,
+      "decompress_sec": 0.12,
+      "verify_ok": true
+    },
+    "room_jitter": {
+      "container_MB": 0.038125,
+      "value_bz2_MB": 0.027645,
+      "time_sec_bytes": 10210,
+      "tags_bytes": 140,
+      "rows_meta_bytes": 31,
+      "compress_sec": 0.228,
+      "decompress_sec": 0.015,
+      "verify_ok": true
+    },
+    "buoy": {
+      "container_MB": 0.250096,
+      "value_bz2_MB": 0.112935,
+      "time_sec_bytes": 136517,
+      "tags_bytes": 68,
+      "rows_meta_bytes": 15,
+      "compress_sec": 0.584,
+      "decompress_sec": 0.085,
+      "verify_ok": true
+    }
+  },
+  "per_block_value_stream": {
+    "field": {
+      "container_MB": 35.208913,
+      "value_bz2_MB": 33.894681,
+      "time_sec_bytes": 1278890,
+      "tags_bytes": 34401
+    },
+    "bdg2017": {
+      "container_MB": 23.633669,
+      "value_bz2_MB": 22.782952,
+      "time_sec_bytes": 816136,
+      "tags_bytes": 33940
+    },
+    "building_all": {
+      "container_MB": 0.342212,
+      "value_bz2_MB": 0.341421,
+      "time_sec_bytes": 425
+    },
+    "all_five": {
+      "container_MB": 0.489171,
+      "value_bz2_MB": 0.304903,
+      "time_sec_bytes": 182153
+    },
+    "room_jitter": {
+      "container_MB": 0.038084,
+      "value_bz2_MB": 0.027645,
+      "time_sec_bytes": 10210
+    },
+    "buoy": {
+      "container_MB": 0.280744,
+      "value_bz2_MB": 0.143554,
+      "time_sec_bytes": 136517
+    }
+  },
+  "comparison_full": {
+    "current_candidate_total_MB": {
+      "field": 36.35,
+      "bdg2017": 24.49,
+      "building_all": 0.753,
+      "all_five": 0.501,
+      "room_jitter": 0.083,
+      "buoy": 0.139
+    },
+    "vm_total_MB": {
+      "field": 43.39,
+      "bdg2017": 30.95
+    },
+    "baseline_v2_MB": {
+      "field": 55.11,
+      "bdg2017": 38.23,
+      "building_all": 1.41,
+      "all_five": 0.536,
+      "room_jitter": 0.083,
+      "buoy": 0.139
+    },
+    "h5_value_only_MB": {
+      "field": 28.73,
+      "bdg2017": 19.45,
+      "building_all": 0.948,
+      "all_five": 0.838,
+      "room_jitter": 0.032,
+      "buoy": 1.067
+    }
+  },
+  "findings": [
+    "First actual full container with time/tags/row metadata/header/CRC/directory beats current candidate whole library on field (30.81 vs36.35, -15.2%), BDG (21.12 vs24.49, -13.8%), building (0.326 vs0.753), room (0.038 vs0.083), all-five (0.446 vs0.501); fails buoy (0.250 vs0.139).",
+    "Global value bz2 stream matters: per-block values lose 4.4MB field/2.5MB BDG (field35.21/BDG23.63); global archive preserves whole-table BWT context but queries need decompress/parse global stream (random access cost).",
+    "Time skeleton can dominate sparse/multi-year low-cardinality panels: all-five time0.182MB, buoy time0.137MB; need better time partitioning/vector sharing; current global buoy fails partly because time cost.",
+    "BWT compressor CPU still high: field compress28.5s/decompress5.1s in Python prototype; BDG14.8/3.1s; write path far from production; decompression more plausible but still needs container/query measure.",
+    "Actual container excludes WAL/FS allocation, per-run random-access index, migration/recovery; no production write path; not a finished format."
+  ]
+}

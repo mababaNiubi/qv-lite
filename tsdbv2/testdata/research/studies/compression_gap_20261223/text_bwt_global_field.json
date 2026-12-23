@@ -1,0 +1,19 @@
+{
+  "path": "bin/audit/write-pprof-20m-139d581/field-20m.bin",
+  "nrows": 20000000,
+  "ntags": 1574,
+  "nblocks": 18,
+  "container_bytes": 30812359,
+  "container_MB": 30.812359,
+  "value_bz2_bytes": 29495087,
+  "value_raw_bytes": 129995518,
+  "time_section_bytes": 1278890,
+  "tags_bytes": 34401,
+  "rows_meta_bytes": 3150,
+  "value_compress_sec": 28.522438049316406,
+  "build_wall_sec": 53.21644449234009,
+  "value_decompress_sec": 5.136954307556152,
+  "verify_ok": true,
+  "verified_values": 20000000,
+  "verified_times": 20000000
+}

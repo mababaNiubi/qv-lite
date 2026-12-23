@@ -1,0 +1,130 @@
+{
+  "path": "bin/audit/v2spike/ingest-waits/bdg-2017.bin",
+  "nrows": 13255006,
+  "ntags": 1552,
+  "nblocks": 12,
+  "container_bytes": 23633669,
+  "container_MB": 23.633669,
+  "tags_bytes": 33940,
+  "value_bz2_bytes": 22782952,
+  "value_raw_bytes": 88289688,
+  "time_section_bytes": 816136,
+  "block_header_and_crc_bytes": 360,
+  "directory_bytes": 249,
+  "build_wall_sec": 29.294625759124756,
+  "compress_sec_sum": 19.578850269317627,
+  "blocks": [
+    {
+      "time_bytes": 68395,
+      "value_bz2": 1893749,
+      "value_raw": 7452605,
+      "block_bytes": 1962174,
+      "compress_sec": 1.4106152057647705,
+      "nvec": 97,
+      "active": 1535
+    },
+    {
+      "time_bytes": 63938,
+      "value_bz2": 1999429,
+      "value_raw": 7385638,
+      "block_bytes": 2063397,
+      "compress_sec": 1.509347915649414,
+      "nvec": 96,
+      "active": 1542
+    },
+    {
+      "time_bytes": 72706,
+      "value_bz2": 1871881,
+      "value_raw": 7535669,
+      "block_bytes": 1944617,
+      "compress_sec": 1.395122766494751,
+      "nvec": 98,
+      "active": 1526
+    },
+    {
+      "time_bytes": 67136,
+      "value_bz2": 1974949,
+      "value_raw": 7477062,
+      "block_bytes": 2042115,
+      "compress_sec": 1.3850324153900146,
+      "nvec": 91,
+      "active": 1530
+    },
+    {
+      "time_bytes": 59676,
+      "value_bz2": 1881838,
+      "value_raw": 7529702,
+      "block_bytes": 1941544,
+      "compress_sec": 1.2830092906951904,
+      "nvec": 78,
+      "active": 1529
+    },
+    {
+      "time_bytes": 67755,
+      "value_bz2": 1891560,
+      "value_raw": 7467340,
+      "block_bytes": 1959345,
+      "compress_sec": 1.418672800064087,
+      "nvec": 91,
+      "active": 1530
+    },
+    {
+      "time_bytes": 74712,
+      "value_bz2": 1924281,
+      "value_raw": 7487309,
+      "block_bytes": 1999023,
+      "compress_sec": 2.0760293006896973,
+      "nvec": 102,
+      "active": 1528
+    },
+    {
+      "time_bytes": 75600,
+      "value_bz2": 1964330,
+      "value_raw": 7553893,
+      "block_bytes": 2039960,
+      "compress_sec": 1.9662904739379883,
+      "nvec": 102,
+      "active": 1525
+    },
+    {
+      "time_bytes": 82987,
+      "value_bz2": 1980673,
+      "value_raw": 7584995,
+      "block_bytes": 2063690,
+      "compress_sec": 1.7998096942901611,
+      "nvec": 114,
+      "active": 1529
+    },
+    {
+      "time_bytes": 70725,
+      "value_bz2": 1952282,
+      "value_raw": 7524253,
+      "block_bytes": 2023037,
+      "compress_sec": 1.68992018699646,
+      "nvec": 100,
+      "active": 1528
+    },
+    {
+      "time_bytes": 67854,
+      "value_bz2": 1937037,
+      "value_raw": 7527004,
+      "block_bytes": 2004921,
+      "compress_sec": 2.0742361545562744,
+      "nvec": 96,
+      "active": 1528
+    },
+    {
+      "time_bytes": 44652,
+      "value_bz2": 1510943,
+      "value_raw": 5764218,
+      "block_bytes": 1555625,
+      "compress_sec": 1.5707640647888184,
+      "nvec": 78,
+      "active": 1524
+    }
+  ],
+  "decode_verify_sec": 14.783595085144043,
+  "verified_values": 13255006,
+  "verified_times": 13255006,
+  "verify_ok": true
+}

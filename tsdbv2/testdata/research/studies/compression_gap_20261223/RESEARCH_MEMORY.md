@@ -1,6 +1,6 @@
 # 压缩研究记忆路线（给后续 Agent 的决策记忆）
 
-**快照：2026-12-23；最后提交 14984cd。生产未改。**
+**快照：2026-12-23；最后提交见 git log（本记忆更新后）。生产未改。**
 这不是给人看的图表，而是：接手时先读的“我为什么走到这里、哪些别再试、下一步从哪开始”的记忆。
 
 ## 0. 一眼状态
@@ -104,3 +104,12 @@
 - 原始运行：`bin/audit/vm-compare-20261223/`（git忽略）：`field-v2-final`、`bdg-base-final`、`h5_arith.go`、`h5_dynamic.go`、`codec_compare.go`、`text_zstd_probe.go`、`text_orders.go`。
 - 旧起点：`docs/v2/encoding.md`、`internal/columncodec/README.md`、`frame_fallback`、`value_split`、`clock_steps` 等研究。
 - 当前提交：`14984cd`（路线/图/索引收口）；本记忆随后补充并另提交。
+
+
+## 8. 最新阶段更新（2026-12-23 晚）：文本+BWT 实际完整容器
+
+- `text_bwt_global.py` / `text_bwt_container.py` 已实际构建并逐位解码验证：含 tags、时间骨架、行元数据、块头、CRC、目录。
+- **global bz2 value stream** 整容器：field **30.81MB**、BDG **21.12MB**、building **0.326MB**、all-five **0.446MB**、room **0.038MB**、buoy **0.250MB**；当前候选整库36.35/24.49/0.753/0.501/0.083/0.139MB。field/BDG/building/room/all-five低于当前候选；**buoy失败（时间0.137MB+值0.113）**。20M/13.25M值与时间0错。
+- **块级 bz2**：field35.21/BDG23.63（较global多4.4/2.5MB，仅略低于当前候选）；BWT全局流收益与访问粒度强耦合。
+- CPU：field压缩28.5s/解压5.1s/构建53s；BDG14.8/3.1/27.9s（Python原型）；写入太慢，查询/内存/WAL/恢复未测。
+- 这是第一个实际完整容器口径低于当前候选的候选；下一步：①文本+BWT生产级实现/CPU/查询/分块BWT；②H5完整容器；③二进制固定点/指数尾数实际码；④保留buoy/time失败等反例。

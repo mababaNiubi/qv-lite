@@ -336,3 +336,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - 最短十进制文本（series-major）-> bz2：field29.50MB（H528.73、当前候选整库36.35）、BDG20.27（H519.45、候选24.49）、building0.326（候选0.753/H50.948）、all-five0.262（0.501/0.838）、room0.028（0.083/0.032）、buoy0.113（0.139/1.067）；均value-only。
 - 相同文本 Zstd最好档: field35.59、building0.484、all-five0.398、room0.045、buoy0.255；bz2明显更强；series-major远好于time-major（除all-five）；token+bz2在buoy0.109最佳，但building/all-five/room不如文本+bz2。
 - 新候选：值->最短文本->BWT/bz2->时间/容器；需实际位流、容器、解压CPU、随机访问验证。保留H5、二进制固定点、二维/模板等方向。
+
+
+## 4u. 文本+BWT实际完整容器（含时间/头/CRC/目录、逐位0错）
+
+- `text_bwt_global.py`：global bz2值流+块级时间骨架：field **30.81MB**、BDG **21.12MB**、building0.326、all-five0.446、room0.038、buoy0.250MB；当前候选整库36.35/24.49/0.753/0.501/0.083/0.139MB。field/BDG/building/room/all-five低，**buoy失败**；20M/13.25M值与时间戳全0错。
+- 每块独立bz2（块级访问）：field35.21/BDG23.63，较global多4.4/2.5MB，仅略低于当前候选；全表流压缩最强但随机访问要解压/解析全流。
+- CPU Python原型：field压缩28.5s/解压5.1s/构建53s；BDG14.8/3.1/27.9s；写入路径仍太慢，查询/内存/生产路径未测。详见 text_bwt_container_summary.json 与 DESIGN_NEXT 18节。

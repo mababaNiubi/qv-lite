@@ -286,5 +286,46 @@
       ]
     },
     "verdict": "new Go cold single query is faster than V2 first query (field 18 vs54ms; BDG8-12 vs35ms) but V2 warm cache query is ~1ms and new has no cache/index; need frame/stream cache + per-series time index to compare warm; write build still 15-17s vs V2 ~2.5-3.4s."
+  },
+  "go_round2_optimized": {
+    "field": {
+      "build_wall_sec": 13.56,
+      "text_sec": 2.36,
+      "compress_sec": 6.24,
+      "time_build_sec": 2.7,
+      "verify_sec": 5.92,
+      "query_cold_ms": [
+        17.99,
+        16.39,
+        15.98
+      ],
+      "query_warm_cache_ms": 0.0,
+      "query_range_cached_ms": [
+        0.0,
+        0.0,
+        0.536
+      ],
+      "v2_first_query_ms": 53.88,
+      "v2_warm_median_ms": 1.14
+    },
+    "bdg": {
+      "build_wall_sec": 8.37,
+      "text_sec": 1.81,
+      "compress_sec": 3.64,
+      "time_build_sec": 1.6,
+      "verify_sec": 4.09,
+      "query_cold_ms": [
+        11.2,
+        10.67
+      ],
+      "query_warm_cache_ms": 0.0,
+      "query_range_cached_ms": [
+        0.522,
+        0.0
+      ],
+      "v2_first_query_ms": 35.25,
+      "v2_warm_median_ms": 0.6
+    },
+    "note": "time/sections vary with load; token cache made text 2.36s field/1.81s BDG; cold query is direct blob read (value stream+time block scan); warm is per-series decoded-result cache (not V2 frame cache, not production memory bound); range from cached result; V2 warm uses its default frame cache."
   }
 }

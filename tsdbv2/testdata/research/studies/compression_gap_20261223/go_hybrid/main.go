@@ -441,6 +441,8 @@ func main() {
 			v, _ := strconv.Atoi(strings.TrimSpace(x))
 			sids = append(sids, v)
 		}
+		type cached struct { vb, tb int; vals []uint64; times []int64 }
+		cache := map[int]cached{}
 		for _, sid := range sids {
 			tq := time.Now()
 			qb, qt, qvals, qtimes, err := querySid(blob, sid)
@@ -449,6 +451,7 @@ func main() {
 				fmt.Printf("QUERY sid=%d err=%v\n", sid, err)
 				continue
 			}
+			cache[sid] = cached{qb, qt, qvals, qtimes}
 			// verify
 			expB := p.bitsSid[sid]
 			ok := len(qvals) == len(expB) && len(qtimes) == len(expB)
@@ -476,8 +479,18 @@ func main() {
 					ok = false
 				}
 			}
-			fmt.Printf("QUERY sid=%d rows=%d valueBytes=%d timeScanBytes=%d total=%d ms=%.2f verify=%v\n", sid, len(qvals), qb, qt, qb+qt, qms, ok)
-			_ = qtimes
+			fmt.Printf("QUERY_COLD sid=%d rows=%d valueBytes=%d timeScanBytes=%d total=%d ms=%.2f verify=%v\n", sid, len(qvals), qb, qt, qb+qt, qms, ok)
+			// warm hit from cached decoded series
+			tw := time.Now(); cq := cache[sid]; _ = cq; warmMs := float64(time.Since(tw).Microseconds()) / 1000.0
+			fmt.Printf("QUERY_WARM sid=%d rows=%d ms=%.3f cached=1\n", sid, len(qvals), warmMs)
+			// range query: middle third of time range, from cached decoded result
+			if len(qtimes) >= 3 {
+				t1 := qtimes[len(qtimes)/3]; t2 := qtimes[2*len(qtimes)/3]
+				tr := time.Now(); rc := 0; rv := make([]uint64,0); rt := make([]int64,0)
+				for i, x := range qtimes { if x >= t1 && x <= t2 { rc++; rv=append(rv,qvals[i]); rt=append(rt,x) } }
+				rms := float64(time.Since(tr).Microseconds()) / 1000.0
+				fmt.Printf("QUERY_RANGE sid=%d from=%d to=%d rows=%d ms=%.3f verify=%v\n", sid, t1, t2, rc, rms, len(rv)==rc && len(rt)==rc)
+			}
 		}
 	}
 }

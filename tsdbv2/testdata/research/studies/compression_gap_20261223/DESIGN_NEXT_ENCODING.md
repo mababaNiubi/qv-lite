@@ -1002,3 +1002,12 @@ IEEE浮点是 `sign × 2^e × (1 + mantissa/2^p)`。XOR/尾随零是位域思路
 - 新Go查询（一次值+时间，无cache）：field16.5–19.0ms、BDG8.3–11.9ms；**冷查询比V2首次快**，但V2 warm缓存约1ms，新实现没有cache/时间索引；需要加流cache+每序列时间块索引才能公平比warm/P99。
 - 新Go构建仍15–17s vs V2写wall约2.5–3.4s（旧记录），约5–6×慢；CPU仍不过关；下一步profile优化。
 - 当前Go实现代码已从bin copy到study `go_hybrid/`（cgo/libbz2,机器路径不同需改），`v2query/main.go`也在study下。
+
+
+### 28.2 Go第二轮：token缓存把BDG构建压到8.4s；冷查询仍快于V2首次，但warm/cache口径不同
+
+- field：buildWall **13.56s**（text2.36+compress6.24+time2.70+read约2.1）；verify5.92s；BDG：buildWall **8.37s**（text1.81+compress3.64+time1.60+read1.6），verify4.09s；bytes不变（field27.343/BDG18.750MB）。
+- 对照V2写wall（旧记录2.5–3.4 / 1.7–2.6s）：field约4–5×，BDG约3–5×；仍不是生产写CPU，但比Python/初版Go明显推进。
+- 冷查询（直接读容器，值流+时间块扫描）：field16–18ms、BDG10.7–11.2ms；V2首次（同机）field53.9ms、BDG35.3ms——**冷启动新方案更快**。
+- 热查询：V2用默认frame cache，field warm中位1.14ms、BDG0.60ms；新Go用**每序列解码结果cache**测warm≈0ms，但这是结果缓存（每序列13k行≈160KB；缓存很多序列会占大内存），不是V2式共享frame cache；range从该cache过滤0–0.5ms。**不能拿0ms当公平warm胜利**；要做frame/流cache+时间块索引后再同口径比P99。
+- 仍未：profile优化bz2/时间构建、时间索引、范围在未缓存时、P99/并发、WAL/恢复/raw回退；当前生产未改。

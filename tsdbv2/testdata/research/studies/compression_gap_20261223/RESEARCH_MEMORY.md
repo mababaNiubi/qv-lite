@@ -184,3 +184,10 @@
 - Go per-word cache：field文本5.5→2.4s、build16.3→15.2s；bytes不变。
 - 同机V2查询：field首次53.88ms/warm median1.14ms；BDG35.25/0.60ms。新Go无cache一次查询field16.5–19ms、BDG8–12ms：冷快、warm V2缓存快约10×；需值流cache+时间索引。
 - Go构建仍15–17s vs V2写2.5–3.4s（5–6×）；下一步profile/查询缓存/时间索引；CPU仍未过关。
+
+
+## 20. Go第二轮优化/查询cache
+
+- token cache：field build13.56s（text2.36/compress6.24/time2.70）、BDG8.37s（text1.81/compress3.64/time1.60）；verify5.92/4.09s；bytes不变。V2写wall2.5–3.4/1.7–2.6s；仍4–5×/3–5×。
+- 冷查询field16–18ms、BDG10.7–11.2ms vs V2首次53.9/35.3ms：冷更快。V2 warm frame cache1.14/0.60ms；新每序列结果cache≈0ms（160KB/序列，非公平frame cache），range缓存0–0.5ms。
+- 下一步：Go profile（bz2/时间）、frame/流cache+时间块索引、同口径P99；WAL/恢复未做。

@@ -1160,6 +1160,29 @@
         ]
       },
       "verdict": "new cold query faster than V2 first, V2 warm cache ~1ms; new lacks cache/time index; build still 5-6x slower than V2 write"
+    },
+    "go_round2": {
+      "field_build": 13.56,
+      "bdg_build": 8.37,
+      "field_cold_query_ms": [
+        17.99,
+        16.39,
+        15.98
+      ],
+      "bdg_cold_query_ms": [
+        11.2,
+        10.67
+      ],
+      "v2_first_query_ms": {
+        "field": 53.88,
+        "bdg": 35.25
+      },
+      "v2_warm_median_ms": {
+        "field": 1.14,
+        "bdg": 0.6
+      },
+      "new_warm_result_cache_ms": 0.0,
+      "note": "result cache vs V2 frame cache not apples; build still 3-5x V2 write wall"
     }
   }
 }

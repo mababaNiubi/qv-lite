@@ -407,3 +407,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - Go per-word token cache：field文本5.50→2.39s、build16.30→15.19s；bytes不变。
 - V2同机查询field-cr2-first53.88ms/warm median1.14ms；BDG35.25/0.60ms；新Go无cache查询field16.5–19ms、BDG8–12ms（冷查询快、warm无法比）；需流缓存+时间索引。写入仍15–17s vs V2 2.5–3.4s。
+
+
+## 4ag. Go第二轮：token缓存/查询cache/range
+
+- field build16.3→13.56s（BDG16.7→8.37s），bytes不变；verify5.92/4.09s。
+- 冷查询field16–18ms/BDG10.7–11.2ms比V2首次53.9/35.3ms快；V2 warm cache1.14/0.60ms；新warm是每序列结果cache≈0ms（不能直接比），range缓存0–0.5ms。写CPU仍field~4–5×、BDG~3–5×V2。

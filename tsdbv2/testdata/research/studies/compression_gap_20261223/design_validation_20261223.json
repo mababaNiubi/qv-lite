@@ -274,5 +274,39 @@
       "current_candidate_total_MB": 36.35
     },
     "verdict": "shared growing dictionary recovers most of the 4.46MB dictionary overhead of independent blocks (value estimate28.52 vs31.50), while remaining streaming-legal (no whole-dataset dictionary); still needs actual arithmetic coder for dynamic dictionary/prior and full time/header test"
+  },
+  "h5_dynamic_actual_coder": {
+    "implementation": "bin/audit/vm-compare-20261223/h5_dynamic.go: 32-bit arithmetic coder, per-block growing shared residual dictionary with sorted-delta new-symbol definitions, Laplace-smoothed history counts prior (alpha=1024), epoch-stamped segment tree; blocks=31-day time partitions; all residuals decoded and verified",
+    "field": {
+      "parts": 18,
+      "residuals": 19972486,
+      "mismatches": 0,
+      "coder_bytes": 27159994,
+      "side_bytes": 1569746,
+      "total_value_bytes": 28729740,
+      "MB": 28.73,
+      "bits_per_value": 11.4919,
+      "read_sec": 1.23,
+      "encode_decode_sec": 26.52
+    },
+    "bdg2017": {
+      "parts": 12,
+      "residuals": 13236652,
+      "mismatches": 0,
+      "coder_bytes": 18247351,
+      "side_bytes": 1203672,
+      "total_value_bytes": 19451023,
+      "MB": 19.45,
+      "bits_per_value": 11.7396,
+      "read_sec": 0.68,
+      "encode_decode_sec": 20.9
+    },
+    "side_contents": "firstQ, exceptions records, active sid/row counts; block0 dictionary+frequency table; later new-symbol sorted-delta definitions",
+    "caveats": [
+      "side bytes measured and included, but the dynamic prototype does not re-decode the side stream; static full-value prototype did verify sideOK",
+      "no time skeleton/block headers/directories/random access",
+      "only field/BDG same family",
+      "prototype slow/unoptimized"
+    ]
   }
 }

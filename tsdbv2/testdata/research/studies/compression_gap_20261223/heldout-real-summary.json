@@ -1,0 +1,247 @@
+{
+  "hourly-strict": {
+    "rows": 247632,
+    "series": 1474,
+    "baseline": {
+      "qvp": 590228,
+      "part": 590228,
+      "merge": 0,
+      "wall_ms": 71.6,
+      "cpu_ms": 31.2,
+      "checks": 247632
+    },
+    "candidate": {
+      "qvp": 453269,
+      "part": 453269,
+      "merge": 0,
+      "wall_ms": 67.6,
+      "cpu_ms": 31.2,
+      "checks": 247632
+    },
+    "qvp_ratio": 0.768
+  },
+  "hourly-mixed": {
+    "rows": 254658,
+    "series": 1522,
+    "baseline": {
+      "qvp": 611836,
+      "part": 611836,
+      "merge": 0,
+      "wall_ms": 64.0,
+      "cpu_ms": 46.9,
+      "checks": 254658
+    },
+    "candidate": {
+      "qvp": 458699,
+      "part": 458699,
+      "merge": 0,
+      "wall_ms": 67.4,
+      "cpu_ms": 62.5,
+      "checks": 254658
+    },
+    "qvp_ratio": 0.7497
+  },
+  "daily-gaps": {
+    "rows": 264233,
+    "series": 3018,
+    "baseline": {
+      "qvp": 372017,
+      "part": 372017,
+      "merge": 0,
+      "wall_ms": 86.6,
+      "cpu_ms": 46.9,
+      "checks": 264233
+    },
+    "candidate": {
+      "qvp": 372017,
+      "part": 372017,
+      "merge": 0,
+      "wall_ms": 91.7,
+      "cpu_ms": 93.8,
+      "checks": 264233
+    },
+    "qvp_ratio": 1.0
+  },
+  "room-jitter": {
+    "rows": 151935,
+    "series": 15,
+    "baseline": {
+      "qvp": 82987,
+      "part": 82987,
+      "merge": 0,
+      "wall_ms": 55.2,
+      "cpu_ms": 15.6,
+      "checks": 151935
+    },
+    "candidate": {
+      "qvp": 82987,
+      "part": 82987,
+      "merge": 0,
+      "wall_ms": 63.0,
+      "cpu_ms": 0.0,
+      "checks": 151935
+    },
+    "qvp_ratio": 1.0
+  },
+  "buoy": {
+    "rows": 219911,
+    "series": 5,
+    "baseline": {
+      "qvp": 138859,
+      "part": 138859,
+      "merge": 0,
+      "wall_ms": 97.4,
+      "cpu_ms": 46.9,
+      "checks": 219911
+    },
+    "candidate": {
+      "qvp": 138859,
+      "part": 138859,
+      "merge": 0,
+      "wall_ms": 103.4,
+      "cpu_ms": 31.2,
+      "checks": 219911
+    },
+    "qvp_ratio": 1.0
+  },
+  "parking": {
+    "rows": 240693,
+    "series": 3799,
+    "baseline": {
+      "qvp": 1168581,
+      "part": 1168581,
+      "merge": 0,
+      "wall_ms": 100.6,
+      "cpu_ms": 78.1,
+      "checks": 240693
+    },
+    "candidate": {
+      "qvp": 1168581,
+      "part": 1168581,
+      "merge": 0,
+      "wall_ms": 103.7,
+      "cpu_ms": 78.1,
+      "checks": 240693
+    },
+    "qvp_ratio": 1.0
+  },
+  "ghcn-2024-01": {
+    "rows": 372938,
+    "series": 13265,
+    "baseline": {
+      "qvp": 538735,
+      "part": 538735,
+      "merge": 0,
+      "wall_ms": 104.9,
+      "cpu_ms": 93.8,
+      "checks": 372938
+    },
+    "candidate": {
+      "qvp": 538735,
+      "part": 538735,
+      "merge": 0,
+      "wall_ms": 206.7,
+      "cpu_ms": 234.4,
+      "checks": 372938
+    },
+    "qvp_ratio": 1.0
+  },
+  "building-all": {
+    "rows": 355230,
+    "series": 18,
+    "baseline": {
+      "qvp": 1410586,
+      "part": 1410586,
+      "merge": 0,
+      "wall_ms": 104.9,
+      "cpu_ms": 93.8,
+      "checks": 355230
+    },
+    "candidate": {
+      "qvp": 752943,
+      "part": 752943,
+      "merge": 0,
+      "wall_ms": 94.1,
+      "cpu_ms": 93.8,
+      "checks": 355230
+    },
+    "qvp_ratio": 0.5338
+  },
+  "all-five": {
+    "rows": 268922,
+    "series": 5,
+    "baseline": {
+      "qvp": 535886,
+      "part": 535886,
+      "merge": 0,
+      "wall_ms": 247.2,
+      "cpu_ms": 93.8,
+      "checks": 268922
+    },
+    "candidate": {
+      "qvp": 500698,
+      "part": 500698,
+      "merge": 0,
+      "wall_ms": 233.8,
+      "cpu_ms": 93.8,
+      "checks": 268922
+    },
+    "qvp_ratio": 0.9343
+  },
+  "_ghcn_pairs": {
+    "baseline": [
+      {
+        "wall_ms": 149.9721,
+        "cpu_ms": 171.875,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 113.0378,
+        "cpu_ms": 78.125,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 111.4878,
+        "cpu_ms": 93.75,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 112.2236,
+        "cpu_ms": 78.125,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 107.9936,
+        "cpu_ms": 62.5,
+        "qvp": 538735
+      }
+    ],
+    "candidate": [
+      {
+        "wall_ms": 155.8043,
+        "cpu_ms": 140.625,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 110.721,
+        "cpu_ms": 93.75,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 151.91,
+        "cpu_ms": 109.375,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 110.5549,
+        "cpu_ms": 125.0,
+        "qvp": 538735
+      },
+      {
+        "wall_ms": 125.6129,
+        "cpu_ms": 125.0,
+        "qvp": 538735
+      }
+    ]
+  }
+}

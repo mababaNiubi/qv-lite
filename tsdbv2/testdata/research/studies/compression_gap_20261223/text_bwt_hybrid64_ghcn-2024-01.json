@@ -1,0 +1,34 @@
+{
+  "path": "bin/audit/v2spike/_field-series-20261207/panels/ghcn-2024-01.bin",
+  "nrows": 372938,
+  "ntags": 13265,
+  "nblocks": 1,
+  "threshold": 2048,
+  "long_streams": 0,
+  "short_groups": 208,
+  "short_group_size": 64,
+  "container_bytes": 602578,
+  "container_MB": 0.602578,
+  "value_bz2_bytes": 374174,
+  "value_raw_bytes": 1783318,
+  "time_section_bytes": 41519,
+  "tags_bytes": 172445,
+  "rows_meta_bytes": 13267,
+  "values_metadata_index_bytes": 1049,
+  "time_dir_bytes": 29,
+  "build_wall_sec": 7.25,
+  "workers": 8,
+  "verify_ok": true,
+  "verified_values": 372938,
+  "verified_times": 372938,
+  "sample_query": [
+    {
+      "kind": "short",
+      "sid": 0,
+      "compressed_bytes": 1896
+    }
+  ],
+  "sample_query_ms": 1.01,
+  "sample_query_compressed_bytes": 1896,
+  "verify_wall_sec": 1.22
+}

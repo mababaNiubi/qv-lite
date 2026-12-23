@@ -164,3 +164,10 @@
 - `text_bwt_hybrid_container.py`：长≥2048点独立bz2流，短序列共享流；自适应时间骨架+索引+tags/行/头/CRC/目录；逐值/时间0错。
 - 实际容器：field27.339/BDG18.746（V2候选36.349/24.494，−24.8/−23.5%；基线55.114/38.231，−50.4/−51.0%）；building0.340、all-five0.437、room0.0387、buoy0.1357、hourly-strict0.4684、hourly-mixed0.4881、daily0.3159、parking0.5356、ghcn0.5782；**全部11面板低于V2候选整库**。
 - 这是实际容器字节对照；CPU仍Python原型（field构建45.6s/验证21.9s等），short组查询解压共享流80-92ms；未做WAL/恢复/FS/P99/Go同机对照；下一步。
+
+
+## 16. 最新：短序列64分组hybrid
+
+- 短序列每64个一组流，长≥2048独立；实际容器/值时间0错：hourly-strict0.4645、hourly-mixed0.4830、daily0.3179、parking0.5393、ghcn0.6026；field27.339、BDG18.746不变（全部< V2候选）。
+- 查询读放大：hourly-strict356B/0.5ms、ghcn1.9KB/1ms、daily6KB/1ms、parking173B vs此前共享流数百KB/80-90ms；字节小幅+/-；查询未计时间解码/范围。
+- 下一步：查询带时间/范围、Go/CPU同机V2对照、raw/NaN回退。

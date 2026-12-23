@@ -389,3 +389,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - 实际写/解码0错：field27.339/BDG18.746（V2候选36.349/24.494，−24.8/−23.5%）、building0.340/all-five0.437/room0.0387/buoy0.1357/hourly-strict0.4684/hourly-mixed0.4881/daily0.3159/parking0.5356/ghcn0.5782，全部低于V2候选全库。
 - 同一条最短文本→BWT流水线，流粒度按序列长度≥2048分；不按源选codec；值/时间0错。
 - CPU Python field45.6s+验证21.9s等，仍非生产；short组查询解压整个共享流（80-92ms）；下一步同机Go+V2查询/范围/P99/WAL。
+
+
+## 4ac. 短序列64分组hybrid：查询读放大大幅下降
+
+- 短序列64个一组分组流；hourly-strict容器0.4645（查询356B/0.5ms vs全共享428KB/~79ms）、hourly-mixed0.4830（422B）、daily0.3179（6KB）、parking0.5393（173B）、ghcn0.6026（1.9KB）；field27.339/BDG18.746不变。
+- 全部11面板实际容器仍低于V2候选整库；值/时间0错；查询未计时间向量解码/范围/CPU；Python非生产。

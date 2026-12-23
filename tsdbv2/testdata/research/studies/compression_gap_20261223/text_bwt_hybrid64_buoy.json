@@ -1,0 +1,34 @@
+{
+  "path": "bin/audit/v2spike/clock-steps-v5/panels/buoy.bin",
+  "nrows": 219911,
+  "ntags": 5,
+  "nblocks": 12,
+  "threshold": 2048,
+  "long_streams": 5,
+  "short_groups": 0,
+  "short_group_size": 64,
+  "container_bytes": 135741,
+  "container_MB": 0.135741,
+  "value_bz2_bytes": 110412,
+  "value_raw_bytes": 3515359,
+  "time_section_bytes": 24624,
+  "tags_bytes": 68,
+  "rows_meta_bytes": 15,
+  "values_metadata_index_bytes": 37,
+  "time_dir_bytes": 249,
+  "build_wall_sec": 4.84,
+  "workers": 8,
+  "verify_ok": true,
+  "verified_values": 219911,
+  "verified_times": 219911,
+  "sample_query": [
+    {
+      "kind": "long",
+      "sid": 2,
+      "compressed_bytes": 37445
+    }
+  ],
+  "sample_query_ms": 102.02,
+  "sample_query_compressed_bytes": 37445,
+  "verify_wall_sec": 1.02
+}

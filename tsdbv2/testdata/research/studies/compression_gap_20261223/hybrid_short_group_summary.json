@@ -1,0 +1,110 @@
+{
+  "note": "actual hybrid containers with long series (>=2048 rows) own bz2 stream, short series grouped 64 per stream; adaptive time skeleton; tags/rows/index/header/CRC/dirs; values/time0 wrong. Query bytes = compressed value stream(s) decompressed for sample (not time decode). V2 actual full library (QVP+SERIES+MANIFEST).",
+  "panels": {
+    "field_20m": {
+      "v2_candidate": 36349250,
+      "hybrid": 27338630,
+      "value": 27186920,
+      "query_kind": "long+short",
+      "query_bytes": 30498,
+      "query_ms": 7.05,
+      "vs_candidate_pct": -24.8
+    },
+    "bdg_2017": {
+      "v2_candidate": 24493886,
+      "hybrid": 18745593,
+      "value": 18631101,
+      "query_kind": "long+short",
+      "query_bytes": 24628,
+      "query_ms": 5.9,
+      "vs_candidate_pct": -23.5
+    },
+    "building-all": {
+      "v2_candidate": 753473,
+      "hybrid": 340272,
+      "value": 339304,
+      "query_kind": "long",
+      "query_bytes": 31516,
+      "query_ms": 8.09,
+      "vs_candidate_pct": -54.8
+    },
+    "all-five": {
+      "v2_candidate": 501202,
+      "hybrid": 437060,
+      "value": 252876,
+      "query_kind": "long",
+      "query_bytes": 52784,
+      "query_ms": 110.56,
+      "vs_candidate_pct": -12.8
+    },
+    "room-jitter": {
+      "v2_candidate": 83520,
+      "hybrid": 38732,
+      "value": 28147,
+      "query_kind": "long",
+      "query_bytes": 1122,
+      "query_ms": 1.0,
+      "vs_candidate_pct": -53.6
+    },
+    "buoy": {
+      "v2_candidate": 139268,
+      "hybrid": 135741,
+      "value": 110412,
+      "query_kind": "long",
+      "query_bytes": 37445,
+      "query_ms": 102.02,
+      "vs_candidate_pct": -2.5
+    },
+    "hourly-strict": {
+      "v2_candidate": 500405,
+      "hybrid": 464453,
+      "value": 424607,
+      "query_kind": "short",
+      "query_bytes": 356,
+      "query_ms": 0.53,
+      "vs_candidate_pct": -7.2
+    },
+    "hourly-mixed": {
+      "v2_candidate": 507403,
+      "hybrid": 482982,
+      "value": 441422,
+      "query_kind": "short",
+      "query_bytes": 422,
+      "query_ms": 5.0,
+      "vs_candidate_pct": -4.8
+    },
+    "daily-gaps": {
+      "v2_candidate": 441688,
+      "hybrid": 317901,
+      "value": 247644,
+      "query_kind": "short",
+      "query_bytes": 6058,
+      "query_ms": 1.02,
+      "vs_candidate_pct": -28.0
+    },
+    "parking": {
+      "v2_candidate": 1229365,
+      "hybrid": 539261,
+      "value": 9592,
+      "query_kind": "short",
+      "query_bytes": 173,
+      "query_ms": 1.47,
+      "vs_candidate_pct": -56.1
+    },
+    "ghcn-2024-01": {
+      "v2_candidate": 844079,
+      "hybrid": 602578,
+      "value": 374174,
+      "query_kind": "short",
+      "query_bytes": 1896,
+      "query_ms": 1.01,
+      "vs_candidate_pct": -28.6
+    }
+  },
+  "findings": [
+    "Short-group64 improves query read amplification enormously on short/many-series panels: hourly-strict sample 356B/0.5ms vs global stream428,719B/~79ms; ghcn1,896B/1ms vs350,872B/~92ms; daily6KB/1ms; parking173B; hourly-mixed422B.",
+    "Bytes stay near/better: hourly-strict464,453<prior468,435; hourly-mixed482,982<488,122; daily317,901 (+2KB), parking539,261(+3.6KB), ghcn602,578(+24KB) vs single short stream; field/BDG unchanged27.34/18.75; all 11 still below V2 candidate.",
+    "Long-series query decompresses one own stream (field22KB, BDG1.7KB example etc); allfive/buoy sample timings noisy due load; only values."
+  ],
+  "verdict": "short-group64 hybrid container is better query tradeoff with small/no byte cost; still actual bytes below V2 candidate all11; next query with time decode/range and Go/CPU comparison"
+}

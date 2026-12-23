@@ -1,0 +1,44 @@
+{
+  "note": "follow-up to geometric param residual: blockwise zero-inflated mixture of K=12 fixed log-spaced geometric distributions (scales 2..1e8; EM weights per block; weights quantized 8-bit, header counted); block8192; compare with single geometric and text; no BWT/text",
+  "panels": {
+    "field": {
+      "block": 8192,
+      "K": 12,
+      "residuals": 19998426,
+      "exceptions": 242865,
+      "model_bits_MB": 38.371,
+      "header_KB": 41.2,
+      "side_KB": 491.6,
+      "total_MB": 38.917,
+      "single_geometric_total_MB": 38.897,
+      "text_value_MB": 27.187,
+      "delta_text_MB": 25.653,
+      "verdict": "mixture no improvement; much worse than text"
+    },
+    "bdg": {
+      "single_geometric_total_MB": 25.596,
+      "text": 18.63,
+      "delta_text": 17.406,
+      "mixture": "not necessary; field decisive"
+    },
+    "building-all": {
+      "K12_total_MB": 1.062,
+      "single_geometric_total_MB": 1.061,
+      "text": 0.326,
+      "verdict": "no improvement"
+    },
+    "room-jitter": {
+      "K12_total_MB": 0.078,
+      "single": 0.075,
+      "text": 0.0276,
+      "verdict": "slightly worse"
+    },
+    "hourly-strict": {
+      "K12_total_MB": 0.477,
+      "single": 0.467,
+      "text": 0.429,
+      "verdict": "worse"
+    }
+  },
+  "verdict": "K=12 geometric mixture with EM per block does not improve over single geometric (field38.371 vs38.312 bits; total38.917 vs38.897); both far from text27.187/25.653. Simple or mixture parametric geometric residual models are not viable; primary \"integer residual + compact parametric probability\" direction as tested does not beat text; stop rather than keep tuning this family."
+}

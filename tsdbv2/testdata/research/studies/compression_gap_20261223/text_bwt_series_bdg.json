@@ -1,0 +1,23 @@
+{
+  "path": "bin/audit/v2spike/ingest-waits/bdg-2017.bin",
+  "nrows": 13255006,
+  "ntags": 1552,
+  "nblocks": 12,
+  "container_bytes": 18747626,
+  "container_MB": 18.747626,
+  "value_bz2_bytes": 18630073,
+  "value_raw_bytes": 88272886,
+  "time_section_bytes": 67428,
+  "tags_bytes": 33940,
+  "rows_meta_bytes": 3103,
+  "values_metadata_index_bytes": 12505,
+  "time_dir_bytes": 249,
+  "build_wall_sec": 21.795044660568237,
+  "value_streams": 1552,
+  "verify_ok": true,
+  "verified_values": 13255006,
+  "verified_times": 13255006,
+  "sample_query_series": 3,
+  "sample_query_compressed_bytes": 31622,
+  "sample_query_ms": 4.62
+}

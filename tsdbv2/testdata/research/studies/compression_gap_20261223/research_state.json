@@ -219,6 +219,34 @@
       "bdg_text_build_sec": 4.1,
       "extreme_random_bits_ratio_to_raw": 1.16,
       "verdict": "parallel chunked BWT cuts wall time with no ratio loss; not a selector; still needs chunked container/query integration and verbatim fallback"
+    },
+    "text_bwt_series_container": {
+      "container_MB": {
+        "field": 27.341843,
+        "bdg2017": 18.747626,
+        "building_all": 0.340282,
+        "all_five": 0.437057,
+        "room_jitter": 0.038739,
+        "buoy": 0.135738
+      },
+      "value_bz2_MB": {
+        "field": 27.187098,
+        "bdg2017": 18.630073
+      },
+      "current_candidate_MB": {
+        "field": 36.35,
+        "bdg2017": 24.49,
+        "building_all": 0.753,
+        "all_five": 0.501,
+        "room_jitter": 0.083,
+        "buoy": 0.139
+      },
+      "sample_query": {
+        "field_3series_ms": 5.24,
+        "bdg_3series_ms": 4.62,
+        "building_3series_ms": 7.82
+      },
+      "verdict": "per-series streams beat global on field/BDG and enable series-level random access; all six containers below candidate; still Python sequential build/time query/production missing"
     }
   }
 }

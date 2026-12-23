@@ -128,3 +128,10 @@
 - 规范最短float token（repr/F32/hex/raw）收益混合，不采纳；保留最短repr+NaN/Inf/raw回退。
 - 极端控制ULP/outliers bz2 0.001–0.006MB；均匀随机0.504、随机walk0.519、随机bits0.610 vs raw0.524（1.16×），NaN payload需verbatim；没灾难膨胀。
 - 下一步：把分块BWT接入容器（按序列边界/块目录）以兼顾并行、随机访问、CRC；继续H5完整容器/二进制固定点对照。
+
+
+## 11. 最新突破：每序列独立文本+BWT容器
+
+- 每序列文本单独BWT（per-series bz2 streams）+每序列值索引+自适应时间骨架+tags/行/头/CRC/目录：field **27.34MB**（值27.187）、BDG **18.75MB**（18.630）、building0.340、all-five0.437、room0.0387、buoy0.1357MB；当前候选36.35/24.49/0.753/0.501/0.083/0.139，六面板全低于；逐值/时间0错。
+- 比全局流更小（field27.19 vs29.50 value）且序列级访问：3序列查询40KB/5.2ms（field）、31.6/4.6ms（BDG）。顺序Python构建仍field35.5s/BDG21.8s；并行/时间查询/范围/内存/生产未做。
+- 下一步：并行per-series压缩+完整查询路径（带时间）、H5完整容器、buoy值优化、raw/NAN兜底。

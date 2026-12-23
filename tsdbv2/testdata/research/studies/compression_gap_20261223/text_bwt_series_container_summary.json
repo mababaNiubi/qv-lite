@@ -1,0 +1,97 @@
+{
+  "note": "per-series value streams: each series shortest-decimal text -> own bzip2 stream; per-series value index; adaptive time skeleton; tags/rows/header/CRC/dirs; full values/times verified0 errors; sample query decompresses only 3 series value streams (not time decode)",
+  "containers": {
+    "field": {
+      "container_MB": 27.341843,
+      "value_bz2_MB": 27.187098,
+      "time_sec_bytes": 103192,
+      "tags_bytes": 34401,
+      "rows_meta_bytes": 3150,
+      "value_index_bytes": 13173,
+      "build_wall_sec": 35.5,
+      "sample_query_3series_compressed_bytes": 40407,
+      "sample_query_ms": 5.24
+    },
+    "bdg2017": {
+      "container_MB": 18.747626,
+      "value_bz2_MB": 18.630073,
+      "time_sec_bytes": 67428,
+      "tags_bytes": 33940,
+      "rows_meta_bytes": 3103,
+      "value_index_bytes": 12505,
+      "build_wall_sec": 21.8,
+      "sample_query_3series_compressed_bytes": 31622,
+      "sample_query_ms": 4.62
+    },
+    "building_all": {
+      "container_MB": 0.340282,
+      "value_bz2_MB": 0.339304,
+      "time_sec_bytes": 430,
+      "sample_query_3series_compressed_bytes": 55570,
+      "sample_query_ms": 7.82
+    },
+    "all_five": {
+      "container_MB": 0.437057,
+      "value_bz2_MB": 0.252876,
+      "time_sec_bytes": 182197,
+      "sample_query_3series_compressed_bytes": 232819,
+      "sample_query_ms": 48.67
+    },
+    "room_jitter": {
+      "container_MB": 0.038739,
+      "value_bz2_MB": 0.028147,
+      "time_sec_bytes": 10211,
+      "sample_query_3series_compressed_bytes": 4736,
+      "sample_query_ms": 2.51
+    },
+    "buoy": {
+      "container_MB": 0.135738,
+      "value_bz2_MB": 0.110412,
+      "time_sec_bytes": 24624,
+      "sample_query_3series_compressed_bytes": 80041,
+      "sample_query_ms": 40.15
+    }
+  },
+  "global_vs_series_container_MB": {
+    "field": {
+      "global": 29.636643,
+      "series": 27.341843
+    },
+    "bdg2017": {
+      "global": 20.37189,
+      "series": 18.747626
+    },
+    "building_all": {
+      "global": 0.326478,
+      "series": 0.340282
+    },
+    "all_five": {
+      "global": 0.445738,
+      "series": 0.437057
+    },
+    "room_jitter": {
+      "global": 0.038126,
+      "series": 0.038739
+    },
+    "buoy": {
+      "global": 0.138203,
+      "series": 0.135738
+    }
+  },
+  "current_candidate_MB": {
+    "field": 36.35,
+    "bdg2017": 24.49,
+    "building_all": 0.753,
+    "all_five": 0.501,
+    "room_jitter": 0.083,
+    "buoy": 0.139
+  },
+  "findings": [
+    "Per-series BWT is better than global text BWT on field (27.187 vs29.495MB value; container27.34 vs29.64MB) and BDG (18.630 vs20.267; container18.75 vs20.37), all-five/buoy also better; building/room slightly worse but still far below candidate.",
+    "Per-series value streams give series-level random access: sample 3-series query field 40KB compressed/5.2ms, BDG31.6KB/4.6ms, building55.6KB/7.8ms, room4.7KB/2.5ms (not including time vector decode); much smaller read amplification than global stream6s full decode.",
+    "Full actual containers now beat current candidate on all six real panels: field27.34 vs36.35 (-24.8%), BDG18.75 vs24.49 (-23.4%), building0.340 vs0.753, all-five0.437 vs0.501, room0.0387 vs0.083, buoy0.1357 vs0.139. Values/times0 errors.",
+    "Sequential compression still Python: field build35.5s (text ~10.8 + bz2 ~18.5 + rest), BDG21.8s; parallelization of per-series streams not yet measured/integrated (chunked parallel previous test shows speedup available).",
+    "Still missing: time decode on query, range access, full decode timings for series container, memory, WAL/recovery, production writer/reader, raw/NaN fallback; H5 container not built; per-series streams violate no selector (single pipeline; just stream granularity)."
+  ],
+  "verdict": "major progress: per-series text+BWT container beats current candidate on all six real panels, is near-pure Python codec with random-access-friendly streams; next parallelize/series-index/query/time and productionize."
+}

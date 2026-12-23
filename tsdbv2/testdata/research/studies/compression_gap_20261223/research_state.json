@@ -889,6 +889,248 @@
         "Python query latency field43-57ms (mostly scanning/decoding 18 time sections), building29-32ms, hourly3.7-6.2ms, ghcn11-15ms. Time-section scan dominates field/ghcn; per-series time block index could cut it. No assertion on V2 latency yet.",
         "No range/P99/cache/Go production comparison yet"
       ]
+    },
+    "go_implementation": {
+      "note": "Go cgo libbz2 hybrid container T2048/short64, Python-repr-equivalent float text; full verify all values/times0 errors; container bytes slightly larger than Python prototype because index stores raw text length for libbz2 decompression (4-5KB on field/BDG). Timings are Go prototype incl cgo/libbz2, same run/idle-ish; V2 timings from records are production Go overlay, not identical writer scope; compare with caution.",
+      "panels": {
+        "field": {
+          "container_bytes": 27343340,
+          "value_bz2_bytes": 27186920,
+          "time_sec_bytes": 103192,
+          "read_sec": 2.19,
+          "text_sec": 5.5,
+          "compress_sec": 6.36,
+          "build_wall_sec": 16.3,
+          "verify_sec": 5.94,
+          "queries": [
+            {
+              "sid": 788,
+              "rows": 13337,
+              "value_bytes": 22373,
+              "time_scan_bytes": 103588,
+              "ms": 18.98,
+              "verify": true
+            },
+            {
+              "sid": 393,
+              "rows": 1153,
+              "value_bytes": 8125,
+              "time_scan_bytes": 103588,
+              "ms": 14.74,
+              "verify": true
+            },
+            {
+              "sid": 1000,
+              "rows": 13314,
+              "value_bytes": 5537,
+              "time_scan_bytes": 103588,
+              "ms": 16.49,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 36349250,
+          "v2_candidate_wall_ms_range": [
+            2520,
+            2960
+          ]
+        },
+        "bdg": {
+          "container_bytes": 18750198,
+          "value_bz2_bytes": 18631101,
+          "time_sec_bytes": 67428,
+          "read_sec": 1.64,
+          "text_sec": 9.74,
+          "compress_sec": 3.49,
+          "build_wall_sec": 16.68,
+          "verify_sec": 3.75,
+          "queries": [
+            {
+              "sid": 773,
+              "rows": 8760,
+              "value_bytes": 1663,
+              "time_scan_bytes": 67692,
+              "ms": 8.26,
+              "verify": true
+            },
+            {
+              "sid": 324,
+              "rows": 433,
+              "value_bytes": 22965,
+              "time_scan_bytes": 67692,
+              "ms": 11.91,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 24493886,
+          "v2_candidate_wall_ms_range": [
+            1700,
+            2630
+          ]
+        },
+        "building-all": {
+          "container_bytes": 340326,
+          "value_bz2_bytes": 339304,
+          "time_sec_bytes": 430,
+          "build_wall_sec": 0.27,
+          "verify_sec": 0.12,
+          "queries": [
+            {
+              "sid": 9,
+              "value_bytes": 31516,
+              "time_scan_bytes": 535,
+              "ms": 9.14,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 753473,
+          "v2_candidate_wall_ms": 94.1
+        },
+        "hourly-strict": {
+          "container_bytes": 464524,
+          "value_bz2_bytes": 424607,
+          "time_sec_bytes": 4481,
+          "build_wall_sec": 0.17,
+          "verify_sec": 0.1,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 356,
+              "time_scan_bytes": 4503,
+              "ms": 1.13,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 500405,
+          "v2_candidate_wall_ms": 67.6
+        },
+        "hourly-mixed": {
+          "container_bytes": 483054,
+          "value_bz2_bytes": 441422,
+          "time_sec_bytes": 5016,
+          "build_wall_sec": 0.22,
+          "verify_sec": 0.1,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 422,
+              "time_scan_bytes": 5038,
+              "ms": 1.16,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 507403,
+          "v2_candidate_wall_ms": 67.4
+        },
+        "daily-gaps": {
+          "container_bytes": 318044,
+          "value_bz2_bytes": 247644,
+          "time_sec_bytes": 27547,
+          "build_wall_sec": 0.15,
+          "verify_sec": 0.07,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 6058,
+              "time_scan_bytes": 27613,
+              "ms": 3.43,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 441688,
+          "v2_candidate_wall_ms": 91.7
+        },
+        "parking": {
+          "container_bytes": 539406,
+          "value_bz2_bytes": 9592,
+          "time_sec_bytes": 502569,
+          "build_wall_sec": 1.13,
+          "verify_sec": 0.04,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 173,
+              "time_scan_bytes": 502592,
+              "ms": 2.79,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 1229365,
+          "v2_candidate_wall_ms": 103.7
+        },
+        "ghcn-2024-01": {
+          "container_bytes": 602994,
+          "value_bz2_bytes": 374174,
+          "time_sec_bytes": 41519,
+          "build_wall_sec": 0.29,
+          "verify_sec": 0.18,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 1896,
+              "time_scan_bytes": 41542,
+              "ms": 2.26,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 844079,
+          "v2_candidate_wall_ms": 206.7
+        },
+        "all-five": {
+          "container_bytes": 437075,
+          "value_bz2_bytes": 252876,
+          "time_sec_bytes": 182197,
+          "build_wall_sec": 0.33,
+          "verify_sec": 0.17,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 33904,
+              "time_scan_bytes": 183139,
+              "ms": 8.85,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 501202,
+          "v2_candidate_wall_ms": 233.8
+        },
+        "room-jitter": {
+          "container_bytes": 38777,
+          "value_bz2_bytes": 28147,
+          "time_sec_bytes": 10211,
+          "build_wall_sec": 0.11,
+          "verify_sec": 0.02,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 1288,
+              "time_scan_bytes": 10233,
+              "ms": 1.11,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 83520,
+          "v2_candidate_wall_ms": 63.0
+        },
+        "buoy": {
+          "container_bytes": 135756,
+          "value_bz2_bytes": 110412,
+          "time_sec_bytes": 24624,
+          "build_wall_sec": 0.49,
+          "verify_sec": 0.18,
+          "queries": [
+            {
+              "sid": 0,
+              "value_bytes": 8686,
+              "time_scan_bytes": 24888,
+              "ms": 26.04,
+              "verify": true
+            }
+          ],
+          "v2_candidate_bytes": 139268,
+          "v2_candidate_wall_ms": 103.4
+        }
+      },
+      "verdict": "Go implementation builds and fully verifies 11 panels (0 value/time errors); query path (value+time) works; build wall still 2-8x slower than V2 candidate on medium panels and ~6x field/BDG (16.3 vs ~2.5-3.4s) under this prototype; query latency V2 not measured here; Go prototype uses cgo/libbz2 and has hardcoded paths, no WAL/recovery/range/P99/raw fallback."
     }
   }
 }

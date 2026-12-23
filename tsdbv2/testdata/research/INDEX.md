@@ -28,7 +28,7 @@
 | 研究 | 状态 | 结论/用途 | 文档与入口 |
 |---|---|---|---|
 | [`archive_profile`](studies/archive_profile/README.md) | baseline | 终态整库口径、实采 SERIES/有界抽样 | `README.md`、`run.py`、`field_series.py`、`field_series.json`、`baseline.json` |
-| [`compression_gap_20261223`](studies/compression_gap_20261223/README.md) | research（无新生产改动） | 同数据 VM/V2 拆账与 FrameTicksRepair 候选（旧）之外，补时间GCD/H5共享残差字典/二进制固定点/值字典/文本+bz2/二维低秩等路线；当前无格式过整库+CPU+独立留出验收，生产保持旧默认；Agent决策记忆见 `RESEARCH_MEMORY.md`+`research_state.json`；图见 `RESEARCH_ROADMAP.md` | `RESEARCH_MEMORY.md`、`research_state.json`、`RESEARCH_ROADMAP.md`、`research_route.png`、`README.md`、`CONCLUSION_20261224.md`、`design_validation_20261223.json` |
+| [`compression_gap_20261223`](studies/compression_gap_20261223/README.md) | research（无新生产改动） | 同数据 VM/V2 拆账与 FrameTicksRepair 候选（旧）之外，补时间GCD/H5共享残差字典/二进制固定点/值字典/文本+bz2/二维低秩等路线；当前无格式过整库+CPU+独立留出验收，生产保持旧默认；Agent决策记忆见 `RESEARCH_MEMORY.md`+`research_state.json`；图见 `RESEARCH_ROADMAP.md` | `RESEARCH_MEMORY.md`、`research_state.json`、`RESEARCH_ROADMAP.md`、`research_route.png`、`README.md`、`CONCLUSION_20261224.md`、`RESEARCH_HARVEST_20261224.md`、`design_validation_20261223.json` |
 | [`frame_cost`](studies/frame_cost/RESULTS.md) | baseline | 查询解码行数、合并旧点重编与复用率 | `RESULTS.md`、`build_probe.py`、`run_probe.py`、`measurements.json.gz` |
 | [`frame_fallback`](studies/frame_fallback/README.md) | partial-landed | 十进制/Float32 回退；提示修复入默认，回退仅显式选项 | `README.md`、`replay.zip` |
 | [`clock_steps`](studies/clock_steps/README.md) | rejected | 时间向量步长压缩原型；保留原时间编码 | `README.md`、`RESULTS.md`、`run_study.py`、`*.json.gz` |

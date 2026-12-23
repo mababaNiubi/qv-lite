@@ -1,0 +1,19 @@
+{
+  "path": "bin/audit/v2spike/clock-steps-v5/panels/parking.bin",
+  "nrows": 240693,
+  "ntags": 3799,
+  "nblocks": 1,
+  "container_bytes": 535596,
+  "container_MB": 0.535596,
+  "value_bz2_bytes": 6259,
+  "value_raw_bytes": 966571,
+  "time_section_bytes": 502569,
+  "tags_bytes": 22550,
+  "rows_meta_bytes": 4118,
+  "value_compress_sec": 0.35288190841674805,
+  "build_wall_sec": 22.99377727508545,
+  "value_decompress_sec": 0.06984949111938477,
+  "verify_ok": true,
+  "verified_values": 240693,
+  "verified_times": 240693
+}

@@ -1,0 +1,19 @@
+{
+  "path": "bin/audit/v2spike/clock-steps-v5/panels/hourly-strict.bin",
+  "nrows": 247632,
+  "ntags": 1474,
+  "nblocks": 1,
+  "container_bytes": 468396,
+  "container_MB": 0.468396,
+  "value_bz2_bytes": 428719,
+  "value_raw_bytes": 1543900,
+  "time_section_bytes": 4481,
+  "tags_bytes": 32147,
+  "rows_meta_bytes": 2950,
+  "value_compress_sec": 0.47982072830200195,
+  "build_wall_sec": 0.9867942333221436,
+  "value_decompress_sec": 0.07697248458862305,
+  "verify_ok": true,
+  "verified_values": 247632,
+  "verified_times": 247632
+}

@@ -1,0 +1,19 @@
+{
+  "path": "bin/audit/v2spike/clock-steps-v5/panels/hourly-mixed.bin",
+  "nrows": 254658,
+  "ntags": 1522,
+  "nblocks": 1,
+  "container_bytes": 488083,
+  "container_MB": 0.488083,
+  "value_bz2_bytes": 446693,
+  "value_raw_bytes": 1598793,
+  "time_section_bytes": 5016,
+  "tags_bytes": 33239,
+  "rows_meta_bytes": 3036,
+  "value_compress_sec": 0.5849709510803223,
+  "build_wall_sec": 1.0679211616516113,
+  "value_decompress_sec": 0.09056806564331055,
+  "verify_ok": true,
+  "verified_values": 254658,
+  "verified_times": 254658
+}

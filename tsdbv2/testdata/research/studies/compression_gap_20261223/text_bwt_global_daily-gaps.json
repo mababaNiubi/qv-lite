@@ -1,0 +1,19 @@
+{
+  "path": "bin/audit/v2spike/clock-steps-v5/panels/daily-gaps.bin",
+  "nrows": 264233,
+  "ntags": 3018,
+  "nblocks": 3,
+  "container_bytes": 315897,
+  "container_MB": 0.315897,
+  "value_bz2_bytes": 245913,
+  "value_raw_bytes": 1256522,
+  "time_section_bytes": 27547,
+  "tags_bytes": 39234,
+  "rows_meta_bytes": 3020,
+  "value_compress_sec": 0.15027594566345215,
+  "build_wall_sec": 1.352386236190796,
+  "value_decompress_sec": 0.04906749725341797,
+  "verify_ok": true,
+  "verified_values": 264233,
+  "verified_times": 264233
+}

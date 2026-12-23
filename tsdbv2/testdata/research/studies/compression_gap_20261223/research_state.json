@@ -307,6 +307,144 @@
         }
       },
       "verdict": "actual new per-series text+BWT container beats V2 baseline by ~50% and V2 candidate by ~23-25% on field/BDG in total file bytes, with values/times verified0 errors; independent panels also below candidate; CPU/query/random-access/time/wal/production still need proper Go implementation and same-machine benchmark"
+    },
+    "diverse_panel_comparison": {
+      "note": "V2 totals = actual holdout final db/QVP+SERIES+MANIFEST excluding WAL (field/BDG actual cr2 final dirs); new global/adaptive and per-series containers include tags/time/rows/index/header/CRC/dirs; all values/times verified0 errors. 11 diverse real panels (electric meters, building, weather GHCN, parking, hourly/daily/jitter/mixed clocks, buoy).",
+      "panels": {
+        "field_20m": {
+          "v2_baseline": 55113513,
+          "v2_candidate": 36349250,
+          "new_global": 29636643,
+          "new_series": 27341843,
+          "rows": 20000000,
+          "global_vs_baseline_pct": -46.2,
+          "global_vs_candidate_pct": -18.5,
+          "series_vs_candidate_pct": -24.8,
+          "global_B_per_point": 1.482,
+          "candidate_B_per_point": 1.817
+        },
+        "bdg_2017": {
+          "v2_baseline": 38230587,
+          "v2_candidate": 24493886,
+          "new_global": 20371890,
+          "new_series": 18747626,
+          "rows": 13255006,
+          "global_vs_baseline_pct": -46.7,
+          "global_vs_candidate_pct": -16.8,
+          "series_vs_candidate_pct": -23.5,
+          "global_B_per_point": 1.537,
+          "candidate_B_per_point": 1.848
+        },
+        "building-all": {
+          "v2_baseline": 1411116,
+          "v2_candidate": 753473,
+          "new_global": 326478,
+          "new_series": 340282,
+          "rows": 355230,
+          "global_vs_baseline_pct": -76.9,
+          "global_vs_candidate_pct": -56.7,
+          "series_vs_candidate_pct": -54.8,
+          "global_B_per_point": 0.919,
+          "candidate_B_per_point": 2.121
+        },
+        "all-five": {
+          "v2_baseline": 536390,
+          "v2_candidate": 501202,
+          "new_global": 445738,
+          "new_series": 437057,
+          "rows": 268922,
+          "global_vs_baseline_pct": -16.9,
+          "global_vs_candidate_pct": -11.1,
+          "series_vs_candidate_pct": -12.8,
+          "global_B_per_point": 1.657,
+          "candidate_B_per_point": 1.864
+        },
+        "room-jitter": {
+          "v2_baseline": 83520,
+          "v2_candidate": 83520,
+          "new_global": 38126,
+          "new_series": 38739,
+          "rows": 151935,
+          "global_vs_baseline_pct": -54.4,
+          "global_vs_candidate_pct": -54.4,
+          "series_vs_candidate_pct": -53.6,
+          "global_B_per_point": 0.251,
+          "candidate_B_per_point": 0.55
+        },
+        "buoy": {
+          "v2_baseline": 139268,
+          "v2_candidate": 139268,
+          "new_global": 138203,
+          "new_series": 135738,
+          "rows": 219911,
+          "global_vs_baseline_pct": -0.8,
+          "global_vs_candidate_pct": -0.8,
+          "series_vs_candidate_pct": -2.5,
+          "global_B_per_point": 0.628,
+          "candidate_B_per_point": 0.633
+        },
+        "hourly-strict": {
+          "v2_baseline": 637364,
+          "v2_candidate": 500405,
+          "new_global": 468396,
+          "new_series": 537721,
+          "rows": 247632,
+          "global_vs_baseline_pct": -26.5,
+          "global_vs_candidate_pct": -6.4,
+          "series_vs_candidate_pct": 7.5,
+          "global_B_per_point": 1.892,
+          "candidate_B_per_point": 2.021
+        },
+        "hourly-mixed": {
+          "v2_baseline": 660539,
+          "v2_candidate": 507403,
+          "new_global": 488083,
+          "new_series": 560087,
+          "rows": 254658,
+          "global_vs_baseline_pct": -26.1,
+          "global_vs_candidate_pct": -3.8,
+          "series_vs_candidate_pct": 10.4,
+          "global_B_per_point": 1.917,
+          "candidate_B_per_point": 1.992
+        },
+        "daily-gaps": {
+          "v2_baseline": 441688,
+          "v2_candidate": 441688,
+          "new_global": 315897,
+          "new_series": 585923,
+          "rows": 264233,
+          "global_vs_baseline_pct": -28.5,
+          "global_vs_candidate_pct": -28.5,
+          "series_vs_candidate_pct": 32.7,
+          "global_B_per_point": 1.196,
+          "candidate_B_per_point": 1.672
+        },
+        "parking": {
+          "v2_baseline": 1229365,
+          "v2_candidate": 1229365,
+          "new_global": 535596,
+          "new_series": 747459,
+          "rows": 240693,
+          "global_vs_baseline_pct": -56.4,
+          "global_vs_candidate_pct": -56.4,
+          "series_vs_candidate_pct": -39.2,
+          "global_B_per_point": 2.225,
+          "candidate_B_per_point": 5.108
+        },
+        "ghcn-2024-01": {
+          "v2_baseline": 844079,
+          "v2_candidate": 844079,
+          "new_global": 578203,
+          "new_series": 1528550,
+          "rows": 372938,
+          "global_vs_baseline_pct": -31.5,
+          "global_vs_candidate_pct": -31.5,
+          "series_vs_candidate_pct": 81.1,
+          "global_B_per_point": 1.55,
+          "candidate_B_per_point": 2.263
+        }
+      },
+      "verdict": "global adaptive text+BWT beats V2 candidate full library on all 11 diverse panels (field -18.5%, BDG -16.8%, hourly-strict -6.4%, hourly-mixed -3.8%, daily -28.5%, room -54%, buoy -0.8%, parking -56%, ghcn -31.5%, building -56.7%, all-five -11.1%). Per-series streams outperform global on long homogeneous series (field/BDG) but lose vs V2 on short/many-series panels (hourly-strict/mixed/daily/ghcn); thus per-series-only was overfit. Need universal stream grouping based on series length/information, not dataset-family selector."
     }
   }
 }

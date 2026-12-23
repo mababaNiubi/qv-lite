@@ -369,3 +369,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 实际文件字节：field V2基线55.114、候选36.349、新容器27.342MB（−50.4%/−24.8%）；BDG 38.231/24.494/18.748（−51.0%/−23.4%）；VM43.39/30.95。独立面板新容器均低于候选（buoy0.1357 vs0.139）。
 - per-series并行8worker构建：field35.5→26.9s（+验证17.2s）、BDG21.8→17.0s（+11.5s）；3序列查询5.2/3.3ms（值流）；字节不变。CPU非同一Go实现，不能直接宣称生产胜。
+
+
+## 4z. 多种形式留出：global文本+BWT全11面板胜V2候选；per-series不能通用
+
+- 新增 hourly-strict/hourly-mixed/daily-gaps/parking/ghcn-2024-01；V2按实际QVP+SERIES+MANIFEST比。
+- global自适应容器：field29.637/BDG20.372（候选36.349/24.494）、hourly-strict468,396 vs500,405、hourly-mixed488,083 vs507,403、daily315,897 vs441,688、parking535,596 vs1,229,365、ghcn578,203 vs844,079等，**11面板全低于V2候选**。
+- per-series：field/BDG好，但hourly-strict/mixed/daily/ghcn **+7.5/+10.4/+32.7/+81.1%差于候选** → 上一轮per-series当通用是过拟合。下一步按序列长度自动分组（长独立、短共享），同一流水线流粒度参数。

@@ -87,5 +87,28 @@
       "raw_frames_baseline_placeholder": null
     },
     "verdict": "raw time -80%, raw frames -17%, but full library +0.24%/+0.17% under current whole-frame Zstd/frame geometry; reject time-codec-only, needs outer entropy/stream redesign"
+  },
+  "entropy_headroom": {
+    "scope": "field20M/BDG13.255M full values; q=round(v*10^4); exceptions exact bit diff; per-series first-difference residual 0-order entropy; static per-series Huffman with table descriptor estimate; no time/meta included",
+    "field": {
+      "values": 20000000,
+      "exceptions_p4": 242865,
+      "exception_approx_bytes": 494000,
+      "per_series_ideal_entropy_bytes": 21240000,
+      "per_series_huffman_content_bytes": 20930000,
+      "per_series_huffman_table_estimate_bytes": 10260000,
+      "pooled_entropy_bytes": 29110000,
+      "pooled_huffman_content_bytes": 29180000,
+      "current_candidate_final_total_bytes": 36227071
+    },
+    "bdg2017": {
+      "values": 13255006,
+      "exception_approx_bytes": 330000,
+      "per_series_ideal_entropy_bytes": 13890000,
+      "per_series_huffman_content_bytes": 13710000,
+      "per_series_huffman_table_estimate_bytes": 8280000,
+      "current_candidate_final_total_bytes": 24426572
+    },
+    "verdict": "large theoretical headroom (~21.2MB field /13.9MB BDG ideal residual+exception before time/meta) vs current final 36.3/24.4MB, but naive per-series static Huffman table overhead eats most of it (31.7/22.3MB values alone). Next gate is an adaptive/context arithmetic coder that learns distributions without per-series full tables; per-series ideal is not achievable by current byte+Zstd codecs."
   }
 }

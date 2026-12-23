@@ -227,3 +227,10 @@
 
 - 绝对symbols+共同时间网格：building runs−1.9%、buoy−0.2%、room−7.8%、hourly−11.1%、ghcn−93.8%；但ghcn排列side0.82MB+RLE67KB>text值0.351MB（99%行每列换位），无净；parking/all-five无共同网格。
 - 结论：纯PBWT不适合，停。下一步：simple8b直测、枚举编码组合秩、位面直接编码、上下文模型实测（不拿bzip2当裁判）。
+
+
+## 26. 枚举编码实测/simple8b直测
+
+- 例外位置组合秩：field493,509→399,239B(−19%)、building−11%、buoy−16%、hourly−33%；存在位图field无赢；可作side小优化。
+- simple8b直接：field33.97/BDG22.36/building1.117/allfive0.951/room0.055/buoy1.083全差于文本基线；不成立。
+- 下一步：位面直接编码（RLE/bitpack/熵，不套bzip2）、上下文模型实测；PBWT停。

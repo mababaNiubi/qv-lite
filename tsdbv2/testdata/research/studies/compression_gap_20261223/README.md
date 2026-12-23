@@ -446,3 +446,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - runs：building−1.9%、buoy−0.2%、room−7.8%、hourly−11.1%、ghcn−93.8%；但ghcn每列99%行换位，排列side0.82MB+RLE67KB >值基线351KB；parking/all-five无共同时间网格不适用。纯PBWT不成立，停。
 - 下一步：simple8b直测、枚举编码组合秩、位面直接编码、上下文模型实测（不以bzip2为裁判）。
+
+
+## 4am. 枚举编码实测：例外位置组合秩小赢；simple8b直测不成立
+
+- 例外位置枚举：field例外side493,509→399,239B（−19%）、building−11%、buoy−16%、hourly−33%；存在位图枚举field无赢；simple8b按p直测全差于文本基线。
+- 下一步：位面直接编码（RLE/bitpack/熵，不套bzip2）、上下文模型实测；PBWT停。

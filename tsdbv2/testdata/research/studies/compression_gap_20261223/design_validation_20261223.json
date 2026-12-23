@@ -125,5 +125,22 @@
     "rank100_median_abs": 0.0829,
     "rank100_p99_abs": 0.7989,
     "verdict": "strong low-rank shared structure, but standalone cross-series predictor is not better than temporal differencing (median/p99 worse); only a candidate auxiliary context after temporal prediction, not a replacement"
+  },
+  "h5_entropy_feasibility": {
+    "scope": "field 20M q4 residuals; no time; ideal symbol entropy vs simple models; actual Huffman bit counts from full counts, no actual arithmetic bitstream",
+    "per_series_order0_entropy_MB": 20.74,
+    "pooled_order0_entropy_MB": 29.11,
+    "bitwise_sign_bitlength_lowerbits_entropy_MB": 38.09,
+    "per_series_static_huffman_content_MB": 20.93,
+    "per_series_huffman_table_est_MB": 10.26,
+    "per_series_huffman_total_MB": 31.68,
+    "global_topK_dictionary_escape": {
+      "K64_MB": null,
+      "K256_total_MB": 32.87,
+      "K256_content_MB": 10.07,
+      "K256_table_MB": 1.36,
+      "K256_escape_MB": 21.44
+    },
+    "verdict": "simple bitwise/topK/static-table models do not reach the 20.7MB entropy bound; nearest static Huffman still 31.7MB values before time/meta; H5 requires an adaptive symbol-level model with shared dictionary/context, not bitwise code; no achievable coder yet"
   }
 }

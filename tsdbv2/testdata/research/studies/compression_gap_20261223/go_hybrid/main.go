@@ -239,23 +239,29 @@ func main() {
 	readSec := time.Since(t0).Seconds()
 	fmt.Printf("READ rows=%d tags=%d parts=%d sec=%.2f\n", p.rows, p.ntags, p.nParts, readSec)
 
-	// value text parts
+	// value text parts (cache repeated raw words: many sensors repeat exact values)
 	tv := time.Now()
 	parts := make([]string, p.ntags)
+	tokenCache := make(map[uint64]string, 1<<20)
 	for s := 0; s < p.ntags; s++ {
 		w := p.bitsSid[s]
 		var sb strings.Builder
-		// average ~7 bytes/value for representative sets
 		sb.Grow(len(w) * 8)
 		for i, x := range w {
 			if i > 0 {
 				sb.WriteByte('\n')
 			}
-			sb.WriteString(pyFloatRepr(math.Float64frombits(x)))
+			tok, ok := tokenCache[x]
+			if !ok {
+				tok = pyFloatRepr(math.Float64frombits(x))
+				tokenCache[x] = tok
+			}
+			sb.WriteString(tok)
 		}
 		parts[s] = sb.String()
 	}
 	textSec := time.Since(tv).Seconds()
+	fmt.Printf("TOKENS cached_unique=%d\n", len(tokenCache))
 
 	longSids := make([]int, 0)
 	shortSids := make([]int, 0)

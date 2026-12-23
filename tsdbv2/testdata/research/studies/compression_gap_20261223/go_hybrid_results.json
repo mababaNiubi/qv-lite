@@ -238,5 +238,53 @@
       "v2_candidate_wall_ms": 103.4
     }
   },
-  "verdict": "Go implementation builds and fully verifies 11 panels (0 value/time errors); query path (value+time) works; build wall still 2-8x slower than V2 candidate on medium panels and ~6x field/BDG (16.3 vs ~2.5-3.4s) under this prototype; query latency V2 not measured here; Go prototype uses cgo/libbz2 and has hardcoded paths, no WAL/recovery/range/P99/raw fallback."
+  "verdict": "Go implementation builds and fully verifies 11 panels (0 value/time errors); query path (value+time) works; build wall still 2-8x slower than V2 candidate on medium panels and ~6x field/BDG (16.3 vs ~2.5-3.4s) under this prototype; query latency V2 not measured here; Go prototype uses cgo/libbz2 and has hardcoded paths, no WAL/recovery/range/P99/raw fallback.",
+  "go_text_cache_optimization": {
+    "field": {
+      "token_cache_unique": 1636460,
+      "text_sec_before": 5.5,
+      "text_sec_after": 2.39,
+      "build_wall_before": 16.3,
+      "build_wall_after": 15.19,
+      "compress_sec": 7.01,
+      "time_build_sec": 3.56,
+      "verify_sec": 6.93,
+      "query_sid788_ms": 17.78,
+      "note": "stage times vary with machine load; text formatting did 5.5->2.39s via per-word token cache"
+    }
+  },
+  "v2_query_benchmark_same_machine": {
+    "note": "engine.Open(field-cr2-final / bdg-cr2-final), db.Query(\"points\", first PAN1 tag, full time range) with default frame cache; first query after open vs 9 warm repeats; V2 actual Go engine on this machine. New Go query = one full series (value+time scan) one-shot, no cache.",
+    "field": {
+      "first_ms": 53.88,
+      "warm_min_ms": 0.54,
+      "warm_median_ms": 1.14,
+      "warm_max_ms": 3.06,
+      "rows": 13327,
+      "new_go_query_ms_range": [
+        16.49,
+        18.98
+      ],
+      "new_go_read_bytes": [
+        109125,
+        125961
+      ]
+    },
+    "bdg": {
+      "first_ms": 35.25,
+      "warm_min_ms": 0.53,
+      "warm_median_ms": 0.6,
+      "warm_max_ms": 1.13,
+      "rows": 8749,
+      "new_go_query_ms_range": [
+        8.26,
+        11.91
+      ],
+      "new_go_read_bytes": [
+        69355,
+        90657
+      ]
+    },
+    "verdict": "new Go cold single query is faster than V2 first query (field 18 vs54ms; BDG8-12 vs35ms) but V2 warm cache query is ~1ms and new has no cache/index; need frame/stream cache + per-series time index to compare warm; write build still 15-17s vs V2 ~2.5-3.4s."
+  }
 }

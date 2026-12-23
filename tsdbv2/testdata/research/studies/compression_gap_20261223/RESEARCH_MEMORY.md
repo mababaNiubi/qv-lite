@@ -177,3 +177,10 @@
 
 - hybrid64查询：只解压目标值流+扫描时间块；field/hr/building/ghcn共12抽样0错。field总读109–126KB/43–57ms（时间扫描103.6KB占大头）、building9–32KB/29–32ms、hourly5–25KB/3.7–6.2ms、ghcn43KB/11–15ms。
 - 时间块索引未做（field/ghcn查询主要成本）；P99/范围/Go同机V2未做。
+
+
+## 19. 最新：Go token cache + 同机V2查询
+
+- Go per-word cache：field文本5.5→2.4s、build16.3→15.2s；bytes不变。
+- 同机V2查询：field首次53.88ms/warm median1.14ms；BDG35.25/0.60ms。新Go无cache一次查询field16.5–19ms、BDG8–12ms：冷快、warm V2缓存快约10×；需值流cache+时间索引。
+- Go构建仍15–17s vs V2写2.5–3.4s（5–6×）；下一步profile/查询缓存/时间索引；CPU仍未过关。

@@ -1131,6 +1131,35 @@
         }
       },
       "verdict": "Go implementation builds and fully verifies 11 panels (0 value/time errors); query path (value+time) works; build wall still 2-8x slower than V2 candidate on medium panels and ~6x field/BDG (16.3 vs ~2.5-3.4s) under this prototype; query latency V2 not measured here; Go prototype uses cgo/libbz2 and has hardcoded paths, no WAL/recovery/range/P99/raw fallback."
+    },
+    "go_optimization_and_v2_query": {
+      "field_go_build_before_sec": 16.3,
+      "field_go_build_after_sec": 15.19,
+      "field_text_before_sec": 5.5,
+      "field_text_after_sec": 2.39,
+      "v2_query": {
+        "field": {
+          "first_ms": 53.88,
+          "warm_median_ms": 1.14,
+          "warm_min_ms": 0.54
+        },
+        "bdg": {
+          "first_ms": 35.25,
+          "warm_median_ms": 0.6,
+          "warm_min_ms": 0.53
+        }
+      },
+      "new_go_query": {
+        "field_ms": [
+          16.49,
+          18.98
+        ],
+        "bdg_ms": [
+          8.26,
+          11.91
+        ]
+      },
+      "verdict": "new cold query faster than V2 first, V2 warm cache ~1ms; new lacks cache/time index; build still 5-6x slower than V2 write"
     }
   }
 }

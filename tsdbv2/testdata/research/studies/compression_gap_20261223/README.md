@@ -401,3 +401,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 只解目标值流+扫描时间块：12抽样序列全verify_ok。field读~109–126KB/43–57ms（时间块103.6KB占大头）、building~9–32KB/29–32ms、hourly-strict~5–25KB/3.7–6.2ms、ghcn~43KB/11–15ms。
 - 未做时间块索引/P99/范围/缓存/Go与V2同机对比；Python原型。
+
+
+## 4af. Go文本缓存优化 + 同机V2查询对照
+
+- Go per-word token cache：field文本5.50→2.39s、build16.30→15.19s；bytes不变。
+- V2同机查询field-cr2-first53.88ms/warm median1.14ms；BDG35.25/0.60ms；新Go无cache查询field16.5–19ms、BDG8–12ms（冷查询快、warm无法比）；需流缓存+时间索引。写入仍15–17s vs V2 2.5–3.4s。

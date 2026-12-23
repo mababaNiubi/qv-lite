@@ -991,3 +991,14 @@ IEEE浮点是 `sign × 2^e × (1 + mantissa/2^p)`。XOR/尾随零是位域思路
 - CPU：Go比Python快很多（field build45.6→16.3s、verify21.9→5.9s、BDG29.6→16.7s/16.7→3.8s）；但**仍比V2写入wall慢约2–8×**（field/BDG ~6×，parking~11×；小面板2–4×）；这是cgo/libbz2+文本构建的Go原型，还没有优化Go内存/并行参数/libbz2线程。不能宣称生产CPU过关。
 - 查询：field15–19ms、BDG8–12ms；time block扫描仍占大头；V2查询P99/读字节还没有同机实测，下一步要做真实V2查询对照。
 - 仍未做：range查询、P99/缓存/并发、time-block索引、WAL/恢复/FS分配、raw/NaN回退；libbz2 cgo路径硬编码在机器上，生产需处理依赖/移植；当前生产未改。
+
+
+### 28.1 Go文本缓存优化 + 同机V2查询对照
+
+- Go text formatting加 per-word token cache（field唯一值1,636,460）后：文本阶段5.50→**2.39s**；field build wall16.30→**15.19s**（其他阶段波动；compress7.01/time3.56/verify6.93）；totalComp/bytes不变（27.343MB）。
+- 同机V2查询（`v2query`，`engine.Open` + `db.Query("points", 首tag, 全时间范围)`，默认frame cache）：
+  - field-cr2-final：首次查询 **53.88ms**；重复查询warm min0.54/median**1.14**/max3.06ms；rows13327。
+  - bdg-cr2-final：首次 **35.25ms**；warm median**0.60ms**；rows8749。
+- 新Go查询（一次值+时间，无cache）：field16.5–19.0ms、BDG8.3–11.9ms；**冷查询比V2首次快**，但V2 warm缓存约1ms，新实现没有cache/时间索引；需要加流cache+每序列时间块索引才能公平比warm/P99。
+- 新Go构建仍15–17s vs V2写wall约2.5–3.4s（旧记录），约5–6×慢；CPU仍不过关；下一步profile优化。
+- 当前Go实现代码已从bin copy到study `go_hybrid/`（cgo/libbz2,机器路径不同需改），`v2query/main.go`也在study下。

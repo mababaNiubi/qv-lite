@@ -784,6 +784,111 @@
         "Long-series query decompresses one own stream (field22KB, BDG1.7KB example etc); allfive/buoy sample timings noisy due load; only values."
       ],
       "verdict": "short-group64 hybrid container is better query tradeoff with small/no byte cost; still actual bytes below V2 candidate all11; next query with time decode/range and Go/CPU comparison"
+    },
+    "query_path": {
+      "note": "query path implemented and verified: decompress only target value stream(s); scan time block records to reconstruct target timestamps; compare all values/timestamps to PAN1 source. Python prototype; read bytes are actual sections, ms measured cold-ish single run (not P99).",
+      "field": {
+        "sid788_long": {
+          "verify_ok": true,
+          "rows": 13337,
+          "query_ms": 51.53,
+          "value_stream_bytes": 22373,
+          "time_records_scanned_bytes": 103588,
+          "total_bytes_read": 125961
+        },
+        "sid393_short": {
+          "verify_ok": true,
+          "rows": 1153,
+          "query_ms": 42.82,
+          "value_stream_bytes": 8125,
+          "time_records_scanned_bytes": 103588,
+          "total_bytes_read": 111713
+        },
+        "sid1000_long": {
+          "verify_ok": true,
+          "rows": 13314,
+          "query_ms": 57.15,
+          "value_stream_bytes": 5537,
+          "time_records_scanned_bytes": 103588,
+          "total_bytes_read": 109125
+        }
+      },
+      "building_all": {
+        "sid9": {
+          "verify_ok": true,
+          "rows": 19735,
+          "query_ms": 29.66,
+          "value_stream_bytes": 31516,
+          "time_records_scanned_bytes": 535,
+          "total_bytes_read": 32051
+        },
+        "sid0": {
+          "verify_ok": true,
+          "query_ms": 29.09,
+          "value_stream_bytes": 8226,
+          "total_bytes_read": 8761
+        },
+        "sid17": {
+          "verify_ok": true,
+          "query_ms": 31.66,
+          "value_stream_bytes": 20861,
+          "total_bytes_read": 21396
+        }
+      },
+      "hourly_strict": {
+        "sid0": {
+          "verify_ok": true,
+          "rows": 168,
+          "query_ms": 3.7,
+          "value_stream_bytes": 356,
+          "time_records_scanned_bytes": 4503,
+          "total_bytes_read": 4859
+        },
+        "sid500": {
+          "verify_ok": true,
+          "rows": 168,
+          "query_ms": 6.23,
+          "value_stream_bytes": 20313,
+          "total_bytes_read": 24816
+        },
+        "sid1000": {
+          "verify_ok": true,
+          "rows": 168,
+          "query_ms": 3.95,
+          "value_stream_bytes": 8660,
+          "total_bytes_read": 13163
+        }
+      },
+      "ghcn_2024_01": {
+        "sid0": {
+          "verify_ok": true,
+          "rows": 27,
+          "query_ms": 15.1,
+          "value_stream_bytes": 1896,
+          "time_records_scanned_bytes": 41542,
+          "total_bytes_read": 43438
+        },
+        "sid5000": {
+          "verify_ok": true,
+          "rows": 31,
+          "query_ms": 14.37,
+          "value_stream_bytes": 1470,
+          "total_bytes_read": 43012
+        },
+        "sid12000": {
+          "verify_ok": true,
+          "rows": 15,
+          "query_ms": 11.08,
+          "value_stream_bytes": 1627,
+          "total_bytes_read": 43169
+        }
+      },
+      "findings": [
+        "All 12 sampled series across field/building/hourly-strict/ghcn returned exact values and timestamps (verify_ok true).",
+        "Query read bytes: field ~110-126KB (time records 103.6KB dominate; value stream5.5-22KB); building~8.8-32KB; hourly-strict4.9-24.8KB (value356B-20KB + time4.5KB); ghcn~43KB (time41.5KB + value1.5-1.9KB).",
+        "Python query latency field43-57ms (mostly scanning/decoding 18 time sections), building29-32ms, hourly3.7-6.2ms, ghcn11-15ms. Time-section scan dominates field/ghcn; per-series time block index could cut it. No assertion on V2 latency yet.",
+        "No range/P99/cache/Go production comparison yet"
+      ]
     }
   }
 }

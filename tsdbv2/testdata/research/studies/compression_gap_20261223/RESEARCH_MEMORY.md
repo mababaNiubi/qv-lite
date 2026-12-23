@@ -171,3 +171,9 @@
 - 短序列每64个一组流，长≥2048独立；实际容器/值时间0错：hourly-strict0.4645、hourly-mixed0.4830、daily0.3179、parking0.5393、ghcn0.6026；field27.339、BDG18.746不变（全部< V2候选）。
 - 查询读放大：hourly-strict356B/0.5ms、ghcn1.9KB/1ms、daily6KB/1ms、parking173B vs此前共享流数百KB/80-90ms；字节小幅+/-；查询未计时间解码/范围。
 - 下一步：查询带时间/范围、Go/CPU同机V2对照、raw/NaN回退。
+
+
+## 17. 查询路径实测（值+时间）
+
+- hybrid64查询：只解压目标值流+扫描时间块；field/hr/building/ghcn共12抽样0错。field总读109–126KB/43–57ms（时间扫描103.6KB占大头）、building9–32KB/29–32ms、hourly5–25KB/3.7–6.2ms、ghcn43KB/11–15ms。
+- 时间块索引未做（field/ghcn查询主要成本）；P99/范围/Go同机V2未做。

@@ -395,3 +395,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 短序列64个一组分组流；hourly-strict容器0.4645（查询356B/0.5ms vs全共享428KB/~79ms）、hourly-mixed0.4830（422B）、daily0.3179（6KB）、parking0.5393（173B）、ghcn0.6026（1.9KB）；field27.339/BDG18.746不变。
 - 全部11面板实际容器仍低于V2候选整库；值/时间0错；查询未计时间向量解码/范围/CPU；Python非生产。
+
+
+## 4ad. 查询路径（值+时间）
+
+- 只解目标值流+扫描时间块：12抽样序列全verify_ok。field读~109–126KB/43–57ms（时间块103.6KB占大头）、building~9–32KB/29–32ms、hourly-strict~5–25KB/3.7–6.2ms、ghcn~43KB/11–15ms。
+- 未做时间块索引/P99/范围/缓存/Go与V2同机对比；Python原型。

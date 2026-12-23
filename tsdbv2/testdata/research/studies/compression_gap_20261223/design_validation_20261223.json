@@ -184,5 +184,44 @@
       }
     },
     "verdict": "first model to beat current value codec estimates by a clear margin; dictionary/prior model overhead included; actual arithmetic coder and per-block/streaming dictionary construction not yet implemented; time/header/whole-library not included; independent holdout not yet tested"
+  },
+  "h5_actual_coder": {
+    "implementation": "bin/audit/vm-compare-20261223/h5_arith.go: 32-bit arithmetic coder + segment-tree adaptive counts over shared residual dictionary; alpha=1024,A=1<<24; full decode residual verification",
+    "field": {
+      "rows": 20000000,
+      "residuals": 19998426,
+      "dictionary_bytes": 649206,
+      "global_freq_bytes": 639369,
+      "coder_bytes": 25258958,
+      "exc_corr_bytes_estimate": 242865,
+      "exc_pos_bytes_estimate": 246882,
+      "total_value_bytes": 27037280,
+      "bits_per_value": 10.8158,
+      "decoded_residuals": 19998426,
+      "mismatches": 0,
+      "read_sec": 6.9,
+      "encode_plus_decode_sec": 40.39
+    },
+    "bdg2017": {
+      "rows": 13255006,
+      "residuals": 13253454,
+      "dictionary_bytes": 550054,
+      "global_freq_bytes": 540098,
+      "coder_bytes": 17090720,
+      "exc_corr_bytes_estimate": 159554,
+      "exc_pos_bytes_estimate": 162468,
+      "total_value_bytes": 18502894,
+      "bits_per_value": 11.1686,
+      "decoded_residuals": 13253454,
+      "mismatches": 0,
+      "read_sec": 1.82,
+      "encode_plus_decode_sec": 25.84
+    },
+    "caveats": [
+      "no time skeletons/headers/directories/random access included",
+      "exception corrections costed approximately, not encoded/decoded in this prototype",
+      "dictionary/prior built from entire dataset; per-block/streaming dictionary not tested",
+      "prototype encode+decode CPU not optimized; no independent holdout; field/BDG same source family"
+    ]
   }
 }

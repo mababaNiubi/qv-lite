@@ -343,3 +343,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - `text_bwt_global.py`：global bz2值流+块级时间骨架：field **30.81MB**、BDG **21.12MB**、building0.326、all-five0.446、room0.038、buoy0.250MB；当前候选整库36.35/24.49/0.753/0.501/0.083/0.139MB。field/BDG/building/room/all-five低，**buoy失败**；20M/13.25M值与时间戳全0错。
 - 每块独立bz2（块级访问）：field35.21/BDG23.63，较global多4.4/2.5MB，仅略低于当前候选；全表流压缩最强但随机访问要解压/解析全流。
 - CPU Python原型：field压缩28.5s/解压5.1s/构建53s；BDG14.8/3.1/27.9s；写入路径仍太慢，查询/内存/生产路径未测。详见 text_bwt_container_summary.json 与 DESIGN_NEXT 18节。
+
+
+## 4v. 自适应时间骨架后的文本+BWT完整容器：六面板全部低于当前候选
+
+- 按块选“唯一向量去重”vs“主时间轴+presence位图(bz2)”：field29.64MB(时间0.103)、BDG20.37(0.067)、building0.326、all-five0.446(时间0.182)、room0.038、buoy0.1382(时间0.0246)。当前候选整库36.35/24.49/0.753/0.501/0.083/0.139；全部低于（buoy仅差0.8KB）。
+- 所有容器逐值/时间戳0错；CPU Python field压缩25.3s/解压6.2s/构建54.6s，写入仍慢；随机访问/查询/恢复/WAL/FS分配未测。
+- 文本+BWT值仍比H5值域大0.8MB，但H5无完整容器；下一步H5容器+生产级CPU/查询对照，以及buoy等时间/值域优化。

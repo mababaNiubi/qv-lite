@@ -125,13 +125,70 @@
       "all_five": 0.838,
       "room_jitter": 0.032,
       "buoy": 1.067
+    },
+    "text_bwt_global_adaptive_time_MB": {
+      "field": 29.636643,
+      "bdg2017": 20.37189,
+      "building_all": 0.326478,
+      "all_five": 0.445738,
+      "room_jitter": 0.038126,
+      "buoy": 0.138203
     }
   },
   "findings": [
-    "First actual full container with time/tags/row metadata/header/CRC/directory beats current candidate whole library on field (30.81 vs36.35, -15.2%), BDG (21.12 vs24.49, -13.8%), building (0.326 vs0.753), room (0.038 vs0.083), all-five (0.446 vs0.501); fails buoy (0.250 vs0.139).",
-    "Global value bz2 stream matters: per-block values lose 4.4MB field/2.5MB BDG (field35.21/BDG23.63); global archive preserves whole-table BWT context but queries need decompress/parse global stream (random access cost).",
-    "Time skeleton can dominate sparse/multi-year low-cardinality panels: all-five time0.182MB, buoy time0.137MB; need better time partitioning/vector sharing; current global buoy fails partly because time cost.",
-    "BWT compressor CPU still high: field compress28.5s/decompress5.1s in Python prototype; BDG14.8/3.1s; write path far from production; decompression more plausible but still needs container/query measure.",
-    "Actual container excludes WAL/FS allocation, per-run random-access index, migration/recovery; no production write path; not a finished format."
-  ]
+    "First actual full container below current candidate whole library on ALL tested panels: field29.64 vs36.35 (-18.5%), BDG20.37 vs24.49 (-16.8%), building0.326 vs0.753, all-five0.446 vs0.501, room0.038 vs0.083, buoy0.1382 vs0.139 (barely). Tags/time/rows/header/CRC/dir included, values+timestamps verified0 errors.",
+    "Adaptive time skeleton is a major win: min(unique-vector dedupe, master timeline+bz2-compressed presence masks) cuts field time1.279->0.103MB, BDG0.816->0.067MB, buoy0.1365->0.0246MB; all-five remains0.182MB (44 active/44 unique vectors, 203 blocks).",
+    "BWT compression unit still coupled to ordering: global series-major value bz2 29.50/20.27MB; per-block value bz2 loses4.4/2.5MB; global stream needs whole-stream decode for queries (no random-access index yet).",
+    "CPU still high and Python prototype: field compress25.3s/decompress6.2s/build54.6s; BDG17.9/2.8/35.6s; production write path / query / memory / WAL / recovery not tested.",
+    "Current candidate/H5/H5 value: H5 value-only28.73/19.45 still slightly smaller than text value29.50/20.27 but H5 has no actual container/CPU container comparison; text+BWT is the first complete actual container below current candidate."
+  ],
+  "global_adaptive_time": {
+    "note": "global value bz2 stream + per-block time skeleton now chooses min(unique-vector dedupe, master timeline+bz2-compressed presence masks); full container+decode verify0\u9519",
+    "field": {
+      "container_MB": 29.636643,
+      "value_bz2_MB": 29.495087,
+      "time_sec_bytes": 103192,
+      "tags_bytes": 34401,
+      "rows_meta_bytes": 3150,
+      "compress_sec": 25.28,
+      "decompress_sec": 6.22
+    },
+    "bdg2017": {
+      "container_MB": 20.37189,
+      "value_bz2_MB": 20.266858,
+      "time_sec_bytes": 67428,
+      "tags_bytes": 33940,
+      "rows_meta_bytes": 3103,
+      "compress_sec": 17.86,
+      "decompress_sec": 2.83
+    },
+    "building_all": {
+      "container_MB": 0.326478,
+      "value_bz2_MB": 0.325641,
+      "time_sec_bytes": 430,
+      "tags_bytes": 90,
+      "rows_meta_bytes": 55
+    },
+    "all_five": {
+      "container_MB": 0.445738,
+      "value_bz2_MB": 0.261616,
+      "time_sec_bytes": 182197,
+      "tags_bytes": 31,
+      "rows_meta_bytes": 15
+    },
+    "room_jitter": {
+      "container_MB": 0.038126,
+      "value_bz2_MB": 0.027645,
+      "time_sec_bytes": 10211,
+      "tags_bytes": 140,
+      "rows_meta_bytes": 31
+    },
+    "buoy": {
+      "container_MB": 0.138203,
+      "value_bz2_MB": 0.112935,
+      "time_sec_bytes": 24624,
+      "tags_bytes": 68,
+      "rows_meta_bytes": 15
+    }
+  }
 }

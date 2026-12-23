@@ -188,7 +188,24 @@
       },
       "verified": "all values and timestamps 0 errors; tags/time/rows/header/CRC/directory included",
       "cpu": "field compress28.5s/decompress5.1s/build53.2s; BDG14.8/3.1/27.9s (Python prototype); not production",
-      "verdict": "first actual full container below current candidate on field/BDG/building/room/all-five; buoy fails; random access/CPU/WAL/recovery untested"
+      "verdict": "actual full container now below current candidate on all six tested real panels (buoy by only ~0.8KB); global value stream + adaptive time; values/times verified0 errors; CPU/random access/query/production untested",
+      "adaptive_time_full_container_MB": {
+        "field": 29.636643,
+        "bdg2017": 20.37189,
+        "building_all": 0.326478,
+        "all_five": 0.445738,
+        "room_jitter": 0.038126,
+        "buoy": 0.138203
+      },
+      "time_section_bytes": {
+        "field": 103192,
+        "bdg2017": 67428,
+        "building_all": 430,
+        "all_five": 182197,
+        "room_jitter": 10211,
+        "buoy": 24624
+      },
+      "next": "H5 complete container A/B; text+BWT query/random-access & CPU optimization; buoy binary/exponent value; all-five time block size"
     }
   }
 }

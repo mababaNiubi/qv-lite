@@ -467,7 +467,9 @@
         "ideal_rank_total_MB": 0.487,
         "huffman_table_total_MB": 0.524,
         "candidate_total_MB": 0.753,
-        "h5_fixed_q4_MB": 0.948
+        "h5_fixed_q4_MB": 0.948,
+        "direct_id_ideal_MB": 0.413,
+        "rank_delta_ideal_MB": 0.28
       },
       "all-five": {
         "rows": 268922,
@@ -478,7 +480,9 @@
         "ideal_rank_total_MB": 0.3,
         "huffman_table_total_MB": 0.307,
         "candidate_total_MB": 0.501,
-        "h5_fixed_q4_MB": 0.838
+        "h5_fixed_q4_MB": 0.838,
+        "direct_id_ideal_MB": 0.322,
+        "rank_delta_ideal_MB": 0.215
       },
       "room-jitter": {
         "rows": 151935,
@@ -489,7 +493,9 @@
         "ideal_rank_total_MB": 0.033,
         "huffman_table_total_MB": 0.043,
         "candidate_total_MB": 0.083,
-        "h5_fixed_q4_MB": 0.032
+        "h5_fixed_q4_MB": 0.032,
+        "direct_id_ideal_MB": 0.063,
+        "rank_delta_ideal_MB": 0.028
       },
       "buoy": {
         "rows": 219911,
@@ -500,7 +506,9 @@
         "ideal_rank_total_MB": 0.11,
         "huffman_table_total_MB": 0.115,
         "candidate_total_MB": 0.139,
-        "h5_fixed_q4_MB": 1.067
+        "h5_fixed_q4_MB": 1.067,
+        "direct_id_ideal_MB": 0.19,
+        "rank_delta_ideal_MB": 0.104
       },
       "field": {
         "rows": 20000000,
@@ -519,6 +527,7 @@
         "verdict": "raw palette too big; H5 19.45MB wins"
       }
     },
-    "verdict": "promising new non-decimal/symbolic axis on low-cardinality real sensors (building/all-five/buoy); value+codebook+table estimates beat current candidate total on building/all-five and come close on buoy; field/BDG fail due high cardinality -> need principled palette-vs-continuous selection/hybrid. Not yet an actual bitstream/container."
+    "verdict": "promising new non-decimal/symbolic axis on low-cardinality real sensors (building/all-five/buoy); value+codebook+table estimates beat current candidate total on building/all-five and come close on buoy; field/BDG fail due high cardinality -> need principled palette-vs-continuous selection/hybrid. Not yet an actual bitstream/container.",
+    "self_critique": "Essentially dictionary/palette coding plus ordinal rank deltas; codebook and per-series tables cost real bytes. Only low-cardinality sources work (field/BDG fail). Rank deltas improve over direct IDs by 30-46% ideal, so ordering helps, but this is not a universal/disruptive replacement; it is a candidate for discrete/low-cardinality sensors and hybrid palette+continuous-tail."
   }
 }

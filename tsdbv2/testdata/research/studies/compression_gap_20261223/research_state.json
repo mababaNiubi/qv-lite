@@ -247,6 +247,66 @@
         "building_3series_ms": 7.82
       },
       "verdict": "per-series streams beat global on field/BDG and enable series-level random access; all six containers below candidate; still Python sequential build/time query/production missing"
+    },
+    "v2_comparison": {
+      "note": "byte totals are actual final/link files (V2 baseline/cr2 candidate dirs) vs actual new text+BWT per-series container proto; CPU/timing not directly comparable (V2 is Go production overlay timings vs new Python prototype)",
+      "field_20m": {
+        "v2_baseline_bytes": 55113513,
+        "v2_baseline_MB": 55.114,
+        "v2_candidate_cr2_bytes": 36349250,
+        "v2_candidate_cr2_MB": 36.349,
+        "v2_candidate_cand2_bytes": 36227091,
+        "v2_cand2_MB": 36.227,
+        "vm_total_MB": 43.39,
+        "new_series_text_bwt_bytes": 27341843,
+        "new_series_text_bwt_MB": 27.342,
+        "new_vs_baseline_pct": -50.4,
+        "new_vs_candidate_cr2_pct": -24.8,
+        "new_B_per_point": 1.367,
+        "candidate_B_per_point": 1.817,
+        "baseline_B_per_point": 2.756,
+        "cpu_note": "new build parallel 26.9s + verify17.2s Python; sample 3-series query5.2ms; sequential build35.5s; V2 timings not same implementation"
+      },
+      "bdg_2017": {
+        "v2_baseline_bytes": 38230587,
+        "v2_baseline_MB": 38.231,
+        "v2_candidate_cr2_bytes": 24493886,
+        "v2_candidate_cr2_MB": 24.494,
+        "v2_candidate_cand2_bytes": 24426592,
+        "v2_cand2_MB": 24.427,
+        "vm_total_MB": 30.95,
+        "new_series_text_bwt_bytes": 18747626,
+        "new_series_text_bwt_MB": 18.748,
+        "new_vs_baseline_pct": -51.0,
+        "new_vs_candidate_cr2_pct": -23.4,
+        "new_B_per_point": 1.415,
+        "candidate_B_per_point": 1.848,
+        "baseline_B_per_point": 2.884,
+        "cpu_note": "new build parallel17.0s + verify11.5s Python; sample 3-series query3.3ms; sequential build21.8s"
+      },
+      "holdout_panels": {
+        "building_all": {
+          "v2_baseline_QVP_MB": 1.41,
+          "v2_candidate_MB": 0.753,
+          "new_container_MB": 0.340282
+        },
+        "all_five": {
+          "v2_baseline_QVP_MB": 0.536,
+          "v2_candidate_MB": 0.501,
+          "new_container_MB": 0.437057
+        },
+        "room_jitter": {
+          "v2_baseline_QVP_MB": 0.083,
+          "v2_candidate_MB": 0.083,
+          "new_container_MB": 0.038739
+        },
+        "buoy": {
+          "v2_baseline_QVP_MB": 0.139,
+          "v2_candidate_MB": 0.139,
+          "new_container_MB": 0.135738
+        }
+      },
+      "verdict": "actual new per-series text+BWT container beats V2 baseline by ~50% and V2 candidate by ~23-25% on field/BDG in total file bytes, with values/times verified0 errors; independent panels also below candidate; CPU/query/random-access/time/wal/production still need proper Go implementation and same-machine benchmark"
     }
   }
 }

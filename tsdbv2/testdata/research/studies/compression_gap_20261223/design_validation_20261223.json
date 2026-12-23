@@ -110,5 +110,20 @@
       "current_candidate_final_total_bytes": 24426572
     },
     "verdict": "large theoretical headroom (~21.2MB field /13.9MB BDG ideal residual+exception before time/meta) vs current final 36.3/24.4MB, but naive per-series static Huffman table overhead eats most of it (31.7/22.3MB values alone). Next gate is an adaptive/context arithmetic coder that learns distributions without per-series full tables; per-series ideal is not achievable by current byte+Zstd codecs."
+  },
+  "cross_series_pilot": {
+    "scope": "field panel, X=log1p(max(v,0)), missing filled 0, full 13,338 timestamps x 1,574 series; PCA variance and residual std vs temporal first-difference std; exploratory, not a lossless codec",
+    "top1_var_fraction": 0.3701,
+    "top10_var_fraction": 0.791,
+    "top50_var_fraction": 0.9213,
+    "temporal_diff_std": 0.256,
+    "temporal_median_abs": 0.0224,
+    "temporal_p99_abs": 0.7086,
+    "rank10_resid_std": 0.4843,
+    "rank50_resid_std": 0.2976,
+    "rank100_resid_std": 0.2343,
+    "rank100_median_abs": 0.0829,
+    "rank100_p99_abs": 0.7989,
+    "verdict": "strong low-rank shared structure, but standalone cross-series predictor is not better than temporal differencing (median/p99 worse); only a candidate auxiliary context after temporal prediction, not a replacement"
   }
 }

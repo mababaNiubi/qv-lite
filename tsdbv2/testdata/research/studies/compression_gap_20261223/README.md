@@ -328,3 +328,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 实测值→最短十进制文本→Zstd：field122MB文本→40.46MB；building-all0.620MB、all-five0.484、buoy0.327；token+Zstd building0.601/all-five0.442/buoy0.168。值域口径：building/all-five/room-jitter文本/token值域低于当前候选整库，但差于最佳值字典/二进制格点；field/BDG H5仍最优。
 - 综合方案：表示层（十进制/二进制固定点/指数尾数/仿射标定/值字典/原样）+结构层（时序/二维/模板）+后端层（自适应算术或Zstd/LZMA等通用压缩）；按完整总码长和真实容器选，不互斥。
+
+
+## 4t. 多步文本+BWT/bzip2 实测：简单两步追平复杂码
+
+- 最短十进制文本（series-major）-> bz2：field29.50MB（H528.73、当前候选整库36.35）、BDG20.27（H519.45、候选24.49）、building0.326（候选0.753/H50.948）、all-five0.262（0.501/0.838）、room0.028（0.083/0.032）、buoy0.113（0.139/1.067）；均value-only。
+- 相同文本 Zstd最好档: field35.59、building0.484、all-five0.398、room0.045、buoy0.255；bz2明显更强；series-major远好于time-major（除all-five）；token+bz2在buoy0.109最佳，但building/all-five/room不如文本+bz2。
+- 新候选：值->最短文本->BWT/bz2->时间/容器；需实际位流、容器、解压CPU、随机访问验证。保留H5、二进制固定点、二维/模板等方向。

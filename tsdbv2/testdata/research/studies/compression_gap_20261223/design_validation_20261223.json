@@ -580,5 +580,73 @@
       }
     },
     "verdict": "binary/fixed-point lattice is an independent value-domain axis: buoy all values exact at2^-28, building/all-five exceptions 8%/8% vs decimal 30%/42%; field/room-jitter decimal wins; actual arithmetic/table/exception bitstream not yet implemented"
+  },
+  "text_token_general_compressor_probe": {
+    "scope": "actual bytes: values serialized as canonical shortest decimal strings (newline-delimited, series-major) or fixed-width dictionary token IDs+codebook, then Zstd SpeedDefault; value-only (no time/headers/dirs); compare current candidate totals for scale only",
+    "field_20M": {
+      "shortest_text_raw_bytes": 122399662,
+      "text_zstd_bytes": 40462259,
+      "token_width": 4,
+      "token_stream_bytes": 80000000,
+      "token_zstd_bytes": 39961902,
+      "token_dict_bytes": 8515227,
+      "text_MB": 40.46,
+      "token_total_MB": 48.48,
+      "h5_dynamic_value_MB": 28.73,
+      "current_candidate_total_MB": 36.35,
+      "vm_total_MB": 43.39,
+      "baseline_total_MB": 55.11
+    },
+    "bdg2017": {
+      "shortest_text_raw_bytes": 83585698,
+      "text_zstd_bytes": 27530090,
+      "token_width": 4,
+      "token_stream_bytes": 53020024,
+      "token_zstd_bytes": 26809863,
+      "token_dict_bytes": 7297017,
+      "text_MB": 27.53,
+      "token_total_MB": 34.11,
+      "h5_dynamic_value_MB": 19.45,
+      "current_candidate_total_MB": 24.49,
+      "vm_total_MB": 30.95,
+      "baseline_total_MB": 38.23
+    },
+    "building_all": {
+      "text_zstd_bytes": 620127,
+      "token_zstd_bytes": 393825,
+      "token_dict_bytes": 207392,
+      "text_MB": 0.62,
+      "token_total_MB": 0.601,
+      "current_candidate_total_MB": 0.753,
+      "h5_q4_value_MB": 0.948
+    },
+    "all_five": {
+      "text_zstd_bytes": 483618,
+      "token_zstd_bytes": 358007,
+      "token_dict_bytes": 84340,
+      "text_MB": 0.484,
+      "token_total_MB": 0.442,
+      "current_candidate_total_MB": 0.501,
+      "h5_q4_value_MB": 0.838
+    },
+    "room_jitter": {
+      "text_zstd_bytes": 55858,
+      "token_zstd_bytes": 44880,
+      "token_dict_bytes": 5704,
+      "text_MB": 0.056,
+      "token_total_MB": 0.051,
+      "current_candidate_total_MB": 0.083,
+      "h5_q4_value_MB": 0.032
+    },
+    "buoy": {
+      "text_zstd_bytes": 326999,
+      "token_zstd_bytes": 162214,
+      "token_dict_bytes": 5873,
+      "text_MB": 0.327,
+      "token_total_MB": 0.168,
+      "current_candidate_total_MB": 0.139,
+      "h5_q4_value_MB": 1.067
+    },
+    "verdict": "multi-stage serialization + general compressor is real and sometimes useful: shortest-decimal text+Zstd beats current candidate value-only on building-all/all-five/room-jitter and beats baseline/VM-total levels on field/BDG; H5 still much better on field/BDG; text/token never beats H5/best on buoy except token close? token0.168>0.139. Must test ordering, separators, token alphabets, stronger compressors (LZMA/Zstd high), cross-time-major layout; value-only caveat."
   }
 }

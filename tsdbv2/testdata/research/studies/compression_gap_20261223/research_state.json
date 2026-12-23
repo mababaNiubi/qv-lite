@@ -546,6 +546,134 @@
         "building/room slight loss vs global-only (13.7KB/0.5KB) but both far below V2 candidate; can refine grouping target by text size if needed; parking T512 gave +564B so T2048 chosen."
       ],
       "verdict": "single length-granularity rule gets near-best of both layouts on all 11 diverse panels; no dataset-family selector; next build hybrid container and query/CPU comparison vs V2."
+    },
+    "hybrid_container": {
+      "note": "actual hybrid full containers (T=2048 rows: long series own bz2 stream, short series shared stream; shortest decimal text; adaptive time skeleton; tags/rows/index/header/CRC/dirs) with full value/time verification0 errors; V2 totals actual holdout full files (QVP+SERIES+MANIFEST, no WAL); field/BDG actual cr2 dirs. CPU Python prototype not directly comparable to V2 Go.",
+      "panels": {
+        "field_20m": {
+          "rows": 20000000,
+          "v2_baseline": 55113513,
+          "v2_candidate": 36349250,
+          "hybrid_container": 27338630,
+          "hybrid_value": 27186920,
+          "hybrid_vs_baseline_pct": -50.4,
+          "hybrid_vs_candidate_pct": -24.8,
+          "hybrid_B_per_point": 1.367,
+          "candidate_B_per_point": 1.817
+        },
+        "bdg_2017": {
+          "rows": 13255006,
+          "v2_baseline": 38230587,
+          "v2_candidate": 24493886,
+          "hybrid_container": 18745593,
+          "hybrid_value": 18631101,
+          "hybrid_vs_baseline_pct": -51.0,
+          "hybrid_vs_candidate_pct": -23.5,
+          "hybrid_B_per_point": 1.414,
+          "candidate_B_per_point": 1.848
+        },
+        "building-all": {
+          "rows": 355230,
+          "v2_baseline": 1411116,
+          "v2_candidate": 753473,
+          "hybrid_container": 340272,
+          "hybrid_value": 339304,
+          "hybrid_vs_baseline_pct": -75.9,
+          "hybrid_vs_candidate_pct": -54.8,
+          "hybrid_B_per_point": 0.958,
+          "candidate_B_per_point": 2.121
+        },
+        "all-five": {
+          "rows": 268922,
+          "v2_baseline": 536390,
+          "v2_candidate": 501202,
+          "hybrid_container": 437060,
+          "hybrid_value": 252876,
+          "hybrid_vs_baseline_pct": -18.5,
+          "hybrid_vs_candidate_pct": -12.8,
+          "hybrid_B_per_point": 1.625,
+          "candidate_B_per_point": 1.864
+        },
+        "room-jitter": {
+          "rows": 151935,
+          "v2_baseline": 83520,
+          "v2_candidate": 83520,
+          "hybrid_container": 38732,
+          "hybrid_value": 28147,
+          "hybrid_vs_baseline_pct": -53.6,
+          "hybrid_vs_candidate_pct": -53.6,
+          "hybrid_B_per_point": 0.255,
+          "candidate_B_per_point": 0.55
+        },
+        "buoy": {
+          "rows": 219911,
+          "v2_baseline": 139268,
+          "v2_candidate": 139268,
+          "hybrid_container": 135741,
+          "hybrid_value": 110412,
+          "hybrid_vs_baseline_pct": -2.5,
+          "hybrid_vs_candidate_pct": -2.5,
+          "hybrid_B_per_point": 0.617,
+          "candidate_B_per_point": 0.633
+        },
+        "hourly-strict": {
+          "rows": 247632,
+          "v2_baseline": 637364,
+          "v2_candidate": 500405,
+          "hybrid_container": 468435,
+          "hybrid_value": 428719,
+          "hybrid_vs_baseline_pct": -26.5,
+          "hybrid_vs_candidate_pct": -6.4,
+          "hybrid_B_per_point": 1.892,
+          "candidate_B_per_point": 2.021
+        },
+        "hourly-mixed": {
+          "rows": 254658,
+          "v2_baseline": 660539,
+          "v2_candidate": 507403,
+          "hybrid_container": 488122,
+          "hybrid_value": 446693,
+          "hybrid_vs_baseline_pct": -26.1,
+          "hybrid_vs_candidate_pct": -3.8,
+          "hybrid_B_per_point": 1.917,
+          "candidate_B_per_point": 1.992
+        },
+        "daily-gaps": {
+          "rows": 264233,
+          "v2_baseline": 441688,
+          "v2_candidate": 441688,
+          "hybrid_container": 315936,
+          "hybrid_value": 245913,
+          "hybrid_vs_baseline_pct": -28.5,
+          "hybrid_vs_candidate_pct": -28.5,
+          "hybrid_B_per_point": 1.196,
+          "candidate_B_per_point": 1.672
+        },
+        "parking": {
+          "rows": 240693,
+          "v2_baseline": 1229365,
+          "v2_candidate": 1229365,
+          "hybrid_container": 535634,
+          "hybrid_value": 6259,
+          "hybrid_vs_baseline_pct": -56.4,
+          "hybrid_vs_candidate_pct": -56.4,
+          "hybrid_B_per_point": 2.225,
+          "candidate_B_per_point": 5.108
+        },
+        "ghcn-2024-01": {
+          "rows": 372938,
+          "v2_baseline": 844079,
+          "v2_candidate": 844079,
+          "hybrid_container": 578242,
+          "hybrid_value": 350872,
+          "hybrid_vs_baseline_pct": -31.5,
+          "hybrid_vs_candidate_pct": -31.5,
+          "hybrid_B_per_point": 1.551,
+          "candidate_B_per_point": 2.263
+        }
+      },
+      "verdict": "actual hybrid container beats V2 candidate full library on all 11 diverse panels: field27.339 vs36.349(-24.8%), BDG18.746 vs24.494(-23.5%), building0.340 vs0.753, all-five0.437 vs0.501, room0.0387 vs0.0835, buoy0.1357 vs0.1393, hourly-strict0.468 vs0.500, hourly-mixed0.488 vs0.507, daily0.316 vs0.442, parking0.536 vs1.229, ghcn0.578 vs0.844. Winner combines long-series per-series BWT with short-series shared BWT; no dataset-family codec selector.",
+      "timings": "field hybrid build45.6s + verify21.9s (Python, 8 workers; variable load); BDG29.6+16.7s; small panels seconds; sample query values only: field long+short 30KB/4.4ms, BDG24.6KB/6.6ms; short-group queries decompress shared stream (hourly ~80ms, ghcn ~92ms)."
     }
   }
 }

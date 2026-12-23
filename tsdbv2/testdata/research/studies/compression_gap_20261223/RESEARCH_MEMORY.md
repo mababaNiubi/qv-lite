@@ -157,3 +157,10 @@
 - 规则：序列点数≥2048单流，其余短序列共享一流；同一文本+BWT。
 - T2048值字节：field27.187、BDG18.631（恢复per-series最优）；hourly-strict428,719/hourly-mixed446,693/daily245,913/parking6,259/ghcn350,872（恢复global）；building339,304/room28,147（略高但远低候选）；11面板估算完整容器均低于V2候选（field~27.34/36.35,BDG~18.75/24.49）。
 - hybrid容器未实际写；下一步写容器+查询/CPU同口径V2；不按源选择codec。
+
+
+## 15. 最新：T2048 hybrid实际完整容器
+
+- `text_bwt_hybrid_container.py`：长≥2048点独立bz2流，短序列共享流；自适应时间骨架+索引+tags/行/头/CRC/目录；逐值/时间0错。
+- 实际容器：field27.339/BDG18.746（V2候选36.349/24.494，−24.8/−23.5%；基线55.114/38.231，−50.4/−51.0%）；building0.340、all-five0.437、room0.0387、buoy0.1357、hourly-strict0.4684、hourly-mixed0.4881、daily0.3159、parking0.5356、ghcn0.5782；**全部11面板低于V2候选整库**。
+- 这是实际容器字节对照；CPU仍Python原型（field构建45.6s/验证21.9s等），short组查询解压共享流80-92ms；未做WAL/恢复/FS/P99/Go同机对照；下一步。

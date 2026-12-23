@@ -1,0 +1,38 @@
+{
+  "path": "bin/audit/write-pprof-20m-139d581/field-20m.bin",
+  "nrows": 20000000,
+  "ntags": 1574,
+  "nblocks": 18,
+  "threshold": 2048,
+  "long_streams": 1569,
+  "short_groups": 1,
+  "container_bytes": 27338630,
+  "container_MB": 27.33863,
+  "value_bz2_bytes": 27186920,
+  "value_raw_bytes": 129995518,
+  "time_section_bytes": 103192,
+  "tags_bytes": 34401,
+  "rows_meta_bytes": 3150,
+  "values_metadata_index_bytes": 10130,
+  "time_dir_bytes": 369,
+  "build_wall_sec": 45.56,
+  "workers": 8,
+  "verify_ok": true,
+  "verified_values": 20000000,
+  "verified_times": 20000000,
+  "sample_query": [
+    {
+      "kind": "long",
+      "sid": 788,
+      "compressed_bytes": 22373
+    },
+    {
+      "kind": "short",
+      "sid": 393,
+      "compressed_bytes": 8125
+    }
+  ],
+  "sample_query_ms": 4.4,
+  "sample_query_compressed_bytes": 30498,
+  "verify_wall_sec": 21.93
+}

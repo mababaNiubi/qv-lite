@@ -382,3 +382,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - T2048值流：field27.187/BDG18.631MB（恢复per-series收益；global为29.495/20.267），hourly-strict428,719/hourly-mixed446,693/daily245,913/parking6,259/ghcn350,872（恢复global）；building339,304/room28,147（略高于global，但远低候选）。
 - 11面板估算完整容器均低于V2候选整库；这是同一流水线的流粒度参数，不是数据集族选择器。hybrid容器尚未实际写；下一步。
+
+
+## 4ab. T2048 hybrid实际完整容器：11面板全部低于V2候选
+
+- 实际写/解码0错：field27.339/BDG18.746（V2候选36.349/24.494，−24.8/−23.5%）、building0.340/all-five0.437/room0.0387/buoy0.1357/hourly-strict0.4684/hourly-mixed0.4881/daily0.3159/parking0.5356/ghcn0.5782，全部低于V2候选全库。
+- 同一条最短文本→BWT流水线，流粒度按序列长度≥2048分；不按源选codec；值/时间0错。
+- CPU Python field45.6s+验证21.9s等，仍非生产；short组查询解压整个共享流（80-92ms）；下一步同机Go+V2查询/范围/P99/WAL。

@@ -297,3 +297,10 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 - room-jitter（0%例外）：值域32,371B，当前QVP82,987B，正。
 - building-all：30%例外，值域948,133B > 候选整库752,943B；all-five 41.7%例外，838,209 > 500,698；buoy 80.7%例外，1,067,220 vs 138,859，均负。
 - 结论：H5固定q4严重依赖电表类十进制数据；必须先做逐序列/块值域选择（十进制p、二进制位域、原始），否则不能外推。当前仅field/BDG/room-jitter等十进制源可用；生产不动。
+
+
+## 4o. 对比差分+simple8b与Gorilla：H5在十进制源赢，但选择器不是银弹
+
+- field：S8B固定p4 46.65、按序列选p 33.97、Gorilla117、selector oracle33.73、H5 28.73MB；
+- BDG：30.63/22.36/75.35/22.20/19.45MB；room-jitter H5 0.032 vs S8B0.055。
+- buoy：Gorilla0.614 vs S8B1.083 vs H5固定p4 1.067，但仍远差当前V2 0.139；all-five selector0.605差于当前0.501。结论：选择器只有在候选强且全时才成立，需H5 per-series p和强位域候选，不能想当然。

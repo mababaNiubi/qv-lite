@@ -396,5 +396,62 @@
       "verdict": "value 7.7x current total; 81% exceptions; needs binary/bit-domain (and float32/frameTicks-type handling)"
     },
     "verdict": "H5 dynamic coder is strongly domain-dependent; fixed q4 is overfit to hourly electricity. Must add full-data scale/domain selection (decimal p vs binary bits vs raw) before any generality claim; current independent holdout shows negative on mixed/arbitrary sources."
+  },
+  "codec_baselines_compare": {
+    "scope": "value-only actual byte counts (incl per-series metadata/exceptions for S8B, bit length for Gorilla; H5 dynamic totals include side dict/freq); no time/block container; p=0..8 per-series oracle for delta+simple8b; selectorOracle=min(S8B-best, Gorilla) per series; H5 fixed q4",
+    "field": {
+      "fixed_p4_delta_s8b_MB": 46.646,
+      "best_p_delta_s8b_MB": 33.969,
+      "gorilla_MB": 117.028,
+      "selector_oracle_MB": 33.731,
+      "h5_dynamic_MB": 28.73,
+      "candidate_total_MB": 36.35
+    },
+    "bdg2017": {
+      "fixed_p4_delta_s8b_MB": 30.633,
+      "best_p_delta_s8b_MB": 22.363,
+      "gorilla_MB": 75.35,
+      "selector_oracle_MB": 22.201,
+      "h5_dynamic_MB": 19.451,
+      "candidate_total_MB": 24.49
+    },
+    "building_all": {
+      "fixed_p4_delta_s8b_MB": 1.22,
+      "best_p_delta_s8b_MB": 1.117,
+      "gorilla_MB": 1.64,
+      "selector_oracle_MB": 1.117,
+      "h5_fixed_q4_MB": 0.948,
+      "candidate_total_MB": 0.753
+    },
+    "all_five": {
+      "fixed_p4_delta_s8b_MB": 1.134,
+      "best_p_delta_s8b_MB": 0.951,
+      "gorilla_MB": 1.339,
+      "selector_oracle_MB": 0.605,
+      "h5_fixed_q4_MB": 0.838,
+      "candidate_total_MB": 0.501
+    },
+    "room_jitter": {
+      "fixed_p4_delta_s8b_MB": 0.151,
+      "best_p_delta_s8b_MB": 0.055,
+      "gorilla_MB": 0.269,
+      "selector_oracle_MB": 0.055,
+      "h5_fixed_q4_MB": 0.032,
+      "candidate_total_MB": 0.083
+    },
+    "buoy": {
+      "fixed_p4_delta_s8b_MB": 1.345,
+      "best_p_delta_s8b_MB": 1.083,
+      "gorilla_MB": 0.614,
+      "selector_oracle_MB": 0.614,
+      "h5_fixed_q4_MB": 1.067,
+      "candidate_total_MB": 0.139
+    },
+    "findings": [
+      "H5 beats delta+s8b best-p by ~15%/13% on field/BDG and beats Gorilla strongly on decimal sources",
+      "fixed p4 delta+s8b is much worse than per-series p selection (46.6->34.0 field,30.6->22.4 BDG), so selection matters",
+      "on arbitrary/float32 sources buoy/all-five selector of S8B/Gorilla still far worse than current V2 candidate; H5 fixed decimal fails; need better bit-domain and include existing V2 modes",
+      "no selector of only these codecs beats current V2 on all holdouts; selector is not a magic bullet"
+    ]
   }
 }

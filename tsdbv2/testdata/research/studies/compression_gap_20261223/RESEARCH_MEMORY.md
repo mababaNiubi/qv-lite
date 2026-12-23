@@ -207,3 +207,10 @@
 - 十进制整数差分文本+BWT：field值27.187→25.653、BDG18.630→17.406、hourly−17%；building/allfive/buoy例外爆炸变差。
 - 二进制差分文本buoy0.132>0.113；building/allfive部分行有信号但跳过宽指数系列，不能算；指数+尾数朴素估计building/allfive/hourly略好、buoy/room/parking/ghcn差，切换点开销大。
 - 下一步补全每序列尺度选择/指数分段，完整总账需比text基线低≥10%才做Go码流。
+
+
+## 23. 数据变性普查结论（第二轮）
+
+- 二进制固定点+差分文本全量（补宽指数）：building0.508、all-five0.335、buoy0.132、hourly0.801、ghcn0.829、room0.114、parking0.010，全部差于原文本（building0.326/allfive0.262/buoy0.113/hourly0.429/ghcn0.351...）；之前部分行好数据是假信号。
+- field条件熵：pooled uncond29.11→prev2Bucket24.54MB（−15.7%）；per-series20.74→11.59（过拟合）；24.54 vs delta text25.65仅低1.1MB、未计表/模型，不能宣布。
+- 当前实际值域提升=十进制整数差分文本+BWT：field−5.6%、BDG−6.6%、hourly−17%；未入容器。达到≥10%只能：①做完整十进制差分容器（约5–6%整库）；②真正上下文概率编码原型（实测能否拿条件熵余量；拿不到就停）。

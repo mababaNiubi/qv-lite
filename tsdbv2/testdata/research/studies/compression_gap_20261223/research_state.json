@@ -1393,7 +1393,96 @@
           "verdict": "partial rows only; skipped series need per-exponent/binary handling"
         }
       },
-      "next": "complete the census with per-series scale selection and exponent-aware decomposition; pick a representation whose total code (params+exceptions+residual) beats text value by >=10% before building codec; do not claim partial/skipped rows."
+      "next": "complete the census with per-series scale selection and exponent-aware decomposition; pick a representation whose total code (params+exceptions+residual) beats text value by >=10% before building codec; do not claim partial/skipped rows.",
+      "binary_fixedpoint_delta_full": {
+        "note": "full all-series capped binary fixed-point q=round(v*2^s), s=min(max_min_s, cap to keep int64), text=first q + signed diffs, exceptions exact side; bz2 global; compare text baseline value bz2",
+        "building-all": {
+          "exceptions": 29291,
+          "side_bytes": 58842,
+          "delta_text_global_bz2_MB": 0.449,
+          "delta_plus_side_MB": 0.508,
+          "text_value_global_MB": 0.325641,
+          "verdict": "worse"
+        },
+        "all-five": {
+          "exceptions": 20900,
+          "side_bytes": 41933,
+          "delta_plus_side_MB": 0.335,
+          "text_value_MB": 0.261616,
+          "verdict": "worse"
+        },
+        "buoy": {
+          "exceptions": 0,
+          "side_bytes": 5,
+          "delta_plus_side_MB": 0.132,
+          "text_value_MB": 0.112935,
+          "verdict": "worse despite exact2^-28"
+        },
+        "room-jitter": {
+          "exceptions": 39400,
+          "side_bytes": 78823,
+          "delta_plus_side_MB": 0.114,
+          "text_value_MB": 0.027645,
+          "verdict": "worse"
+        },
+        "hourly-strict": {
+          "exceptions": 63066,
+          "delta_plus_side_MB": 0.801,
+          "text_value_MB": 0.428719,
+          "verdict": "worse"
+        },
+        "ghcn-2024-01": {
+          "exceptions": 174544,
+          "delta_plus_side_MB": 0.829,
+          "text_value_MB": 0.350872,
+          "verdict": "worse"
+        },
+        "parking": {
+          "exceptions": 0,
+          "delta_plus_side_MB": 0.01,
+          "text_value_MB": 0.006259,
+          "verdict": "slightly worse"
+        },
+        "verdict": "when wide-exponent series are properly included (capped s), binary fixed-point delta text loses to raw decimal text on every tested non-decimal panel; earlier partial-row gain was selection artifact."
+      },
+      "conditional_entropy_field": {
+        "note": "empirical 0-order entropy of q4 residual d conditioned on causal temporal contexts; pooled and per-series; no model/table cost counted",
+        "pooled_uncond_MB": 29.11,
+        "pooled": {
+          "prev_zero_bucket": {
+            "MB": 26.64,
+            "reduction_pct": 8.5
+          },
+          "prev_bucket": {
+            "MB": 24.54,
+            "reduction_pct": 15.7
+          },
+          "hour_bucket": {
+            "MB": 26.2,
+            "reduction_pct": 10.0
+          }
+        },
+        "per_series_uncond_MB": 20.74,
+        "per_series": {
+          "prevZero": {
+            "MB": 20.35,
+            "reduction_pct": 1.9
+          },
+          "prevBucket": {
+            "MB": 16.91,
+            "reduction_pct": 18.5
+          },
+          "prev2Bucket": {
+            "MB": 11.59,
+            "reduction_pct": 44.1
+          },
+          "hour_bucket": {
+            "MB": 14.97,
+            "reduction_pct": 27.8
+          }
+        },
+        "verdict": "context entropy has real signal, but pooled conditional best24.54MB is only 1.1MB below delta-text25.65 before table/model; per-series values are optimistic due context overfit. No actual context coder/table cost yet; not a proven >=10% win."
+      }
     }
   }
 }

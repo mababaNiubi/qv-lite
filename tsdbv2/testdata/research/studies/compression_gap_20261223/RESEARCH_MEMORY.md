@@ -301,3 +301,8 @@
 ## 39. 进制→tree/DAG/graph预检负
 
 - field decimal trie nodes2.64M/shared79.1%，但叶H0 38.99MB、转移边11.3M、边序H51.96/边表58.33，文本27.19；building叶0.50/边0.62 vs0.326；room0.11 vs0.028、buoy0.23 vs0.113。前缀共享有，路径/边流爆炸；停。
+
+
+## 40. 时序感知树第一测负
+
+- 上一字符串lcp+后缀粗估：building dec1.13MB vs0.326、room0.19 vs0.028、buoy1.14 vs0.113、hourly0.66 vs0.425；叶级路径delta不够。下一步：trie前缀深度状态图+条件后缀，不是叶ID/字符串delta。

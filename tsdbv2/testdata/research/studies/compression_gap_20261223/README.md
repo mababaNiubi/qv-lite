@@ -517,3 +517,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4az. 进制→trie→DAG/分支节点图预检：路径流爆炸
 
 - field decimal trie nodes2.64M、共享79.1%，但叶ID H0 38.99MB、转移图边11.3M→边序H0 51.96MB/边表58MB，文本值27.19；building叶0.50/边0.62 vs0.326；room0.11 vs0.028；buoy0.23 vs0.113。前缀共享真，路径/边流太大；不成立，停。
+
+
+## 4ba. 时序感知树/图第一测：字符串前缀差负，需高层状态图
+
+- hex/dec上一字符串lcp+后缀粗估：building dec1.13MB vs文本0.326、room0.19 vs0.028、buoy1.14 vs0.113、hourly0.66 vs0.425；简单叶级路径delta不够。下一步才试“前缀状态节点游走+条件后缀”。

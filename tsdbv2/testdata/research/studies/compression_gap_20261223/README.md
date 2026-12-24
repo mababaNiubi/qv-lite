@@ -543,3 +543,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - building actual322,932B，decode逐位0错；vs hybrid文本值339,304B（−4.8%）、raw global文本325,641B（−0.8%）；当前文本容器340,326B≈−4.8%；首个非V2/非文本/带时序条件算术码正结果（仅building）。
 - room actual46,840B vs文本值28,147B→输；field估计≈27.19MB平/输未实跑。通用性未成立，继续优化/测更多面板，不生产。
+
+
+## 4bf. CDVF算术码实际扩到10面板：3赢6输1未跑
+
+- 实际赢：building−4.8%(322,932 vs339,304)、hourly-strict−11.1%(377,468 vs424,607)、hourly-mixed−11.0%(392,759 vs441,422)；近似同meta整库约−4.8%/−10.1%/−10.1%。全部decode0错。
+- 输：room+66%、buoy2.4x、parking、ghcn+7.3%、all-five+58%、daily+10.6%；field估计平/输未跑，BDG未知。首个非V2多面板真实小赢但非通用。

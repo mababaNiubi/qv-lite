@@ -25,5 +25,98 @@
   "field": {
     "actual": "not run (20M Python too slow); estimate digit D_kt23.19 + exp0.56 + L3.44 =27.19MB vs text value27.187 before sign/L model >= tie/worse; no claimed win"
   },
-  "verdict": "Strong conditional CDVF arithmetic prototype is verifiable and on building actually beats the current text value baseline modestly (-4.8% vs hybrid value; -0.8% vs raw global text); on room it loses (46.8KB vs28.1KB); field estimate ties/loses. So it is not a general improvement yet, but it is a real lossless non-V2 representation/coder result worth refining (model context/headers) and testing more panels; do not claim production."
+  "verdict": "Strong conditional CDVF arithmetic prototype is verifiable and on building actually beats the current text value baseline modestly (-4.8% vs hybrid value; -0.8% vs raw global text); on room it loses (46.8KB vs28.1KB); field estimate ties/loses. So it is not a general improvement yet, but it is a real lossless non-V2 representation/coder result worth refining (model context/headers) and testing more panels; do not claim production.",
+  "all_panels_actual": {
+    "building-all": {
+      "rows": 355230,
+      "cdvf_bytes": 322932,
+      "decode_verified": true,
+      "text_value_bytes": 339304,
+      "text_container_bytes": 340326,
+      "delta_vs_value_pct": -4.8,
+      "approx_total_with_same_meta_bytes": 323954,
+      "approx_total_pct": -4.8,
+      "v2_candidate_total_bytes": 753473
+    },
+    "hourly-strict": {
+      "rows": 247632,
+      "cdvf_bytes": 377468,
+      "decode_verified": true,
+      "text_value_bytes": 424607,
+      "text_container_bytes": 464524,
+      "delta_vs_value_pct": -11.1,
+      "approx_total_with_same_meta_bytes": 417385,
+      "approx_total_pct": -10.1,
+      "v2_candidate_total_bytes": 500405
+    },
+    "hourly-mixed": {
+      "rows": 254658,
+      "cdvf_bytes": 392759,
+      "decode_verified": true,
+      "text_value_bytes": 441422,
+      "text_container_bytes": 483054,
+      "delta_vs_value_pct": -11.0,
+      "approx_total_with_same_meta_bytes": 434391,
+      "approx_total_pct": -10.1,
+      "v2_candidate_total_bytes": 507403
+    },
+    "room-jitter": {
+      "rows": 151935,
+      "cdvf_bytes": 46840,
+      "decode_verified": true,
+      "text_value_bytes": 28147,
+      "text_container_bytes": 38777,
+      "verdict": "worse +66% vs value"
+    },
+    "buoy": {
+      "rows": 219911,
+      "cdvf_bytes": 265614,
+      "decode_verified": true,
+      "text_value_bytes": 110412,
+      "text_container_bytes": 135756,
+      "verdict": "worse 2.4x"
+    },
+    "parking": {
+      "rows": 240693,
+      "cdvf_bytes": 34235,
+      "decode_verified": true,
+      "text_value_bytes": 9592,
+      "text_container_bytes": 539406,
+      "verdict": "worse vs value; time dominates"
+    },
+    "ghcn-2024-01": {
+      "rows": 372938,
+      "cdvf_bytes": 401601,
+      "decode_verified": true,
+      "text_value_bytes": 374174,
+      "text_container_bytes": 602994,
+      "verdict": "worse +7.3% vs value"
+    },
+    "all-five": {
+      "rows": 268922,
+      "cdvf_bytes": 400457,
+      "decode_verified": true,
+      "text_value_bytes": 252876,
+      "text_container_bytes": 437075,
+      "verdict": "worse +58%"
+    },
+    "daily-gaps": {
+      "rows": 264233,
+      "cdvf_bytes": 273828,
+      "decode_verified": true,
+      "text_value_bytes": 247644,
+      "text_container_bytes": 318044,
+      "verdict": "worse +10.6%"
+    },
+    "field": {
+      "actual": "not run (Python20M too slow)",
+      "estimate_total_MB": "~27.19+sign/Lmodel/header \u2248 tie/worse vs text value27.187",
+      "verdict": "likely no win"
+    },
+    "bdg": {
+      "actual": "not run",
+      "verdict": "unknown"
+    }
+  },
+  "summary": "CDVF strong-conditional arithmetic prototype (verified decode0\u9519) yields actual value-level wins on 3 of 10 tested panels: building-all -4.8% vs hybrid text value (~-4.8% total), hourly-strict -11.1% (~-10.1% total), hourly-mixed -11.0% (~-10.1% total); loses room(+66%), buoy(2.4x), parking, ghcn(+7.3%), all-five(+58%), daily-gaps(+10.6%). field estimated tie/worse; BDG unknown. Positive panels are dense/synchronized short-T or many-series; not universal. First non-V2 actual lossless result with multiple positive panels; margins modest (5-11%). Next: Go implementation for field/BDG actual speed, model reduction/context optimization, full container incl time/tags, performance."
 }

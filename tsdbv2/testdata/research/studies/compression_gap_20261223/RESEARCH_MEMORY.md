@@ -326,3 +326,9 @@
 ## 44. CDVF强条件算术原型：building实赢、room输
 
 - 真算术码：sign/L(prev)/exp(prev)/digit D上下文+KT α.5；building322,932B decode0错 vs current hybrid值339,304（−4.8%）/raw global325,641（−0.8%）/文本容器340,326（约−4.8%）；V2候选753k。room46,840 vs28,147→输；field估计27.19平/输未实跑。首个非V2真实小赢，但非通用，继续。
+
+
+## 45. CDVF算术实际扩10面板：3赢6输1未跑
+
+- building322,932 vs339,304(−4.8%)；hourly-strict377,468 vs424,607(−11.1%)；hourly-mixed392,759 vs441,422(−11.0%)；全部decode0错；近似同meta整库−4.8%/−10.1%/−10.1%。
+- 输：room+66%、buoy2.4x、parking、ghcn+7.3%、allfive+58%、daily+10.6%；field未实跑估计平/输；BDG未知。首个非V2多面板真实小赢但非通用；下一步Go加速field/BDG+模型成本。

@@ -1388,3 +1388,29 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
 - 6/10实际输（room、buoy、parking、ghcn、all-five、daily-gaps）；field估计平/输，BDG未知。
 - 正面板共同：同步/密集、测线多且短或规则小时；CDVF的条件有效数字+时间上下文模型能吃到规律。不代表通用；这是**非V2/非文本/非XOR的新表示首个多面板真实可逆收益**，幅度5–11%级。
 - 下一步：用Go加速实现field/BDG实际（Python20M太慢）；压缩上下文/模型成本（building digit contexts162,541/hourly 331k等），进一步改进正面板、减少负面板损失；最后接全容器/性能/WAL。
+
+
+---
+
+## 53. Go实现CDVF强条件算术码：全11面板实跑，6赢5输，field/BDG/hourly也赢
+
+把Python原型写成独立Go算术码（`go_cdvf/`，不依赖cgo），全11面板逐位decode0错。**Go实现比之前Python原型显著更高效**（如building300,998 vs Python322,932；hourly-strict328,977 vs377,468；parking4,644 vs34,235；field/BDG Python未实跑）；Go独立decode验证通过，以Go为准；Python编码器实现差异待清理。
+
+| 面板 | CDVF Go bytes | 文本值bytes | vs值 | 文本总bytes | 同meta近似总 | vs总 |
+|---|---:|---:|---:|---:|---:|---:|
+| field |**26,530,843**|27,186,920|**−2.41%**|27,343,340|26,687,263|**−2.40%**|
+| BDG |**18,032,113**|18,631,101|**−3.21%**|18,750,198|18,151,210|**−3.19%**|
+| building-all |**300,998**|339,304|**−11.29%**|340,326|302,020|**−11.26%**|
+| hourly-strict |**328,977**|424,607|**−22.52%**|464,524|368,894|**−20.59%**|
+| hourly-mixed |**343,902**|441,422|**−22.09%**|483,054|385,534|**−20.19%**|
+| parking |**4,644**|9,592|**−51.58%**|539,406|534,458|−0.92%（time主导）|
+| ghcn |399,315|374,174|+6.72%|602,994|628,135|+4.17%|
+| all-five |389,018|252,876|+53.84%|437,075|573,217|+31.15%|
+| daily-gaps |272,275|247,644|+9.95%|318,044|342,675|+7.74%|
+| room-jitter |32,020|28,147|+13.76%|38,777|42,650|+9.99%|
+| buoy |250,691|110,412|+127%|135,756|276,035|+103%|
+
+- **6赢5输**：field、BDG、building、hourly-strict、hourly-mixed、parking(值赢/总持平)赢；负：ghcn、all-five、daily、room、buoy。
+- 这是首次真实、可逆、Go完整算术码、在**field/BDG两个大源也赢**、并覆盖多个面板的非V2/非文本/非XOR/非q方案；不是通用（5面板输，部分差很大）。
+- 性能：Go encode field27.3s、BDG18.8s（文本Go build13.6/8.4s）；building/hourly0.3s；decode field28s/BDG21s；totally not production；模型digit contexts field2.62M/BDG2.39M；header counts+exp small。full container time/tags/index/CRC未接入；approx只加同metadata估算。
+- 下一步：接入完整容器/时间/索引；优化模型/上下文与速度（尤其field/BDG27s）；查Go与Python差异；探索negative panel/适用条件和止损。

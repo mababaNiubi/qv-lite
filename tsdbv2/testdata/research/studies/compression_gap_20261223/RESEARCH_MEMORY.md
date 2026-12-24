@@ -332,3 +332,9 @@
 
 - building322,932 vs339,304(−4.8%)；hourly-strict377,468 vs424,607(−11.1%)；hourly-mixed392,759 vs441,422(−11.0%)；全部decode0错；近似同meta整库−4.8%/−10.1%/−10.1%。
 - 输：room+66%、buoy2.4x、parking、ghcn+7.3%、allfive+58%、daily+10.6%；field未实跑估计平/输；BDG未知。首个非V2多面板真实小赢但非通用；下一步Go加速field/BDG+模型成本。
+
+
+## 46. Go CDVF强条件算术码全11面板：6赢5输，field/BDG/hourly/building真实赢
+
+- Go原型（study/go_cdvf）全部decode0错：field26,530,843 vs27,186,920（−2.41%，总−2.40%）；BDG18,032,113 vs18,631,101（−3.21%，总−3.19%）；building300,998 vs339,304（−11.29%）；hourly-strict328,977 vs424,607（−22.52%）；hourly-mixed343,902 vs441,422（−22.09%）；parking4,644 vs9,592（−51.6%值/总−0.9%）。
+- 输：ghcn+6.7%、allfive+53.8%、daily+10%、room+13.8%、buoy+127%。非通用；首个非V2多源真实赢；性能field编码27.3s/BDG18.8s；full container/时间索引未接；Go好于Python原型需清理差异。

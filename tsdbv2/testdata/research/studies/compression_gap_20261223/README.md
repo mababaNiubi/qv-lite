@@ -549,3 +549,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 实际赢：building−4.8%(322,932 vs339,304)、hourly-strict−11.1%(377,468 vs424,607)、hourly-mixed−11.0%(392,759 vs441,422)；近似同meta整库约−4.8%/−10.1%/−10.1%。全部decode0错。
 - 输：room+66%、buoy2.4x、parking、ghcn+7.3%、all-five+58%、daily+10.6%；field估计平/输未跑，BDG未知。首个非V2多面板真实小赢但非通用。
+
+
+## 4bg. Go CDVF强条件算术码全11面板实际：6赢5输，field/BDG也赢
+
+- Go `go_cdvf/`全11面板decode0错：field26,530,843 vs文本值27,186,920（−2.41%；同meta总−2.40%）、BDG18,032,113 vs18,631,101（−3.21%；总−3.19%）、building−11.29%、hourly-strict−22.52%、hourly-mixed−22.09%、parking值−51.6%/总−0.9%。
+- 输：ghcn+6.7%、all-five+53.8%、daily+10%、room+13.8%、buoy+127%。这是首个非V2/非文本/非XOR方案在大源field/BDG与多面板真实可逆赢；非通用；性能field27.3s/BDG18.8s仍慢；full container未接。

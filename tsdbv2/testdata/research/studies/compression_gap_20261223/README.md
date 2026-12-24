@@ -502,3 +502,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - 值空间低秩：room K1 324KB vs28KB、hourly740 vs425、building1.537MB vs339KB；增量空间：room200 vs29、hourly670 vs406；残差文本远大于原delta文本，低秩量化破坏精确稀疏结构；模型字节已计。
 - XOR共享基GF2秩：room30/buoy28/building58/hourly58/field59(64)，无低维稀疏基证据。新思路无收益结论；停，不调K。
+
+
+## 4ax. XOR共享基+前后导0原型：全负
+
+- field p4/B1024：exp流1.34MB、anchor残差payload45.83+width10=57.22MB（prev64.39、fixed52.8）；文本值27.19/V2候选36.35；room0.227 vs0.028、hourly0.662 vs0.425；未计patch/side。拆sign/exp便宜但尾数payload仍~18bit/值；无收益，停止。

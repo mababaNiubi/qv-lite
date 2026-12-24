@@ -1250,3 +1250,16 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
 - **位级XOR共享基秩预检**：room唯一值811/GF2秩30、buoy880/28、building34520/58、hourly76640/58、field1636460/59；字段位空间仍高维（field59/64，building58），看不出稀疏低维XOR基；不继续。
 - 原因：SVD低秩抓的是方差，不是精确格点/稀疏差分结构；量化共享基后残差在q精度上仍大，且把原delta文本的零/重复/短模式打散了；BWT原本可以压残差，但残差文本更大。模型系数和侧信息再增加成本。
 - 结论：**“共享坐标/场浮点”这个新思路在本数据上没有被验证出收益，且与文本基线差距巨大（数倍到十几倍），停止，不调K。** 当前仍无明确收益新方案；生产不改。
+
+
+---
+
+## 44. XOR共享基+前后导0原型实测：全负（field57.2MB vs text27.2/V2候选36.3）
+
+按“sign/exp拆流+共享尾数锚点+tail cut+width/payload”做纯位级原型（无文本/BWT；p4，块1024；无链锚点；未计patch/异常side，所以是保守下限）：
+
+- field 20M：sign≈0；exponent bz2 **1.338MB**；anchor 53.6KB；anchor残差 payload **45.826MB**+4bit width 10.0MB → **57.218MB**；prev-XOR分拆总64.39MB；fixed块宽锚点52.803MB。对比文本值27.187、V2候选整库36.349。
+- room-jitter：anchor总0.227MB vs文本值0.0281/V2候选0.0835；prev0.247。
+- hourly-strict：anchor0.662MB vs文本值0.4246/V2候选0.5004；prev0.761；fixed0.612。
+- 原因：指数拆流后确实便宜（field1.34MB/20M=0.5bit/值）；但tailcut后尾数 payload ~18.3bit/值=45.8MB，width元数据4bit/值=10MB；拆sign/exp并不能把尾数payload压下来；块锚点不能跟踪时间漂移（比prev payload多5MB）；4bit宽度编码/固定块宽也远高于文本/BWT。异常隔离在结构上由“非链锚点+escape”解决，但压缩率不过关。
+- 结论：此原型没有收益，且field比文本/V2差很多；停止该方向，不继续调width/锚点；生产未改。

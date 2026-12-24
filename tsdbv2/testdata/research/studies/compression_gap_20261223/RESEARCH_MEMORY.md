@@ -284,3 +284,9 @@
 - 值空间低秩：room K1 324KB vs28KB、hourly740 vs425、building1.537MB vs339KB；增量低秩：room200 vs29、hourly670 vs406；模型+残差+side全计；残差文本远大于原delta，低秩毁稀疏模式。
 - GF2秩：room30/buoy28/building58/hourly58/field59(64)，无稀疏低维XOR基证据。
 - 结论：新思路无收益，停；不调K。生产不改。
+
+
+## 37. XOR共享基+前后导0原型全负
+
+- field p4/B1024：exp bz1.338MB、anchor payload45.826+4bit width10=57.218MB；prev split64.39、fixed52.803；文本27.187/V2候选36.349。room0.227 vs0.028、hourly0.662 vs0.425；未计patch/side。
+- 结论：sign/exp拆流便宜（0.5bit/值），但tailcut后尾数payload18.3bit/值+width元数据；bit位XOR不如文本/BWT；无收益，停。

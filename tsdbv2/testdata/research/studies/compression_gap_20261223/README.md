@@ -537,3 +537,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4bd. 强条件CDVF：field打平/未胜，building边际
 
 - field：digit H0 32.79→prev26.55→D_kt23.19；+exp0.56+L3.44=27.19 vs文本值27.187，未计sign/zero/header，实际>；building digit D_kt0.22+L0.08≈0.30 vs0.326（边际潜在）；room0.03 vs0.0281；buoy0.25 vs0.113。条件模型有效，但无通用净收益；不为field/BDG做码器。
+
+
+## 4be. CDVF强条件算术码原型：building真实小赢(−4.8%)，room输，field估计平/输
+
+- building actual322,932B，decode逐位0错；vs hybrid文本值339,304B（−4.8%）、raw global文本325,641B（−0.8%）；当前文本容器340,326B≈−4.8%；首个非V2/非文本/带时序条件算术码正结果（仅building）。
+- room actual46,840B vs文本值28,147B→输；field估计≈27.19MB平/输未实跑。通用性未成立，继续优化/测更多面板，不生产。

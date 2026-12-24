@@ -321,3 +321,8 @@
 ## 43. 强条件CDVF：field打平未胜，building边际
 
 - field：digit H0 32.79→prev26.55→C_kt23.74/D_kt23.19/E_kt23.73；D+exp0.56+L3.44=27.19 vs文本27.187，未计sign/zero/header，实际略超。building digit D0.22+L0.08≈0.30 vs0.326（边际）；room0.03 vs0.0281；buoy0.25 vs0.113。条件建模有效、field近打平但无通用净收益；只为building做实际算术原型是否值得待定。
+
+
+## 44. CDVF强条件算术原型：building实赢、room输
+
+- 真算术码：sign/L(prev)/exp(prev)/digit D上下文+KT α.5；building322,932B decode0错 vs current hybrid值339,304（−4.8%）/raw global325,641（−0.8%）/文本容器340,326（约−4.8%）；V2候选753k。room46,840 vs28,147→输；field估计27.19平/输未实跑。首个非V2真实小赢，但非通用，继续。

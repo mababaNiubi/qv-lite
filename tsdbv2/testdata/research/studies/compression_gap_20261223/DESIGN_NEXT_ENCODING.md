@@ -1347,3 +1347,18 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
 - room：digit C/D_kt0.02+L0.01≈0.03 vs文本0.0281，略超。
 - buoy：digit C0.24/D_kt0.21+L0.04≈0.25 vs文本0.113，仍差2×。
 - 结论：**强条件模型把CDVF从“明显不行”拉近到“field打平、building边际、room微差、buoy仍差”**；只证明了条件建模必要且有效，尚无通用净收益。若继续，只值得为building做真实算术原型（且需看field/BDG不退化）；否则应记录为近似仍负。
+
+
+---
+
+## 51. 强条件CDVF真实算术码原型：building实际小赢、room输、field估计打平/输
+
+- 实现真正可逆算术码（非文本/BWT、非q/repair）：CDVF(sign,M,e,L)；sign自适应、L条件prev L(K18)、exp条件prev exp、digit条件D（当前前位、上一值同位/前位/后位、上两值同位、当前L）；Dirichlet counts init1 update+2（α=0.5缩放），rescale>32768；header=series counts+exp min/max；逐值解码验证word。
+- **building-all**：rows355,230，code **322,932B**（header62B，digit contexts162,541），decode verified=true/mismatch0。
+  - 对照当前hybrid文本值 **339,304B**：CDVF **−16,372B（−4.8%）**；
+  - 对照raw global文本值325,641B：−2,709B（−0.8%）；
+  - 当前文本完整容器340,326B；若nonvalue metadata接近（约1KB），CDVF全容器约324KB →约−4.8%；V2候选753,473B。
+  - **这是第一个实际可逆、非V2/非文本、带时间条件模型的小幅正结果（但只building）**。
+- **room-jitter**：actual **46,840B**（decode true）vs文本值28,147/容器38,777 → 差。
+- **field**：Python20M实际未跑；强条件est: digit D_kt23.19+exp0.56+L3.44=27.19MB≈文本值27.187，且未计sign/L模型/header →估计平/输；不宣称赢。
+- 结论：CDVF+时间条件算术码在building有边际真实收益，room输、field可能平/输；**不是通用本质提升**，但比之前直觉否定强；下一步可优化模型/上下文、检查BDG/其他面板、看是否能在更多面板/更大margin上成立；生产不改。

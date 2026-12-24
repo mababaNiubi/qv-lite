@@ -296,3 +296,8 @@
 
 - sign×M×10^(e-L+1)最短十进制变精度；全值逐位0错。
 - field avgL4.17，digit-columns理想32.79+exp4.51+L7.2=44.49 vs文本27.19/V2候选36.35；building0.89 vs0.326（105k个15位值）；room0.17 vs0.028。字段列打破时序相关；无收益，停。
+
+
+## 39. 进制→tree/DAG/graph预检负
+
+- field decimal trie nodes2.64M/shared79.1%，但叶H0 38.99MB、转移边11.3M、边序H51.96/边表58.33，文本27.19；building叶0.50/边0.62 vs0.326；room0.11 vs0.028、buoy0.23 vs0.113。前缀共享有，路径/边流爆炸；停。

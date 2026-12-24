@@ -1,0 +1,63 @@
+{
+  "note": "radix-trie / graph precheck: exact IEEE words converted to hex (base16), bytes(base256), canonical decimal repr; for unique values compute sorted-prefix trie node counts and shared-prefix chars (nodes formula); for original sequence compute H0 of leaf-ID stream and transition-pair graph (unique edges, edge-sequence entropy, minimal edge table bits=2*log2(U)*E); no topology encoding implemented yet; these are precheck lower-ish cost components, compare text baselines",
+  "field": {
+    "rows": 20000000,
+    "U": 1636460,
+    "hex": {
+      "chars": 26183360,
+      "trieNodes": 15222831,
+      "shared_pct": 41.9
+    },
+    "bytes": {
+      "chars": 13091680,
+      "trieNodes": 8162942,
+      "shared_pct": 37.6
+    },
+    "dec": {
+      "chars": 12633545,
+      "trieNodes": 2641174,
+      "shared_pct": 79.1
+    },
+    "leafH0_MB": 38.99,
+    "uniqueEdges": 11302286,
+    "edgeSeqH_MB": 51.96,
+    "edgeTable_min_MB": 58.33,
+    "text_value_MB": 27.187,
+    "verdict": "leaf/path graph dominates huge; trie topology sharing alone not enough"
+  },
+  "building-all": {
+    "U": 34520,
+    "hex_trieNodes": 358924,
+    "bytes_trieNodes": 185881,
+    "dec_trieNodes": 258681,
+    "dec_shared_pct": 38.9,
+    "leafH0_MB": 0.5,
+    "uniqueEdges": 111657,
+    "edgeSeqH_MB": 0.62,
+    "edgeTable_min_MB": 0.42,
+    "text_value_MB": 0.326,
+    "verdict": "worse"
+  },
+  "room-jitter": {
+    "U": 811,
+    "dec_trieNodes": 1728,
+    "dec_shared_pct": 52.8,
+    "leafH0_MB": 0.11,
+    "uniqueEdges": 6259,
+    "edgeSeqH_MB": 0.13,
+    "edgeTable_min_MB": 0.02,
+    "text_value_MB": 0.0281,
+    "verdict": "much worse"
+  },
+  "buoy": {
+    "U": 880,
+    "dec_trieNodes": 10922,
+    "leafH0_MB": 0.23,
+    "uniqueEdges": 15173,
+    "edgeSeqH_MB": 0.32,
+    "edgeTable_min_MB": 0.04,
+    "text_value_MB": 0.113,
+    "verdict": "worse"
+  },
+  "verdict": "radix trie prefix sharing exists (field decimal strings 79% chars shared; building 35-39%), but leaf ID/transition path streams dominate: field leafH0 38.99MB + transition graph edge table58MB/H52MB > text27.19; building leaf0.5/edge0.62 >0.326; room0.11 >0.028; no gain. Cannot compress path/graph structure enough with simple leaf/edge graph; stop trie/graph base-conversion prototype."
+}

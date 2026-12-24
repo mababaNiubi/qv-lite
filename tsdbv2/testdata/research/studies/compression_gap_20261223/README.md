@@ -512,3 +512,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4ay. 非IEEE新表示CDVF（规范十进制变精度浮点）可行性：无收益
 
 - 逐位转换0错；field digit-columns理想32.79+exp4.51+L7.2=44.49MB vs文本27.19/V2候选36.35；building0.89 vs0.326（105k值需15位）；room0.17 vs0.028；BCD原始46MB。字段分离打破序列相关；不成立，停。
+
+
+## 4az. 进制→trie→DAG/分支节点图预检：路径流爆炸
+
+- field decimal trie nodes2.64M、共享79.1%，但叶ID H0 38.99MB、转移图边11.3M→边序H0 51.96MB/边表58MB，文本值27.19；building叶0.50/边0.62 vs0.326；room0.11 vs0.028；buoy0.23 vs0.113。前缀共享真，路径/边流太大；不成立，停。

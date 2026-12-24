@@ -1,0 +1,61 @@
+{
+  "note": "feasibility of proposed non-IEEE canonical variable-precision decimal float (CDVF): value = sign*M*10^(e-L+1), M shortest-roundtrip significant decimal integer (trailing zeros stripped), L=digits, e=decimal order; special/zero raw kind; conversion to/from IEEE checked bit-exact for all unique finite words (raw/special0). Statistics + ideal 0-order entropy of digit columns (by significant position), exp sequence, L, sign; BCD raw size; compare text value baselines. No BWT/general compressor applied.",
+  "field": {
+    "rows": 20000000,
+    "unique": 1636460,
+    "normal": 19062248,
+    "zero": 937752,
+    "special": 0,
+    "raw": 0,
+    "sign_changes": 0,
+    "exp_changes": 656668,
+    "L_changes": 5483825,
+    "avgL": 4.17,
+    "digitColumnsEntropy_MB": 32.79,
+    "expSeqEntropy_MB": 4.51,
+    "L_entropy_MB": 7.2,
+    "idealTotal_MB": 44.49,
+    "BCD_digit_MB": 46.27,
+    "text_value_MB": 27.187,
+    "v2_candidate_total_MB": 36.349,
+    "verdict": "much worse"
+  },
+  "building-all": {
+    "rows": 355230,
+    "unique": 34520,
+    "normal": 355204,
+    "zero": 26,
+    "exp_changes": 582,
+    "L_changes": 169785,
+    "avgL": 6.91,
+    "Ldist_key": {
+      "15": 105590,
+      "3": 99082,
+      "4": 110494
+    },
+    "digitColumnsEntropy_MB": 0.78,
+    "expSeqEntropy_MB": 0.01,
+    "L_entropy_MB": 0.09,
+    "idealTotal_MB": 0.89,
+    "BCD_digit_MB": 1.34,
+    "text_value_MB": 0.326,
+    "verdict": "worse; 105590 values need 15-digit decimal because binary-origin fractions"
+  },
+  "room-jitter": {
+    "rows": 151935,
+    "unique": 811,
+    "normal": 110515,
+    "zero": 41420,
+    "exp_changes": 4439,
+    "L_changes": 10259,
+    "avgL": 1.74,
+    "digitColumnsEntropy_MB": 0.09,
+    "expSeqEntropy_MB": 0.04,
+    "L_entropy_MB": 0.04,
+    "idealTotal_MB": 0.17,
+    "BCD_digit_MB": 0.16,
+    "text_value_MB": 0.0281,
+    "verdict": "worse"
+  },
+  "verdict": "CDVF is lossless/canonical and roundtrips all tested finite values, but as a standalone representation it is far worse: field ideal digit-column entropy44.5MB vs text27.2MB/V2candidate36.3; building0.89 vs0.326; room0.17 vs0.028. Significant-digit columns lose temporal/context correlation that BWT exploits; building binary-origin values require 15-digit decimal; L/exp metadata nontrivial. No net gain; stop this representation."
+}

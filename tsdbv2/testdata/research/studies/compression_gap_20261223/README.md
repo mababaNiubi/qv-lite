@@ -507,3 +507,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4ax. XOR共享基+前后导0原型：全负
 
 - field p4/B1024：exp流1.34MB、anchor残差payload45.83+width10=57.22MB（prev64.39、fixed52.8）；文本值27.19/V2候选36.35；room0.227 vs0.028、hourly0.662 vs0.425；未计patch/side。拆sign/exp便宜但尾数payload仍~18bit/值；无收益，停止。
+
+
+## 4ay. 非IEEE新表示CDVF（规范十进制变精度浮点）可行性：无收益
+
+- 逐位转换0错；field digit-columns理想32.79+exp4.51+L7.2=44.49MB vs文本27.19/V2候选36.35；building0.89 vs0.326（105k值需15位）；room0.17 vs0.028；BCD原始46MB。字段分离打破序列相关；不成立，停。

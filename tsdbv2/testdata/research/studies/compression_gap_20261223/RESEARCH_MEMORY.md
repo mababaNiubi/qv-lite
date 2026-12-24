@@ -290,3 +290,9 @@
 
 - field p4/B1024：exp bz1.338MB、anchor payload45.826+4bit width10=57.218MB；prev split64.39、fixed52.803；文本27.187/V2候选36.349。room0.227 vs0.028、hourly0.662 vs0.425；未计patch/side。
 - 结论：sign/exp拆流便宜（0.5bit/值），但tailcut后尾数payload18.3bit/值+width元数据；bit位XOR不如文本/BWT；无收益，停。
+
+
+## 38. CDVF非IEEE表示预检无收益
+
+- sign×M×10^(e-L+1)最短十进制变精度；全值逐位0错。
+- field avgL4.17，digit-columns理想32.79+exp4.51+L7.2=44.49 vs文本27.19/V2候选36.35；building0.89 vs0.326（105k个15位值）；room0.17 vs0.028。字段列打破时序相关；无收益，停。

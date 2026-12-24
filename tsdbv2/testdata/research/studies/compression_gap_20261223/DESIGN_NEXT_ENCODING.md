@@ -1263,3 +1263,18 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
 - hourly-strict：anchor0.662MB vs文本值0.4246/V2候选0.5004；prev0.761；fixed0.612。
 - 原因：指数拆流后确实便宜（field1.34MB/20M=0.5bit/值）；但tailcut后尾数 payload ~18.3bit/值=45.8MB，width元数据4bit/值=10MB；拆sign/exp并不能把尾数payload压下来；块锚点不能跟踪时间漂移（比prev payload多5MB）；4bit宽度编码/固定块宽也远高于文本/BWT。异常隔离在结构上由“非链锚点+escape”解决，但压缩率不过关。
 - 结论：此原型没有收益，且field比文本/V2差很多；停止该方向，不继续调width/锚点；生产未改。
+
+
+---
+
+## 45. 非IEEE新表示：规范十进制变精度浮点（CDVF）可行性 → 无收益
+
+设计：每值=sign×M×10^(e−L+1)，M为最短往返十进制的有效数字整数（去尾零），L=有效位数，e=数量级；特殊/零raw kind；不是q固定刻度/repair、不是文本BWT。
+
+- 转换：field20M/唯一1.636M，building/room等全部有限值换成CDVF再还原逐位0错（raw0，special0；仅零/正常）；转换本身可行。
+- 实际统计/理想熵（不依赖BWT，按有效数字位分列的0阶熵 + exp/L/sign熵）：
+  - field：avgL4.17；exp变656,668次，L变5,483,825次；digit-columns理想 **32.79MB** + expSeq4.51 + L7.2 = **44.49MB**；BCD原始46.27MB；文本值27.187/V2候选整库36.349 → 远差。
+  - building-all：avgL6.91；105,590个二进制来源值需要15位十进制有效数字；digit columns0.78 + exp0.01 + L0.09 = **0.89MB**；文本值0.326 → 差。
+  - room-jitter：avgL1.74；digit0.09+exp0.04+L0.04=**0.17MB**；文本值0.0281 → 差。
+- 原因：CDVF规范化/字段分离没错，但**有效数字列打破时间/上下文相关**（BWT能从数字序列模式拿收益，列独立熵不行）；L/exp变化本身也要几个MB；二进制来源（building/buoy）最短十进制常要15位，更差；zeros占比高。
+- 结论：CDVF无收益，停止作为新浮点表示；它只是无损但更松的文本/字段表示。生产不改。

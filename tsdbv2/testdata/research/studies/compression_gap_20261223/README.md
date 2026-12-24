@@ -532,3 +532,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4bc. 方法修正后的条件熵复核：时序条件降熵，但CDVF仍不够
 
 - H(digit | 上一值同位置digit)：field32.79→26.55MB（文本值27.187）、building0.78→0.50（0.326）、room0.09→0.03（0.0281）、buoy0.96→0.65（0.113）。条件降熵真实（之前H0比较不公平），但digit-only已接近/超过文本总值，再加exp/L/模型必超；需要更强条件才可能救。
+
+
+## 4bd. 强条件CDVF：field打平/未胜，building边际
+
+- field：digit H0 32.79→prev26.55→D_kt23.19；+exp0.56+L3.44=27.19 vs文本值27.187，未计sign/zero/header，实际>；building digit D_kt0.22+L0.08≈0.30 vs0.326（边际潜在）；room0.03 vs0.0281；buoy0.25 vs0.113。条件模型有效，但无通用净收益；不为field/BDG做码器。

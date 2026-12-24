@@ -316,3 +316,8 @@
 ## 42. 条件熵复核：时序条件降熵但CDVF仍不够
 
 - H(digit|上一值同位digit)：field32.79→26.55 vs文本27.187；building0.78→0.50 vs0.326；room0.09→0.03 vs0.0281；buoy0.96→0.65 vs0.113。条件降熵真实；digit-only已接近/超文本，加exp/L/模型必超；需更强条件（前缀/多值/邻测线/时间相位）大幅再降才可能，否则表示不成立。
+
+
+## 43. 强条件CDVF：field打平未胜，building边际
+
+- field：digit H0 32.79→prev26.55→C_kt23.74/D_kt23.19/E_kt23.73；D+exp0.56+L3.44=27.19 vs文本27.187，未计sign/zero/header，实际略超。building digit D0.22+L0.08≈0.30 vs0.326（边际）；room0.03 vs0.0281；buoy0.25 vs0.113。条件建模有效、field近打平但无通用净收益；只为building做实际算术原型是否值得待定。

@@ -28,7 +28,7 @@
   `clock_steps`/zstd1/8/skip16/Binary32Rows默认等旧否决不重开。详见
   [`compression_gap_20261223`](testdata/research/studies/compression_gap_20261223/README.md) 与
   `bin/audit/vm-compare-20261223/`。
-- **后续路线与收口（2026-12-23，未入生产）**：时间GCD（raw时间−80%但整帧Zstd后整库反增0.17–0.24%）、最短十进制（1.21×更差）被否；H5共享残差字典+在线Dirichlet+算术编码实际值域28.73/19.45MB（sideOK、残差0错；高CPU/无容器/固定p4异质源失败）；独立留出暴露fixed-p4在building-all/all-five/buoy退化；值字典/名次差仅低基数；二进制固定点（buoy全值2^-28、building/all-five例外8%）和文本+通用压缩得正信号：最短十进制文本+bz2值域field29.50/BDG20.27/building0.326/all-five0.262/room0.028/buoy0.113MB，但未入完整容器/CPU验证。**当前无新格式通过整库+查询+独立留出，生产保持旧默认。** 最新结论见 [`CONCLUSION_20261224.md`](testdata/research/studies/compression_gap_20261223/CONCLUSION_20261224.md)、收获总账 [`RESEARCH_HARVEST_20261224.md`](testdata/research/studies/compression_gap_20261223/RESEARCH_HARVEST_20261224.md)；Agent决策记忆见 [`RESEARCH_MEMORY.md`](testdata/research/studies/compression_gap_20261223/RESEARCH_MEMORY.md)+`research_state.json`；路线/图 [`RESEARCH_ROADMAP.md`](testdata/research/studies/compression_gap_20261223/RESEARCH_ROADMAP.md)。
+- **后续路线与收口（2026-12-23，未入生产）**：时间GCD（raw时间−80%但整帧Zstd后整库反增0.17–0.24%）、最短十进制（1.21×更差）被否；H5共享残差字典+在线Dirichlet+算术编码实际值域28.73/19.45MB（sideOK、残差0错；高CPU/无容器/固定p4异质源失败）；独立留出暴露fixed-p4在building-all/all-five/buoy退化；值字典/名次差仅低基数；二进制固定点（buoy全值2^-28、building/all-five例外8%）和文本+通用压缩得正信号：最短十进制文本+bz2值域field29.50/BDG20.27/building0.326/all-five0.262/room0.028/buoy0.113MB，但未入完整容器/CPU验证。**当前无新格式通过整库+查询+独立留出，生产保持旧默认。** Agent决策记忆见 [`RESEARCH_MEMORY.md`](testdata/research/studies/compression_gap_20261223/RESEARCH_MEMORY.md)+`research_state.json`；路线/图 [`RESEARCH_ROADMAP.md`](testdata/research/studies/compression_gap_20261223/RESEARCH_ROADMAP.md)。
 
 ## 2026-12-23　内存占用优化：高基数短序列 48 行容量档（已采纳）
 

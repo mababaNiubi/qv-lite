@@ -338,3 +338,8 @@
 
 - Go原型（study/go_cdvf）全部decode0错：field26,530,843 vs27,186,920（−2.41%，总−2.40%）；BDG18,032,113 vs18,631,101（−3.21%，总−3.19%）；building300,998 vs339,304（−11.29%）；hourly-strict328,977 vs424,607（−22.52%）；hourly-mixed343,902 vs441,422（−22.09%）；parking4,644 vs9,592（−51.6%值/总−0.9%）。
 - 输：ghcn+6.7%、allfive+53.8%、daily+10%、room+13.8%、buoy+127%。非通用；首个非V2多源真实赢；性能field编码27.3s/BDG18.8s；full container/时间索引未接；Go好于Python原型需清理差异。
+
+
+## 47. 变基数CDVF验证：base16/256无收益，base10最优
+
+- building301,000(base10)/845,298(base16)/1,131,141(base256)；buoy250,691/158,296/286,549（base16改善仍>text110,412）；ghcn399,315/486,039/808,199；allfive389,018/649,987/1,024,579；daily272,275/345,258/602,831；room32,020/85,542/124,634。全decode0错。radix adaptivity淘汰，保留base10 CDVF。

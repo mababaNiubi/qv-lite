@@ -1414,3 +1414,18 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
 - 这是首次真实、可逆、Go完整算术码、在**field/BDG两个大源也赢**、并覆盖多个面板的非V2/非文本/非XOR/非q方案；不是通用（5面板输，部分差很大）。
 - 性能：Go encode field27.3s、BDG18.8s（文本Go build13.6/8.4s）；building/hourly0.3s；decode field28s/BDG21s；totally not production；模型digit contexts field2.62M/BDG2.39M；header counts+exp small。full container time/tags/index/CRC未接入；approx只加同metadata估算。
 - 下一步：接入完整容器/时间/索引；优化模型/上下文与速度（尤其field/BDG27s）；查Go与Python差异；探索negative panel/适用条件和止损。
+
+
+---
+
+## 54. 变基数CDVF（base16/256）验证：解码0错但无收益，base10最优
+
+- 把CDVF推广到任意2^k基数：IEEE significand按k-bit digit分组、去尾零digit，e_B为基数阶；同条件算术模型（digit alphabet=B，L字母maxL+1）。Go encode+decode全0错。
+- building：base10 301,000B；base16 845,298；base256 1,131,141 → base10最好，binary基差2.8–3.8×。
+- 负panel：
+  - buoy：base10 250,691；base16 **158,296**（改善37%但仍>文本110,412）；base256286,549。
+  - ghcn：base10 399,315；base16 486,039；base256808,199（文本374,174）。
+  - allfive：389,018 / 649,987 / 1,024,579（文本252,876）。
+  - daily：272,275 /345,258 /602,831（文本247,644）。
+  - room：32,020 /85,542 /124,634（文本28,147）。
+- 结论：**换进制没有救负panel/没有继续提升正panel；base10最优**；二进制来源不等于二进制Digit更可压（条件模型在base16上digits更多/上下文更碎）。radix adaptivity按总字节淘汰；保留base10 CDVF。

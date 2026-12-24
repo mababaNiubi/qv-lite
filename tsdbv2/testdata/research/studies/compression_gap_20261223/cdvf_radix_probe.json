@@ -1,0 +1,46 @@
+{
+  "note": "generalized variable-radix CDVF (value=sign*M*B^(e-L+1)); B=2^k exact binary significand digits stripped trailing base-B zeros (k=4 hex, k=8 bytes); B=10 canonical shortest decimal. Same conditional arithmetic model, alphabet B, L max+1; actual Go encode+decode verified0\u9519. CDVF base10 generalized header+2B vs earlier go_cdvf (building301000 vs300998). Tests radices16/256 on panels where decimal won/lost.",
+  "building-all": {
+    "base10_bytes": 301000,
+    "base16_bytes": 845298,
+    "base256_bytes": 1131141,
+    "text_value_bytes": 339304,
+    "verdict": "base16/256 much worse; base10 best"
+  },
+  "buoy": {
+    "base10_bytes": 250691,
+    "base16_bytes": 158296,
+    "base256_bytes": 286549,
+    "text_value_bytes": 110412,
+    "verdict": "base16 improves over base10 but still >text"
+  },
+  "ghcn-2024-01": {
+    "base10_bytes": 399315,
+    "base16_bytes": 486039,
+    "base256_bytes": 808199,
+    "text_value_bytes": 374174,
+    "verdict": "all worse than text; base10 best CDVF"
+  },
+  "all-five": {
+    "base10_bytes": 389018,
+    "base16_bytes": 649987,
+    "base256_bytes": 1024579,
+    "text_value_bytes": 252876,
+    "verdict": "all worse; base10 best"
+  },
+  "daily-gaps": {
+    "base10_bytes": 272275,
+    "base16_bytes": 345258,
+    "base256_bytes": 602831,
+    "text_value_bytes": 247644,
+    "verdict": "all worse; base10 best"
+  },
+  "room-jitter": {
+    "base10_bytes": 32020,
+    "base16_bytes": 85542,
+    "base256_bytes": 124634,
+    "text_value_bytes": 28147,
+    "verdict": "all worse; base10 best"
+  },
+  "verdict": "Generalized radix CDVF decode-verified but binary radix16/256 do not rescue negative panels and are far worse on building; base10 is best across tested panels. Radix adaptivity not a win; keep base10 CDVF for positives. This also shows binary-origin values did not benefit from power-of-two digits under this conditional model."
+}

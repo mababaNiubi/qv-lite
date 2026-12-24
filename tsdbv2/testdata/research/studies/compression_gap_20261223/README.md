@@ -555,3 +555,8 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 
 - Go `go_cdvf/`全11面板decode0错：field26,530,843 vs文本值27,186,920（−2.41%；同meta总−2.40%）、BDG18,032,113 vs18,631,101（−3.21%；总−3.19%）、building−11.29%、hourly-strict−22.52%、hourly-mixed−22.09%、parking值−51.6%/总−0.9%。
 - 输：ghcn+6.7%、all-five+53.8%、daily+10%、room+13.8%、buoy+127%。这是首个非V2/非文本/非XOR方案在大源field/BDG与多面板真实可逆赢；非通用；性能field27.3s/BDG18.8s仍慢；full container未接。
+
+
+## 4bh. 变基数CDVF(base16/256)验证：decode0错但更差，base10最优
+
+- building base10 301,000 vs base16 845,298/base256 1,131,141；buoy base10 250,691→base16 158,296（改善但仍>文本110,412）；ghcn/allfive/daily/room base16/256全部更差。radix换制无收益，保留base10 CDVF。

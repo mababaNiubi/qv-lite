@@ -560,3 +560,9 @@ precision0、512批、MaxParts32；前后各一枚库；每个输入重开全量
 ## 4bh. 变基数CDVF(base16/256)验证：decode0错但更差，base10最优
 
 - building base10 301,000 vs base16 845,298/base256 1,131,141；buoy base10 250,691→base16 158,296（改善但仍>文本110,412）；ghcn/allfive/daily/room base16/256全部更差。radix换制无收益，保留base10 CDVF。
+
+
+## 4bi. CDVF后续待办执行情况
+
+- 已完成：Go 11面板decode0错(6赢5负；field/BDG赢)；radix16/256无收益base10最优；field完整容器尺寸26,672,423B vs27,343,340(−2.45%，复用hybrid metadata前缀，无新value index)；性能已测远慢于生产。
+- 未完成：物理完整容器+combined decoder/index/CRC；模型速度/内存优化；负panel救援；同机V2全量性能/生产接入。

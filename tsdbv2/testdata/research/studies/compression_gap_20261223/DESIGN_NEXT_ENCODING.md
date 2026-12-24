@@ -1429,3 +1429,24 @@ field q4残差的0阶经验熵与条件熵（因果上下文：上一残差桶�
   - daily：272,275 /345,258 /602,831（文本247,644）。
   - room：32,020 /85,542 /124,634（文本28,147）。
 - 结论：**换进制没有救负panel/没有继续提升正panel；base10最优**；二进制来源不等于二进制Digit更可压（条件模型在base16上digits更多/上下文更碎）。radix adaptivity按总字节淘汰；保留base10 CDVF。
+
+
+---
+
+## 55. CDVF后续待办执行情况（截至本轮）
+
+已完成：
+- Go CDVF实际11面板encode+decode0错（6赢5负，field/BDG也赢；见53节）。
+- 变基数base16/256 radix实测（decode0错，无收益，base10最好；见54节）。
+- **完整容器尺寸估算**：复用hybrid metadata（header+tags+rows+time骨架+时间目录），替换值段；
+  - field：hybrid之前值段前缀=`141,580B`（来自旧blob header），CDVF值=26,530,843 → 组合文件 **26,672,423B** vs文本容器27,343,340 → **−670,917B（−2.45%）**；旧value index不含/需新索引，但量级<10KB；
+  - 其它面板近似上界=CDVF bytes + (文本容器−文本value)（含旧value index，略保守）；即53节“同meta近似总”。
+- 性能已测：Go CDVF encode field27.3s/BDG18.8s、building/hourly0.3s；decode field28s/BDG21s；vs文本BWT Go build field13.6/BDG8.4s →约2×慢，尚未优化。
+- 负panel/radix已检查：radix16/256不救负panel；base10最优。
+
+尚未完成（需要下一轮/工程）：
+- 物理组装的**完整CDVF容器**：要重新生成value index/替换header偏移/CRC，并写combined decoder验证时间+值；当前只有尺寸+
+  CDVF值+时间/标签复用的估算。
+- 模型/上下文内存与速度优化（field/BDG digit contexts 262万/239万，27/19s）。
+- 负panel是否可通过跨测线/更优模型救；目前仍输（ghcn+6.7%/allfive+53.8%/daily+10%/room+13.8%/buoy+127%）。
+- 同机V2完整写入/查询公平性能基准；生产接入/WAL/查询/恢复。

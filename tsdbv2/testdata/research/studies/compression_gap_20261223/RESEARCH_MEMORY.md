@@ -343,3 +343,10 @@
 ## 47. 变基数CDVF验证：base16/256无收益，base10最优
 
 - building301,000(base10)/845,298(base16)/1,131,141(base256)；buoy250,691/158,296/286,549（base16改善仍>text110,412）；ghcn399,315/486,039/808,199；allfive389,018/649,987/1,024,579；daily272,275/345,258/602,831；room32,020/85,542/124,634。全decode0错。radix adaptivity淘汰，保留base10 CDVF。
+
+
+## 48. CDVF后续待办执行情况
+
+- 已有：Go 11面板decode0错(6赢5负，field−2.4%/BDG−3.2%/building−11.3%/hourly−20~22%/parking值−51.6%)；radix16/256无收益base10最优。
+- field全容器前缀(hybrid)=141,580B+CDVF26,530,843=26,672,423 vs27,343,340(−2.45%)；其余近似同meta。性能CDVF field27.3s/BDG18.8s vs文本13.6/8.4s。
+- 未完成：物理完整CDVF容器+combined decoder/index/CRC；模型速度/内存优化；负panel救援(ghcn/allfive/daily/room/buoy)；同机V2公平性能；生产不改。

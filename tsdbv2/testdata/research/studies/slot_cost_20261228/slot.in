@@ -1,0 +1,102 @@
+package memtable
+
+import (
+	"bufio"
+	"fmt"
+	"math/rand"
+	"os"
+	"runtime"
+	"slices"
+	"syscall"
+	"testing"
+	"unsafe"
+)
+
+var qpc = syscall.NewLazyDLL("kernel32.dll").NewProc("QueryPerformanceCounter")
+
+func tick() int64 { var x int64; qpc.Call(uintptr(unsafe.Pointer(&x))); return x }
+func TestSlotCost(t *testing.T) {
+	var hz int64
+	syscall.NewLazyDLL("kernel32.dll").NewProc("QueryPerformanceFrequency").Call(uintptr(unsafe.Pointer(&hz)))
+	f, e := os.Create(os.Getenv("SLOT_RESULT"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer f.Close()
+	w := bufio.NewWriter(f)
+	defer w.Flush()
+	fmt.Fprintln(w, "pass mode k row ns_per_append alloc_B_per_row copied_row_B_per_row dense idx_pages")
+	modes := []string{"dense", "reserved", "gap", "shuffle", "repeat", "medium", "long"}
+	for pass := 0; pass < 2; pass++ {
+		for _, mode := range modes {
+			k, rounds := 300000, 1
+			switch mode {
+			case "repeat":
+				k, rounds = 100000, 4
+			case "medium":
+				k, rounds = 40000, 45
+			case "long":
+				k, rounds = 1000, 2000
+			}
+			ss := make([]Series, k)
+			order := make([]int, k)
+			for i := range ss {
+				order[i] = i
+				ss[i].ID = uint32(i + 1)
+				if mode == "gap" && i%101 == 0 {
+					ss[i].ID = uint32(1000001 + i/101)
+				}
+			}
+			if mode == "shuffle" {
+				rand.New(rand.NewSource(17)).Shuffle(k, func(i, j int) { order[i], order[j] = order[j], order[i] })
+			}
+			m := New(0)
+			runtime.GC()
+			for r := 1; r <= rounds; r++ {
+				var a, b runtime.MemStats
+				runtime.ReadMemStats(&a)
+				var dt int64
+				if mode == "reserved" {
+					s := tick()
+					m.bufs.dense = make([]*Buffer, 0, k)
+					dt += tick() - s
+				}
+				copyBytes := 0
+				if r > 1 {
+					for i := range ss {
+						v := ss[i].cur.Load().wrows
+						if len(v) == cap(v) {
+							copyBytes += len(v) * 16
+						}
+					}
+				}
+				for lo := 0; lo < k; lo += 2000 {
+					m.BeginBlock()
+					start := tick()
+					for _, j := range order[lo:min(k, lo+2000)] {
+						m.Append(&ss[j], Row{int64(r), uint64(j)}, true)
+					}
+					dt += tick() - start
+					m.Publish()
+				}
+				runtime.ReadMemStats(&b)
+				fmt.Fprintf(w, "%d %s %d %d %.2f %.2f %d %d %d\n", pass, mode, k, r, float64(dt)*1e9/float64(hz)/float64(k), float64(b.TotalAlloc-a.TotalAlloc)/float64(k), copyBytes/k, len(m.bufs.dense), len(m.bufs.pages))
+			}
+			for i := range ss {
+				v, _, _, _, ok := m.Lookup(ss[i].ID, false)
+				if !ok || len(v) != rounds {
+					t.Fatal(i)
+				}
+				for j, x := range v {
+					if x.TS != int64(j+1) || x.Word != uint64(i) {
+						t.Fatal(i, j)
+					}
+				}
+			}
+			if pass == 0 {
+				t.Log(SlotBytes, mode, m.slotCapacity, m.smallCapacity)
+			}
+		}
+		slices.Reverse(modes)
+	}
+}

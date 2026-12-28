@@ -1,0 +1,63 @@
+package qvp
+
+import (
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk"
+	"sort"
+)
+
+func FloatRange(raw []byte, sid uint32, start, end int64, visit ColumnVisitor, s *Scratch) error {
+	g, err := OpenGroup(raw)
+	if err != nil {
+		return err
+	}
+	for g.remaining > 0 {
+		run, err := g.Next()
+		if err != nil {
+			return err
+		}
+		if run.SID > sid {
+			break
+		}
+		if run.SID < sid {
+			continue
+		}
+		ts, rest, err := disk.DecodeTimeBlock(run.Times, g.base, run.Rows, s.TS[:0])
+		if err != nil || len(rest) != 0 || len(ts) != run.Rows {
+			return disk.ErrCorrupt
+		}
+		s.TS = ts
+		if len(ts) == 0 || ts[len(ts)-1] < start || ts[0] > end {
+			continue
+		}
+		a, b := 0, len(ts)
+		if start > ts[0] {
+			a = sort.Search(len(ts), func(i int) bool { return ts[i] >= start })
+		}
+		if end < ts[len(ts)-1] {
+			b = sort.Search(len(ts), func(i int) bool { return ts[i] > end })
+		}
+		if a >= b {
+			continue
+		}
+		u, ok, err := columncodec.RangeIB(run.Values, len(ts), a, b, s.window)
+		if err != nil {
+			return err
+		}
+		if ok {
+			if a == 0 {
+				s.window = u[:cap(u)]
+			}
+
+			off := 0
+			visit(sid, ts[a:b], columncodec.Column{Kind: columncodec.Float64, Words: u[off : off+b-a]})
+		} else {
+			c, err := DecodeDenseColumn(run.Values, len(ts), columncodec.Float64)
+			if err != nil {
+				return err
+			}
+			visit(sid, ts, c)
+		}
+	}
+	return nil
+}

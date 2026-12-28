@@ -1,0 +1,33 @@
+type sample struct{Enter,Exit int64}
+var samples []*sample
+type fence struct{
+ accepted atomic.Uint64
+ mu sync.Mutex
+ cond *sync.Cond
+ done uint64
+ err error
+ failed bool
+}
+func(in *ingest)mark(){
+ f:=&in.gate
+ f.mu.Lock()
+ f.failed=in.fail!=nil
+ f.done,f.err=in.done,in.err
+ if f.cond!=nil{f.cond.Broadcast()}
+ f.mu.Unlock()
+}
+func(tbl *Table)readFence(tag string,start,end int64)error{
+ x:=&sample{Enter:monotonicNanos()}
+ f:=&tbl.ingest.gate
+ target:=f.accepted.Load()
+ f.mu.Lock()
+ for f.done<target && !f.failed{
+  if f.cond==nil{f.cond=sync.NewCond(&f.mu)}
+  f.cond.Wait()
+ }
+ x.Exit=monotonicNanos()
+ samples=append(samples,x)
+ err:=f.err
+ f.mu.Unlock()
+ return err
+}

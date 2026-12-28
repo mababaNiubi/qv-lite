@@ -1,0 +1,936 @@
+File: b.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpmce8xxr9\b.exe2026-12-27 04:09:11.3784113 +0800 CST
+Type: cpu
+Time: 2026-12-27 04:09:23 CST
+Duration: 1.80s, Total samples = 2.06s (114.64%)
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             internal/syscall/windows/registry.regLoadMUIString
+             internal/syscall/windows/registry.Key.GetMUIStringValue
+             time.matchZoneKey
+             time.toEnglishName
+             time.abbrev
+             time.initLocalFromTZI
+             time.initLocal
+             sync.(*Once).doSlow
+             sync.(*Once).Do (inline)
+             time.(*Location).get
+             time.Time.locabs
+             time.Time.appendFormat
+             time.Time.AppendFormat
+             time.Time.Format
+             time.Time.String
+             runtime/pprof.peBuildID
+             runtime/pprof.(*profileBuilder).readMapping
+             runtime/pprof.newProfileBuilder
+             runtime/pprof.profileWriter
+-----------+-------------------------------------------------------
+      10ms   runtime.bulkBarrierPreWrite
+             runtime.wbMove
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).alloc
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.findObject
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.GetFileAttributesEx
+             os.stat
+             os.statNolog (inline)
+             os.Stat
+             runtime/pprof.peBuildID
+             runtime/pprof.(*profileBuilder).readMapping
+             runtime/pprof.newProfileBuilder
+             runtime/pprof.profileWriter
+-----------+-------------------------------------------------------
+     120ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.FlushFileBuffers
+             syscall.Fsync (inline)
+             internal/poll.(*FD).Fsync
+             os.(*File).Sync
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Append.func1
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*archiveHandle).use
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+     190ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.FlushFileBuffers
+             syscall.Fsync (inline)
+             internal/poll.(*FD).Fsync
+             os.(*File).Sync
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*manifest).append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).publishCheckpointLocked
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).publishFlush
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.osyield.func1
+             runtime.osyield (inline)
+             runtime.lock2
+             runtime.lockWithRank (inline)
+             runtime.lock (inline)
+             runtime.(*spanSet).push
+             runtime.(*sweepLocked).sweep
+             runtime.(*mcentral).uncacheSpan
+             runtime.(*mcache).releaseAll
+             runtime.(*mcache).prepareForSweep
+             runtime.gcMarkTermination.func4
+             runtime.forEachPInternal
+             runtime.forEachP.func1
+             runtime.systemstack
+-----------+-------------------------------------------------------
+      10ms   runtime.semasleep
+             runtime.lock2
+             runtime.lockWithRank (inline)
+             runtime.lock (inline)
+             runtime.runSafePointFn
+             runtime.findRunnable
+             runtime.schedule
+             runtime.park_m
+             runtime.mcall
+-----------+-------------------------------------------------------
+      10ms   runtime.semasleep
+             runtime.lock2
+             runtime.lockWithRank (inline)
+             runtime.lock (inline)
+             runtime.runSafePointFn
+             runtime.findRunnable
+             runtime.schedule
+             runtime.goschedImpl
+             runtime.gopreempt_m (inline)
+             runtime.newstack
+             runtime.morestack
+-----------+-------------------------------------------------------
+     160ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.createFile
+             syscall.Open
+             os.openFileNolog
+             os.OpenFile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).syncHeadSegment
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+     160ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.FlushFileBuffers
+             syscall.Fsync (inline)
+             internal/poll.(*FD).Fsync
+             os.(*File).Sync
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).persistHead
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.(*mcentral).cacheSpan
+             runtime.(*mcache).refill
+             runtime.(*mcache).nextFree
+             runtime.mallocgcSmallScanNoHeaderSC1
+             runtime.mallocgc
+             runtime.growslice
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).freezeLocked (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   sync/atomic.(*Int32).Add (inline)
+             sync.(*RWMutex).Unlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      50ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.createFile
+             syscall.Open
+             os.openFileNolog
+             os.OpenFile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*archiveHandle).use
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+     150ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.FlushFileBuffers
+             syscall.Fsync (inline)
+             internal/poll.(*FD).Fsync
+             os.(*File).Sync
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).syncHeadSegment
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+     170ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.createFile
+             syscall.Open
+             os.openFileNolog
+             os.OpenFile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).persistHead
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      40ms   sync/atomic.(*Pointer[go.shape.struct { github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.Series; github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.last github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.committedCache }]).Load (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.partitionOf (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      60ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.writeFile
+             syscall.WriteFile (inline)
+             internal/poll.(*FD).Write.func1
+             internal/poll.(*FD).execIO
+             internal/poll.(*FD).Write
+             os.(*File).write (inline)
+             os.(*File).Write
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).AppendFramed
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).appendFramed
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALAndPublish
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.writeFile
+             syscall.WriteFile (inline)
+             internal/poll.(*FD).Pwrite.func1
+             internal/poll.(*FD).execIO
+             internal/poll.(*FD).Pwrite
+             os.(*File).pwrite (inline)
+             os.(*File).WriteAt
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Image).appendTo
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Append.func1
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*archiveHandle).use
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      30ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Detach-range1 (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).buffers (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Detach
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Buffer).View (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*tableBuffer).rowsForFlush
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendTile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.partitionOf (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+     140ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.FlushFileBuffers
+             syscall.Fsync (inline)
+             internal/poll.(*FD).Fsync
+             os.(*File).Sync
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.syncActiveWAL
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncSegments
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncFiles
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).SyncThrough
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).syncThrough
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*frameBuilder).add
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.spanClass.sizeclass (inline)
+             runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.gcmarknewobject
+             runtime.mallocgcSmallNoscan
+             runtime.mallocgc
+             runtime.makeslice
+             github.com/klauspost/compress/zstd.(*fseEncoder).allocCtable (inline)
+             github.com/klauspost/compress/zstd.(*fseEncoder).buildCTable
+             github.com/klauspost/compress/zstd.(*fseEncoder).normalizeCount
+             github.com/klauspost/compress/zstd.(*blockEnc).encode
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.(*mspan).typePointersOfUnchecked
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanSpan
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/klauspost/compress/zstd.(*bitWriter).addBits64NC
+             github.com/klauspost/compress/zstd.(*blockEnc).encode
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).alloc
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.writeFile
+             syscall.WriteFile (inline)
+             internal/poll.(*FD).Write.func1
+             internal/poll.(*FD).execIO
+             internal/poll.(*FD).Write
+             os.(*File).write (inline)
+             os.(*File).Write
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*manifest).append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).publishCheckpointLocked
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).publishFlush
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/klauspost/compress/zstd.(*blockEnc).encode
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.partitionOf (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   memeqbody
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.DeleteFile
+             os.Remove
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).retire
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   encoding/binary.AppendUvarint (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).finishRun
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   internal/runtime/maps.ctrlGroup.matchH2 (inline)
+             runtime.mapaccess2_faststr
+             runtime.mapaccess1_faststr
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   runtime.mapaccess2_faststr
+             runtime.mapaccess1_faststr
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.typePointers.next
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   slices.Equal[go.shape.[]int64,go.shape.int64] (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).addVector
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).finishRun
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.sysUsedOS
+             runtime.sysUsed (inline)
+             runtime.(*mheap).allocSpan
+             runtime.(*mheap).alloc.func1
+             runtime.systemstack
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.readUintptr (inline)
+             runtime.typePointers.next
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.scanSpan
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      30ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.createFile
+             syscall.Open
+             os.openFileNolog
+             os.OpenFile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).create
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).rotateLocked
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/klauspost/compress/zstd.(*blockEnc).genCodes
+             github.com/klauspost/compress/zstd.(*blockEnc).encode
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.scanSpan
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.typePointers.next
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.memclrNoHeapPointers
+             runtime.mallocgcSmallScanHeader
+             runtime.mallocgc
+             runtime.makeslice
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).alloc
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.(*wbBuf).get2 (inline)
+             runtime.bulkBarrierPreWrite
+             runtime.wbMove
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).alloc
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.heapArenaOf (inline)
+             runtime.tryDeferToSpanScan
+             runtime.scanSpan
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.findObject
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.Options.tileRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.(*Proc).Call
+             syscall.(*LazyProc).Call
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.openWALSyncHandle.func1
+             internal/poll.(*FD).RawControl
+             os.(*rawConn).Control
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.openWALSyncHandle
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.syncActiveWAL
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncSegments
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncFiles
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).SyncThrough
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).syncThrough
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.appendShortFrameConstant
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendTile
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   sync/atomic.CompareAndSwapPointer
+             sync/atomic.(*Pointer[go.shape.760639293c35e73fd93586a576aea11573cdda96b78fa4d72234daa978f1085e]).CompareAndSwap (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Detach-range1 (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).buffers (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Detach
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   runtime.nextFreeFast (inline)
+             runtime.mallocgcSmallScanNoHeader
+             runtime.mallocgc
+             runtime.newobject
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).archivedPart (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.(*randomEnum).next (inline)
+             runtime.stealWork
+             runtime.findRunnable
+             runtime.schedule
+             runtime.park_m
+             runtime.mcall
+-----------+-------------------------------------------------------
+      10ms   runtime.typePointers.next
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.findObject
+             runtime.wbBufFlush1
+             runtime.wbBufFlush.func1
+             runtime.systemstack
+             runtime.wbBufFlush
+             gcWriteBarrier
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Publish
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALAndPublish
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.osyield.func1
+             runtime.osyield (inline)
+             runtime.lock2
+             runtime.lockWithRank (inline)
+             runtime.lock (inline)
+             runtime.goschedImpl
+             runtime.gopreempt_m (inline)
+             runtime.newstack
+             runtime.morestack
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanblock
+             runtime.scanframeworker
+             runtime.scanstack
+             runtime.markroot.func1
+             runtime.markroot
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.findObject
+             runtime.scanSpan
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.wbBufFlush1
+             runtime.wbBufFlush.func1
+             runtime.systemstack
+             runtime.wbBufFlush
+             gcWriteBarrier
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).finishRun
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.typePointers.next
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   runtime.typePointers.next
+             runtime.bulkBarrierPreWrite
+             runtime.wbMove
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*memSeries).alloc
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).buffer
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerDedicated (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.alignDown (inline)
+             runtime.tryDeferToSpanScan
+             runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   runtime.scanObject
+             runtime.gcDrain
+             runtime.gcDrainMarkWorkerIdle (inline)
+             runtime.gcBgMarkWorker.func2
+             runtime.systemstack
+             runtime.gcBgMarkWorker
+-----------+-------------------------------------------------------
+      10ms   github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+             github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+             github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------
+      10ms   main.main.func3 (inline)
+             main.main
+             runtime.main
+-----------+-------------------------------------------------------
+      10ms   github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Buffer).publishedRuns (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Publish
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALAndPublish
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+-----------+-------------------------------------------------------
+      10ms   runtime.cgocall
+             syscall.syscalln
+             syscall.SyscallN
+             syscall.writeFile
+             syscall.WriteFile (inline)
+             internal/poll.(*FD).Write.func1
+             internal/poll.(*FD).execIO
+             internal/poll.(*FD).Write
+             os.(*File).write (inline)
+             os.(*File).Write
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).create
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).rotateLocked
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).Checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).checkpoint
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+             github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+-----------+-------------------------------------------------------

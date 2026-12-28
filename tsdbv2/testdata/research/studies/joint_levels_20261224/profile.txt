@@ -1,0 +1,33 @@
+File: test.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpr3o5v_57\test.exe2026-12-24 18:49:03.210506 +0800 CST
+Type: cpu
+Time: 2026-12-24 18:49:04 CST
+Duration: 2s, Total samples = 1.93s (96.40%)
+Showing nodes accounting for 1.81s, 93.78% of 1.93s total
+Showing top 25 nodes out of 61
+      flat  flat%   sum%        cum   cum%
+     0.57s 29.53% 29.53%      1.87s 96.89%  main.(*worker).fast
+         0     0% 29.53%      1.87s 96.89%  main.main
+         0     0% 29.53%      1.87s 96.89%  runtime.main
+     0.86s 44.56% 74.09%      0.89s 46.11%  main.pack
+     0.05s  2.59% 76.68%      0.15s  7.77%  main.quick
+         0     0% 76.68%      0.10s  5.18%  slices.Sort[go.shape.[]int32,go.shape.int32] (inline)
+     0.02s  1.04% 77.72%      0.10s  5.18%  slices.pdqsortOrdered[go.shape.int32]
+     0.08s  4.15% 81.87%      0.08s  4.15%  main.project (inline)
+     0.05s  2.59% 84.46%      0.05s  2.59%  math.Float64frombits (inline)
+     0.04s  2.07% 86.53%      0.04s  2.07%  main.restore (inline)
+     0.03s  1.55% 88.08%      0.04s  2.07%  math.Copysign (inline)
+     0.04s  2.07% 90.16%      0.04s  2.07%  runtime.cgocall
+         0     0% 90.16%      0.04s  2.07%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 90.16%      0.04s  2.07%  runtime/pprof.newProfileBuilder
+         0     0% 90.16%      0.04s  2.07%  runtime/pprof.profileWriter
+     0.03s  1.55% 91.71%      0.04s  2.07%  slices.insertionSortOrdered[go.shape.int32]
+         0     0% 91.71%      0.04s  2.07%  syscall.SyscallN
+         0     0% 91.71%      0.04s  2.07%  syscall.syscalln
+         0     0% 91.71%      0.03s  1.55%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 91.71%      0.03s  1.55%  internal/syscall/windows/registry.regLoadMUIString
+     0.01s  0.52% 92.23%      0.03s  1.55%  main.seal
+         0     0% 92.23%      0.03s  1.55%  runtime/pprof.peBuildID
+     0.03s  1.55% 93.78%      0.03s  1.55%  slices.partitionOrdered[go.shape.int32]
+         0     0% 93.78%      0.03s  1.55%  sync.(*Once).Do (inline)
+         0     0% 93.78%      0.03s  1.55%  sync.(*Once).doSlow

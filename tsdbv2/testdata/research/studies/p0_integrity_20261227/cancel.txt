@@ -1,0 +1,8 @@
+=== RUN   TestAsyncMergeConcurrentExpireAndCloseCancel
+=== RUN   TestAsyncMergeConcurrentExpireAndCloseCancel/concurrent_expire
+=== RUN   TestAsyncMergeConcurrentExpireAndCloseCancel/close_cancels_inflight_merge
+--- PASS: TestAsyncMergeConcurrentExpireAndCloseCancel (0.64s)
+    --- PASS: TestAsyncMergeConcurrentExpireAndCloseCancel/concurrent_expire (0.11s)
+    --- PASS: TestAsyncMergeConcurrentExpireAndCloseCancel/close_cancels_inflight_merge (0.52s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine	1.740s

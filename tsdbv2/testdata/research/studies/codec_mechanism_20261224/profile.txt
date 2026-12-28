@@ -1,0 +1,54 @@
+File: compare.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpc2gbu67b\compare.exe2026-12-24 18:04:37.6523813 +0800 CST
+Type: cpu
+Time: 2026-12-24 18:04:47 CST
+Duration: 2.15s, Total samples = 2.09s (97.21%)
+Showing nodes accounting for 2.03s, 97.13% of 2.09s total
+Dropped 28 nodes (cum <= 0.01s)
+Showing top 45 nodes out of 47
+      flat  flat%   sum%        cum   cum%
+     0.18s  8.61%  8.61%      2.06s 98.56%  main.encode
+         0     0%  8.61%      2.06s 98.56%  main.main
+         0     0%  8.61%      2.06s 98.56%  runtime.main
+     0.19s  9.09% 17.70%      1.35s 64.59%  main.(*model).enc
+     0.83s 39.71% 57.42%      1.12s 53.59%  main.(*arEnc).encode
+     0.02s  0.96% 58.37%      0.52s 24.88%  main.decimal
+         0     0% 58.37%      0.41s 19.62%  internal/strconv.AppendFloat (inline)
+     0.13s  6.22% 64.59%      0.41s 19.62%  internal/strconv.genericFtoa
+         0     0% 64.59%      0.41s 19.62%  strconv.AppendFloat (inline)
+     0.16s  7.66% 72.25%      0.28s 13.40%  main.(*arEnc).emit
+         0     0% 72.25%      0.23s 11.00%  internal/strconv.dboxFtoa
+     0.01s  0.48% 72.73%      0.23s 11.00%  internal/strconv.dboxFtoa64
+     0.09s  4.31% 77.03%      0.12s  5.74%  internal/strconv.dboxDigits
+     0.12s  5.74% 82.78%      0.12s  5.74%  main.(*bitOut).put (inline)
+     0.03s  1.44% 84.21%      0.07s  3.35%  strconv.Atoi
+         0     0% 84.21%      0.05s  2.39%  internal/strconv.dboxMulPow64 (inline)
+     0.03s  1.44% 85.65%      0.05s  2.39%  internal/strconv.fmtE
+         0     0% 85.65%      0.05s  2.39%  internal/strconv.formatDigits
+     0.01s  0.48% 86.12%      0.05s  2.39%  internal/strconv.umul192Upper128
+     0.04s  1.91% 88.04%      0.04s  1.91%  internal/strconv.Atoi
+     0.03s  1.44% 89.47%      0.03s  1.44%  internal/strconv.trimZeros
+     0.03s  1.44% 90.91%      0.03s  1.44%  main.(*model).add (inline)
+     0.03s  1.44% 92.34%      0.03s  1.44%  runtime.memmove
+         0     0% 92.34%      0.02s  0.96%  internal/strconv.dboxPow64 (inline)
+     0.02s  0.96% 93.30%      0.02s  0.96%  internal/strconv.formatBase10
+     0.02s  0.96% 94.26%      0.02s  0.96%  internal/strconv.pow10 (inline)
+     0.02s  0.96% 95.22%      0.02s  0.96%  internal/strconv.umul128Upper64
+     0.02s  0.96% 96.17%      0.02s  0.96%  runtime.asyncPreempt
+     0.02s  0.96% 97.13%      0.02s  0.96%  runtime.cgocall
+         0     0% 97.13%      0.02s  0.96%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 97.13%      0.02s  0.96%  runtime/pprof.newProfileBuilder
+         0     0% 97.13%      0.02s  0.96%  runtime/pprof.peBuildID
+         0     0% 97.13%      0.02s  0.96%  runtime/pprof.profileWriter
+         0     0% 97.13%      0.02s  0.96%  sync.(*Once).Do (inline)
+         0     0% 97.13%      0.02s  0.96%  sync.(*Once).doSlow
+         0     0% 97.13%      0.02s  0.96%  syscall.SyscallN
+         0     0% 97.13%      0.02s  0.96%  syscall.syscalln
+         0     0% 97.13%      0.02s  0.96%  time.(*Location).get
+         0     0% 97.13%      0.02s  0.96%  time.Time.AppendFormat
+         0     0% 97.13%      0.02s  0.96%  time.Time.Format
+         0     0% 97.13%      0.02s  0.96%  time.Time.String
+         0     0% 97.13%      0.02s  0.96%  time.Time.appendFormat
+         0     0% 97.13%      0.02s  0.96%  time.Time.locabs
+         0     0% 97.13%      0.02s  0.96%  time.abbrev
+         0     0% 97.13%      0.02s  0.96%  time.initLocal

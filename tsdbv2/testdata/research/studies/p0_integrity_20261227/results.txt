@@ -1,0 +1,40 @@
+=== RUN   TestP0Interleave
+=== RUN   TestP0Interleave/-1/plain
+=== RUN   TestP0Interleave/-1/options
+    p0_integrity_test.go:74: wrong=512 first={Tms:512 V:1} want value 2
+=== RUN   TestP0Interleave/-1/window
+    p0_integrity_test.go:94: bucket 1 avg=1 count=512 want 2,512
+=== RUN   TestP0Interleave/-1/aggregate
+    p0_integrity_test.go:100: count=1024 sum=1536 want 1024,2048 err=<nil>
+=== RUN   TestP0Interleave/0/plain
+=== RUN   TestP0Interleave/0/options
+    p0_integrity_test.go:74: wrong=512 first={Tms:512 V:1} want value 2
+    p0_integrity_test.go:83: repeat with warm frames
+=== RUN   TestP0Interleave/0/window
+    p0_integrity_test.go:94: bucket 1 avg=1 count=512 want 2,512
+=== RUN   TestP0Interleave/0/aggregate
+    p0_integrity_test.go:100: count=1024 sum=1536 want 1024,2048 err=<nil>
+--- FAIL: TestP0Interleave (0.65s)
+    --- PASS: TestP0Interleave/-1/plain (0.09s)
+    --- FAIL: TestP0Interleave/-1/options (0.08s)
+    --- FAIL: TestP0Interleave/-1/window (0.08s)
+    --- FAIL: TestP0Interleave/-1/aggregate (0.08s)
+    --- PASS: TestP0Interleave/0/plain (0.08s)
+    --- FAIL: TestP0Interleave/0/options (0.08s)
+    --- FAIL: TestP0Interleave/0/window (0.08s)
+    --- FAIL: TestP0Interleave/0/aggregate (0.09s)
+=== RUN   TestP0Merge
+=== RUN   TestP0Merge/complete_false
+    p0_integrity_test.go:143: before abandon files=[C:\Users\Administrator\AppData\Local\Temp\TestP0Mergecomplete_false2030645423\001\db-1\t-1\data\p0-000000000001.qvp]
+    p0_integrity_test.go:153: live=map[{0 0}:1 {1 0}:2 {2 0}:3 {3 0}:4 {4 0}:5 {5 0}:6 {6 0}:7 {7 0}:8] watermark=8 files=[C:\Users\Administrator\AppData\Local\Temp\TestP0Mergecomplete_false2030645423\001\db-1\t-1\data\p0-000000000001.qvp]
+=== RUN   TestP0Merge/complete_true
+    p0_integrity_test.go:143: before abandon files=[C:\Users\Administrator\AppData\Local\Temp\TestP0Mergecomplete_true3225008803\001\db-1\t-1\data\p0-000000000001.qvp]
+    p0_integrity_test.go:153: live=map[{8 0}:8] watermark=8 files=[C:\Users\Administrator\AppData\Local\Temp\TestP0Mergecomplete_true3225008803\001\db-1\t-1\data\p0-000000000001.qvp]
+    p0_integrity_test.go:160: open 1: tsdbv2: open extent 8 in partition 0: file does not exist
+    p0_integrity_test.go:160: open 2: tsdbv2: open extent 8 in partition 0: file does not exist
+--- FAIL: TestP0Merge (0.47s)
+    --- PASS: TestP0Merge/complete_false (0.24s)
+    --- FAIL: TestP0Merge/complete_true (0.23s)
+FAIL
+FAIL	github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine	2.155s
+FAIL

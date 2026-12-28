@@ -1,0 +1,13 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "go": "go version go1.27.4 windows/amd64",
+  "sha256": {
+    "field": "5aa9a8c11c7a30bb8cb74df92fd4bf10a3d3942497d1d50af5c5e501fe9a3103",
+    "bdg": "d3e3bf31e94d1c4bd82eeb47d6fe43aba0fd61fa4045f7d0ea56f980c3a50c65",
+    "building-all": "c26b35228e5bc30758d064b6c9971fbaebd1749d52dc458040d4f5a61e3b5ac7",
+    "buoy": "b3d075edf24ca0120e2353f402901e16b4983b406f54bbd94730c69da3990de0",
+    "near": "8dd3e91316027f51e85839b085b214775713caf422c8378351ea665feb44dbaf",
+    "noise": "ef17c31b32d729709f7d29f4622ae88e0fadd0642cf546583e59b43f91abb1e2",
+    "room-jitter": "04402a4d4634ea8d5a6839848320437daa0350025b0488fd2deabd2aaa147f6d"
+  }
+}

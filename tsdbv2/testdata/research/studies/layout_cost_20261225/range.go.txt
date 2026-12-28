@@ -1,0 +1,43 @@
+package columncodec
+
+// RangeIB skips whole independent tiles. The enclosing frame is checked by V2.
+func RangeIB(data []byte, rows, a, b int, buf []uint64) ([]uint64, bool, error) {
+	if len(data) < 6 || string(data[:4]) != magic || Kind(data[4]) != Float64 || data[5] != 0 {
+		return nil, false, nil
+	}
+	r := reader{data: data[6:]}
+	n, t := r.count(MaxRows), r.count(maxTileRows)
+	if n != rows || t < 1 || r.bad || len(r.data) == 0 || r.data[0] != 240 {
+		return nil, false, nil
+	}
+	if a < 0 || a >= b || b > n || t > 1024 {
+		return nil, true, ErrFormat
+	}
+	lo := a / t * t
+	hi := min(n, (b+t-1)/t*t)
+	if cap(buf) < hi-lo {
+		buf = make([]uint64, hi-lo)
+	}
+	buf = buf[:hi-lo]
+	for i := 0; i < hi; i += t {
+		if r.byte() != 240 || len(r.data) < 12 {
+			return nil, true, ErrFormat
+		}
+		if i < lo {
+			size := int(r.data[4]) + 256*int(r.data[5])
+			if size < 12 || int(r.data[2])+256*int(r.data[3]) != t {
+				return nil, true, ErrFormat
+			}
+			r.take(size)
+		} else {
+			readIB(&r, buf[i-lo:min(i+t, hi)-lo])
+		}
+		if r.bad {
+			return nil, true, ErrFormat
+		}
+	}
+	if hi == n && len(r.data) != 0 {
+		return nil, true, ErrFormat
+	}
+	return buf[a-lo : b-lo], true, nil
+}

@@ -1,0 +1,68 @@
+File: bench.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpb_3mwink\bench.exe2026-12-27 00:43:29.4672516 +0800 CST
+Type: cpu
+Time: 2026-12-27 00:43:43 CST
+Duration: 41.27ms, Total samples = 60ms (145.39%)
+Showing nodes accounting for 60ms, 100% of 60ms total
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%       30ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeLoop
+         0     0%     0%       30ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeOneStep
+         0     0%     0%       30ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergePartsWithOptions
+      30ms 50.00% 50.00%       30ms 50.00%  runtime.cgocall
+         0     0% 50.00%       30ms 50.00%  syscall.SyscallN
+         0     0% 50.00%       30ms 50.00%  syscall.syscalln
+         0     0% 50.00%       20ms 33.33%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.emitCursorRun
+         0     0% 50.00%       20ms 33.33%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.mergeNonOverlapping
+         0     0% 50.00%       20ms 33.33%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.mergeRowsCancelable
+         0     0% 50.00%       20ms 33.33%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 50.00%       20ms 33.33%  runtime/pprof.newProfileBuilder
+         0     0% 50.00%       20ms 33.33%  runtime/pprof.peBuildID
+         0     0% 50.00%       20ms 33.33%  runtime/pprof.profileWriter
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendFloats
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendFrameTicks
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendFramedFloats
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendTile
+         0     0% 50.00%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).appendWords
+      10ms 16.67% 66.67%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.fillFrameTicks
+      10ms 16.67% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk.DecodeTimeBlock
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).add (inline)
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).addRun
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).flush
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).advance
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).load
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*MergeScratch).DecodeMergeColumns
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+         0     0% 83.33%       10ms 16.67%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*DirectWriter).Commit
+         0     0% 83.33%       10ms 16.67%  internal/poll.(*FD).Fsync
+         0     0% 83.33%       10ms 16.67%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 83.33%       10ms 16.67%  internal/syscall/windows/registry.regLoadMUIString
+         0     0% 83.33%       10ms 16.67%  os.(*File).Sync
+         0     0% 83.33%       10ms 16.67%  os.Stat
+         0     0% 83.33%       10ms 16.67%  os.stat
+         0     0% 83.33%       10ms 16.67%  os.statNolog (inline)
+         0     0% 83.33%       10ms 16.67%  runtime.findRunnable
+         0     0% 83.33%       10ms 16.67%  runtime.mcall
+         0     0% 83.33%       10ms 16.67%  runtime.park_m
+      10ms 16.67%   100%       10ms 16.67%  runtime.runqgrab
+         0     0%   100%       10ms 16.67%  runtime.runqsteal
+         0     0%   100%       10ms 16.67%  runtime.schedule
+         0     0%   100%       10ms 16.67%  runtime.stealWork
+         0     0%   100%       10ms 16.67%  sync.(*Once).Do (inline)
+         0     0%   100%       10ms 16.67%  sync.(*Once).doSlow
+         0     0%   100%       10ms 16.67%  syscall.FlushFileBuffers
+         0     0%   100%       10ms 16.67%  syscall.Fsync (inline)
+         0     0%   100%       10ms 16.67%  syscall.GetFileAttributesEx
+         0     0%   100%       10ms 16.67%  time.(*Location).get
+         0     0%   100%       10ms 16.67%  time.Time.AppendFormat
+         0     0%   100%       10ms 16.67%  time.Time.Format
+         0     0%   100%       10ms 16.67%  time.Time.String
+         0     0%   100%       10ms 16.67%  time.Time.appendFormat
+         0     0%   100%       10ms 16.67%  time.Time.locabs
+         0     0%   100%       10ms 16.67%  time.abbrev
+         0     0%   100%       10ms 16.67%  time.initLocal
+         0     0%   100%       10ms 16.67%  time.initLocalFromTZI
+         0     0%   100%       10ms 16.67%  time.matchZoneKey
+         0     0%   100%       10ms 16.67%  time.toEnglishName

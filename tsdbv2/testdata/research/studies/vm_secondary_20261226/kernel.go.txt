@@ -1,0 +1,118 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"github.com/VictoriaMetrics/VictoriaMetrics/lib/decimal"
+	"github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding"
+	cc "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
+	"math"
+	"os"
+	"runtime"
+	"time"
+)
+
+func ck(e error) {
+	if e != nil {
+		panic(e)
+	}
+}
+
+type part struct {
+	x     []uint64
+	f     []float64
+	p     []byte
+	mt    encoding.MarshalType
+	first int64
+	s     int16
+}
+
+func main() {
+	runtime.GOMAXPROCS(1)
+	a, e := os.ReadFile(os.Args[1])
+	ck(e)
+	le := binary.LittleEndian
+	n := int(le.Uint32(a[4:]))
+	off := 16
+	for range n {
+		off += 2 + int(le.Uint16(a[off:]))
+	}
+	lines := make([][]uint64, n)
+	for ; off < len(a); off += 20 {
+		id := le.Uint32(a[off+8:])
+		lines[id] = append(lines[id], le.Uint64(a[off+12:]))
+	}
+	for _, width := range []int{1024, 8192} {
+		var rows []*part
+		for _, line := range lines {
+			for i := 0; i < len(line); i += width {
+				x := line[i:min(i+width, len(line))]
+				p := &part{x: x, f: make([]float64, len(x))}
+				for j, v := range x {
+					p.f[j] = math.Float64frombits(v)
+				}
+				rows = append(rows, p)
+			}
+		}
+		var ints []int64
+		var words [8192]uint64
+		var floats []float64
+		var enc cc.Encoder
+		for _, vm := range []bool{true, false, false, true} {
+			encode := func() {
+				for _, r := range rows {
+					if vm {
+						ints, r.s = decimal.AppendFloatToDecimal(ints[:0], r.f)
+						r.p, r.mt, r.first = encoding.MarshalValues(r.p[:0], ints, 64)
+					} else {
+						r.p, e = enc.Append(r.p[:0], cc.Column{Kind: cc.Float64, Words: r.x}, cc.Options{})
+						ck(e)
+					}
+				}
+			}
+			decode := func(test bool) int {
+				bad := 0
+				for _, r := range rows {
+					if vm {
+						ints, e = encoding.UnmarshalValues(ints[:0], r.p, r.mt, r.first, len(r.x))
+						ck(e)
+						floats = decimal.AppendDecimalToFloat(floats[:0], ints, r.s)
+						if test {
+							for i, x := range floats {
+								if math.Float64bits(x) != r.x[i] {
+									bad++
+								}
+							}
+						}
+					} else {
+						err := cc.DecodeDenseWords(r.p, cc.Float64, words[:len(r.x)])
+						ck(err)
+						if test {
+							for i, x := range words[:len(r.x)] {
+								if x != r.x[i] {
+									panic("bit")
+								}
+							}
+						}
+					}
+				}
+				return bad
+			}
+			encode()
+			bad := decode(true)
+			var size int
+			var mt [7]int
+			for _, r := range rows {
+				size += len(r.p)
+				mt[r.mt]++
+			}
+			runtime.GC()
+			t := time.Now()
+			encode()
+			et := time.Since(t).Seconds()
+			t = time.Now()
+			decode(false)
+			ck(json.NewEncoder(os.Stdout).Encode(map[string]any{"vm": vm, "width": width, "payload": size, "modes": mt, "blocks": len(rows), "bad": bad, "encode": et, "decode": time.Since(t).Seconds()}))
+		}
+	}
+}

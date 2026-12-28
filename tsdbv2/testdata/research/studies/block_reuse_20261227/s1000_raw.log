@@ -1,0 +1,27 @@
+File: bench.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmp6azavm9b\bench.exe2026-12-27 00:44:01.3619962 +0800 CST
+Type: cpu
+Time: 2026-12-27 00:44:08 CST
+Duration: 31.57ms, Total samples = 20ms (63.36%)
+Showing nodes accounting for 20ms, 100% of 20ms total
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%       20ms   100%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeLoop
+         0     0%     0%       20ms   100%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeOneStep
+      20ms   100%   100%       20ms   100%  runtime.cgocall
+         0     0%   100%       20ms   100%  syscall.SyscallN
+         0     0%   100%       20ms   100%  syscall.syscalln
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergePartsWithOptions
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).release
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*part).release
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*part).remove (inline)
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*DirectWriter).Commit
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*DirectWriter).openFile
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).Retire
+         0     0%   100%       10ms 50.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*Store).remove
+         0     0%   100%       10ms 50.00%  os.OpenFile
+         0     0%   100%       10ms 50.00%  os.Remove
+         0     0%   100%       10ms 50.00%  os.openFileNolog
+         0     0%   100%       10ms 50.00%  syscall.DeleteFile
+         0     0%   100%       10ms 50.00%  syscall.Open
+         0     0%   100%       10ms 50.00%  syscall.createFile

@@ -1,0 +1,706 @@
+package ib
+
+import (
+	"encoding/binary"
+	"math"
+	"math/bits"
+	"slices"
+)
+
+// tag 243, low 12 bits of length include tag, high nibble contains flags.
+// zero flags = raw. Bits 0,1,2,3: coded, rational, rounded f32, cyclic increments.
+const uTag = 243
+
+type uCell struct {
+	top      byte
+	lower    uint64
+	start, f uint32
+}
+type uPlan struct {
+	score      int
+	missing    [4]uint64
+	flags      byte
+	base, g, d uint64
+	bins       [66]uCell
+	count      int
+}
+type Universe struct {
+	extra int
+	q, x  [256]uint64
+	bad   [256]bool
+	win   uPlan
+}
+
+var logPrice = func() (a [1025]int) {
+	for i := 1; i <= 1024; i++ {
+		a[i] = int(256*math.Log2(1024/float64(i)) + .5)
+	}
+	return
+}()
+
+func uvSize(x uint64) int    { return (max(1, bits.Len64(x)) + 6) / 7 }
+func fold(x uint64) uint64   { return x<<1 ^ uint64(int64(x)>>63) }
+func unfold(x uint64) uint64 { return x>>1 ^ -(x & 1) }
+func ugcd(a, b uint64) uint64 {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	return a
+}
+func mulAt(t int64, d uint64, wide bool) uint64 {
+	v := float64(t) * (1 / float64(d))
+	if wide {
+		v = float64(float32(v))
+	}
+	return math.Float64bits(v)
+}
+func wordAt(t int64, d uint64, wide bool) uint64 {
+	v := float64(t) / float64(d)
+	if wide {
+		v = float64(float32(v))
+	}
+	return math.Float64bits(v)
+}
+
+// A convergent is only a proposal. Every reconstructed word must match.
+func denom(w uint64, wide bool) uint64 {
+	v := math.Float64frombits(w)
+	if !(math.Abs(v) < 1<<52) {
+		return 0
+	}
+	if v == math.Trunc(v) {
+		return 1
+	}
+	u := math.Abs(v - math.Round(v))
+	prev, d := uint64(0), uint64(1)
+	for u != 0 {
+		u = 1 / u
+		if u > float64((1<<52-prev)/d) {
+			return 0
+		}
+		a := uint64(u)
+		prev, d = d, prev+a*d
+		y := v * float64(d)
+		if math.Abs(y) >= 1<<52 {
+			return 0
+		}
+		if wordAt(int64(math.Round(y)), d, wide) == w || mulAt(int64(math.Round(y)), d, wide) == w {
+			return d
+		}
+		u -= float64(a)
+	}
+	return 0
+}
+func propose(x []uint64, wide bool) uint64 {
+	var sample [8]uint64
+	n := min(len(x), len(sample))
+	for i := 0; i < n; i++ {
+		sample[i] = denom(x[(2*i+1)*len(x)/(2*n)], wide)
+	}
+	slices.Sort(sample[:n])
+	best, d, score := uint64(1), uint64(1), 0
+	for i, v := range sample[:n] {
+		if v == 0 {
+			continue
+		}
+		f := v / ugcd(d, v)
+		if f > (1<<52)/d {
+			continue
+		}
+		d *= f
+		if i+1 < n && sample[i+1] == v {
+			continue
+		}
+		hits := 0
+		for _, t := range sample[:n] {
+			if t != 0 && d%t == 0 {
+				hits++
+			}
+		}
+		if s := hits * (64 - bits.Len64(d)); s > score {
+			score = s
+			best = d
+		}
+	}
+	if score == 0 {
+		return 0
+	}
+	return best
+}
+
+// The order transform is bijective, including signed zero and NaN payloads.
+func key(w uint64) uint64 {
+	if w>>63 == 1 {
+		return ^w
+	}
+	return w ^ (1 << 63)
+}
+func unkey(w uint64) uint64 {
+	if w>>63 == 0 {
+		return ^w
+	}
+	return w ^ (1 << 63)
+}
+func (e *Universe) coordinates(x []uint64, d uint64, wide bool) {
+	n := len(x)
+	lo := ^uint64(0)
+	var miss int
+	var use, amb int
+	flags := byte(1)
+	if d != 0 {
+		flags |= 2
+	}
+	if wide {
+		flags |= 4
+	}
+	for i, w := range x {
+		e.bad[i] = false
+		var a uint64
+		if d == 0 {
+			a = key(w)
+			if wide {
+				v := math.Float32bits(float32(math.Float64frombits(w)))
+				a = uint64(v)
+				if v>>31 != 0 {
+					a = uint64(^v)
+				} else {
+					a ^= 1 << 31
+				}
+			}
+		} else {
+			t := int64(math.Round(math.Float64frombits(w) * float64(d)))
+			one, two := wordAt(t, d, wide), mulAt(t, d, wide)
+			if one != two && (w == one || w == two) {
+				amb++
+				if one == w {
+					use |= 1
+				} else {
+					use |= 2
+				}
+			}
+			if one != w && two != w {
+				miss++
+				e.bad[i] = true
+				continue
+			}
+			a = uint64(t) ^ (1 << 63)
+		}
+		e.q[i] = a
+		lo = min(lo, a)
+	}
+	if miss == n {
+		return
+	}
+	var g uint64
+	for i, a := range e.q[:n] {
+		if !e.bad[i] {
+			g = ugcd(g, a-lo)
+			if g == 1 {
+				break
+			}
+		}
+	}
+	if g == 0 {
+		g = 1
+	}
+	base := lo
+	if d != 0 {
+		base = fold(lo ^ (1 << 63))
+	}
+	hdr := uvSize(g) + uvSize(base)
+	if d != 0 {
+		d = 3*(d-1) + 1 + uint64(max(0, use-1))
+		hdr += uvSize(d)
+	}
+	if hdr*8+64*miss >= e.win.score {
+		return
+	}
+	var abs, delta [66]int
+	var last uint64
+	for i, a := range e.q[:n] {
+		if e.bad[i] {
+			e.q[i] = x[i]
+			continue
+		}
+		v := a - lo
+		if g != 1 {
+			v /= g
+		}
+		e.q[i] = v
+		abs[bits.Len64(v)]++
+		delta[bits.Len64(fold(v-last))]++
+		last = v
+	}
+	abs[65] = miss
+	delta[65] = miss
+	if use == 3 {
+		e.extra = amb
+	} else {
+		e.extra = 0
+	}
+	e.partition(&abs, n, hdr, flags, base, g, d)
+	if abs != delta {
+		e.partition(&delta, n, hdr, flags|8, base, g, d)
+	}
+}
+
+// DP over occupied bit lengths. Costs are in 1/256 bit. Each further
+// interval adds a boundary and a one-byte count. rANS needs one state.
+func (e *Universe) partition(h *[66]int, n, hdr int, flags byte, base, g, d uint64) {
+	var top, cum, scale, dp, prev [67]int
+	top[0] = -1
+	k := 0
+	minBits := 0
+	for b, c := range h {
+		if c != 0 {
+			k++
+			top[k] = b
+			cum[k] = cum[k-1] + c
+			scale[k] = cum[k] * 1024 / n
+			minBits += c * max(0, b-1)
+		}
+	}
+	if minBits+(hdr+1)*8 >= e.win.score {
+		return
+	}
+	for j := 1; j <= k; j++ {
+		b := top[j]
+		dp[j] = 1 << 30
+		for i := j - 1; i >= 0; i-- {
+			if b == 65 && i != j-1 {
+				break
+			}
+			num := cum[j] - cum[i]
+			f := scale[j] - scale[i]
+			payload := num * b
+			if b == 65 {
+				payload = 64 * num
+			} else if i > 0 {
+				payload -= h[top[i]+1]
+			}
+			cost := dp[i] + payload*256 + num*logPrice[f]
+			if i != 0 {
+				cost += 16 * 256
+				if j == k {
+					cost += 32 * 256
+				}
+			}
+			if cost <= dp[j] {
+				dp[j] = cost
+				prev[j] = i
+			}
+		}
+	}
+	score := e.extra + (hdr+1)*8 + (dp[k]+255)/256
+	if score >= e.win.score {
+		return
+	}
+	p := &e.win
+	p.score = score
+	p.flags = flags
+	p.base = base
+	p.g = g
+	p.d = d
+	p.count = 0
+	for j := k; j > 0; j = prev[j] {
+		p.count++
+	}
+	t := p.count
+	for j := k; j > 0; j = prev[j] {
+		i := prev[j]
+		t--
+		lower := uint64(0)
+		if i > 0 {
+			lower = uint64(1) << top[i]
+		}
+		p.bins[t] = uCell{byte(top[j]), lower, uint32(scale[i]), uint32(scale[j] - scale[i])}
+	}
+	var last uint64
+	for i, v := range e.q[:n] {
+		if e.bad[i] {
+			e.x[i] = v
+			continue
+		}
+		if flags&8 != 0 {
+			e.x[i] = fold(v - last)
+		} else {
+			e.x[i] = v
+		}
+		last = v
+	}
+	// Capture exception status independently of the next coordinate proposal.
+	for i := range n {
+		if e.bad[i] {
+			p.missing[i/64] |= 1 << uint(i%64)
+		} else {
+			p.missing[i/64] &^= 1 << uint(i%64)
+		}
+	}
+}
+
+type uWriter struct {
+	p []byte
+	v uint64
+	n uint
+}
+
+func (w *uWriter) put(v uint64, n uint) {
+	if n == 0 {
+		return
+	}
+	left := 64 - w.n
+	w.v |= v << w.n
+	if n >= left {
+		w.p = le.AppendUint64(w.p, w.v)
+		w.v = v >> left
+		w.n = n - left
+	} else {
+		w.n += n
+	}
+}
+
+type uReader struct {
+	p   []byte
+	v   uint64
+	n   uint
+	bad bool
+}
+
+func (r *uReader) get(n uint) uint64 {
+	if n == 0 {
+		return 0
+	}
+	mask := uint64(1)<<n - 1
+	if n <= r.n {
+		v := r.v & mask
+		r.v >>= n
+		r.n -= n
+		return v
+	}
+	v := r.v
+	prior := r.n
+	if len(r.p) >= 8 {
+		r.v = le.Uint64(r.p)
+		r.p = r.p[8:]
+		r.n = 64
+	} else {
+		r.v = 0
+		r.n = 0
+		for _, a := range r.p {
+			r.v |= uint64(a) << r.n
+			r.n += 8
+		}
+		r.p = nil
+		if r.n+prior < n {
+			r.bad = true
+			return 0
+		}
+	}
+	v |= r.v << prior
+	r.v >>= n - prior
+	r.n -= n - prior
+	return v & mask
+}
+func (e *Universe) Append(dst []byte, x []uint64) []byte {
+	n := len(x)
+	if n < 1 || n > 256 {
+		panic(n)
+	}
+	p := &e.win
+	p.flags = 0
+	p.score = 64 * n
+	p.count = 0
+	wide := true
+	same := true
+	for _, w := range x {
+		if w != x[0] {
+			same = false
+		}
+		if math.Float64bits(float64(float32(math.Float64frombits(w)))) != w {
+			wide = false
+		}
+		if !same && !wide {
+			break
+		}
+	}
+	if same && n > 1 { // zero interval with a literal anchor
+		p.flags = 2
+		p.base = x[0]
+		p.count = 1
+	} else if n > 1 {
+		d := propose(x, wide)
+		if d != 0 {
+			e.coordinates(x, d, wide)
+		}
+		e.coordinates(x, 0, wide)
+	}
+	start := len(dst)
+	dst = append(dst, uTag, 0, 0)
+	if p.flags == 2 {
+		dst = le.AppendUint64(dst, x[0])
+	} else if p.flags != 0 {
+		dst = binary.AppendUvarint(dst, p.base)
+		dst = binary.AppendUvarint(dst, p.g)
+		if p.d != 0 {
+			dst = binary.AppendUvarint(dst, p.d)
+		}
+		var id [66]byte
+		lo := 0
+		last := 0
+		for i, c := range p.bins[:p.count] {
+			for ; lo <= int(c.top); lo++ {
+				id[lo] = byte(i)
+			}
+			if i+1 == p.count {
+				dst = append(dst, c.top|128)
+			} else {
+				cum := (int(c.start+c.f)*n + 1023) / 1024
+				dst = append(dst, c.top, byte(cum-last))
+				last = cum
+			}
+		}
+		w := uWriter{p: dst}
+		var ids [256]byte
+		for i, v := range e.x[:n] {
+			j := bits.Len64(v)
+			if p.missing[i/64]>>uint(i%64)&1 != 0 {
+				j = 65
+			}
+			ids[i] = id[j]
+			c := p.bins[id[j]]
+			b := uint(c.top)
+			if b == 65 {
+				w.put(v, 64)
+			} else if c.lower == 0 {
+				w.put(v, b)
+			} else if v-c.lower < c.lower {
+				w.put(v-c.lower, b-1)
+			} else {
+				w.put(v>>1, b-1)
+				w.put(v&1, 1)
+			}
+			if p.d != 0 && (p.d-1)%3 == 2 && p.missing[i/64]>>uint(i%64)&1 == 0 {
+				d := (p.d-1)/3 + 1
+				t := int64(math.Round(math.Float64frombits(x[i]) * float64(d)))
+				one, two := wordAt(t, d, wide), mulAt(t, d, wide)
+				if one != two {
+					if one == x[i] {
+						w.put(0, 1)
+					} else {
+						w.put(1, 1)
+					}
+				}
+			}
+		}
+		dst = w.p
+		for i := uint(0); i < w.n; i += 8 {
+			dst = append(dst, byte(w.v>>i))
+		}
+		if p.count > 1 {
+			state := uint32(1 << 23)
+			for i := n - 1; i >= 0; i-- {
+				c := p.bins[ids[i]]
+				for state >= c.f<<21 {
+					dst = append(dst, byte(state))
+					state >>= 8
+				}
+				state = (state/c.f)<<10 + state%c.f + c.start
+			}
+			dst = le.AppendUint32(dst, state)
+		}
+	}
+	if p.flags == 0 || len(dst)-start >= 3+8*n {
+		p.flags = 0
+		dst = dst[:start+3]
+		for _, v := range x {
+			dst = le.AppendUint64(dst, v)
+		}
+	}
+	le.PutUint16(dst[start+1:], uint16(p.flags)<<12|uint16(len(dst)-start))
+	return dst
+}
+func uVar(p *[]byte) (uint64, bool) {
+	v, j := binary.Uvarint(*p)
+	if j <= 0 {
+		return 0, false
+	}
+	*p = (*p)[j:]
+	return v, true
+}
+func URead(p []byte, out []uint64) bool {
+	n := len(out)
+	if n < 1 || n > 256 || len(p) < 2 {
+		return false
+	}
+	h := le.Uint16(p)
+	if int(h&4095) != len(p)+1 {
+		return false
+	}
+	flags := byte(h >> 12)
+	p = p[2:]
+	if flags == 0 {
+		if len(p) != 8*n {
+			return false
+		}
+		for i := range out {
+			out[i] = le.Uint64(p[i*8:])
+		}
+		return true
+	}
+	if flags == 2 {
+		if len(p) != 8 {
+			return false
+		}
+		v := le.Uint64(p)
+		for i := range out {
+			out[i] = v
+		}
+		return true
+	}
+	if flags&1 == 0 {
+		return false
+	}
+	base, ok := uVar(&p)
+	if !ok {
+		return false
+	}
+	g, ok := uVar(&p)
+	if !ok || g == 0 {
+		return false
+	}
+	var d uint64
+	if flags&2 != 0 {
+		d, ok = uVar(&p)
+		if !ok || d == 0 {
+			return false
+		}
+		base = unfold(base) ^ (1 << 63)
+	}
+	var cells [66]uCell
+	var lut [1024]byte
+	used, k, prev := 0, 0, -1
+	for {
+		if len(p) < 1 || k >= 66 {
+			return false
+		}
+		tag := p[0]
+		p = p[1:]
+		b := int(tag & 127)
+		if b > 65 || b <= prev {
+			return false
+		}
+		m := n - used
+		if tag < 128 {
+			if len(p) < 1 || p[0] == 0 || int(p[0]) >= m {
+				return false
+			}
+			m = int(p[0])
+			p = p[1:]
+		}
+		l, r := used*1024/n, (used+m)*1024/n
+		c := uCell{top: byte(b), start: uint32(l), f: uint32(r - l)}
+		if prev >= 0 {
+			c.lower = 1 << prev
+		}
+		cells[k] = c
+		if k > 0 || tag < 128 {
+			for i := l; i < r; i++ {
+				lut[i] = byte(k)
+			}
+		}
+		k++
+		prev = b
+		used += m
+		if tag >= 128 {
+			break
+		}
+	}
+	var ids [256]byte
+	if k > 1 {
+		if len(p) < 4 {
+			return false
+		}
+		end := len(p) - 4
+		state := le.Uint32(p[end:])
+		if state < 1<<23 || state >= 1<<31 {
+			return false
+		}
+		for i := range out {
+			a := state & 1023
+			j := lut[a]
+			ids[i] = j
+			c := cells[j]
+			state = c.f*(state>>10) + a - c.start
+			for state < 1<<23 {
+				end--
+				if end < 0 {
+					return false
+				}
+				state = state<<8 | uint32(p[end])
+			}
+		}
+		if state != 1<<23 {
+			return false
+		}
+		p = p[:end]
+	}
+	var variant uint64
+	if d != 0 {
+		variant = (d - 1) % 3
+		d = (d-1)/3 + 1
+	}
+	r := uReader{p: p}
+	var last uint64
+	for i := range out {
+		c := cells[ids[i]]
+		b := uint(c.top)
+		var v uint64
+		if b == 65 {
+			out[i] = r.get(64)
+			continue
+		}
+		if c.lower == 0 {
+			v = r.get(b)
+		} else {
+			v = r.get(b - 1)
+			if v < c.lower {
+				v += c.lower
+			} else {
+				v = v<<1 | r.get(1)
+			}
+		}
+		if flags&8 != 0 {
+			v = unfold(v) + last
+			last = v
+		}
+		a := base + v*g
+		if d != 0 {
+			t := int64(a ^ (1 << 63))
+			if variant == 1 {
+				out[i] = mulAt(t, d, flags&4 != 0)
+			} else {
+				out[i] = wordAt(t, d, flags&4 != 0)
+				if variant == 2 {
+					two := mulAt(t, d, flags&4 != 0)
+					if two != out[i] && r.get(1) == 1 {
+						out[i] = two
+					}
+				}
+			}
+		} else if flags&4 != 0 {
+			if a > math.MaxUint32 {
+				return false
+			}
+			y := uint32(a)
+			if y>>31 == 0 {
+				y = ^y
+			} else {
+				y ^= 1 << 31
+			}
+			out[i] = math.Float64bits(float64(math.Float32frombits(y)))
+		} else {
+			out[i] = unkey(a)
+		}
+	}
+	return !r.bad && r.n < 8 && r.v == 0 && len(r.p) == 0
+}

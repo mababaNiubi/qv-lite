@@ -9,8 +9,9 @@
 | 路径 | 用途 |
 |---|---|
 | [`INDEX.md`](INDEX.md) | 全部研究清单：主题、状态、入口文档、脚本、结果、下一步 |
-| [`HANDOFF.md`](HANDOFF.md) | 当前在研问题、已知结论、运行环境、交接顺序和下一步 |
-| [`OPTIMIZATION_PLAN.md`](OPTIMIZATION_PLAN.md) | 当前最终可行优化方案：P0/P1/P2/P3 优先级、验收门槛、未测项与决策点 |
+| [`HANDOFF.md`](HANDOFF.md#current) | 接手先看页首，核对范围、进度与下一项决定 |
+| [存储架构重构与分阶段实施方案](../../../docs/STORAGE_V2_REFACTOR_PLAN.md#why) | 为什么改、原有研究解决了什么、哪些任务可以跳过与如何验收 |
+| [`OPTIMIZATION_PLAN.md`](OPTIMIZATION_PLAN.md) | 12 月 22–23 日历史候选记录，当时的编号和安排仅适用于旧基线 |
 | [`MIGRATION.md`](MIGRATION.md) | 旧 `tsdbv2/testdata/batchdiag` 路径到本目录的映射 |
 | [`AGENTS.md`](AGENTS.md) | research 子目录内的精简多 agent 协作约定 |
 | [`harness/`](harness/README.md) | 旧 V1/V2 批量矩阵共享运行器、负载定义、探针模板和历史结果 |
@@ -19,8 +20,8 @@
 ## 阅读顺序（新 agent / 新成员）
 
 1. 根 [`AGENTS.md`](../../../AGENTS.md) 的研究约定。
-2. [`HANDOFF.md`](HANDOFF.md)：当前在研问题、未完成事项、不要重复的已否决实验。
-3. [`INDEX.md`](INDEX.md)：找到与任务相关的主题，再读该研究的 `README.md` / `RESULTS.md`。
+2. [当前交接](HANDOFF.md#current)和[已有结论及重开条件](../../../docs/STORAGE_V2_REFACTOR_PLAN.md#reuse)。
+3. 按[问题索引](INDEX.md#by-problem)找到原表，再读对应研究的 `README.md` 或 `RESULTS.md`。
 4. `tsdbv2/WRITE_PATH_RESEARCH.md` 中对应日期章节（按时间从新到旧；先读日期最新、与本题
    最相关的一节，不要只读摘要就改动）。
 5. 相关生产源码：`tsdbv2/internal/engine/`、`qvp/`、`columncodec/`、`archive/`、`wal/`。

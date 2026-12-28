@@ -1,0 +1,116 @@
+[
+ {
+  "bad": 0,
+  "blocks": 13701,
+  "decode": 0.2015758,
+  "encode": 0.297114,
+  "modes": [
+   13701,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "payload": 81978757,
+  "vm": false,
+  "width": 1024,
+  "version": "v2"
+ },
+ {
+  "bad": 0,
+  "blocks": 13701,
+  "decode": 0.1686191,
+  "encode": 0.222538,
+  "modes": [
+   13701,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "payload": 81978757,
+  "vm": false,
+  "width": 1024,
+  "version": "v2"
+ },
+ {
+  "bad": 159554,
+  "blocks": 13701,
+  "decode": 0.1315801,
+  "encode": 0.8966105,
+  "modes": [
+   0,
+   28,
+   0,
+   641,
+   3342,
+   0,
+   9690
+  ],
+  "payload": 22660671,
+  "vm": true,
+  "width": 1024,
+  "version": "vm"
+ },
+ {
+  "bad": 0,
+  "blocks": 13701,
+  "decode": 0.3477577,
+  "encode": 1.0265446,
+  "modes": [
+   0,
+   28,
+   0,
+   641,
+   3342,
+   0,
+   9690
+  ],
+  "payload": 17300506,
+  "vm": false,
+  "width": 1024,
+  "version": "m"
+ },
+ {
+  "bad": 0,
+  "blocks": 13701,
+  "decode": 0.2526957,
+  "encode": 0.6420702,
+  "modes": [
+   0,
+   28,
+   0,
+   641,
+   3342,
+   0,
+   9690
+  ],
+  "payload": 17300506,
+  "vm": false,
+  "width": 1024,
+  "version": "m"
+ },
+ {
+  "bad": 159554,
+  "blocks": 13701,
+  "decode": 0.1329918,
+  "encode": 0.7752565,
+  "modes": [
+   0,
+   28,
+   0,
+   641,
+   3342,
+   0,
+   9690
+  ],
+  "payload": 22660671,
+  "vm": true,
+  "width": 1024,
+  "version": "vm"
+ }
+]

@@ -1,0 +1,141 @@
+File: bench.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpb_3mwink\bench.exe2026-12-27 00:43:29.4672516 +0800 CST
+Type: cpu
+Time: 2026-12-27 00:43:51 CST
+Duration: 954.87ms, Total samples = 1000ms (104.73%)
+Showing nodes accounting for 1000ms, 100% of 1000ms total
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      910ms 91.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeLoop
+         0     0%     0%      910ms 91.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeOneStep
+         0     0%     0%      900ms 90.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergePartsWithOptions
+      10ms  1.00%  1.00%      890ms 89.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.emitCursorRun
+         0     0%  1.00%      890ms 89.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.mergeNonOverlapping
+         0     0%  1.00%      890ms 89.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.mergeRowsCancelable
+      10ms  1.00%  2.00%      660ms 66.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).add (inline)
+      20ms  2.00%  4.00%      650ms 65.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).addRun
+      10ms  1.00%  5.00%      360ms 36.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+         0     0%  5.00%      350ms 35.00%  github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+         0     0%  5.00%      350ms 35.00%  github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+         0     0%  5.00%      350ms 35.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+         0     0%  5.00%      350ms 35.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+         0     0%  5.00%      350ms 35.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+      30ms  3.00%  8.00%      270ms 27.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).flush
+         0     0%  8.00%      230ms 23.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+     200ms 20.00% 28.00%      210ms 21.00%  github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+         0     0% 28.00%      200ms 20.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).advance
+      10ms  1.00% 29.00%      200ms 20.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).load
+      10ms  1.00% 30.00%      180ms 18.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).finishRun
+      10ms  1.00% 31.00%      170ms 17.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).addVector
+      30ms  3.00% 34.00%      140ms 14.00%  github.com/klauspost/compress/zstd.(*blockEnc).encode
+         0     0% 34.00%      130ms 13.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*MergeScratch).DecodeMergeColumns
+         0     0% 34.00%       80ms  8.00%  runtime.mcall
+         0     0% 34.00%       80ms  8.00%  runtime.park_m
+      10ms  1.00% 35.00%       70ms  7.00%  runtime.growslice
+      20ms  2.00% 37.00%       70ms  7.00%  runtime.schedule
+         0     0% 37.00%       60ms  6.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*part).frame
+      50ms  5.00% 42.00%       60ms  6.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).load.func1
+         0     0% 42.00%       60ms  6.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partReader).groupData
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*Decoder).DecodeAll
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*blockDec).decodeBuf
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*blockDec).decodeCompressed
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*frameDec).runDecoder
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*sequenceDecs).decodeSync
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.(*sequenceDecs).decodeSyncSimple
+         0     0% 42.00%       50ms  5.00%  github.com/klauspost/compress/zstd.decodeSyncAsm
+      10ms  1.00% 43.00%       50ms  5.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+         0     0% 43.00%       50ms  5.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.DecodeFrame
+      40ms  4.00% 47.00%       40ms  4.00%  github.com/klauspost/compress/zstd.sequenceDecs_decodeSync_bmi2
+      20ms  2.00% 49.00%       40ms  4.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+      30ms  3.00% 52.00%       30ms  3.00%  encoding/binary.Uvarint (inline)
+         0     0% 52.00%       30ms  3.00%  github.com/klauspost/compress/huff0.Compress4X
+         0     0% 52.00%       30ms  3.00%  github.com/klauspost/compress/huff0.compress
+      10ms  1.00% 53.00%       30ms  3.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*reader).count (inline)
+         0     0% 53.00%       30ms  3.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.DecodeDenseWords
+      20ms  2.00% 55.00%       30ms  3.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*GroupReader).Next
+      30ms  3.00% 58.00%       30ms  3.00%  runtime.cgocall
+         0     0% 58.00%       30ms  3.00%  runtime.findRunnable
+         0     0% 58.00%       30ms  3.00%  runtime.mallocgc
+      10ms  1.00% 59.00%       30ms  3.00%  runtime.mallocgcSmallScanNoHeaderSC5
+         0     0% 59.00%       30ms  3.00%  runtime.mapaccess1_fast64
+         0     0% 59.00%       30ms  3.00%  runtime.mapaccess2_fast64
+         0     0% 59.00%       30ms  3.00%  runtime.mapassign_fast64
+      20ms  2.00% 61.00%       30ms  3.00%  runtime.roundupsize (inline)
+      10ms  1.00% 62.00%       30ms  3.00%  runtime.wakep
+         0     0% 62.00%       30ms  3.00%  syscall.SyscallN
+         0     0% 62.00%       30ms  3.00%  syscall.syscalln
+      20ms  2.00% 64.00%       20ms  2.00%  github.com/klauspost/compress/zstd.(*bitWriter).addBits16NC (inline)
+      20ms  2.00% 66.00%       20ms  2.00%  github.com/klauspost/compress/zstd.(*bitWriter).flush32 (inline)
+      20ms  2.00% 68.00%       20ms  2.00%  github.com/klauspost/compress/zstd.(*blockEnc).genCodes
+         0     0% 68.00%       20ms  2.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*reader).uvarint
+      20ms  2.00% 70.00%       20ms  2.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.validColumn
+      10ms  1.00% 71.00%       20ms  2.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partCursor).rows (inline)
+         0     0% 71.00%       20ms  2.00%  internal/poll.(*FD).Fsync
+      20ms  2.00% 73.00%       20ms  2.00%  internal/runtime/maps.(*groupReference).elem (inline)
+      20ms  2.00% 75.00%       20ms  2.00%  internal/runtime/maps.ctrlGroup.matchH2 (inline)
+         0     0% 75.00%       20ms  2.00%  os.(*File).Sync
+      20ms  2.00% 77.00%       20ms  2.00%  runtime.memmove
+         0     0% 77.00%       20ms  2.00%  runtime.notewakeup
+         0     0% 77.00%       20ms  2.00%  runtime.resetspinning
+      20ms  2.00% 79.00%       20ms  2.00%  runtime.semawakeup
+         0     0% 79.00%       20ms  2.00%  runtime.startm
+      20ms  2.00% 81.00%       20ms  2.00%  runtime.stealWork
+      20ms  2.00% 83.00%       20ms  2.00%  slices.Equal[go.shape.[]int64,go.shape.int64] (inline)
+         0     0% 83.00%       20ms  2.00%  syscall.FlushFileBuffers
+         0     0% 83.00%       20ms  2.00%  syscall.Fsync (inline)
+      10ms  1.00% 84.00%       10ms  1.00%  encoding/binary.Varint
+      10ms  1.00% 85.00%       10ms  1.00%  github.com/klauspost/compress/huff0.(*Scratch).buildCTable
+         0     0% 85.00%       10ms  1.00%  github.com/klauspost/compress/huff0.(*Scratch).compress1xDo
+         0     0% 85.00%       10ms  1.00%  github.com/klauspost/compress/huff0.(*Scratch).compress4X
+      10ms  1.00% 86.00%       10ms  1.00%  github.com/klauspost/compress/huff0.(*Scratch).countSimple
+      10ms  1.00% 87.00%       10ms  1.00%  github.com/klauspost/compress/huff0.(*bitWriter).encTwoSymbols (inline)
+      10ms  1.00% 88.00%       10ms  1.00%  github.com/klauspost/compress/zstd.(*bitWriter).addBits32Clean (inline)
+         0     0% 88.00%       10ms  1.00%  github.com/klauspost/compress/zstd.(*bitWriter).addBits64NC
+      10ms  1.00% 89.00%       10ms  1.00%  github.com/klauspost/compress/zstd.(*fseEncoder).buildCTable
+         0     0% 89.00%       10ms  1.00%  github.com/klauspost/compress/zstd.(*fseEncoder).normalizeCount
+      10ms  1.00% 90.00%       10ms  1.00%  github.com/klauspost/compress/zstd.hashLen (inline)
+      10ms  1.00% 91.00%       10ms  1.00%  github.com/klauspost/compress/zstd.sequenceDecs_decodeSync_safe_bmi2
+         0     0% 91.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/disk.DecodeTimeBlock
+         0     0% 91.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).publishCheckpointLocked
+         0     0% 91.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*manifest).append
+         0     0% 91.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).seal
+         0     0% 91.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seqReader).readAt
+      10ms  1.00% 92.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.sliceRunColumn (inline)
+      10ms  1.00% 93.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).stash (inline)
+         0     0% 93.00%       10ms  1.00%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive.(*DirectWriter).Commit
+      10ms  1.00% 94.00%       10ms  1.00%  internal/runtime/maps.memHash64AES
+      10ms  1.00% 95.00%       10ms  1.00%  internal/runtime/maps.probeSeq.next (inline)
+         0     0% 95.00%       10ms  1.00%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 95.00%       10ms  1.00%  internal/syscall/windows/registry.regLoadMUIString
+         0     0% 95.00%       10ms  1.00%  runtime.(*mcache).nextFree
+         0     0% 95.00%       10ms  1.00%  runtime.(*mcache).refill
+         0     0% 95.00%       10ms  1.00%  runtime.(*mcentral).cacheSpan
+         0     0% 95.00%       10ms  1.00%  runtime.(*mcentral).grow
+         0     0% 95.00%       10ms  1.00%  runtime.(*mheap).alloc
+         0     0% 95.00%       10ms  1.00%  runtime.(*timer).maybeAdd
+         0     0% 95.00%       10ms  1.00%  runtime.(*timer).modify
+         0     0% 95.00%       10ms  1.00%  runtime.(*timer).reset (inline)
+      10ms  1.00% 96.00%       10ms  1.00%  runtime.acquirem (inline)
+      10ms  1.00% 97.00%       10ms  1.00%  runtime.divRoundUp (inline)
+         0     0% 97.00%       10ms  1.00%  runtime.netpoll
+      10ms  1.00% 98.00%       10ms  1.00%  runtime.netpollQueueTimer
+         0     0% 98.00%       10ms  1.00%  runtime.resetForSleep
+      10ms  1.00% 99.00%       10ms  1.00%  runtime.systemstack
+         0     0% 99.00%       10ms  1.00%  runtime.wakeNetPoller
+         0     0% 99.00%       10ms  1.00%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 99.00%       10ms  1.00%  runtime/pprof.newProfileBuilder
+         0     0% 99.00%       10ms  1.00%  runtime/pprof.peBuildID
+         0     0% 99.00%       10ms  1.00%  runtime/pprof.profileWriter
+         0     0% 99.00%       10ms  1.00%  sync.(*Once).Do (inline)
+         0     0% 99.00%       10ms  1.00%  sync.(*Once).doSlow
+      10ms  1.00%   100%       10ms  1.00%  sync/atomic.(*Int64).Add (inline)
+         0     0%   100%       10ms  1.00%  time.(*Location).get
+         0     0%   100%       10ms  1.00%  time.Time.AppendFormat
+         0     0%   100%       10ms  1.00%  time.Time.Format
+         0     0%   100%       10ms  1.00%  time.Time.String
+         0     0%   100%       10ms  1.00%  time.Time.appendFormat
+         0     0%   100%       10ms  1.00%  time.Time.locabs
+         0     0%   100%       10ms  1.00%  time.abbrev
+         0     0%   100%       10ms  1.00%  time.initLocal
+         0     0%   100%       10ms  1.00%  time.initLocalFromTZI
+         0     0%   100%       10ms  1.00%  time.matchZoneKey
+         0     0%   100%       10ms  1.00%  time.toEnglishName

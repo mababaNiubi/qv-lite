@@ -1,0 +1,34 @@
+File: test.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmphyljl66s\test.exe2026-12-25 00:34:32.0386009 +0800 CST
+Type: cpu
+Time: 2026-12-25 00:34:38 CST
+Duration: 3.23s, Total samples = 2.94s (91.10%)
+Showing nodes accounting for 2.88s, 97.96% of 2.94s total
+Dropped 4 nodes (cum <= 0.01s)
+Showing top 25 nodes out of 49
+      flat  flat%   sum%        cum   cum%
+     0.01s  0.34%  0.34%      2.83s 96.26%  main.main
+         0     0%  0.34%      2.83s 96.26%  runtime.main
+     0.05s  1.70%  2.04%      2.04s 69.39%  main.(*batch).frame
+     0.65s 22.11% 24.15%      1.23s 41.84%  main.(*batch).assign
+     0.84s 28.57% 52.72%      0.98s 33.33%  main.(*writer).set
+     0.11s  3.74% 56.46%      0.78s 26.53%  main.(*batch).group
+     0.17s  5.78% 62.24%      0.72s 24.49%  main.(*batch).members
+         0     0% 62.24%      0.51s 17.35%  main.(*writer).domain64
+     0.04s  1.36% 63.61%      0.49s 16.67%  main.(*batch).groupRank
+     0.16s  5.44% 69.05%      0.48s 16.33%  main.quickID
+     0.24s  8.16% 77.21%      0.31s 10.54%  main.value (inline)
+     0.11s  3.74% 80.95%      0.15s  5.10%  main.(*batch).sortIDs
+     0.10s  3.40% 84.35%      0.13s  4.42%  main.(*writer).put
+     0.12s  4.08% 88.44%      0.12s  4.08%  runtime.asyncPreempt
+         0     0% 88.44%      0.10s  3.40%  runtime.gopreempt_m (inline)
+     0.01s  0.34% 88.78%      0.10s  3.40%  runtime.goschedImpl
+         0     0% 88.78%      0.10s  3.40%  runtime.newstack
+     0.09s  3.06% 91.84%      0.09s  3.06%  internal/runtime/atomic.(*Int32).Add (inline)
+         0     0% 91.84%      0.09s  3.06%  runtime.morestack
+         0     0% 91.84%      0.09s  3.06%  runtime.wakep
+     0.07s  2.38% 94.22%      0.07s  2.38%  runtime.memmove
+     0.04s  1.36% 95.58%      0.04s  1.36%  main.(*batch).find (inline)
+     0.04s  1.36% 96.94%      0.04s  1.36%  main.remap (inline)
+     0.03s  1.02% 97.96%      0.03s  1.02%  encoding/binary.bigEndian.PutUint64 (inline)
+         0     0% 97.96%      0.03s  1.02%  slices.Sort[go.shape.[]uint64,go.shape.uint64] (inline)

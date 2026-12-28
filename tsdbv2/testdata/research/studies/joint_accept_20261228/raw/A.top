@@ -1,0 +1,108 @@
+File: A.exe
+Type: cpu
+Time: 2026-12-28 15:37:55 CST
+Duration: 9.57s, Total samples = 13.51s (141.16%)
+Showing nodes accounting for 9.10s, 67.36% of 13.51s total
+Dropped 254 nodes (cum <= 0.07s)
+Showing top 100 nodes out of 208
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      4.06s 30.05%  testing.tRunner
+     0.68s  5.03%  5.03%         4s 29.61%  engine.TestJoint.func1
+         0     0%  5.03%      3.65s 27.02%  runtime.systemstack
+     0.76s  5.63% 10.66%      3.24s 23.98%  runtime.scanObject
+         0     0% 10.66%      3.02s 22.35%  runtime.gcBgMarkWorker
+         0     0% 10.66%      3.02s 22.35%  runtime.gcBgMarkWorker.func2
+         0     0% 10.66%      3.01s 22.28%  runtime.gcDrain
+         0     0% 10.66%      2.58s 19.10%  engine.(*Table).ingestLoop
+         0     0% 10.66%      2.56s 18.95%  engine.(*Table).ingestBlock
+     2.16s 15.99% 26.65%      2.18s 16.14%  runtime.cgocall
+         0     0% 26.65%      2.18s 16.14%  syscall.syscalln
+         0     0% 26.65%      2.17s 16.06%  engine.(*Table).commit (inline)
+         0     0% 26.65%      2.17s 16.06%  engine.(*Table).commitMemtable
+         0     0% 26.65%      2.17s 16.06%  engine.(*Table).flushLoop
+         0     0% 26.65%      2.11s 15.62%  syscall.SyscallN
+         0     0% 26.65%      2.02s 14.95%  runtime.gcDrainMarkWorkerIdle (inline)
+     0.14s  1.04% 27.68%      2.01s 14.88%  engine.(*Table).appendBatch
+         0     0% 27.68%      1.95s 14.43%  engine.(*Table).Query (inline)
+         0     0% 27.68%      1.95s 14.43%  engine.rangeProjection[go.shape.struct { Tms int64; V float64 }].query
+         0     0% 27.68%      1.95s 14.43%  engine.rangeProjection[go.shape.struct { Tms int64; V float64 }].readSnapshot
+         0     0% 27.68%      1.84s 13.62%  engine.(*part).read
+         0     0% 27.68%      1.84s 13.62%  engine.readPartSamples[go.shape.struct { Tms int64; V float64 },go.shape.uint64]
+         0     0% 27.68%      1.81s 13.40%  engine.(*partReader).visitRange
+         0     0% 27.68%      1.72s 12.73%  engine.(*Table).writeMemtableParts
+     1.49s 11.03% 38.71%      1.70s 12.58%  runtime.tryDeferToSpanScan
+     0.07s  0.52% 39.23%      1.64s 12.14%  memtable.(*Table).Append
+     1.15s  8.51% 47.74%      1.53s 11.32%  memtable.(*Buffer).appendValue
+         0     0% 47.74%      1.41s 10.44%  engine.(*Table).mergeLoop
+         0     0% 47.74%      1.41s 10.44%  engine.(*Table).mergeOneStep
+         0     0% 47.74%      1.40s 10.36%  engine.(*Table).mergePartsWithOptions
+     0.01s 0.074% 47.82%      1.34s  9.92%  engine.(*Table).encodeMemtable
+     0.06s  0.44% 48.26%      1.33s  9.84%  engine.(*partWriter).addMemRows
+         0     0% 48.26%      1.30s  9.62%  engine.mergeRowsCancelable
+         0     0% 48.26%      1.26s  9.33%  internal/poll.(*FD).execIO
+         0     0% 48.26%      1.18s  8.73%  engine.(*partWriter).closeGroup
+         0     0% 48.26%      1.18s  8.73%  engine.(*partWriter).groupRoom
+         0     0% 48.26%      1.15s  8.51%  engine.(*partWriter).emitFrame
+         0     0% 48.26%      1.02s  7.55%  engine.(*part).frame
+         0     0% 48.26%      1.02s  7.55%  engine.(*partReader).groupData
+         0     0% 48.26%      1.01s  7.48%  qvp.DecodeRange (inline)
+         0     0% 48.26%      1.01s  7.48%  qvp.decodeColumns
+         0     0% 48.26%      0.99s  7.33%  runtime.gcDrainMarkWorkerDedicated (inline)
+     0.08s  0.59% 48.85%      0.95s  7.03%  engine.(*Table).WriteBatch
+         0     0% 48.85%      0.90s  6.66%  syscall.WriteFile (inline)
+         0     0% 48.85%      0.90s  6.66%  syscall.writeFile
+     0.02s  0.15% 49.00%      0.88s  6.51%  columncodec.DecodeDenseWindow
+     0.06s  0.44% 49.44%      0.87s  6.44%  engine.(*Table).enqueue
+         0     0% 49.44%      0.86s  6.37%  columncodec.readFloatTail
+         0     0% 49.44%      0.86s  6.37%  columncodec.readFloats
+     0.10s  0.74% 50.19%      0.86s  6.37%  columncodec.readPrediction
+         0     0% 50.19%      0.86s  6.37%  columncodec.readWords
+         0     0% 50.19%      0.82s  6.07%  qvp.(*Group).AddWords
+     0.01s 0.074% 50.26%      0.81s  6.00%  internal/poll.(*FD).Write
+         0     0% 50.26%      0.81s  6.00%  os.(*File).Write
+         0     0% 50.26%      0.81s  6.00%  os.(*File).write (inline)
+     0.65s  4.81% 55.07%      0.80s  5.92%  runtime.typePointers.next
+         0     0% 55.07%      0.79s  5.85%  internal/poll.(*FD).Write.func1
+         0     0% 55.07%      0.75s  5.55%  columncodec.readResiduals
+         0     0% 55.07%      0.73s  5.40%  engine.(*mergeOutput).add (inline)
+         0     0% 55.07%      0.73s  5.40%  engine.(*mergeOutput).addRun
+         0     0% 55.07%      0.73s  5.40%  engine.(*partStore).compress
+         0     0% 55.07%      0.72s  5.33%  github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+         0     0% 55.07%      0.70s  5.18%  github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+     0.68s  5.03% 60.10%      0.70s  5.18%  columncodec.readWordsWidth
+         0     0% 60.10%      0.68s  5.03%  columncodec.(*Encoder).Append
+     0.02s  0.15% 60.25%      0.68s  5.03%  engine.(*Table).resolveSeries
+         0     0% 60.25%      0.68s  5.03%  qvp.(*columnEncoder).appendWords (inline)
+         0     0% 60.25%      0.67s  4.96%  columncodec.(*Encoder).appendFloats
+         0     0% 60.25%      0.67s  4.96%  columncodec.(*Encoder).appendTile
+         0     0% 60.25%      0.67s  4.96%  columncodec.(*Encoder).appendWords
+         0     0% 60.25%      0.67s  4.96%  internal/poll.(*FD).Fsync
+         0     0% 60.25%      0.67s  4.96%  os.(*File).Sync
+         0     0% 60.25%      0.67s  4.96%  syscall.FlushFileBuffers
+         0     0% 60.25%      0.67s  4.96%  syscall.Fsync (inline)
+     0.24s  1.78% 62.03%      0.66s  4.89%  engine.(*seriesCatalog).resolve
+     0.01s 0.074% 62.10%      0.65s  4.81%  columncodec.(*Encoder).appendFloatFallback
+     0.10s  0.74% 62.84%      0.64s  4.74%  columncodec.(*Encoder).appendPrediction
+         0     0% 62.84%      0.63s  4.66%  qvp.DecodeFrame
+         0     0% 62.84%      0.62s  4.59%  qvp.(*Scratch).decodeRange
+         0     0% 62.84%      0.58s  4.29%  github.com/klauspost/compress/zstd.(*Decoder).DecodeAll
+         0     0% 62.84%      0.58s  4.29%  github.com/klauspost/compress/zstd.(*frameDec).runDecoder
+         0     0% 62.84%      0.57s  4.22%  github.com/klauspost/compress/zstd.(*blockDec).decodeBuf
+         0     0% 62.84%      0.57s  4.22%  github.com/klauspost/compress/zstd.(*blockDec).decodeCompressed
+         0     0% 62.84%      0.56s  4.15%  engine.(*partCursor).advance
+         0     0% 62.84%      0.56s  4.15%  engine.(*partCursor).load
+         0     0% 62.84%      0.55s  4.07%  engine.(*Table).appendWALAndPublish
+     0.16s  1.18% 64.03%      0.52s  3.85%  columncodec.(*Encoder).appendResiduals
+     0.02s  0.15% 64.17%      0.52s  3.85%  engine.(*Table).appendWALBlock
+         0     0% 64.17%      0.52s  3.85%  runtime.mallocgc
+         0     0% 64.17%      0.50s  3.70%  engine.(*dbJournal).appendFramed
+         0     0% 64.17%      0.50s  3.70%  wal.(*Shared).AppendFramed
+         0     0% 64.17%      0.48s  3.55%  github.com/klauspost/compress/zstd.(*blockDec).decodeLiterals
+         0     0% 64.17%      0.48s  3.55%  engine.(*partWriter).seal
+         0     0% 64.17%      0.48s  3.55%  wal.(*segmentLog).Append
+         0     0% 64.17%      0.44s  3.26%  github.com/klauspost/compress/huff0.(*Decoder).Decompress4X
+     0.43s  3.18% 67.36%      0.43s  3.18%  github.com/klauspost/compress/huff0.decompress4x_main_loop_amd64
+         0     0% 67.36%      0.43s  3.18%  github.com/klauspost/compress/huff0.decompress4x_main_loop_asm (inline)
+         0     0% 67.36%      0.43s  3.18%  internal/poll.(*FD).Pread
+         0     0% 67.36%      0.43s  3.18%  os.(*File).ReadAt
+         0     0% 67.36%      0.43s  3.18%  os.(*File).pread (inline)

@@ -1,0 +1,44 @@
+type sample struct{
+ Target uint64
+ Enter,Lock,Checked,Ready,Exit int64
+ Kind int
+}
+var samples []*sample
+func (tbl *Table) readFence(tag string,start,end int64)error{
+ x:=&sample{Enter:monotonicNanos()}
+ in:=&tbl.ingest
+ in.mu.Lock()
+ x.Lock=monotonicNanos()
+ x.Target=in.seq
+ if tbl.freezeLocked() && !in.busy {tbl.wakeIngestLocked()}
+ if in.done<x.Target{
+  x.Kind=1
+  for _,list:=range [][]*ingestBlock{in.running,in.queue}{
+   for _,b:=range list{
+    for i:=range b.pts{
+     p:=&b.pts[i]
+     if p.s.Tag==tag{
+      x.Kind=max(x.Kind,2)
+      if p.TS>=start && p.TS<=end{x.Kind=3;break}
+     }
+    }
+   }
+  }
+  in.waiting=append(in.waiting,x)
+ }
+ x.Checked=monotonicNanos()
+ for in.done<x.Target && in.fail==nil{in.cond.Wait()}
+ x.Exit=monotonicNanos()
+ samples=append(samples,x)
+ err:=in.err
+ in.mu.Unlock()
+ return err
+}
+func(in *ingest)mark(){
+ keep:=in.waiting[:0]
+ for _,x:=range in.waiting{
+  if x.Target<=in.done{x.Ready=monotonicNanos()}else{keep=append(keep,x)}
+ }
+ in.waiting=keep
+ in.running=nil
+}

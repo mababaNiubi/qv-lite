@@ -1,0 +1,270 @@
+package ib
+
+import (
+	"encoding/binary"
+	"math"
+	"math/bits"
+)
+
+// Q8 entropy contribution, table built once outside write loop.
+var mass = func() (t [257]int) {
+	for i := 1; i <= 256; i++ {
+		t[i] = int(256*float64(i)*math.Log2(float64(i)) + .5)
+	}
+	return
+}()
+
+func uv(v uint64) int { return 1 + max(0, bits.Len64(v)-1)/7 }
+func sv(v int64) int  { return uv(uint64(v<<1) ^ uint64(v>>63)) }
+
+// All scores in bits. A proportional read allowance is charged only up to
+// the operator's space budget. Models are charged pro rata within a group.
+func choose(q []int64, span, lo, g int64, mode byte, grid int, b []byte, h *[32]uint32, group int, set *[100]byte, k int) ([]byte, bool) {
+	n := len(q)
+	var tail [37]int
+	entropy, table := mass[n], 4
+	high := 0
+	for i := 31; i >= 0; i-- {
+		c := int(h[i])
+		tail[i] = tail[i+1] + c
+		if c > 0 {
+			high = max(i, high)
+			entropy -= mass[c]
+			table += uv(uint64(c))
+		}
+	}
+	// Estimated serialized bytes excluding common mode and group metadata.
+	ans := len(b) - 12 + 5 + (table+group-1)/group + (entropy+2047)/2048
+	if group == 1 {
+		ans += 3
+	}
+	w := bits.Len64(uint64(span))
+	fixed := grid + 1 + (w*n+7)/8
+	score := ans * 8
+	// At most 1/8 extra storage, bounded by ~1 bit per sequential
+	// symbol plus two cache lines of setup (priced at 32 bits per model).
+	allowance := min(ans, n+32/group)
+	score += allowance
+	best := -1
+	if fixed*8 <= score {
+		score = fixed * 8
+		best = -2
+	}
+	// All possible widths, with the same grid and optional rank mask.
+	header := grid + 1
+	if k > 0 {
+		header += 13
+	}
+	for j := high; j >= 0; j-- {
+		if 16*tail[j+1] > score {
+			break
+		}
+		count := tail[j+1]
+		bytes := header + (n*j+7)/8 + 2*count
+		for u := j + 8; u <= high; u += 7 {
+			bytes += tail[u]
+		}
+		// Extra work vs absolute coordinates: running sum, rank inversion, patches.
+		price := bytes*8 + n/8 + count*3
+		if k > 0 {
+			price += n / 8
+		}
+		if price < score {
+			best = j
+			score = price
+		}
+	}
+	if best == -1 {
+		return b, false
+	}
+	if best == -2 {
+		return fixedLayout(q, w, b[:12+grid], mode), true
+	}
+	b = b[:12+header-1]
+	b[1] = 73 | mode&(ranked|wide)
+	b = append(b, byte(best))
+	off := len(b)
+	sz := (n*best + 7) / 8
+	b = append(b, make([]byte, sz)...)
+	var acc uint64
+	var used uint
+	var prev int32
+	mask := uint32(1)<<best - 1
+	for i, t := range q {
+		v := int32(t)
+		if k > 0 {
+			v = int32(uint32(v)/100*uint32(k) + uint32(set[uint32(v)%100]))
+		}
+		delta := v - prev
+		prev = v
+		u := uint32(delta<<1) ^ uint32(delta>>31)
+		if u > mask {
+			b = binary.AppendUvarint(append(b, byte(i)), uint64(u>>best))
+		}
+		acc |= uint64(u&mask) << used
+		used += uint(best)
+		if used >= 32 {
+			le.PutUint32(b[off:], uint32(acc))
+			off += 4
+			used -= 32
+			acc >>= 32
+		}
+	}
+	for used > 0 {
+		b[off] = byte(acc)
+		off++
+		acc >>= 8
+		if used <= 8 {
+			break
+		}
+		used -= 8
+	}
+	return b, true
+}
+func unpackDirect(p []byte, out []uint64, mode byte, lo int64, g uint64, n, start int) bool {
+	var rem [100]uint32
+	var k uint32
+	if mode&ranked != 0 {
+		if len(p) < 13 {
+			return false
+		}
+		for i := 0; i < 100; i++ {
+			if p[i/8]&(1<<(i%8)) != 0 {
+				rem[k] = uint32(i)
+				k++
+			}
+		}
+		if k == 0 {
+			return false
+		}
+		p = p[13:]
+	}
+	if len(p) == 0 || p[0] > 31 {
+		return false
+	}
+	w := uint(p[0])
+	p = p[1:]
+	size := (n*int(w) + 7) / 8
+	if len(p) < size {
+		return false
+	}
+	extra := p[size:]
+	p = p[:size]
+	next := n
+	if len(extra) > 0 {
+		next = int(extra[0])
+	}
+	var acc uint64
+	var used uint
+	var v int32
+	mask := uint32(1)<<w - 1
+	for i := 0; i < start+len(out); i++ {
+		if used < w {
+			if len(p) >= 4 {
+				acc |= uint64(le.Uint32(p)) << used
+				used += 32
+				p = p[4:]
+			} else {
+				for used < w {
+					acc |= uint64(p[0]) << used
+					used += 8
+					p = p[1:]
+				}
+			}
+		}
+		u := uint32(acc) & mask
+		acc >>= w
+		used -= w
+		if i == next {
+			a, m := binary.Uvarint(extra[1:])
+			if m <= 0 || a == 0 || a > uint64(0x7fffffff)>>w {
+				return false
+			}
+			u |= uint32(a) << w
+			extra = extra[m+1:]
+			next = n
+			if len(extra) > 0 {
+				next = int(extra[0])
+			}
+		}
+		v += int32(u>>1) ^ -int32(u&1)
+		if v < 0 {
+			return false
+		}
+		if i < start {
+			continue
+		}
+		t := uint32(v)
+		if k > 0 {
+			t = t/k*100 + rem[t%k]
+		}
+		out[i-start] = restore(lo+int64(t)*int64(g), mode)
+	}
+	return start+len(out) < n || len(extra) == 0
+}
+func Window(tag byte, p []byte, n, start int, out []uint64) bool {
+	if n < 1 || n > 256 || start < 0 || start+len(out) > n || tag < 128 || tag >= 240 {
+		return false
+	}
+	mode := tag - 128
+	if mode&^(wide|ranked) == 73 || mode&^wide == 66 {
+		lo, j := binary.Varint(p)
+		if j <= 0 {
+			return false
+		}
+		p = p[j:]
+		g, j := binary.Uvarint(p)
+		if j <= 0 || g == 0 {
+			return false
+		}
+		p = p[j:]
+		if mode&^wide != 66 {
+			return unpackDirect(p, out, mode, lo, g, n, start)
+		}
+		if len(p) == 0 || p[0] > 30 {
+			return false
+		}
+		w := uint(p[0])
+		p = p[1:]
+		if (int(w)*n+7)/8 != len(p) {
+			return false
+		}
+		bit := uint(start) * w
+		mask := uint64(1)<<w - 1
+		p = p[bit/8:]
+		var acc uint64
+		var used uint
+		if bit%8 != 0 {
+			used = 8 - bit%8
+			acc = uint64(p[0]) >> (bit % 8)
+			p = p[1:]
+		}
+		for i := range out {
+			for used < w {
+				acc |= uint64(p[0]) << used
+				used += 8
+				p = p[1:]
+			}
+			out[i] = restore(lo+int64(g*(acc&mask)), mode)
+			used -= w
+			acc >>= w
+		}
+		return true
+	}
+	if start == 0 && n == len(out) {
+		return Last(tag, p, out)
+	}
+	var tmp [256]uint64
+	if !Last(tag, p, tmp[:n]) {
+		return false
+	}
+	copy(out, tmp[start:n])
+	return true
+}
+
+var rankBits = func() (v [101]int) {
+	for k := 1; k <= 100; k++ {
+		v[k] = int(math.Log2(100/float64(k)) * 256)
+	}
+	return
+}()

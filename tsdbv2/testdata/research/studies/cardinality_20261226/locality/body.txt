@@ -1,0 +1,41 @@
+func main(){
+ dir,arg,mode:=os.Args[1],os.Args[2],os.Args[3]
+ k,e:=strconv.Atoi(arg[1:]);ck(e);ch:=arg[0]=='c'
+ const N=4000000
+ const T=int64(3600000000000)
+ m:=map[string]any{};emit:=func(){m["peak"]=peak();ck(json.NewEncoder(os.Stdout).Encode(m))}
+ d,e:=db.Open(dir,db.Options{});ck(e)
+ tag:=func(i int)string{return strconv.Itoa(100000000+i)}
+ value:=func(i int)float64{return float64(10000+(i%k)%1000+((i/k)*7+(i%k))%37)/100}
+ pts:=make([]db.Point,2000)
+ if mode=="seed"{
+ ck(d.CreateFloatTable("m",0))
+ for i:=0;i<k;i+=len(pts){v:=pts[:min(len(pts),k-i)];for j:=range v{v[j]=db.Point{Tag:tag(i+j),Timestamp:1}};ck(d.WriteFloatBatch("m",v))}
+ ck(d.Flush("m"));_,e:=d.Expire("m",T);ck(e);ck(d.Close());emit();return}
+ names:=make([]string,k+N/101+2);for i:=range names{names[i]=tag(i)}
+ id:=func(i int)int{if !ch{return i%k};for j:=i;j>=0&&j>i-101*k;j-=k{if j%101==0{return k+j/101}};return i%k}
+ if mode=="read"{
+ pre,e:=d.PartCount("m");ck(e);m["parts"]=pre
+ var slots []int
+ for j:=0;j<k&&len(slots)<512;j++{s:=(j*7919+127)%k;if id(N-k+s)==id(N-4*k+s){slots=append(slots,s)}}
+ for _,key:=range []string{"window","again","line","near","hot","hot2"}{
+ var lat []int;points:=0
+ engine.IO.Store(0);engine.Hit.Store(0);engine.Miss.Store(0);for j,s:=range slots{if key=="near"{s=j};if key=="hot"||key=="hot2"{s=slots[j%8]};last:=N-k+s;lo:=last-3*k;if key=="line"{lo=s;for id(lo)!=id(last){lo+=k}}
+ t:=ticks();u,e:=d.QueryFloat("m",names[id(last)],T+int64(lo/k)*1000000,T+int64(last/k)*1000000);lat=append(lat,int(ticks()-t));ck(e);assert(len(u)==(last-lo)/k+1);points+=len(u)
+ for j,x:=range u{i:=lo+j*k;assert(x.Tms==T+int64(i/k)*1000000&&math.Float64bits(x.V)==math.Float64bits(value(i)))}
+ };slices.Sort(lat);var freq int64;syscall.NewLazyDLL("kernel32.dll").NewProc("QueryPerformanceFrequency").Call(uintptr(unsafe.Pointer(&freq)));m[key]=[]float64{float64(lat[len(lat)/2])*1e6/float64(freq),float64(lat[len(lat)*95/100])*1e6/float64(freq),float64(points),float64(engine.IO.Load()),float64(engine.Miss.Load()),float64(engine.Hit.Load())}}
+ ck(d.Close());emit();return}
+ live:=make([]int,k);for i:=range live{live[i]=i}
+ var ms runtime.MemStats;runtime.GC();runtime.ReadMemStats(&ms);m["base"]=ms.HeapAlloc;alloc:=ms.TotalAlloc
+ c:=cpu();start:=time.Now();var lat []int;var cuts [][]float64
+ for i:=0;i<N;i+=len(pts){
+ for j:=range pts{r:=i+j;s:=r%k;if ch&&r%101==0{live[s]=k+r/101};pts[j]=db.Point{Tag:names[live[s]],Timestamp:T+int64(r/k)*1000000,Value:value(r)}}
+ time.Sleep(time.Until(start.Add(time.Duration(i/2000)*10*time.Millisecond)))
+ t:=time.Now();ck(d.WriteFloatBatch("m",pts));lat=append(lat,int(time.Since(t)))
+ if (i+2000)%500000==0{runtime.ReadMemStats(&ms);cuts=append(cuts,[]float64{time.Since(start).Seconds(),cpu()-c,float64(ms.HeapAlloc),float64(engine.First.Load())})}
+ }
+ m["feed"]=time.Since(start).Seconds();m["cuts"]=cuts;m["feedCPU"]=cpu()-c
+ ck(d.Flush("m"));ck(d.Sync());p,e:=d.PartCount("m");ck(e);m["parts"]=p;ck(d.Close())
+ m["total"]=time.Since(start).Seconds();m["cpu"]=cpu()-c;runtime.ReadMemStats(&ms);m["alloc"]=ms.TotalAlloc-alloc
+ slices.Sort(lat);m["p99"]=lat[len(lat)*99/100];m["first"]=engine.First.Load();m["runs"]=engine.Runs.Load();m["singles"]=engine.Singles.Load();m["tiny"]=engine.Tiny.Load();m["merge"]=engine.Again.Load();m["raw"]=engine.Pass.Load();assert(engine.First.Load()==N);emit();_=fmt.Sprint
+}

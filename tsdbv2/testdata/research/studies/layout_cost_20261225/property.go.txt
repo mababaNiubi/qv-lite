@@ -1,0 +1,79 @@
+package ib
+
+import (
+	"math"
+	"math/rand"
+	"slices"
+	"testing"
+)
+
+func TestIndependentSections(t *testing.T) {
+	r := rand.New(rand.NewSource(87599))
+	var enc Encoder
+	var x, y [1024]uint64
+	total := 0
+	for n := 1; n <= 1024; n++ {
+		for j := 0; j < 10; j++ {
+			for i := 0; i < n; i++ {
+				var w uint64
+				switch j {
+				case 0:
+					w = r.Uint64()
+				case 1:
+					w = math.Float64bits(float64(i-314) / 1000)
+				case 2:
+					w = math.Float64bits(float64(r.Intn(3)))
+				case 3:
+					w = math.Float64bits(float64(float32(r.Intn(1700)-350) / 100))
+				case 4:
+					w = math.Float64bits(float64(r.Intn(90000)-40000) / 100)
+				case 5:
+					w = math.Float64bits(float64(i/49) / 10)
+				case 6:
+					w = math.Float64bits(float64(r.Intn(7000)) / 6)
+				case 7:
+					w = math.Float64bits(float64(r.Float32()))
+				case 8:
+					w = math.Float64bits(0.125)
+					if i%249 == 5 {
+						w = 0x7ff8000000000abc
+					}
+				case 9:
+					switch (i / 256) % 4 {
+					case 0:
+						w = math.Float64bits(float64(i%9) / 10)
+					case 1:
+						w = 0x8000000000000000
+					case 2:
+						w = math.Float64bits(float64(i))
+					case 3:
+						w = math.Float64bits(float64(r.Intn(20)) / 3)
+					}
+				}
+				x[i] = w
+			}
+			buf := enc.Append(nil, x[:n])
+			for _, start := range []int{0, n / 2, 255, 256, n - 1} {
+				if start >= n {
+					continue
+				}
+				end := min(n, start+63)
+				if start == 0 {
+					end = n
+				}
+				clear(y[:])
+				var ok bool
+				if buf[0] == 241 {
+					ok = Read(buf, n, start, end, y[start:end])
+				} else {
+					ok = Last(buf[0], buf[1:], y[:n])
+				}
+				if !ok || !slices.Equal(x[start:end], y[start:end]) {
+					t.Fatalf("rows=%d class=%d start=%d tag=%d", n, j, start, buf[0])
+				}
+				total++
+			}
+		}
+	}
+	t.Log("verified", total)
+}

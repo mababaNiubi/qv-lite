@@ -1,0 +1,141 @@
+package ib
+
+import (
+	"encoding/json"
+	"fmt"
+	"math/bits"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestContrast(t *testing.T) {
+	var e Universe
+	var ref Encoder
+	var y [256]uint64
+	var buf []byte
+	fmt.Println("panel,rows,blocks,budget,uni,fixed_scale,one_range,all_widths,rational,native,raw,Delta,escapes,model_B,anchor_B,raw_bytes,child_bytes,child_wins")
+	run := func(name string, lines [][]uint64) {
+		var child Universe
+		var alt []byte
+		rawBytes, childBytes, wins := 0, 0, 0
+		var total [5]int
+		rows, count, rat, native, raw, del, esc, model, anchor := 0, 0, 0, 0, 0, 0, 0, 0, 0
+		for _, line := range lines {
+			for len(line) > 0 {
+				n := min(256, len(line))
+				v := line[:n]
+				line = line[n:]
+				rows += n
+				count++
+				b := ref.Append(buf[:0], v)
+				total[0] += len(b)
+				ok := false
+				if b[0] == 241 {
+					ok = Read(b, n, 0, n, y[:n])
+				} else {
+					ok = Last(b[0], b[1:], y[:n])
+				}
+				if !ok || !slices.Equal(v, y[:n]) {
+					t.Fatal(name, "ref")
+				}
+				for testVariant = 1; testVariant <= 4; testVariant++ {
+					buf = e.Append(buf[:0], v)
+					total[testVariant] += len(buf)
+					if !URead(buf[1:], y[:n]) || !slices.Equal(v, y[:n]) {
+						t.Fatal(name, testVariant)
+					}
+					if testVariant == 1 {
+						p := e.win
+						if p.flags == 0 {
+							raw++
+							continue
+						}
+						if p.flags == 2 {
+							continue
+						}
+						if p.flags&2 != 0 {
+							rat++
+							anchor += uvSize(p.d)
+						} else {
+							native++
+						}
+						if p.flags&8 != 0 {
+							del++
+						}
+						for i, w := range p.missing {
+							if i*64 < n {
+								esc += bits.OnesCount64(w & (^uint64(0) >> max(0, 64*(i+1)-n)))
+							}
+						}
+						var tmp [256]uint64
+						num := 0
+						for i, x := range v {
+							if p.missing[i/64]>>uint(i%64)&1 != 0 {
+								tmp[num] = x
+								num++
+							}
+						}
+						if num > 0 {
+							alt = child.Append(alt[:0], tmp[:num])
+							if !URead(alt[1:], y[:num]) || !slices.Equal(tmp[:num], y[:num]) {
+								t.Fatal("child")
+							}
+							rawBytes += num * 8
+							childBytes += min(len(alt), num*8)
+							if len(alt) < num*8 {
+								wins++
+							}
+						}
+						model += 2*p.count - 1
+						if p.count > 1 {
+							model += 4
+						}
+						anchor += uvSize(p.g) + uvSize(p.base)
+					}
+				}
+			}
+		}
+		fmt.Printf("%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", name, rows, count, total[0], total[1], total[2], total[3], total[4], rat, native, raw, del, esc, model, anchor, rawBytes, childBytes, wins)
+	}
+	files, _ := filepath.Glob(os.Getenv("INPUT") + "/*.json")
+	for _, f := range files {
+		var meta struct{ Path string }
+		j, _ := os.ReadFile(f)
+		json.Unmarshal(j, &meta)
+		a, err := os.ReadFile(filepath.Join(os.Getenv("ROOT"), meta.Path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := int(le.Uint32(a[4:]))
+		p := 16
+		idx := make([]int, n)
+		lines := make([][]uint64, min(n, 96))
+		for i := range lines {
+			idx[i*n/len(lines)] = i + 1
+		}
+		for range n {
+			p += 2 + int(le.Uint16(a[p:]))
+		}
+		for ; p < len(a); p += 20 {
+			id := idx[le.Uint32(a[p+8:])] - 1
+			if id >= 0 && len(lines[id]) < 1024 {
+				lines[id] = append(lines[id], le.Uint64(a[p+12:]))
+			}
+		}
+		run(filepath.Base(f), lines)
+	}
+	r := rand.New(rand.NewSource(968326))
+	for kind := range 18 {
+		lines := make([][]uint64, 64)
+		for j := range lines {
+			for i := range 256 {
+				lines[j] = append(lines[j], fixture(kind, i, r))
+			}
+		}
+		run(fmt.Sprint("S", kind), lines)
+	}
+}
+

@@ -1,0 +1,311 @@
+package ib
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/bits"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func ord(w uint64, small bool) uint64 {
+	if !small {
+		return key(w)
+	}
+	a := math.Float32bits(float32(math.Float64frombits(w)))
+	if a>>31 != 0 {
+		return uint64(^a)
+	}
+	return uint64(a ^ (1 << 31))
+}
+func rev(a uint64, small bool) uint64 {
+	if !small {
+		return unkey(a)
+	}
+	z := uint32(a)
+	if z>>31 == 0 {
+		z = ^z
+	} else {
+		z ^= 1 << 31
+	}
+	return math.Float64bits(float64(math.Float32frombits(z)))
+}
+func TestNear(t *testing.T) {
+	var e Universe
+	var ref Encoder
+	var buf, b []byte
+	var y [256]uint64
+	fmt.Println("panel,holdout,n,budget,round,grid,miss,r1,r4,r16,r65536,bits,distinct,packedSaving,smallMiss")
+	files, _ := filepath.Glob(os.Getenv("INPUT") + "/*.json")
+	if len(files) != 11 {
+		t.Fatal(len(files))
+	}
+	for _, f := range files {
+		var meta struct{ Path string }
+		j, _ := os.ReadFile(f)
+		if json.Unmarshal(j, &meta) != nil {
+			t.Fatal(f)
+		}
+		a, err := os.ReadFile(filepath.Join(os.Getenv("ROOT"), meta.Path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := int(le.Uint32(a[4:]))
+		p := 16
+		lines := make([][]uint64, n)
+		sel := make([]bool, n)
+		for i := range min(96, n) {
+			sel[i*n/min(n, 96)] = true
+		}
+		for range n {
+			p += 2 + int(le.Uint16(a[p:]))
+		}
+		for ; p < len(a); p += 20 {
+			id := le.Uint32(a[p+8:])
+			lines[id] = append(lines[id], le.Uint64(a[p+12:]))
+		}
+		var totals [2][13]int
+		for id, line := range lines {
+			for k := 0; k < len(line); k += 256 {
+				if os.Getenv("SAMPLE") != "" && (!sel[id] || k >= 1024) {
+					continue
+				}
+				z := &totals[1]
+				if sel[id] && k < 1024 {
+					z = &totals[0]
+				}
+				v := line[k:min(len(line), k+256)]
+				z[0] += len(v)
+				b = ref.Append(b[:0], v)
+				z[1] += len(b)
+				buf = e.Append(buf[:0], v)
+				z[2] += len(buf)
+				if !URead(buf[1:], y[:len(v)]) || !slices.Equal(v, y[:len(v)]) {
+					t.Fatal(f, id, k)
+				}
+				w := e.win
+				if w.flags&2 == 0 || w.flags == 2 {
+					continue
+				}
+				z[3] += len(v)
+				d := (w.d-1)/3 + 1
+				small := w.flags&4 != 0
+				var orig, q, r [256]uint64
+				m := 0
+
+				seen := map[uint64]bool{}
+				for i, x := range v {
+					if w.missing[i/64]>>(i%64)&1 == 0 {
+						continue
+					}
+					z[4]++
+					if small {
+						z[12]++
+					}
+					seen[x] = true
+					h := int64(math.Round(math.Float64frombits(x) * float64(d)))
+					c := center(h, d, small)
+					if c != ord(wordAt(h, d, small), small) {
+						t.Fatal("center", h, d)
+					}
+					a := ord(x, small)
+					dist := max(a, c) - min(a, c)
+					for j, u := range []uint64{1, 4, 16, 65536} {
+						if dist <= u {
+							z[5+j]++
+						}
+					}
+					orig[m] = x
+					q[m] = uint64(h) ^ 1<<63
+					r[m] = fold(a - c)
+					z[9] += bits.Len64(r[m])
+
+					m++
+				}
+				z[10] += len(seen)
+				if m == 0 {
+					continue
+				}
+				best, bl, bs, base := 8*m, 0, 0, uint64(0)
+				var widths uint64
+				var cnt [64]int
+				var low, high [64]uint64
+				for i, a := range r[:m] {
+					l := bits.Len64(a)
+					if l == 64 {
+						continue
+					}
+					widths |= 1 << l
+					if cnt[l] == 0 || q[i] < low[l] {
+						low[l] = q[i]
+					}
+					high[l] = max(high[l], q[i])
+					cnt[l]++
+				}
+				lo, hi, num := ^uint64(0), uint64(0), 0
+				for ; widths != 0; widths &= widths - 1 {
+					l := bits.TrailingZeros64(widths)
+					num += cnt[l]
+					lo = min(lo, low[l])
+					hi = max(hi, high[l])
+					size := bits.Len64(hi-lo) + l
+					if size >= 64 {
+						continue
+					}
+					flags := 0
+					if num < m {
+						flags = m
+					}
+					cost := 1 + uvSize(fold(lo^1<<63)) + (size*num+flags+7)/8 + 8*(m-num)
+					if cost < best {
+						best, bl, bs, base = cost, l, size, lo
+						if flags > 0 {
+							bs |= 128
+						}
+					}
+				}
+				var wr uWriter
+				if best == 8*m {
+					wr.p = []byte{255}
+					for _, x := range orig[:m] {
+						wr.put(x, 64)
+					}
+				} else {
+					wr.p = binary.AppendUvarint([]byte{byte(bs), byte(bl)}, fold(base^1<<63))
+					for i, x := range orig[:m] {
+						raw := r[i]>>bl != 0
+						if bs >= 128 {
+							if raw {
+								wr.put(1, 1)
+							} else {
+								wr.put(0, 1)
+							}
+						}
+						if raw {
+							wr.put(x, 64)
+						} else {
+							wr.put((q[i]-base)<<bl|r[i], uint(bs&63))
+						}
+					}
+				}
+				for k := uint(0); k < wr.n; k += 8 {
+					wr.p = append(wr.p, byte(wr.v>>k))
+				}
+				if len(wr.p) != best+1 {
+					t.Fatal("bytes")
+				}
+				z[11] += 8*m - len(wr.p)
+				mode := wr.p[0]
+				rd := uReader{p: wr.p[1:]}
+				var shift uint
+				var anchor uint64
+				if mode != 255 {
+					shift = uint(rd.p[0])
+					rd.p = rd.p[1:]
+					v, k := binary.Uvarint(rd.p)
+					anchor = unfold(v) ^ 1<<63
+					rd.p = rd.p[k:]
+				}
+				for _, x := range orig[:m] {
+					var got uint64
+					if mode == 255 || mode >= 128 && rd.get(1) != 0 {
+						got = rd.get(64)
+					} else {
+						rank := rd.get(uint(mode & 63))
+						h := int64((anchor + (rank >> shift)) ^ 1<<63)
+						got = rev(center(h, d, small)+unfold(rank&((1<<shift)-1)), small)
+					}
+					if rd.bad || got != x {
+						t.Fatal("rank", f, id, k)
+					}
+				}
+			}
+		}
+		for i, z := range totals {
+			if z[0] > 0 {
+				fmt.Printf("%s,%d", filepath.Base(f), i)
+				for _, n := range z {
+					fmt.Printf(",%d", n)
+				}
+				fmt.Println()
+			}
+		}
+	}
+}
+
+// The inherited proposal supplies h and d. Construct the ordered key for h/d.
+// Integer conversion, division and optional narrowing all round ties to even.
+func center(h int64, d uint64, small bool) uint64 {
+	a := uint64(h)
+	if h < 0 {
+		a = -a
+	}
+	if a == 0 {
+		if small {
+			return 1 << 31
+		}
+		return 1 << 63
+	}
+	if k := bits.Len64(a) - 53; k > 0 {
+		a = even(a>>k, a&((1<<k)-1), 1<<k) << k
+	}
+	e := bits.Len64(a) - bits.Len64(d)
+	if e >= 0 && a < d<<e || e < 0 && a<<(-e) < d {
+		e--
+	}
+	if e > 52 {
+		d <<= e - 52
+	}
+	s := max(0, 52-e)
+	var hi uint64
+	if s >= 64 {
+		hi = a << (s - 64)
+	} else {
+		hi = a >> (64 - s)
+	}
+	q, r := bits.Div64(hi, a<<s, d)
+	q = even(q, r, d)
+	if small {
+		q = even(q>>29, q&((1<<29)-1), 1<<29)
+		v := uint64(e+126)<<23 + q
+		if h < 0 {
+			return (1 << 31) - 1 - v
+		}
+		return 1<<31 + v
+	}
+	v := uint64(e+1022)<<52 + q
+	if h < 0 {
+		return (1 << 63) - 1 - v
+	}
+	return 1<<63 + v
+}
+func even(q, r, d uint64) uint64 {
+	if r > d-r || r == d-r && q&1 != 0 {
+		return q + 1
+	}
+	return q
+}
+
+func TestNearBoundary(t *testing.T) {
+	seed := uint64(77)
+	next := func() uint64 { seed = seed*6364136223846793005 + 1; return seed }
+	check := func(h int64, d uint64) {
+		for _, s := range []bool{false, true} {
+			if center(h, d, s) != ord(wordAt(h, d, s), s) {
+				t.Fatal(h, d, s)
+			}
+		}
+	}
+	for _, h := range []int64{0, 1, -1, 1<<53 - 1, 1<<53 + 1, 1<<53 + 3, 1<<63 - 1, -1 << 63, 1<<24 + 1, 1<<24 + 3} {
+		for _, d := range []uint64{1, 2, 3, 1 << 52, 1<<52 - 1} {
+			check(h, d)
+		}
+	}
+	for i := range 100000 {
+		check(int64(next())>>(i%64), 1+next()%uint64(1<<(i%53)))
+	}
+}

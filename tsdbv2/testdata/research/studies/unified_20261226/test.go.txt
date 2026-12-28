@@ -1,0 +1,234 @@
+package ib
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"slices"
+	"testing"
+	"time"
+)
+
+func fixture(kind, i int, r *rand.Rand) uint64 {
+	var v float64
+	switch kind {
+	case 0:
+		v = 0
+	case 1:
+		v = float64(r.Intn(1024))
+	case 2:
+		if r.Intn(128) == 0 {
+			v = 300
+		}
+	case 3:
+		v = float64(r.Intn(100000)-40000) / 37
+	case 4:
+		v = float64(r.Intn(100000)-40000) / 1000000
+	case 5:
+		v = float64(float32(float64(r.Intn(8000)) / 30))
+	case 6:
+		v = float64(i%113) / 32
+	case 7:
+		v = float64(r.Intn(10000)) / 12
+		if i%43 == 7 {
+			return 0x7ff8000000000009
+		}
+	case 8:
+		v = float64(i%17) / [3]float64{7, 13, 29}[i%3]
+	case 9:
+		return r.Uint64()
+	case 10:
+		v = float64(float32(r.NormFloat64()))
+	case 11:
+		v = math.Sin(float64(i) / 16)
+	case 12:
+		return []uint64{0, 1, 1 << 63, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff0000000000001, 0x7ff8000000000001, 0x7fefffffffffffff}[r.Intn(8)]
+	case 13:
+		v = float64(r.Intn(3))
+	case 14:
+		v = 3.5
+		if i == 210 {
+			v = -1e290
+		}
+	case 15:
+		v = float64(r.Intn(300) - 100)
+		if i%11 == 0 {
+			v *= 1e130
+		}
+	case 16:
+		v = float64(i / 31)
+		if i > 123 {
+			v = float64(r.Intn(5000)) / 3
+		}
+	case 17:
+		v = float64(i)
+		if i == 117 {
+			return 1 << 63
+		}
+	}
+	return math.Float64bits(v)
+}
+func TestAll(t *testing.T) {
+	r := rand.New(rand.NewSource(910230))
+	var a Universe
+	var x, y [256]uint64
+	var b []byte
+	for kind := range 18 {
+		for n := 1; n <= 256; n++ {
+			for i := range n {
+				x[i] = fixture(kind, i, r)
+			}
+			b = a.Append(b[:0], x[:n])
+			if len(b) > 3+n*8 || !URead(b[1:], y[:n]) || !slices.Equal(x[:n], y[:n]) {
+				t.Fatalf("kind %d n %d plan %+v", kind, n, a.win)
+			}
+		}
+	}
+	for j := 0; j < 20000; j++ {
+		n := 1 + r.Intn(256)
+		d := float64(1 + r.Intn(1000000))
+		for i := range n {
+			x[i] = math.Float64bits(float64(r.Int63n(1<<40)-(1<<39)) / d)
+			if r.Intn(40) == 0 {
+				x[i] = fixture(r.Intn(18), i, r)
+			}
+		}
+		b = a.Append(b[:0], x[:n])
+		if len(b) > 3+n*8 || !URead(b[1:], y[:n]) || !slices.Equal(x[:n], y[:n]) {
+			t.Fatalf("j %d n %d plan %+v", j, n, a.win)
+		}
+	}
+	t.Log("verified", 18*256+20000)
+}
+func TestSynthetic(t *testing.T) {
+	r := rand.New(rand.NewSource(472086))
+	var a Universe
+	var old Encoder
+	var y [256]uint64
+	var b []byte
+	names := []string{"zero", "uniform", "sparse", "div37", "micro", "f32div30", "reset", "nan_shock", "mixdiv", "rawbits", "f32normal", "sin", "special", "three", "shock", "wide", "switch", "minuszero"}
+	fmt.Println("name,oldB,newB,rational,raw,onebin,old_ns,new_ns")
+	for kind, name := range names {
+		var set [128][256]uint64
+		var oldB, newB, rat, raw, one int
+		for j := range set {
+			v := set[j][:]
+			for i := range v {
+				v[i] = fixture(kind, i, r)
+			}
+			b = old.Append(b[:0], v)
+			oldB += len(b)
+			var ok bool
+			if b[0] == 241 {
+				ok = Read(b, 256, 0, 256, y[:])
+			} else {
+				ok = Last(b[0], b[1:], y[:])
+			}
+			if !ok || !slices.Equal(v, y[:]) {
+				t.Fatalf("old %s", name)
+			}
+			b = a.Append(b[:0], v)
+			newB += len(b)
+			if a.win.flags&3 == 3 {
+				rat++
+			}
+			if a.win.flags == 0 {
+				raw++
+			} else if a.win.count == 1 {
+				one++
+			}
+			if !URead(b[1:], y[:]) || !slices.Equal(v, y[:]) {
+				t.Fatal(name)
+			}
+		}
+		var timing [2][3]int64
+		for j := range 3 {
+			for k := range 2 {
+				v := (j + k) % 2
+				start := time.Now()
+				for range 8 {
+					for i := range set {
+						if v == 0 {
+							b = old.Append(b[:0], set[i][:])
+						} else {
+							b = a.Append(b[:0], set[i][:])
+						}
+					}
+				}
+				timing[v][j] = time.Since(start).Nanoseconds()
+			}
+		}
+		for i := range timing {
+			slices.Sort(timing[i][:])
+		}
+		fmt.Printf("%s,%d,%d,%d,%d,%d,%.2f,%.2f\n", name, oldB, newB, rat, raw, one, float64(timing[0][1])/(8*128*256), float64(timing[1][1])/(8*128*256))
+	}
+}
+
+// Exhaustive enumeration checks the Q8 objective, not the physical byte optimum.
+func TestDP(t *testing.T) {
+	rng := rand.New(rand.NewSource(83264))
+	tried := 0
+	for trial := 0; trial < 4096; trial++ {
+		var e Universe
+		var h [66]int
+		var levels []int
+		for j := 0; j < 1+trial%9; j++ {
+			h[rng.Intn(66)] += rng.Intn(20) + 1
+		}
+		n := 0
+		for i, f := range h {
+			if f > 0 {
+				levels = append(levels, i)
+				n += f
+			}
+		}
+		e.win.score = 1 << 29
+		e.partition(&h, n, 0, 1, 0, 1, 0)
+		best := 1 << 29
+		for m := 0; m < 1<<(len(levels)-1); m++ {
+			used, part, last, count := 0, 0, -1, 0
+			cost := 8 * 256
+			valid := true
+			for j, b := range levels {
+				part += h[b]
+				if j+1 < len(levels) && m>>j&1 == 0 {
+					continue
+				}
+				if b == 65 && part != h[b] {
+					valid = false
+					break
+				}
+				freq := (used+part)*1024/n - used*1024/n
+				cost += part * logPrice[freq]
+				if count > 0 {
+					cost += 16 * 256
+				}
+				for a := last + 1; a <= b; a++ {
+					w := b
+					if b == 65 {
+						w = 64
+					} else if last >= 0 && a == last+1 {
+						w--
+					}
+					cost += h[a] * w * 256
+				}
+				count++
+				last = b
+				used += part
+				part = 0
+			}
+			if valid {
+				tried++
+				if count > 1 {
+					cost += 32 * 256
+				}
+				best = min(best, (cost+255)/256)
+			}
+		}
+		if e.win.score != best {
+			t.Fatalf("%d != %d hist=%v", e.win.score, best, h)
+		}
+	}
+	t.Log("histograms=4096 legal_partitions=", tried)
+}

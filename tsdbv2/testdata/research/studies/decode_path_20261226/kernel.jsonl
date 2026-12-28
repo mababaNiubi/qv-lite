@@ -1,0 +1,16 @@
+{"panel": "field", "mode": 0, "bad": 0, "blocks": 20580, "decode": 0.6511534, "encode": 1.8440021, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 1, "bad": 0, "blocks": 20580, "decode": 0.7804563, "encode": 2.3233783, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 2, "bad": 0, "blocks": 20580, "decode": 0.921042875, "encode": 1.8183179, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 3, "bad": 0, "blocks": 20580, "decode": 0.7193159, "encode": 1.9142157, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 3, "bad": 0, "blocks": 20580, "decode": 0.70914725, "encode": 1.5593949999999999, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 2, "bad": 0, "blocks": 20580, "decode": 0.672153425, "encode": 1.3818812999999999, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 1, "bad": 0, "blocks": 20580, "decode": 0.568672675, "encode": 1.9696845, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "field", "mode": 0, "bad": 0, "blocks": 20580, "decode": 0.49392864999999997, "encode": 1.5801328, "modes": [20580, 0, 0, 0, 0, 0, 0], "payload": 25650897, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 0, "bad": 0, "blocks": 13701, "decode": 0.312385275, "encode": 1.1004852999999999, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 1, "bad": 0, "blocks": 13701, "decode": 0.359151925, "encode": 0.9349764, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 2, "bad": 0, "blocks": 13701, "decode": 0.43002942499999997, "encode": 0.8193784, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 3, "bad": 0, "blocks": 13701, "decode": 0.6140895, "encode": 1.1012526, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 3, "bad": 0, "blocks": 13701, "decode": 0.3164168, "encode": 0.7825741, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 2, "bad": 0, "blocks": 13701, "decode": 0.625578325, "encode": 0.9444674, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 1, "bad": 0, "blocks": 13701, "decode": 0.453577375, "encode": 1.2220354, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}
+{"panel": "bdg", "mode": 0, "bad": 0, "blocks": 13701, "decode": 0.3371108, "encode": 0.8533192, "modes": [13701, 0, 0, 0, 0, 0, 0], "payload": 17300506, "vm": false, "width": 1024}

@@ -1,0 +1,58 @@
+{
+ "allZero": 28529,
+ "ansZero": 0,
+ "direct": 50377,
+ "directZero": 5737,
+ "frameSave": 495464,
+ "lowZero": 0,
+ "n": 240693,
+ "otherGain": 44208.223270151386,
+ "qvp": 1162081,
+ "raw": 1648248,
+ "repairZero": 0,
+ "segments": 4311,
+ "stepZero": 0,
+ "tiles": 4261,
+ "time": 1517491,
+ "value": 93580,
+ "panel": "parking",
+ "check": {
+  "n": 240693,
+  "partitions": 1,
+  "parts": 1,
+  "peak": 42696704,
+  "visible": 240693
+ },
+ "files": {
+  "CATALOG": [
+   83,
+   88
+  ],
+  "db-1/TABLES": [
+   121,
+   128
+  ],
+  "db-1/t-1/MANIFEST": [
+   19,
+   24
+  ],
+  "db-1/t-1/SERIES": [
+   60556,
+   61440
+  ],
+  "db-1/wal/00000000000000000060.wal": [
+   20,
+   24
+  ],
+  "db-1/wal/HEAD": [
+   16,
+   16
+  ],
+  "db-1/t-1/data/p578-000000000001.qvp": [
+   1162081,
+   1163264
+  ]
+ },
+ "bytes": 1222860,
+ "disk": 1224944
+}

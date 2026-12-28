@@ -1,0 +1,48 @@
+func coverage(ps []*part,cut int64){
+ type point struct{t int64;s,r uint32}
+ type span struct{first,last,n int;size int64}
+ var blocks [4][]span
+ var owners [][4]int
+ var pts []point
+ for _,p:=range ps{
+  d:=p.dir;b:=&readBuf{};var dec qvp.MergeScratch;var raw []byte
+  id:=[4]int{}
+  id[0]=len(blocks[0]);blocks[0]=append(blocks[0],span{size:p.size})
+  for j:=range d.Rows{
+   if j==0||d.Frame[j]!=d.Frame[j-1]{
+    i:=int(d.Frame[j]);end:=p.dirOff;if i+1<len(p.foff){end=p.foff[i+1]}
+    var err error;raw,err=p.frame(i,b);if err!=nil{panic(err)}
+    id[1]=len(blocks[1]);blocks[1]=append(blocks[1],span{size:end-p.foff[i]})
+   }
+   id[2]=len(blocks[2]);blocks[2]=append(blocks[2],span{size:int64(d.RawLen[j])})
+   err:=dec.DecodeMergeColumns(raw[d.Off[j]:d.Off[j]+d.RawLen[j]],p.kind,1,false,0,func(s uint32,ts []int64,_ columncodec.Column,v []byte,_ bool){
+    id[3]=len(owners);owners=append(owners,id);blocks[3]=append(blocks[3],span{size:int64(len(v))})
+    for _,t:=range ts{if t<cut{panic("cut")};pts=append(pts,point{t,s,uint32(id[3])})}
+   });if err!=nil{panic(err)}
+  }
+ }
+ slices.SortFunc(pts,func(a,b point)int{if a.s!=b.s{return cmp.Compare(a.s,b.s)};return cmp.Compare(a.t,b.t)})
+ var stats [4][8]int64
+ var repeat,small,dups,intlv int
+ for i,x:=range pts{
+  if i>0&&pts[i-1].s==x.s&&pts[i-1].t==x.t{dups++}
+  for l,j:=range owners[x.r]{v:=&blocks[l][j];if v.n==0{v.first=i};v.last=i;v.n++}
+ }
+ for l,list:=range blocks{
+  a:=&stats[l]
+  for _,v:=range list{
+   f,h:=v.first,v.last;x,y:=pts[f],pts[h]
+   left:=f>0&&pts[f-1].s==x.s;right:=h+1<len(pts)&&pts[h+1].s==y.s
+   a[0]++;a[1]+=int64(v.n);a[2]+=v.size
+   if v.n!=h-f+1||left&&pts[f-1].t==x.t||right&&pts[h+1].t==y.t{if l==3{intlv+=v.n};continue}
+   a[3]++;a[4]+=int64(v.n);a[5]+=v.size
+   if !left&&!right{a[6]+=int64(v.n);a[7]+=v.size}
+  }
+ }
+ for i:=0;i<len(pts);{
+  j:=i+1;multi:=false;for j<len(pts)&&pts[j].s==pts[i].s{if owners[pts[j].r][0]!=owners[pts[i].r][0]{multi=true};j++}
+  if multi{repeat+=j-i;for _,x:=range pts[i:j]{if blocks[3][x.r].n<256{small++}}};i=j
+ }
+ out,err:=os.OpenFile(os.Getenv("TRACE"),os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);if err!=nil{panic(err)}
+ defer out.Close();if err=json.NewEncoder(out).Encode([]any{stats,repeat,small,dups,intlv});err!=nil{panic(err)}
+}

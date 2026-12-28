@@ -1,0 +1,73 @@
+{
+ "allZero": 333722,
+ "ans": 18693,
+ "ansZero": 17347,
+ "blocks": 493,
+ "direct": 235893,
+ "directZero": 229219,
+ "fold0": -222.49841814218638,
+ "fold1": -321.8976269175087,
+ "frameSave": 55151,
+ "gridMask": 4012,
+ "low": 55419,
+ "lowGain": 137.02518344842287,
+ "lowZero": 55316,
+ "n": 247632,
+ "oracle": 1032.3235925448282,
+ "otherGain": 12173.598167523098,
+ "plainN": 48696,
+ "qvp": 356515,
+ "raw": 408345,
+ "repair": 4983,
+ "repairZero": 4010,
+ "segments": 3362,
+ "stepZero": 0,
+ "tiles": 3362,
+ "time": 18559,
+ "value": 362471,
+ "widthGain": -681.4212285081181,
+ "panel": "hourly-strict",
+ "check": {
+  "n": 247632,
+  "partitions": 2,
+  "parts": 2,
+  "peak": 42987520,
+  "visible": 247632
+ },
+ "files": {
+  "CATALOG": [
+   83,
+   88
+  ],
+  "db-1/TABLES": [
+   121,
+   128
+  ],
+  "db-1/t-1/MANIFEST": [
+   23,
+   24
+  ],
+  "db-1/t-1/SERIES": [
+   46903,
+   49152
+  ],
+  "db-1/wal/00000000000000000062.wal": [
+   20,
+   24
+  ],
+  "db-1/wal/HEAD": [
+   16,
+   16
+  ],
+  "db-1/t-1/data/p541-000000000001.qvp": [
+   55843,
+   57344
+  ],
+  "db-1/t-1/data/p542-000000000002.qvp": [
+   300672,
+   303104
+  ]
+ },
+ "bytes": 403645,
+ "disk": 409840
+}

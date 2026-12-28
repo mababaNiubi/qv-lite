@@ -1,4 +1,6 @@
-# 当前结论与候选实测（2026-12-22 晚，收紧版）
+# 历史结论与候选实测（2026-12-22 晚，含 12 月 23 日补充）
+
+> 本文保留当时的版本、结论和候选优先级。接手开发请先读[当前交接](HANDOFF.md#current)及[架构评审稿](../../../docs/STORAGE_V2_REFACTOR_PLAN.md#why)。新旧任务编号各自独立。
 
 基线 `2d82f59`，**生产代码仅 2026-12-23 内存优化一处改动**（`internal/memtable/table.go` 高基数48行容量档；见 `memory_layout_20261223`）；**压缩候选只做 overlay，未入生产**。本文件只保留经实际测试的结论；完整证据见
 `studies/zstd_policy_20261222/{RESULTS,VALIDATION}.md`、对应 `summary.json` /

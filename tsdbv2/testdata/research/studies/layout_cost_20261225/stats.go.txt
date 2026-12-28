@@ -1,0 +1,90 @@
+package ib
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"math/bits"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func bill(h [32]uint32) int {
+	b := 4
+	for _, v := range h {
+		if v > 0 {
+			b += 2
+		}
+	}
+	return b
+}
+func TestStats(t *testing.T) {
+	fmt.Println("panel,mode:rows,ordinary,side_sections,ordinary_bytes,fixed_bytes,rankpacked_bytes")
+	files, _ := filepath.Glob(os.Getenv("INPUT") + "/*.json")
+	var enc Encoder
+	w := &enc.w
+	w.s.predict = true
+	var buf []byte
+	for _, f := range files {
+		var meta struct{ Path string }
+		j, _ := os.ReadFile(f)
+		json.Unmarshal(j, &meta)
+		a, e := os.ReadFile(filepath.Join(os.Getenv("ROOT"),meta.Path))
+		if e != nil {
+			panic(e)
+		}
+		n := int(le.Uint32(a[4:]))
+		p := 16
+		x := map[uint32][]uint64{}
+		for i := 0; i < min(n, 96); i++ {
+			x[uint32(i*n/min(n, 96))] = nil
+		}
+		for range n {
+			p += 2 + int(le.Uint16(a[p:]))
+		}
+		for ; p < len(a); p += 20 {
+			id := le.Uint32(a[p+8:])
+			if v, ok := x[id]; ok && len(v) < 1024 {
+				x[id] = append(v, le.Uint64(a[p+12:]))
+			}
+		}
+		counts := map[byte]int{}
+		rows, side, actual, fix, rank := 0, 0, 0, 0, 0
+		for _, v := range x {
+			for len(v) > 0 {
+				n := min(256, len(v))
+				buf = enc.Append(buf[:0], v[:n])
+				v = v[n:]
+				z := &enc.blocks[0]
+				counts[z.mode] += n
+				if z.mode >= 32 || z.mode&1 == 0 {
+					continue
+				}
+				if z.side > 0 {
+					side++
+					continue
+				}
+				rows += n
+				actual += len(buf)
+				_, i := binary.Varint(z.data[12:])
+				_, j := binary.Uvarint(z.data[12+i:])
+				q := w.s.q[:n]
+				var mx int64
+				var seen [100]bool
+				k := 0
+				for _, u := range q {
+					mx = max(mx, u)
+					if !seen[u%100] {
+						seen[u%100] = true
+						k++
+					}
+				}
+				fix += 1 + i + j + 1 + (n*bits.Len64(uint64(mx))+7)/8
+				rank += 1 + i + j + 1 + 13 + (n*bits.Len64(uint64((mx/100+1)*int64(k)-1))+7)/8
+			}
+		}
+		fmt.Printf("%s,%v,%d,%d,%d,%d,%d\n", filepath.Base(f), counts, rows, side, actual, fix, rank)
+	}
+}
+

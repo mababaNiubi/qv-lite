@@ -1,0 +1,97 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+)
+
+func bill(h [32]uint32) int {
+	b := 4
+	for _, v := range h {
+		if v > 0 {
+			b += 2
+		}
+	}
+	return b
+}
+func main() {
+	fmt.Println("panel,n,groups,loss_groups,table_saved,extra_ideal_B,net_per_point")
+	files, _ := filepath.Glob(os.Args[1] + "/*.json")
+	var w worker
+	w.s.predict = true
+	var buf []byte
+	for _, f := range files {
+		var meta struct{ Path string }
+		j, _ := os.ReadFile(f)
+		json.Unmarshal(j, &meta)
+		a, e := os.ReadFile(meta.Path)
+		if e != nil {
+			panic(e)
+		}
+		n := int(le.Uint32(a[4:]))
+		p := 16
+		x := map[uint32][]uint64{}
+		for i := 0; i < min(n, 96); i++ {
+			x[uint32(i*n/min(n, 96))] = nil
+		}
+		for range n {
+			p += 2 + int(le.Uint16(a[p:]))
+		}
+		for ; p < len(a); p += 20 {
+			id := le.Uint32(a[p+8:])
+			if v, ok := x[id]; ok && len(v) < 1024 {
+				x[id] = append(v, le.Uint64(a[p+12:]))
+			}
+		}
+		count, groups, loss, save := 0, 0, 0, 0
+		cost := 0.
+		for _, v := range x {
+			count += len(v)
+			var sum [32]uint32
+			var hs [][32]uint32
+			var ns []int
+			rows, prior := 0, 0
+			for len(v) > 0 {
+				m := min(256, len(v))
+				buf, _ = w.fast(buf, v[:m], true)
+				v = v[m:]
+				if buf[1]&plain == 0 || buf[1]&stepFlag != 0 {
+					continue
+				}
+				var h [32]uint32
+				for _, b := range w.s.widths[:m] {
+					h[b]++
+					sum[b]++
+				}
+				ns = append(ns, m)
+				hs = append(hs, h)
+				rows += m
+				prior += bill(h)
+			}
+			if len(hs) < 2 {
+				continue
+			}
+			groups++
+			s := prior - bill(sum)
+			save += s
+			z := normalize(&sum, rows)
+			over := 0.
+			for i, h := range hs {
+				t := normalize(&h, ns[i])
+				for k, c := range h {
+					if c > 0 {
+						over += float64(c) * math.Log2(float64(t.freq[k])/float64(z.freq[k])) / 8
+					}
+				}
+			}
+			cost += over
+			if over > float64(s) {
+				loss++
+			}
+		}
+		fmt.Printf("%s,%d,%d,%d,%d,%.2f,%.5f\n", filepath.Base(f), count, groups, loss, save, cost, (float64(save)-cost)/float64(count))
+	}
+}

@@ -1,0 +1,22 @@
+=== RUN   TestPaired
+0 rank 12995278 18790487 32.092 ns/pt 1.4459 B/pt
+0 production 32830176 116416848 12.231 ns/pt 3.5460 B/pt
+0 repair 15731126 30235317 25.849 ns/pt 1.9220 B/pt
+0 repairZstd 6839620 12684030 58.786 ns/pt 1.8545 B/pt
+0 productionZstd 7523582 24166813 53.942 ns/pt 3.2121 B/pt
+0 oldB 683962 1044748 613.665 ns/pt 1.5275 B/pt
+1 repair 11627354 22347843 35.391 ns/pt 1.9220 B/pt
+1 repairZstd 6155658 11415627 66.185 ns/pt 1.8545 B/pt
+1 productionZstd 6839620 21969830 60.713 ns/pt 3.2121 B/pt
+1 oldB 683962 1044748 642.793 ns/pt 1.5275 B/pt
+1 rank 10259430 14834595 39.376 ns/pt 1.4459 B/pt
+1 production 28042442 99439391 14.507 ns/pt 3.5460 B/pt
+2 productionZstd 10259430 32954745 39.158 ns/pt 3.2121 B/pt
+2 oldB 683962 1044748 598.302 ns/pt 1.5275 B/pt
+2 rank 10259430 14834595 39.988 ns/pt 1.4459 B/pt
+2 production 25990556 92163338 15.412 ns/pt 3.5460 B/pt
+2 repair 10259430 19718685 39.553 ns/pt 1.9220 B/pt
+2 repairZstd 6155658 11415627 67.277 ns/pt 1.8545 B/pt
+--- PASS: TestPaired (7.79s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdbv2/testdata/research/studies/integer_batch_20261224	8.664s

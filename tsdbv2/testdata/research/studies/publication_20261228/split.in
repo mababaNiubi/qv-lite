@@ -1,0 +1,25 @@
+
+// Only used by a single table with one writer worker.
+if mul==0 && len(pts)>=256 {
+ costs.Index++
+ if costs.Index%8==1{
+  t0:=monotonicNanos()
+  for i:=range pts{
+   p:=&pts[i]
+   m.Append(&p.s.Series,floatRow(p.TS,math.Float64frombits(p.Word)),!tbl.noBufCache)
+  }
+  t1:=monotonicNanos()
+  for i:=range pts{
+   p:=&pts[i]
+   f.add(p.s.ID,p.TS,false,0,math.Float64frombits(p.Word))
+  }
+  t2:=monotonicNanos()
+  tbl.write.walBuf=f.finishBlockFrame(tbl.write.walBuf,tbl.opts.FloatPrecision)
+  t3:=monotonicNanos()
+  costs.Split=append(costs.Split,[4]int64{int64(len(pts)),t1-t0,t2-t1,t3-t2})
+  m.Rows+=len(pts);m.Bytes+=int64(len(pts))*16
+  return
+ }
+}
+var startProbe int64
+if mul==0 && len(pts)>=256 && costs.Index%8==2{startProbe=monotonicNanos()}

@@ -1,0 +1,87 @@
+package main
+
+import (
+	"bytes"
+	"encoding/binary"
+	"github.com/klauspost/compress/zstd"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib"
+)
+
+// Frame kind is carried by the existing one-byte outer codec tag.
+func detached(raw []byte, z *zstd.Encoder, d *zstd.Decoder, keep int, old int, key string) {
+	var span [][2]int
+	for _, r := range ib.Spans {
+		if r[2]&keep == 0 {
+			continue
+		}
+		i := len(span) - 1
+		if i >= 0 && span[i][1] == r[0] {
+			span[i][1] = r[1]
+		} else {
+			span = append(span, [2]int{r[0], r[1]})
+		}
+	}
+	if len(span) == 0 {
+		return
+	}
+	var rest, tail []byte
+	header := binary.AppendUvarint(nil, uint64(len(span)))
+	pos := 0
+	for _, u := range span {
+		header = binary.AppendUvarint(header, uint64(u[0]-pos))
+		header = binary.AppendUvarint(header, uint64(u[1]-u[0]))
+		rest = append(rest, raw[pos:u[0]]...)
+		tail = append(tail, raw[u[0]:u[1]]...)
+		pos = u[1]
+	}
+	rest = append(rest, raw[pos:]...)
+	comp := z.EncodeAll(rest, nil)
+	plain := len(comp) >= len(rest)
+	if plain {
+		comp = rest
+	}
+	payload := append(append(header[:len(header):len(header)], tail...), comp...)
+	off := 0
+	get := func() int {
+		v, k := binary.Uvarint(payload[off:])
+		if k < 1 {
+			panic("header")
+		}
+		off += k
+		return int(v)
+	}
+	n := get()
+	var parts [][2]int
+	total := 0
+	for range n {
+		gap, l := get(), get()
+		parts = append(parts, [2]int{gap, l})
+		total += l
+	}
+	suffix := payload[off+total:]
+	if !plain {
+		var e error
+		suffix, e = d.DecodeAll(suffix, nil)
+		ck(e)
+	}
+	var got []byte
+	for _, u := range parts {
+		got = append(got, suffix[:u[0]]...)
+		suffix = suffix[u[0]:]
+		got = append(got, payload[off:off+u[1]]...)
+		off += u[1]
+	}
+	got = append(got, suffix...)
+	if !bytes.Equal(got, raw) {
+		panic("roundtrip")
+	}
+	m := ib.M
+	m[key+"Header"] += float64(len(header))
+	m[key+"Extract"] += float64(total)
+	m[key+"Delta"] += float64(len(payload) - old)
+	m[key+"Need"] += float64(len(rest))
+	m[key+"Source"] += float64(len(raw))
+	if len(payload) < old {
+		m[key+"Best"] += float64(old - len(payload))
+	}
+}

@@ -1,0 +1,44 @@
+File: meter.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmp34mt2rif\meter.exe2026-12-26 17:17:34.4422541 +0800 CST
+Type: cpu
+Time: 2026-12-26 17:17:39 CST
+Duration: 4.33s, Total samples = 4.19s (96.84%)
+Showing nodes accounting for 3.89s, 92.84% of 4.19s total
+Dropped 58 nodes (cum <= 0.02s)
+Showing top 35 nodes out of 45
+      flat  flat%   sum%        cum   cum%
+     1.59s 37.95% 37.95%      1.59s 37.95%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.unmarshalVarInt64sSlow
+     0.53s 12.65% 50.60%      0.73s 17.42%  github.com/VictoriaMetrics/VictoriaMetrics/lib/decimal.AppendDecimalToFloat
+     0.32s  7.64% 58.23%      2.10s 50.12%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.unmarshalInt64NearestDelta
+     0.21s  5.01% 63.25%      0.34s  8.11%  github.com/klauspost/compress/huff0.ReadTable
+     0.20s  4.77% 68.02%      0.20s  4.77%  github.com/klauspost/compress/huff0.decompress4x_main_loop_amd64
+     0.18s  4.30% 72.32%      0.18s  4.30%  github.com/VictoriaMetrics/VictoriaMetrics/lib/decimal.isSpecialValue (inline)
+     0.16s  3.82% 76.13%      1.75s 41.77%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.UnmarshalVarInt64s
+     0.15s  3.58% 79.71%      0.15s  3.58%  github.com/klauspost/compress/huff0.decompress1x_main_loop_bmi2
+     0.15s  3.58% 83.29%      0.15s  3.58%  github.com/klauspost/compress/zstd.sequenceDecs_decodeSync_bmi2
+     0.06s  1.43% 84.73%      4.17s 99.52%  main.main.func2
+     0.04s  0.95% 85.68%      0.08s  1.91%  github.com/klauspost/compress/zstd.(*fseDecoder).readNCount
+     0.04s  0.95% 86.63%      0.04s  0.95%  github.com/klauspost/compress/zstd.(*fseDecoder).transform
+     0.04s  0.95% 87.59%      0.04s  0.95%  github.com/klauspost/compress/zstd.buildDtable_asm
+     0.03s  0.72% 88.31%      3.38s 80.67%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.unmarshalInt64Array
+     0.03s  0.72% 89.02%      0.08s  1.91%  github.com/klauspost/compress/fse.(*Scratch).decompress
+     0.03s  0.72% 89.74%      0.04s  0.95%  github.com/klauspost/compress/zstd.(*frameDec).reset
+     0.03s  0.72% 90.45%      0.03s  0.72%  sync.runtime_procPin
+     0.02s  0.48% 90.93%      0.04s  0.95%  sync.(*Pool).Put
+     0.01s  0.24% 91.17%      1.21s 28.88%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.DecompressZSTD
+     0.01s  0.24% 91.41%      0.21s  5.01%  github.com/klauspost/compress/huff0.decompress4x_main_loop_asm (inline)
+     0.01s  0.24% 91.65%      0.75s 17.90%  github.com/klauspost/compress/zstd.(*blockDec).decodeLiterals
+     0.01s  0.24% 91.89%      0.14s  3.34%  github.com/klauspost/compress/zstd.(*blockDec).prepareSequences
+     0.01s  0.24% 92.12%      0.17s  4.06%  github.com/klauspost/compress/zstd.(*sequenceDecs).decodeSyncSimple
+     0.01s  0.24% 92.36%      0.03s  0.72%  runtime.chanrecv
+     0.01s  0.24% 92.60%      0.04s  0.95%  runtime.chansend
+     0.01s  0.24% 92.84%      0.05s  1.19%  runtime.chansend1
+         0     0% 92.84%      0.04s  0.95%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.PutInt64s
+         0     0% 92.84%      3.38s 80.67%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding.UnmarshalValues
+         0     0% 92.84%      1.20s 28.64%  github.com/VictoriaMetrics/VictoriaMetrics/lib/encoding/zstd.Decompress
+         0     0% 92.84%      0.12s  2.86%  github.com/klauspost/compress/fse.Decompress
+         0     0% 92.84%      0.16s  3.82%  github.com/klauspost/compress/huff0.(*Decoder).Decompress1X
+         0     0% 92.84%      0.24s  5.73%  github.com/klauspost/compress/huff0.(*Decoder).Decompress4X
+         0     0% 92.84%      0.15s  3.58%  github.com/klauspost/compress/huff0.decompress1x_main_loop_asm
+         0     0% 92.84%      1.20s 28.64%  github.com/klauspost/compress/zstd.(*Decoder).DecodeAll
+         0     0% 92.84%      0.05s  1.19%  github.com/klauspost/compress/zstd.(*Decoder).DecodeAll.func1

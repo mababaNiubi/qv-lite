@@ -1,0 +1,786 @@
+{
+ "bdg": {
+  "1": [
+   {
+    "distinct": 1681,
+    "bytes": 12466
+   },
+   {
+    "distinct": 7120,
+    "bytes": 24341
+   },
+   {
+    "distinct": 5892,
+    "bytes": 18498
+   },
+   {
+    "distinct": 1255,
+    "bytes": 15512
+   },
+   {
+    "distinct": 3368,
+    "bytes": 14924
+   },
+   {
+    "distinct": 2521,
+    "bytes": 11559
+   },
+   {
+    "distinct": 4484,
+    "bytes": 15125
+   },
+   {
+    "distinct": 1216,
+    "bytes": 12311
+   },
+   {
+    "distinct": 74,
+    "bytes": 6392
+   },
+   {
+    "distinct": 179,
+    "bytes": 8618
+   },
+   {
+    "distinct": 6032,
+    "bytes": 16343
+   },
+   {
+    "distinct": 584,
+    "bytes": 10415
+   },
+   {
+    "distinct": 511,
+    "bytes": 10251
+   },
+   {
+    "distinct": 1260,
+    "bytes": 17048
+   },
+   {
+    "distinct": 956,
+    "bytes": 9986
+   },
+   {
+    "distinct": 495,
+    "bytes": 12087
+   },
+   {
+    "distinct": 110,
+    "bytes": 7289
+   },
+   {
+    "distinct": 1768,
+    "bytes": 13029
+   },
+   {
+    "distinct": 8219,
+    "bytes": 21145
+   },
+   {
+    "distinct": 7072,
+    "bytes": 18021
+   },
+   {
+    "distinct": 8078,
+    "bytes": 20375
+   },
+   {
+    "distinct": 4664,
+    "bytes": 17271
+   },
+   {
+    "distinct": 643,
+    "bytes": 10374
+   },
+   {
+    "distinct": 1418,
+    "bytes": 13059
+   },
+   {
+    "distinct": 1026,
+    "bytes": 11422
+   },
+   {
+    "distinct": 1410,
+    "bytes": 13172
+   },
+   {
+    "distinct": 8154,
+    "bytes": 21074
+   },
+   {
+    "distinct": 622,
+    "bytes": 11213
+   },
+   {
+    "distinct": 8309,
+    "bytes": 21116
+   },
+   {
+    "distinct": 1759,
+    "bytes": 12602
+   },
+   {
+    "distinct": 48,
+    "bytes": 5934
+   },
+   {
+    "distinct": 5251,
+    "bytes": 17906
+   }
+  ],
+  "4": [
+   {
+    "distinct": 2208,
+    "bytes": 14617
+   },
+   {
+    "distinct": 6678,
+    "bytes": 24664
+   },
+   {
+    "distinct": 5806,
+    "bytes": 18550
+   },
+   {
+    "distinct": 2577,
+    "bytes": 18589
+   },
+   {
+    "distinct": 3391,
+    "bytes": 15081
+   },
+   {
+    "distinct": 3558,
+    "bytes": 13359
+   },
+   {
+    "distinct": 4378,
+    "bytes": 14978
+   },
+   {
+    "distinct": 1748,
+    "bytes": 13222
+   },
+   {
+    "distinct": 201,
+    "bytes": 7075
+   },
+   {
+    "distinct": 790,
+    "bytes": 11074
+   },
+   {
+    "distinct": 5781,
+    "bytes": 16329
+   },
+   {
+    "distinct": 875,
+    "bytes": 11495
+   },
+   {
+    "distinct": 539,
+    "bytes": 10380
+   },
+   {
+    "distinct": 1624,
+    "bytes": 18374
+   },
+   {
+    "distinct": 1378,
+    "bytes": 11657
+   },
+   {
+    "distinct": 1497,
+    "bytes": 18060
+   },
+   {
+    "distinct": 242,
+    "bytes": 7622
+   },
+   {
+    "distinct": 1874,
+    "bytes": 13264
+   },
+   {
+    "distinct": 8213,
+    "bytes": 21162
+   },
+   {
+    "distinct": 7059,
+    "bytes": 18032
+   },
+   {
+    "distinct": 6677,
+    "bytes": 20797
+   },
+   {
+    "distinct": 5060,
+    "bytes": 18168
+   },
+   {
+    "distinct": 961,
+    "bytes": 11258
+   },
+   {
+    "distinct": 4058,
+    "bytes": 16992
+   },
+   {
+    "distinct": 1050,
+    "bytes": 11636
+   },
+   {
+    "distinct": 1841,
+    "bytes": 14377
+   },
+   {
+    "distinct": 5968,
+    "bytes": 20426
+   },
+   {
+    "distinct": 3606,
+    "bytes": 16422
+   },
+   {
+    "distinct": 8249,
+    "bytes": 22035
+   },
+   {
+    "distinct": 1694,
+    "bytes": 12432
+   },
+   {
+    "distinct": 197,
+    "bytes": 6937
+   },
+   {
+    "distinct": 5675,
+    "bytes": 18832
+   }
+  ],
+  "32": [
+   {
+    "distinct": 3837,
+    "bytes": 17798
+   },
+   {
+    "distinct": 5193,
+    "bytes": 24675
+   },
+   {
+    "distinct": 6782,
+    "bytes": 19713
+   },
+   {
+    "distinct": 5665,
+    "bytes": 21211
+   },
+   {
+    "distinct": 3660,
+    "bytes": 17783
+   },
+   {
+    "distinct": 5146,
+    "bytes": 16305
+   },
+   {
+    "distinct": 3370,
+    "bytes": 14366
+   },
+   {
+    "distinct": 4965,
+    "bytes": 17219
+   },
+   {
+    "distinct": 4185,
+    "bytes": 17533
+   },
+   {
+    "distinct": 1900,
+    "bytes": 12993
+   },
+   {
+    "distinct": 5949,
+    "bytes": 17868
+   },
+   {
+    "distinct": 2143,
+    "bytes": 13594
+   },
+   {
+    "distinct": 986,
+    "bytes": 11299
+   },
+   {
+    "distinct": 4421,
+    "bytes": 23565
+   },
+   {
+    "distinct": 3271,
+    "bytes": 14346
+   },
+   {
+    "distinct": 3790,
+    "bytes": 22790
+   },
+   {
+    "distinct": 866,
+    "bytes": 10565
+   },
+   {
+    "distinct": 1993,
+    "bytes": 13705
+   },
+   {
+    "distinct": 5566,
+    "bytes": 20959
+   },
+   {
+    "distinct": 6090,
+    "bytes": 18990
+   },
+   {
+    "distinct": 6956,
+    "bytes": 22183
+   },
+   {
+    "distinct": 5628,
+    "bytes": 20820
+   },
+   {
+    "distinct": 1022,
+    "bytes": 11606
+   },
+   {
+    "distinct": 4846,
+    "bytes": 17082
+   },
+   {
+    "distinct": 1146,
+    "bytes": 11636
+   },
+   {
+    "distinct": 5034,
+    "bytes": 17455
+   },
+   {
+    "distinct": 6630,
+    "bytes": 21502
+   },
+   {
+    "distinct": 4946,
+    "bytes": 17305
+   },
+   {
+    "distinct": 7853,
+    "bytes": 22293
+   },
+   {
+    "distinct": 3658,
+    "bytes": 14680
+   },
+   {
+    "distinct": 805,
+    "bytes": 10412
+   },
+   {
+    "distinct": 6757,
+    "bytes": 19693
+   }
+  ]
+ },
+ "field": {
+  "1": [
+   {
+    "distinct": 589,
+    "bytes": 15414
+   },
+   {
+    "distinct": 149,
+    "bytes": 12405
+   },
+   {
+    "distinct": 703,
+    "bytes": 16281
+   },
+   {
+    "distinct": 4770,
+    "bytes": 22506
+   },
+   {
+    "distinct": 8460,
+    "bytes": 25023
+   },
+   {
+    "distinct": 6000,
+    "bytes": 25275
+   },
+   {
+    "distinct": 306,
+    "bytes": 11803
+   },
+   {
+    "distinct": 1055,
+    "bytes": 8552
+   },
+   {
+    "distinct": 3166,
+    "bytes": 20939
+   },
+   {
+    "distinct": 1881,
+    "bytes": 20443
+   },
+   {
+    "distinct": 8186,
+    "bytes": 33658
+   },
+   {
+    "distinct": 366,
+    "bytes": 14767
+   },
+   {
+    "distinct": 5486,
+    "bytes": 22479
+   },
+   {
+    "distinct": 310,
+    "bytes": 13501
+   },
+   {
+    "distinct": 3112,
+    "bytes": 20289
+   },
+   {
+    "distinct": 398,
+    "bytes": 15083
+   },
+   {
+    "distinct": 291,
+    "bytes": 14994
+   },
+   {
+    "distinct": 6113,
+    "bytes": 24222
+   },
+   {
+    "distinct": 12079,
+    "bytes": 31234
+   },
+   {
+    "distinct": 3581,
+    "bytes": 22404
+   },
+   {
+    "distinct": 2295,
+    "bytes": 17263
+   },
+   {
+    "distinct": 12557,
+    "bytes": 32547
+   },
+   {
+    "distinct": 12920,
+    "bytes": 34736
+   },
+   {
+    "distinct": 13271,
+    "bytes": 43983
+   },
+   {
+    "distinct": 3010,
+    "bytes": 21463
+   },
+   {
+    "distinct": 2846,
+    "bytes": 19459
+   },
+   {
+    "distinct": 11432,
+    "bytes": 28142
+   },
+   {
+    "distinct": 1372,
+    "bytes": 18600
+   },
+   {
+    "distinct": 12189,
+    "bytes": 34764
+   },
+   {
+    "distinct": 2556,
+    "bytes": 19435
+   },
+   {
+    "distinct": 12480,
+    "bytes": 33053
+   },
+   {
+    "distinct": 6000,
+    "bytes": 23146
+   }
+  ],
+  "4": [
+   {
+    "distinct": 660,
+    "bytes": 16076
+   },
+   {
+    "distinct": 150,
+    "bytes": 12330
+   },
+   {
+    "distinct": 3484,
+    "bytes": 20366
+   },
+   {
+    "distinct": 4204,
+    "bytes": 21954
+   },
+   {
+    "distinct": 7731,
+    "bytes": 25049
+   },
+   {
+    "distinct": 6899,
+    "bytes": 26256
+   },
+   {
+    "distinct": 454,
+    "bytes": 12029
+   },
+   {
+    "distinct": 2201,
+    "bytes": 10570
+   },
+   {
+    "distinct": 3170,
+    "bytes": 20975
+   },
+   {
+    "distinct": 1858,
+    "bytes": 20379
+   },
+   {
+    "distinct": 8241,
+    "bytes": 33856
+   },
+   {
+    "distinct": 1000,
+    "bytes": 17468
+   },
+   {
+    "distinct": 5582,
+    "bytes": 22713
+   },
+   {
+    "distinct": 884,
+    "bytes": 17200
+   },
+   {
+    "distinct": 3125,
+    "bytes": 19959
+   },
+   {
+    "distinct": 693,
+    "bytes": 16352
+   },
+   {
+    "distinct": 292,
+    "bytes": 15051
+   },
+   {
+    "distinct": 6259,
+    "bytes": 24905
+   },
+   {
+    "distinct": 11617,
+    "bytes": 32468
+   },
+   {
+    "distinct": 7413,
+    "bytes": 29719
+   },
+   {
+    "distinct": 3677,
+    "bytes": 19897
+   },
+   {
+    "distinct": 12565,
+    "bytes": 35624
+   },
+   {
+    "distinct": 12600,
+    "bytes": 35568
+   },
+   {
+    "distinct": 13271,
+    "bytes": 43951
+   },
+   {
+    "distinct": 3407,
+    "bytes": 22109
+   },
+   {
+    "distinct": 3133,
+    "bytes": 20397
+   },
+   {
+    "distinct": 9594,
+    "bytes": 27836
+   },
+   {
+    "distinct": 5637,
+    "bytes": 25353
+   },
+   {
+    "distinct": 12418,
+    "bytes": 35390
+   },
+   {
+    "distinct": 6821,
+    "bytes": 24695
+   },
+   {
+    "distinct": 10798,
+    "bytes": 34491
+   },
+   {
+    "distinct": 6060,
+    "bytes": 23803
+   }
+  ],
+  "32": [
+   {
+    "distinct": 3106,
+    "bytes": 21506
+   },
+   {
+    "distinct": 830,
+    "bytes": 15333
+   },
+   {
+    "distinct": 5431,
+    "bytes": 25469
+   },
+   {
+    "distinct": 5339,
+    "bytes": 22889
+   },
+   {
+    "distinct": 9252,
+    "bytes": 27723
+   },
+   {
+    "distinct": 11759,
+    "bytes": 36874
+   },
+   {
+    "distinct": 909,
+    "bytes": 13563
+   },
+   {
+    "distinct": 3324,
+    "bytes": 12084
+   },
+   {
+    "distinct": 5340,
+    "bytes": 22837
+   },
+   {
+    "distinct": 5846,
+    "bytes": 26337
+   },
+   {
+    "distinct": 8435,
+    "bytes": 34281
+   },
+   {
+    "distinct": 3079,
+    "bytes": 21746
+   },
+   {
+    "distinct": 8896,
+    "bytes": 27524
+   },
+   {
+    "distinct": 2136,
+    "bytes": 20814
+   },
+   {
+    "distinct": 4333,
+    "bytes": 21477
+   },
+   {
+    "distinct": 2262,
+    "bytes": 20877
+   },
+   {
+    "distinct": 902,
+    "bytes": 17530
+   },
+   {
+    "distinct": 8779,
+    "bytes": 32465
+   },
+   {
+    "distinct": 10422,
+    "bytes": 32914
+   },
+   {
+    "distinct": 10630,
+    "bytes": 34870
+   },
+   {
+    "distinct": 6796,
+    "bytes": 26111
+   },
+   {
+    "distinct": 12129,
+    "bytes": 36288
+   },
+   {
+    "distinct": 12121,
+    "bytes": 35946
+   },
+   {
+    "distinct": 13150,
+    "bytes": 44114
+   },
+   {
+    "distinct": 3381,
+    "bytes": 23300
+   },
+   {
+    "distinct": 7940,
+    "bytes": 26377
+   },
+   {
+    "distinct": 8599,
+    "bytes": 26903
+   },
+   {
+    "distinct": 7245,
+    "bytes": 26259
+   },
+   {
+    "distinct": 12193,
+    "bytes": 36347
+   },
+   {
+    "distinct": 7313,
+    "bytes": 24791
+   },
+   {
+    "distinct": 11262,
+    "bytes": 35175
+   },
+   {
+    "distinct": 6241,
+    "bytes": 24164
+   }
+  ]
+ }
+}

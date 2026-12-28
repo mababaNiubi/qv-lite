@@ -1,0 +1,53 @@
+if mode=="trace"{
+ type win struct{id,at,end int;whole bool}
+ for i,v:=range lines{slices.SortStableFunc(v,func(a,b db.Sample)int{return int(a.Tms-b.Tms)});if len(v)>0{j:=0;for k,x:=range v{if k+1==len(v)||v[k+1].Tms!=x.Tms{v[j]=x;j++}};lines[i]=v[:j]}}
+ rng:=rand.New(rand.NewSource(90172501));var order []int
+ for _,id:=range rng.Perm(len(tags)){if len(lines[id])>0{order=append(order,id)}}
+ var moves,shift,novel,full []win
+ n:=min(512,len(order)/2)
+ for i,id:=range order[:2*n]{
+  size:=len(lines[id]);a:=rng.Intn(max(1,size-119))
+  w:=win{id,a,min(size,a+80),false}
+  if i<n{moves=append(moves,w);j:=min(a+40,max(0,size-80));shift=append(shift,win{id,j,min(size,j+80),false})
+  if i<192{full=append(full,win{id,0,size,true})}
+  }else{novel=append(novel,w)}
+ }
+ repeat:=slices.Clone(moves);rng.Shuffle(n,func(i,j int){repeat[i],repeat[j]=repeat[j],repeat[i]})
+ one:=func(w win)int64{
+  line:=lines[w.id];lo,hi:=line[w.at].Tms,line[w.end-1].Tms
+  if w.whole{lo=0;hi=math.MaxInt64}
+  start:=ticks();u,e:=d.QueryFloat("m",tags[w.id],lo,hi)
+  dur:=(ticks()-start)*1000000000/freq;ck(e);assert(len(u)==w.end-w.at)
+  for i,x:=range u{y:=line[w.at+i];assert(x.Tms==y.Tms&&math.Float64bits(x.V)==math.Float64bits(y.V))}
+  return dur
+ }
+ counters:=[]*atomic.Uint64{&engine.IoBytes,&engine.Inflated,&engine.Copied,&engine.Hits,&engine.RunHit,&engine.Miss,&engine.Compressed}
+ snap:=func()(a [7]uint64){for i,p:=range counters{a[i]=p.Load()};return}
+ for rep:=0;rep<2;rep++{for q:=0;q<3;q++{
+  idx:=q;if rep==1{idx=2-q};pol:=[]int{0,1,5}[idx];engine.Policy=pol
+  engine.MaxCharge.Store(0);engine.MaxItems.Store(0)
+  open:=func(){runtime.GC();d,e=db.Open(dir,opts);ck(e)}
+  run:=func(key string,ws []win,scan bool){
+   var c [7]uint64;lat:=make([]int64,len(ws));points:=0
+   runtime.ReadMemStats(&before)
+   for i,w:=range ws{
+    if scan{one(full[(i+len(full)/2)%len(full)])}
+    s:=snap();lat[i]=one(w);f:=snap();for k,v:=range f{c[k]+=v-s[k]};points+=w.end-w.at
+   }
+   runtime.ReadMemStats(&after);slices.Sort(lat)
+   assert(engine.MaxCharge.Load()<=4194304&&engine.MaxItems.Load()<=4096)
+   ck(json.NewEncoder(os.Stdout).Encode(map[string]any{"phase":key,"p":pol,"rep":rep,"counts":c,"points":points,"ops":len(ws),"p50":lat[len(ws)/2],"p95":lat[len(ws)*95/100],"alloc":(after.TotalAlloc-before.TotalAlloc)/uint64(len(ws)),"charge":engine.MaxCharge.Load(),"items":engine.MaxItems.Load()}))
+  }
+  open();run("cold",moves,false);run("repeat",repeat,false);run("slide",shift,false);run("new",novel,false);ck(d.Close())
+  if len(order)>1024{
+   var sweep []win
+   for offset:=0;offset<3;offset++{for _,id:=range order{size:=len(lines[id]);at:=max(0,(size-80)*(2*offset+1)/6);sweep=append(sweep,win{id,at,min(size,at+80),false})}}
+   open();run("sweep",sweep,false);run("sweep2",sweep,false);ck(d.Close())
+ }
+ open();run("line",full,false);run("line2",full,false);ck(d.Close())
+  open();hot:=moves[:min(16,len(moves))];for range 2{for _,w:=range hot{one(w)}}
+  var inter []win;for i:=range min(192,len(full)){inter=append(inter,hot[i%len(hot)])}
+  run("mixedHot",inter,true);ck(d.Close())
+ }}
+ return
+}

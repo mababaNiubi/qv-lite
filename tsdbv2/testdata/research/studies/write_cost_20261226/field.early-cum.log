@@ -1,0 +1,94 @@
+File: early.exe
+Build ID: C:\Users\Administrator\AppData\Local\Temp\tmpm0iatttl\early.exe2026-12-26 23:04:22.118358 +0800 CST
+Type: cpu
+Time: 2026-12-26 23:04:28 CST
+Duration: 4.93s, Total samples = 9.63s (195.52%)
+Showing nodes accounting for 6.18s, 64.17% of 9.63s total
+Dropped 250 nodes (cum <= 0.05s)
+Showing top 85 nodes out of 172
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      3.55s 36.86%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestLoop
+         0     0%     0%      3.53s 36.66%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).ingestBlock
+         0     0%     0%      3.02s 31.36%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commit (inline)
+         0     0%     0%      3.02s 31.36%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).commitMemtable
+         0     0%     0%      3.02s 31.36%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).flushLoop
+     0.15s  1.56%  1.56%      2.77s 28.76%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendBatch
+         0     0%  1.56%      2.73s 28.35%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).writeMemtableParts
+     0.01s   0.1%  1.66%      2.57s 26.69%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).encodeMemtable
+     0.07s  0.73%  2.39%      2.49s 25.86%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).addMemRows
+     1.69s 17.55% 19.94%      2.23s 23.16%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Table).Append
+         0     0% 19.94%         2s 20.77%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).AddWords
+     0.01s   0.1% 20.04%      1.78s 18.48%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*columnEncoder).appendWords (inline)
+     0.01s   0.1% 20.15%      1.77s 18.38%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec.(*Encoder).Append
+     0.17s  1.77% 21.91%      1.74s 18.07%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib.(*Encoder).Append
+         0     0% 21.91%      1.65s 17.13%  syscall.SyscallN
+     0.01s   0.1% 22.01%      1.65s 17.13%  syscall.syscalln
+     1.63s 16.93% 38.94%      1.64s 17.03%  runtime.cgocall
+     0.87s  9.03% 47.98%      1.55s 16.10%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib.(*worker).fast
+     0.07s  0.73% 48.70%      1.52s 15.78%  main.main
+         0     0% 48.70%      1.52s 15.78%  runtime.main
+         0     0% 48.70%      1.15s 11.94%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Database).WriteFloatBatch
+     0.05s  0.52% 49.22%      1.12s 11.63%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).WriteBatch
+     0.03s  0.31% 49.53%      1.07s 11.11%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).enqueue
+     0.06s  0.62% 50.16%      1.03s 10.70%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).resolveSeries
+     0.24s  2.49% 52.65%      0.97s 10.07%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*seriesCatalog).resolve
+         0     0% 52.65%      0.91s  9.45%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).closeGroup
+         0     0% 52.65%      0.91s  9.45%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).groupRoom
+         0     0% 52.65%      0.86s  8.93%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partWriter).emitFrame
+         0     0% 52.65%      0.80s  8.31%  internal/poll.(*FD).execIO
+     0.01s   0.1% 52.75%      0.78s  8.10%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*partStore).compress
+     0.01s   0.1% 52.86%      0.77s  8.00%  github.com/klauspost/compress/zstd.(*Encoder).EncodeAll
+         0     0% 52.86%      0.76s  7.89%  github.com/klauspost/compress/zstd.(*Encoder).encodeAll
+         0     0% 52.86%      0.76s  7.89%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALAndPublish
+         0     0% 52.86%      0.76s  7.89%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeLoop
+         0     0% 52.86%      0.76s  7.89%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergeOneStep
+         0     0% 52.86%      0.73s  7.58%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).mergePartsWithOptions
+         0     0% 52.86%      0.69s  7.17%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.mergeRowsCancelable
+     0.02s  0.21% 53.06%      0.58s  6.02%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*Table).appendWALBlock
+         0     0% 53.06%      0.58s  6.02%  internal/poll.(*FD).Fsync
+         0     0% 53.06%      0.58s  6.02%  os.(*File).Sync
+         0     0% 53.06%      0.58s  6.02%  syscall.FlushFileBuffers
+         0     0% 53.06%      0.58s  6.02%  syscall.Fsync (inline)
+         0     0% 53.06%      0.56s  5.82%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).appendFramed
+         0     0% 53.06%      0.56s  5.82%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).AppendFramed
+         0     0% 53.06%      0.55s  5.71%  syscall.WriteFile (inline)
+         0     0% 53.06%      0.55s  5.71%  syscall.writeFile
+     0.01s   0.1% 53.17%      0.53s  5.50%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).Append
+         0     0% 53.17%      0.53s  5.50%  internal/poll.(*FD).Write
+         0     0% 53.17%      0.53s  5.50%  os.(*File).Write
+         0     0% 53.17%      0.53s  5.50%  os.(*File).write (inline)
+         0     0% 53.17%      0.52s  5.40%  internal/poll.(*FD).Write.func1
+         0     0% 53.17%      0.49s  5.09%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).add (inline)
+         0     0% 53.17%      0.49s  5.09%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).addRun
+     0.43s  4.47% 57.63%      0.46s  4.78%  github.com/klauspost/compress/zstd.(*doubleFastEncoder).EncodeNoHist
+         0     0% 57.63%      0.45s  4.67%  runtime.growslice
+     0.04s  0.42% 58.05%      0.43s  4.47%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable.(*Buffer).appendRow
+         0     0% 58.05%      0.38s  3.95%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).syncThrough
+         0     0% 58.05%      0.38s  3.95%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*Shared).SyncThrough
+         0     0% 58.05%      0.38s  3.95%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncFiles
+         0     0% 58.05%      0.38s  3.95%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/wal.(*segmentLog).syncSegments
+     0.14s  1.45% 59.50%      0.33s  3.43%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*frameBuilder).add
+         0     0% 59.50%      0.33s  3.43%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*mergeOutput).flush
+     0.32s  3.32% 62.82%      0.32s  3.32%  runtime.memmove
+     0.02s  0.21% 63.03%      0.30s  3.12%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib.quick
+         0     0% 63.03%      0.30s  3.12%  runtime.schedule
+         0     0% 63.03%      0.29s  3.01%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).sync (inline)
+         0     0% 63.03%      0.29s  3.01%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.(*dbJournal).syncPeriodically
+         0     0% 63.03%      0.28s  2.91%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine.hashTag (inline)
+     0.06s  0.62% 63.66%      0.28s  2.91%  hash/maphash.String
+         0     0% 63.66%      0.26s  2.70%  slices.Sort[go.shape.[]int32,go.shape.int32] (inline)
+     0.03s  0.31% 63.97%      0.26s  2.70%  slices.pdqsortOrdered[go.shape.int32]
+     0.01s   0.1% 64.07%      0.25s  2.60%  github.com/klauspost/compress/zstd.(*blockEnc).encode
+         0     0% 64.07%      0.25s  2.60%  runtime.findRunnable
+         0     0% 64.07%      0.25s  2.60%  syscall.ReadFile (inline)
+         0     0% 64.07%      0.25s  2.60%  syscall.readFile
+         0     0% 64.07%      0.24s  2.49%  internal/poll.(*FD).Read
+         0     0% 64.07%      0.24s  2.49%  internal/poll.(*FD).Read.func1
+         0     0% 64.07%      0.24s  2.49%  io.ReadAtLeast
+         0     0% 64.07%      0.24s  2.49%  io.ReadFull (inline)
+         0     0% 64.07%      0.24s  2.49%  main.main.func1 (inline)
+         0     0% 64.07%      0.24s  2.49%  os.(*File).Read
+         0     0% 64.07%      0.24s  2.49%  os.(*File).read (inline)
+         0     0% 64.07%      0.23s  2.39%  runtime.mcall
+         0     0% 64.07%      0.23s  2.39%  runtime.park_m
+     0.01s   0.1% 64.17%      0.22s  2.28%  github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp.(*Group).finishRun

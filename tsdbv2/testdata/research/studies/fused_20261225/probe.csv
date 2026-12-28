@@ -1,0 +1,12 @@
+panel,n,groups,loss_groups,table_saved,extra_ideal_B,net_per_point
+all-five.json,5120,5,0,262,49.28,0.04155
+bdg.json,98304,86,8,5878,1491.53,0.04462
+building-all.json,18432,18,0,1140,441.78,0.03788
+buoy.json,5120,5,0,238,15.88,0.04338
+daily-gaps.json,8420,0,0,0,0.00,0.00000
+field.json,98304,91,5,6232,1394.59,0.04921
+ghcn-2024-01.json,2778,0,0,0,0.00,0.00000
+hourly-mixed.json,16126,0,0,0,0.00,0.00000
+hourly-strict.json,16128,0,0,0,0.00,0.00000
+parking.json,5936,1,0,8,0.00,0.00135
+room-jitter.json,15360,15,0,704,132.67,0.03720

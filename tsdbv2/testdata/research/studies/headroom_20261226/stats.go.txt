@@ -1,0 +1,144 @@
+package ib
+
+import "math"
+
+var M = map[string]float64{}
+var Fold int
+
+type model struct {
+	w [33][32]int
+	n [33]int
+	b [32][32][8][2]int
+}
+
+var models [2]model
+
+type row struct {
+	fold, low, ans int
+	x              []uint32
+	widths         []byte
+}
+
+var rows []row
+
+func record(s *section, ans int) {
+	n := s.n
+	bits := 0
+	for _, w := range s.widths[:n] {
+		bits += max(0, int(w)-1)
+	}
+	low := (bits + 7) / 8
+	M["low"] += float64(low)
+	M["ans"] += float64(ans)
+	M["repair"] += float64(s.side)
+	M["gridMask"] += float64(len(s.data) - 12 - s.side - low)
+	M["plainN"] += float64(n)
+	M["blocks"]++
+	p := s.data[len(s.data)-s.side-low : len(s.data)-s.side]
+	r := row{Fold, low, ans, make([]uint32, n), append([]byte(nil), s.widths[:n]...)}
+	var acc uint64
+	var used int
+	for i, w := range r.widths {
+		if w == 0 {
+			continue
+		}
+		k := int(w) - 1
+		for used < k {
+			acc |= uint64(p[0]) << used
+			used += 8
+			p = p[1:]
+		}
+		r.x[i] = 1<<k | uint32(acc&((1<<k)-1))
+		acc >>= k
+		used -= k
+	}
+	if len(p) != 0 || acc != 0 {
+		panic("low")
+	}
+	rows = append(rows, r)
+}
+func Score() {
+	for pass := 0; pass < 2; pass++ {
+		for _, r := range rows {
+			m := &models[r.fold^pass]
+			prev := 32
+			var last uint32
+			var l, a float64
+			for i, w := range r.widths {
+				if pass == 0 {
+					m.w[prev][w]++
+					m.n[prev]++
+				} else {
+					a += math.Log2((float64(m.n[prev]) + 16) / (float64(m.w[prev][w]) + 0.5))
+				}
+				x := r.x[i]
+				for j := int(w) - 2; j >= 0; j-- {
+					c := (last&1)*4 + ((last>>j)&1)*2 + ((x >> (j + 1)) & 1)
+					b := &m.b[w][j][c]
+					v := (x >> j) & 1
+					if pass == 0 {
+						b[v]++
+					} else {
+						l += math.Log2(float64(b[0]+b[1]+1) / (float64(b[v]) + 0.5))
+					}
+				}
+				last = x
+				prev = int(w)
+			}
+			if pass == 1 {
+				dl := float64(r.low) - l/8
+				da := float64(r.ans) - a/8
+				M["lowGain"] += dl
+				M["widthGain"] += da
+				M["oracle"] += max(0., dl) + max(0., da)
+				M["fold"+string(rune(48+r.fold))] += dl + da
+			}
+		}
+	}
+}
+
+var Masks [6][]byte
+var Start int
+
+type part struct {
+	f, mode int
+	x       []byte
+}
+
+var pieces []part
+
+func mark(k, end, n, mode int) {
+	if n == 0 {
+		return
+	}
+	p := Masks[k][Start+end-n : Start+end]
+	if k >= 3 && k <= 4 {
+		pieces = append(pieces, part{Fold, mode, append([]byte(nil), p...)})
+	}
+	clear(p)
+}
+func Extra() {
+	var cnt [2][128][33][17]int
+	for pass := 0; pass < 2; pass++ {
+		for _, p := range pieces {
+			prev := 16
+			loss := 0.
+			for _, x := range p.x {
+				h, l := int(x>>4), int(x&15)
+				for _, pair := range [2][2]int{{prev, h}, {17 + h, l}} {
+					b := &cnt[p.f^pass][p.mode][pair[0]]
+					if pass == 0 {
+						b[pair[1]]++
+						b[16]++
+					} else {
+						loss += math.Log2((float64(b[16]) + 8) / (float64(b[pair[1]]) + .5))
+					}
+				}
+				prev = h
+			}
+			if pass == 1 {
+				M["otherGain"] += float64(len(p.x)) - loss/8
+			}
+		}
+	}
+}

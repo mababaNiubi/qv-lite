@@ -1,0 +1,97 @@
+package engine
+
+import (
+	"bytes"
+	cc "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
+	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
+	"sync"
+	"testing"
+)
+
+func TestResearchReadBudget(t *testing.T) {
+	prev := Policy
+	defer func() { Policy = prev }()
+	g := qvp.NewGroup(cc.Float64, cc.Options{})
+	g.AddRawValues(2, []int64{1, 3, 4}, []byte("one"))
+	g.AddRawValues(9, []int64{2, 5, 6, 7, 8}, []byte("two"))
+	g.AddRawValues(9, []int64{7, 8, 9}, []byte("three"))
+	var a []byte
+	g.AppendTo(&a)
+	if single(a, 1) != nil || single(a, 9) != nil {
+		t.Fatal("duplicate/absent")
+	}
+	val := single(a, 2)
+	clear(a)
+	q, e := qvp.OpenGroup(val)
+	if e != nil {
+		t.Fatal(e)
+	}
+	r, e := q.Next()
+	if e != nil || q.More() || r.SID != 2 || r.Rows != 3 || !bytes.Equal(r.Values, []byte("one")) {
+		t.Fatal("ownership")
+	}
+	for _, m := range []int{5, 6, 7, 8} {
+		Policy = m
+		c := newFrameCache(4 << 20)
+		for i := range 6000 {
+			c.add(partRef{Partition: 1, ID: 2}, i, []byte("x"))
+		}
+		if len(c.index) != 4096 {
+			t.Fatal("entry cap")
+		}
+		c = newFrameCache(8 << 10);if m==8{c.observe(0,0,4096)}
+		var wg sync.WaitGroup
+		for worker := range 6 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for j := range 5000 {
+					key := frameKey{partRef{Partition: uint64(worker), ID: uint64(j % 3)}, j % 32}
+					data := make([]byte, 100+j%1024)
+					copy(data, val)
+					c.save(key, data, false)
+					clear(data)
+					c.mu.Lock()
+					if x := c.index[key]; x != nil {
+						x.hint = ^int(uint64(j%32)<<32 | 2)
+						x.n = int32(len(val))
+						if j%3 == 0 {
+							x.hint = 1
+						}
+					}
+					c.mu.Unlock()
+					if p, ok := c.lookup(key); ok && !bytes.Equal(val, p[:len(val)]) {
+						t.Error("scratch alias")
+						return
+					}
+				}
+			}()
+		}
+		wg.Wait()
+		cost, total := 0, 0
+		for i := range c.seg {
+			l := &c.seg[i]
+			size := 0
+			var prev *node
+			for x := l.front; x != nil; x = x.next {
+				if x.prev != prev || c.index[x.key] != x || x.hot != i {
+					t.Fatal("links")
+				}
+				prev = x
+				size += cap(x.value) + 256
+				total++
+				if total > 4096 {
+					t.Fatal("cycle")
+				}
+			}
+			if l.back != prev || size != l.cost {
+				t.Fatal("accounting")
+			}
+			cost += size
+		}
+		if cost > c.limit || total != len(c.index) {
+			t.Fatal(cost, total)
+		}
+	}
+}
+

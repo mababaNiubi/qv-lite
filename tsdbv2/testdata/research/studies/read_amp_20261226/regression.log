@@ -1,0 +1,8 @@
+=== RUN   TestResearchReadBudget
+--- PASS: TestResearchReadBudget (0.08s)
+=== RUN   TestFrameCacheLimitsAndOwnership
+--- PASS: TestFrameCacheLimitsAndOwnership (0.00s)
+=== RUN   TestQueryCacheIsLocalToDatabase
+--- PASS: TestQueryCacheIsLocalToDatabase (0.21s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine	1.382s

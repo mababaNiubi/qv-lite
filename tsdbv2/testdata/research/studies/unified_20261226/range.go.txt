@@ -1,0 +1,50 @@
+package columncodec
+
+import "github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib"
+
+func RangeIB(data []byte, rows, a, b int, buf []uint64) ([]uint64, bool, error) {
+	if len(data) < 6 || string(data[:4]) != magic || Kind(data[4]) != Float64 || data[5] != 0 {
+		return nil, false, nil
+	}
+	r := reader{data: data[6:]}
+	n, t := r.count(MaxRows), r.count(maxTileRows)
+	if n != rows || t != 256 || r.bad || len(r.data) == 0 || r.data[0] != 242 {
+		return nil, false, nil
+	}
+	if a < 0 || a >= b || b > n {
+		return nil, true, ErrFormat
+	}
+	if cap(buf) < b-a {
+		buf = make([]uint64, b-a)
+	}
+	buf = buf[:b-a]
+	var scratch [256]uint64
+	for i := 0; i < b; i += t {
+		if len(r.data) < 3 || r.data[0] != 242 {
+			return nil, true, ErrFormat
+		}
+		size := int(r.data[1]) + 256*int(r.data[2]&15)
+		if size < 4 || size > len(r.data) {
+			return nil, true, ErrFormat
+		}
+		p := r.take(size)
+		end := min(n, i+t)
+		if end <= a {
+			continue
+		}
+		if i >= a && end <= b {
+			if !ib.URead(p[1:], buf[i-a:end-a]) {
+				return nil, true, ErrFormat
+			}
+		} else {
+			if !ib.URead(p[1:], scratch[:end-i]) {
+				return nil, true, ErrFormat
+			}
+			copy(buf[max(i, a)-a:], scratch[max(a, i)-i:min(b, end)-i])
+		}
+	}
+	if b == n && len(r.data) > 0 {
+		return nil, true, ErrFormat
+	}
+	return buf, true, nil
+}

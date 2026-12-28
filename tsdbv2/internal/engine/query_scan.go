@@ -102,12 +102,11 @@ func newDiskStreamCursor[S timestamped, V any](
 			g := hits[idx]
 			idx++
 			groupBuf = groupBuf[:0]
-			err := reader.visitColumns(g, true, sid, func(_ uint32, ts []int64, c columncodec.Column) {
+			err := reader.visitRange(g, sid, pStart, pEnd, false, func(_ uint32, ts []int64, c columncodec.Column) {
 				vals := values(c)
+				groupBuf = slices.Grow(groupBuf, len(ts))
 				for i, t := range ts {
-					if t >= pStart && t <= pEnd {
-						groupBuf = append(groupBuf, makeSample(t, vals[i]))
-					}
+					groupBuf = append(groupBuf, makeSample(t, vals[i]))
 				}
 			})
 			if err != nil {
@@ -146,7 +145,7 @@ func scanStream[S timestamped, V any](
 	if err := tbl.errClosed(); err != nil {
 		return err
 	}
-	if err := tbl.waitIngest(); err != nil {
+	if err := tbl.waitPublication(); err != nil {
 		return err
 	}
 	s := tbl.series.resolve(tag)

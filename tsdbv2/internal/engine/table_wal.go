@@ -52,6 +52,16 @@ func (tbl *Table) finishStartup() error {
 			return err
 		}
 	}
+	// 普通回放必须等共享 WAL 校验结束才能提交。若最后一代已经达到目标，
+	// 在启动工作线程前将其移入封存队列，避免无后续写入时长期占用活动表。
+	tbl.write.mu.Lock()
+	m := tbl.write.active
+	capacity := m.CapacityBytes()
+	tbl.activeCapacity.Store(capacity)
+	if m.sealCharge(capacity) >= tbl.opts.MemtableBytes {
+		tbl.sealLocked(sealReplay)
+	}
+	tbl.write.mu.Unlock()
 	tbl.startWorkers()
 	return nil
 }
@@ -85,6 +95,18 @@ func (tbl *Table) appendWALBlock(touched []*seriesBuf) error {
 		s := b.Identity()
 		if s.ID < tbl.nextDeclared {
 			continue
+		}
+		// 定长表每行临时预留中的 1/4 和半个固定工作区可用于声明。
+		// 跳号可能覆盖任意多个预注册名，直接同步已有目录前缀，避免复制或建立全量映射。
+		if budget := tbl.write.budget; budget != nil && (s.ID > tbl.nextDeclared ||
+			int64(len(buf)-start)+int64(len(s.Tag))+8 > int64(len(touched))*(bufferTransientBytes/4)+budget.workspace/2) {
+			next, _, err := tbl.series.persist()
+			if err != nil {
+				tbl.fail(err)
+				return err
+			}
+			tbl.nextDeclared = next
+			break // 本块引用的 ID 均已包含在刚同步的前缀内
 		}
 		// PrepareTag(s) 可能提前分配了更高 sid；为满足回放时 sid 严格连续递增，补声明中间所有未写过的 tag。
 		if s.ID > tbl.nextDeclared {
@@ -239,16 +261,23 @@ func (tbl *Table) restoreSeriesNames(defs []byte) error {
 		}
 		name := string(defs[:n])
 		defs = defs[n:]
-		if old := tbl.replay.byID[id]; old != nil {
-			if old.Tag != name {
-				return errCorrupt
-			}
-			continue
+		if err := tbl.restoreName(id, name); err != nil {
+			return err
 		}
-		if tbl.series.nextID.Load() != id || tbl.series.resolve(name) != nil {
+	}
+	return nil
+}
+
+func (tbl *Table) restoreName(id uint32, name string) error {
+	if old := tbl.replay.byID[id]; old != nil {
+		if old.Tag != name {
 			return errCorrupt
 		}
-		tbl.replay.byID[id] = tbl.series.create(name)
+		return nil
 	}
+	if tbl.series.nextID.Load() != id || tbl.series.resolve(name) != nil {
+		return errCorrupt
+	}
+	tbl.replay.byID[id] = tbl.series.create(name)
 	return nil
 }

@@ -33,7 +33,7 @@ func (tbl *Table) close() error {
 	// 此后新 WriteBatch 都会被拒绝，表写线程把之前已接收的批次全部处理完再退出。
 	err := tbl.stopIngest()
 	tbl.write.mu.Lock()
-	tbl.sealLocked()
+	tbl.sealLocked(sealClose)
 	if err == nil {
 		err = tbl.err()
 	}
@@ -87,6 +87,7 @@ func (tbl *Table) abortWorkers() {
 	in.closing, in.abort = true, true
 	if in.err == nil {
 		in.err = ErrClosed
+		in.notifyPublicationLocked()
 	}
 	in.cond.Broadcast()
 	in.mu.Unlock()

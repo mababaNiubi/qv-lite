@@ -21,10 +21,26 @@ type seriesBuf = memtable.Buffer
 // tableBuffer 把内存表与表引擎使用的 WAL 水位、封表时刻和排序耗时放在一起。
 type tableBuffer struct {
 	memtable.Table
-	maxSeq    uint64    // 本表已覆盖的最高共享 WAL LSN（提交时作为 MANIFEST 水位）
-	created   time.Time // 创建时刻，供 ageLoop 判断是否到达 FlushInterval
-	sealedAt  int64     // 封表时刻（单调纳秒），供刷盘延迟探针使用
-	sortNanos int64     // 刷盘排序耗时累计
+	payloadBytes int64 // 字符串池正文，CapacityBytes 已包含字符串头
+	// 以下字段仅在 statsMu 下访问，一代可被多个视图共用。
+	views       int
+	sealedBytes int64
+	retired     bool
+	maxSeq      uint64    // 本表已覆盖的最高共享 WAL LSN（提交时作为 MANIFEST 水位）
+	created     time.Time // 创建时刻，供 ageLoop 判断是否到达 FlushInterval
+	sealedAt    int64     // 封表时刻（单调纳秒），供刷盘延迟探针使用
+	sortNanos   int64     // 刷盘排序耗时累计
+}
+
+// sealCharge 仅计活动代。封存表和旧快照已经由写预算按引用计费，
+// 不能再从新代的软阈值扣除，否则慢读者会不断触发小表。
+func (m *tableBuffer) sealCharge(capacity int64) int64 {
+	return capacity + m.payloadBytes
+}
+
+func (m *tableBuffer) addPayload(n int64) {
+	m.payloadBytes += n
+	m.Bytes += n
 }
 
 func newMemtable() *tableBuffer {

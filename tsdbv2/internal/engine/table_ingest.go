@@ -12,7 +12,7 @@ import (
 //
 //	调用方线程：reserveBatch（拿锁并等空位/预算）→ 解析 tag 并复制整批点 → acceptBatch（记帧边界、按需冻结、唤醒写线程、解锁）
 //	表写线程：  ingestLoop（一把搬走 queue 里的全部块并立即唤醒等待方）→ 逐块调用 ingestBlock（写 WAL + Publish）→ recycleLocked
-//	查询/刷盘： waitIngest（推进当前 active 块并等 done 追上调用前的 seq，保证读己所写）
+//	查询通过独立通知等待已接收前缀；刷盘、同步仍在接入锁下冻结 active 并排干目标。
 //
 // 核心对象与生命周期：
 //   - ingestBlock：一次交接的批容器，可打包多个完整用户批次。
@@ -67,8 +67,9 @@ func (b *ingestBlock) endBatch() {
 }
 
 // ingest 管理调用线程到表写线程的有界交接队列。
-// 所有字段均受 mu 保护；等待队列空位、内存预算或 done 追平期间通过 cond 释放 mu。
+// 除 publication 自带同步外，字段均受 mu 保护；等待队列空位、内存预算或 done 追平期间通过 cond 释放 mu。
 type ingest struct {
+	publication publicationProgress
 	mu          sync.Mutex
 	cond        *sync.Cond
 	blockPoints int            // 普通块目标点数（默认 2048；启用 WriteBufferBytes 时不超过 maxBatchRows）
@@ -186,7 +187,6 @@ func (tbl *Table) acceptBatch(blk *ingestBlock, n int, textBytes int64) {
 	in := &tbl.ingest
 	blk.textBytes += textBytes
 	blk.endBatch()
-	in.seq++
 	in.pending += n
 	if tbl.shouldFreezeIngestBlock(blk) {
 		tbl.freezeLocked()
@@ -194,6 +194,9 @@ func (tbl *Table) acceptBatch(blk *ingestBlock, n int, textBytes int64) {
 	if !in.busy {
 		tbl.wakeIngestLocked()
 	}
+	// 所有批边界和唤醒已就绪，写线程取块前仍需拿到同一把锁。
+	in.seq++
+	in.publication.accepted.Store(in.seq)
 	in.mu.Unlock()
 }
 
@@ -263,6 +266,7 @@ func (tbl *Table) ingestLoop() {
 			tbl.freezeLocked()
 		}
 		blocks, hook := in.queue, in.hook
+		published := in.done
 		in.queue = nil
 		// 队列已搬空，立刻唤醒等待队列空位的调用方，让下一块解析与当前块写 WAL 并行进行。
 		if len(blocks) > 0 {
@@ -272,6 +276,7 @@ func (tbl *Table) ingestLoop() {
 			// 模拟崩溃：直接丢弃尚未处理的块，等效于进程崩溃时已入队但未落盘的点丢失。
 			in.done += uint64(blockBatches(blocks))
 			in.pending -= blockPoints(blocks)
+			in.notifyPublicationLocked()
 			for _, blk := range blocks {
 				tbl.recycleLocked(blk)
 			}
@@ -283,7 +288,7 @@ func (tbl *Table) ingestLoop() {
 			in.mu.Unlock()
 			return
 		}
-		// 压力信号在写完手头 blocks 并释放锁后再触发封表（避免在持有 ingest.mu 时拿 write.mu 破坏锁顺序）。
+		// 仅在没有待结算块时用压力信号封表，拿 write.mu 前先释放 ingest.mu。
 		pressure := tbl.write.budget != nil && tbl.write.budget.pressure
 		if pressure {
 			tbl.write.budget.pressure = false
@@ -306,6 +311,10 @@ func (tbl *Table) ingestLoop() {
 			points += len(blk.pts)
 			if failed == nil {
 				failed = tbl.ingestBlock(blk)
+				if failed == nil {
+					published += uint64(blk.batches)
+					in.publication.advance(published)
+				}
 			}
 		}
 		profile.endWork()
@@ -326,15 +335,20 @@ func (tbl *Table) ingestLoop() {
 				in.err = failed
 			}
 			in.closing = true // 写线程已失败，后续待处理批直接快速失败
+			in.notifyPublicationLocked()
 		}
 		for _, blk := range blocks {
 			tbl.recycleLocked(blk)
 		}
 		if len(blocks) > 0 {
+			// 块预留已结算。唤醒等待者重新判断额度，避免用结算前的旧信号封碎表。
+			if b := tbl.write.budget; b != nil {
+				b.pressure = false
+			}
 			in.cond.Broadcast()
 		}
 		in.mu.Unlock()
-		if pressure {
+		if pressure && len(blocks) == 0 {
 			tbl.sealForWritePressure()
 		}
 		profile.endTurn()
@@ -388,7 +402,7 @@ func (tbl *Table) recycleLocked(blk *ingestBlock) {
 // -----------------------------------------------------------------------------
 
 // waitIngest 阻塞直到调用前已接收的全部批次（seq <= target）都写完 WAL 并 Publish。
-// 查询用它保证读己所写；Flush / Sync / Close 用它收齐在途数据。
+// Flush、Sync 和模式变更用它冻结 active，查询使用 waitPublication。
 func (tbl *Table) waitIngest() error {
 	in := &tbl.ingest
 	in.mu.Lock()
@@ -413,6 +427,7 @@ func (tbl *Table) stopIngest() error {
 	in.closing = true
 	if in.err == nil {
 		in.err = ErrClosed
+		in.notifyPublicationLocked()
 	}
 	if tbl.freezeLocked() && !in.busy {
 		in.cond.Signal()

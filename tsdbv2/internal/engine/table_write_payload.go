@@ -91,7 +91,7 @@ func (tbl *Table) appendPayloadBatch(m *tableBuffer, pts []ingestPoint, values [
 	for _, v := range values {
 		buf = binary.AppendUvarint(buf, uint64(len(v)))
 		buf = append(buf, v...)
-		m.Bytes += int64(len(v))
+		m.addPayload(int64(len(v)))
 	}
 	binary.LittleEndian.PutUint32(buf[start:], uint32(len(buf)-start-4))
 	tbl.write.walBuf = buf
@@ -134,7 +134,7 @@ func (tbl *Table) replayPayloadFrame(frame []byte, schema *tableSchema) error {
 				packed = string(b[:size])
 			}
 			idx := m.AppendTexts([]string{packed})
-			m.Bytes += int64(size)
+			m.addPayload(int64(size))
 			m.appendWord(s, ts, uint64(idx))
 		}
 		b = b[size:]

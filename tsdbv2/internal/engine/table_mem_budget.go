@@ -19,7 +19,7 @@ import (
 //  2. reserveWriteBlock 为整批预留：行预留 + 若需新块再加一块未满槽位余量 slotSlack 和新切片开销。
 //  3. ingestBlock 处理完后调用 m.Settle()，把已落入内存表行/槽位的额度从接入块划转到内存表名下；
 //     接入块只退回多余部分（未使用的预留），并把膨胀的 WAL 工作区裁回 workspace。
-//  4. 刷盘完成且最后一个旧查询快照退出（writeRefs 归零）时，releaseWriteMemtable 才归还内存表额度。
+//  4. 封存后归还未用的增长预留；刷盘完成且最后一个旧查询快照退出（writeRefs 归零）时归还剩余额度。
 //  5. 关表时 closeWriteBuffer 释放空闲块与固定 workspace。
 //
 // 关键限制与不变量：
@@ -66,9 +66,9 @@ func newWriteBufferBudget(limit int64) (*writeBufferBudget, error) {
 		return nil, ErrWriteBufferOptions
 	}
 	workspace := min(limit/16, 512<<10)
-	// 把一块未填满的尾部槽位计入新块成本；小预算同步缩小槽位块，防止余量独占准入空间。
+	// 首点槽与多点小数组各最多留一个未满尾块。小预算同步缩小两种块。
 	slotLimit := int(min(limit/4096, memtable.ChunkSlots))
-	slotSlack := int64(slotLimit-1) * memtable.SlotBytes
+	slotSlack := int64(slotLimit-1) * (memtable.SlotBytes + memtable.SmallBytes)
 	maxRows := min((limit-workspace-walReaderWorkspace-slotSlack)/(bufferRowReservation+bufferIngestBytes), int64(math.MaxInt32/128))
 	return &writeBufferBudget{
 		stats:     WriteBufferStats{Limit: limit, Used: workspace, Peak: workspace},
@@ -226,12 +226,12 @@ func (tbl *Table) sealForWritePressure() {
 	draining := tbl.flush.running || len(tbl.flush.queue) > 0
 	tbl.flush.mu.Unlock()
 	if !draining {
-		tbl.sealLocked()
+		tbl.sealLocked(sealMemory)
 	}
 }
 
 // releaseWriteMemtable 由刷盘任务或查询快照释放各自引用。
-// 只有最后一份引用退出（m.Release() 返回非 0 结算值）时，才真正归还内存表额度并唤醒等待方。
+// 只有最后一份引用退出（m.Release() 返回非 0 结算值）时，才归还剩余内存表额度并唤醒等待方。
 func (tbl *Table) releaseWriteMemtable(m *tableBuffer) {
 	if m != nil {
 		tbl.returnWriteBuffer(m.Release())

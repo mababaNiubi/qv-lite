@@ -16,39 +16,56 @@ type Row struct {
 
 func (r Row) Float64() float64 { return math.Float64frombits(r.Word) }
 
-// Buffer 持有一条序列在本张内存表中的行。写线程追加到 wrows，
-// WAL 追加成功后再把新前缀给 rows。读者在内存表锁下取得这个前缀，
-// 之后可以无锁读取，因为写线程只追加，已发布的行保持原样。
+// Buffer 的地址在本代稳定。首行单独存入无指针行块，旧读者借用它时
+// 不会因持有槽位而保活整张表。写线程独占 filled 和升级过程。
+// 读者只在 publishedMany 发布后访问 multi，此后指针不再改变。
 type Buffer struct {
-	id uint32
-	s  *Series
-	m  *Table // 所属内存表，用于校验封表后 Series.cur 缓存指针是否已过期
-
-	// 已发布视图（仅在 Table.mu 写锁下更新）。
-	rows      []Row
-	runs      []int32 // 首个 run 之后每个新递增 run 的起始下标（未超 MaxRuns 时维护）
-	unordered bool    // 是否出现过时间戳回退
-	dup       bool    // 是否出现过相邻同时间戳
-
-	// 写线程私有状态（由 Table.write.mu 串行化，仅写线程或单线程恢复修改）。
-	wrows      []Row
-	wruns      []int32
-	wWild      bool // 乱序 run 超过 MaxRuns(64)，放弃跟踪，读者退化为逐行扫描
-	wUnordered bool
-	wDup       bool
-	block      uint32 // 上次登记入 pubTouched 的块号
+	s                              *Series
+	first                          *[1]Row
+	multi                          *multiRows
+	block                          uint32
+	filled, visible, publishedMany bool
 }
 
-func (b *Buffer) appendRow(r Row) {
-	if len(b.wrows) >= InlineRows && b.m != nil && b.m.writeChunkSlots > 0 {
-		b.m.writeAlloc += bufferOverflowBytes
-		if len(b.wrows) == InlineRows {
-			b.m.writeAlloc += bufferOverflowBytes
+type multiRows struct {
+	m              *Table
+	rows           []Row     // 已发布前缀，受 Table.mu 保护
+	wrows          []Row     // 写线程私有，可与已发布前缀共享只追加的底层数组
+	order          *runState // 写线程首次回退时分配，读者仅在 unordered 已发布后访问
+	unordered, dup bool
+	wDup           bool
+	nearGrowth     bool   // 仅用作启动检查的提示，不据此封表
+	probed         uint32 // 当前块已检查的本线行数
+}
+
+type runState struct {
+	runs, wruns []int32
+	wild        bool
+}
+
+func (b *multiRows) appendRow(r Row) {
+	if len(b.wrows) < cap(b.wrows) && (len(b.wrows) < SmallRows || b.m.writeChunkSlots == 0) {
+		b.wrows = append(b.wrows, r)
+		return
+	}
+	if len(b.wrows) >= SmallRows && b.m.writeChunkSlots > 0 {
+		b.m.overflowReserved += bufferOverflowBytes
+		if len(b.wrows) == SmallRows {
+			b.m.overflowReserved += bufferOverflowBytes
 		}
+		oldCap := cap(b.wrows)
 		b.wrows = appendBudgeted(b.wrows, r)
-	} else if b.m != nil && b.m.writeChunkSlots == 0 && len(b.wrows) == cap(b.wrows) &&
+		if oldCap != cap(b.wrows) {
+			b.m.growRows(oldCap, cap(b.wrows))
+			if b.nearGrowth {
+				b.m.growthBytes -= int64(oldCap) * rowBytes
+				b.nearGrowth = false
+			}
+		}
+		return
+	} else if b.m.writeChunkSlots == 0 && len(b.wrows) == cap(b.wrows) &&
 		(cap(b.wrows) == 32 || cap(b.wrows) == 48) &&
-		len(b.m.bufs.dense)+b.m.bufs.pagedSeries > 64 {
+		b.m.bufs.dense+b.m.bufs.pagedSeries > 64 {
 		// 高基数默认表的序列每表约 33–42 行，Go 的 32→64 会多留 16 行空余；插入 48 行容量档
 		// （4→8→16→32→48→64）对 ≤48 行序列不增加分配/拷贝次数。低基数长序列仍走原 Go 增长，
 		// 避免多一次 32→48→64 的分配/拷贝。
@@ -58,40 +75,101 @@ func (b *Buffer) appendRow(r Row) {
 		}
 		nb := make([]Row, len(b.wrows), nc)
 		copy(nb, b.wrows)
-		b.wrows = append(nb, r)
+		b.m.growRows(cap(b.wrows), nc)
+		b.wrows = nb
 	} else {
+		oldCap := cap(b.wrows)
 		b.wrows = append(b.wrows, r)
+		b.m.growRows(oldCap, cap(b.wrows))
+		return
 	}
+	b.wrows = append(b.wrows, r)
 }
 
 // MaxRuns 限制单序列跟踪的时间递增 run 数量。
-// 超过 64 个 run 时逐个二分的开销高于直接全扫，放弃跟踪并置 wWild=true。
+// 超过 64 个 run 时逐个二分的开销高于直接全扫，放弃跟踪并置 wild=true。
 const MaxRuns = 64
 
 // noteBreak 记录即将追加在下标 n 的行发生时间戳回退（开启新 run）。
-func (b *Buffer) noteBreak(n int) {
-	b.wUnordered = true
-	if b.wWild {
+func (b *multiRows) noteBreak(n int) {
+	if b.order == nil {
+		b.order = &runState{}
+		b.m.orderCapacity += orderBytes
+		if b.m.writeChunkSlots > 0 {
+			b.m.writeAlloc += orderBytes
+		}
+	}
+	o := b.order
+	if o.wild {
 		return
 	}
-	if len(b.wruns) == MaxRuns {
-		b.wruns, b.wWild = nil, true
+	if len(o.wruns) == MaxRuns {
+		b.m.orderCapacity -= int64(cap(o.wruns)) * 4
+		o.wruns = nil
+		o.wild = true
 		return
 	}
-	if b.m != nil && b.m.writeChunkSlots > 0 {
+	oldCap := cap(o.wruns)
+	if b.m.writeChunkSlots > 0 {
 		b.m.writeAlloc += bufferRunBytes
-		b.wruns = appendBudgeted(b.wruns, int32(n))
+		o.wruns = appendBudgeted(o.wruns, int32(n))
 	} else {
-		b.wruns = append(b.wruns, int32(n))
+		o.wruns = append(o.wruns, int32(n))
+	}
+	b.m.orderCapacity += int64(cap(o.wruns)-oldCap) * 4
+}
+
+func (b *multiRows) appendValue(r Row) {
+	if n := len(b.wrows); n > 0 {
+		prev := b.wrows[n-1].TS
+		if r.TS < prev {
+			b.noteBreak(n)
+		} else if r.TS == prev {
+			b.wDup = true
+		}
+	}
+	b.appendRow(r)
+}
+
+func (m *Table) appendValue(slot *Buffer, r Row) {
+	if !slot.filled {
+		slot.first[0] = r
+		slot.filled = true
+		return
+	}
+	if slot.multi == nil {
+		slot.multi = m.promote(slot.first[0])
+	}
+	slot.multi.appendValue(r)
+}
+
+func (slot *Buffer) publish() {
+	slot.visible = true
+	// 单点发布保持可内联，不进入多点容量统计。
+	if slot.multi != nil {
+		slot.publishMany()
 	}
 }
 
-// publishedRuns 返回与当前已发布行数对应的三下标只读 run 切片，防止写线程后续扩容覆盖旧读者视图。
-func (b *Buffer) publishedRuns() []int32 {
-	if b.wWild || len(b.wruns) == 0 {
-		return nil
+func (slot *Buffer) publishMany() {
+	b := slot.multi
+	slot.publishedMany = true
+	n := len(b.wrows)
+	// 发布时已有本次增量和余量。如果再来同量就可能填满，标记到
+	// 下一次扩容。提示只决定是否检查真实接入块，冷线不会触发切表。
+	if b.m.writeChunkSlots > 0 {
+		b.probed = 0
+		if !b.nearGrowth && cap(b.wrows) > SmallRows && cap(b.wrows)-n <= n-len(b.rows) {
+			b.nearGrowth = true
+			b.m.growthBytes += int64(cap(b.wrows)) * rowBytes
+		}
 	}
-	return b.wruns[:len(b.wruns):len(b.wruns)]
+	b.rows = b.wrows[:n:n]
+	b.dup = b.wDup
+	if o := b.order; o != nil {
+		b.unordered = true
+		o.runs = o.wruns[:len(o.wruns):len(o.wruns)]
+	}
 }
 
 // Table 按序列保存每行 16 字节的无指针数据。封表只交换表指针，
@@ -101,18 +179,28 @@ func (b *Buffer) publishedRuns() []int32 {
 // 才持写锁。封表后行和索引只读。受预算管理的表在最后一份引用释放时
 // 归还额度，刷出完成和额度归还有可能发生在不同时间。
 type Table struct {
-	mu         sync.RWMutex
-	bufs       memSeries
-	pubTouched []*Buffer // 当前接入块触及的序列缓冲，复用切片
-	wtexts     []string  // 写线程独占追加的文本池；Row.Word 存下标
-	texts      []string  // 随行前缀同步发布的只读文本切片（受 mu 保护）
-	Rows       int
-	Bytes      int64
-	block      uint32
+	mu                sync.RWMutex
+	bufs              memSeries
+	pubTouched        []*Buffer // 当前接入块触及的序列缓冲，复用切片
+	wtexts            []string  // 写线程独占追加的文本池；Row.Word 存下标
+	texts             []string  // 随行前缀同步发布的只读文本切片（受 mu 保护）
+	Rows              int
+	Bytes             int64
+	block             uint32
+	spareRows         []Row
+	spareMulti        []multiRows
+	promoted          int
+	slotCapacity      int64
+	smallCapacity     int64
+	orderCapacity     int64
+	overflowCapacity  int64
+	growthBytes       int64 // 接近扩容的溢出数组容量之和
+	overflowReserved  int64 // 活动期间按行预留，封存后只保留已分配的历代数组
+	overflowAllocated int64
 
 	writeChunkSlots int          // 为 0 时走普通槽位分配策略；>0 表示启用表级内存预算
 	writeRefs       atomic.Int32 // 启用预算时的引用计数（读快照 + 正在刷盘的 commit）
-	writeAlloc      int64        // 已分配槽位块及溢出 Row / run 的内存账
+	writeAlloc      int64        // 槽位块、小数组和 run，溢出 Row 单列
 	writeBytes      int64        // 最近一次 Settle 结算后的总预留（最后一份引用释放时归还）
 }
 
@@ -138,7 +226,8 @@ func (m *Table) Lookup(sid uint32, locked bool) (rows []Row, runs []int32, unord
 	if b == nil {
 		return nil, nil, false, false, false
 	}
-	return b.rows, b.runs, b.unordered, b.dup, true
+	rows, runs, unordered, dup = b.View()
+	return rows, runs, unordered, dup, len(rows) > 0
 }
 
 // Publish 在一次加锁中发布本块修改的全部序列。
@@ -149,11 +238,7 @@ func (m *Table) Publish() {
 		m.texts = m.wtexts[:len(m.wtexts):len(m.wtexts)]
 	}
 	for _, b := range m.pubTouched {
-		n := len(b.wrows)
-		b.rows, b.runs = b.wrows[:n:n], b.publishedRuns()
-		// 顺序/重复标记一旦在某个块置位就保持为 true，避免历史已发布前缀失去标记。
-		b.unordered = b.unordered || b.wUnordered
-		b.dup = b.dup || b.wDup
+		b.publish()
 	}
 	m.mu.Unlock()
 }
@@ -169,19 +254,20 @@ func (m *Table) Texts() []string {
 // cache=true 时优先读 Series.cur 原子缓存指针，避免高频写入每个点都做索引查找。
 func (m *Table) buffer(s *Series, cache bool) *Buffer {
 	if cache {
-		if b := s.cur.Load(); b != nil && b.m == m {
-			return b
+		cached := s.cur.Load()
+		if cached != nil && cached.multi.m == m {
+			return cached
 		}
 	}
 	b := m.bufs.get(s.ID)
 	if b == nil {
-		b = m.bufs.alloc(m, s)
 		m.mu.Lock()
+		b = m.bufs.alloc(m, s)
 		m.bufs.add(b)
 		m.mu.Unlock()
 		m.Bytes += 96
-	}
-	if cache {
+	} else if cache && b.multi != nil {
+		// 回放生成的多点缓冲在首次在线追加时才缓存。
 		s.cur.Store(b)
 	}
 	return b
@@ -190,7 +276,9 @@ func (m *Table) buffer(s *Series, cache bool) *Buffer {
 // Detach 清除序列指向本表写缓冲的缓存指针；CAS 保留已经切换到新表的缓存。
 func (m *Table) Detach() {
 	for b := range m.bufs.buffers {
-		b.s.cur.CompareAndSwap(b, nil)
+		if b.multi != nil {
+			b.s.cur.CompareAndSwap(b, nil)
+		}
 	}
 }
 
@@ -204,18 +292,10 @@ func (m *Table) Restore(s *Series, ts int64, word uint64) {
 	if b == nil {
 		b = m.bufs.alloc(m, s)
 		m.bufs.add(b)
+		m.Bytes += 96
 	}
-	if n := len(b.wrows); n > 0 {
-		switch {
-		case ts < b.wrows[n-1].TS:
-			b.noteBreak(n)
-		case ts == b.wrows[n-1].TS:
-			b.dup = true
-		}
-	}
-	b.appendRow(Row{ts, word})
-	b.rows, b.runs = b.wrows, b.publishedRuns()
-	b.unordered = b.unordered || b.wUnordered
+	m.appendValue(b, Row{ts, word})
+	b.publish()
 	m.Rows++
 	m.Bytes += 16
 }
@@ -224,15 +304,11 @@ func (m *Table) Restore(s *Series, ts int64, word uint64) {
 // 读视图由 Publish 一次性切换，确保共享 WAL 失败的块永不可见。
 func (m *Table) Append(s *Series, r Row, cache bool) {
 	b := m.buffer(s, cache)
-	if n := len(b.wrows); n > 0 {
-		switch {
-		case r.TS < b.wrows[n-1].TS:
-			b.noteBreak(n)
-		case r.TS == b.wrows[n-1].TS:
-			b.wDup = true
-		}
+	promoting := b.filled && b.multi == nil
+	m.appendValue(b, r)
+	if promoting && cache {
+		s.cur.Store(b)
 	}
-	b.appendRow(r)
 	if b.block != m.block {
 		b.block = m.block
 		if m.writeChunkSlots > 0 {
@@ -246,20 +322,39 @@ func (m *Table) Append(s *Series, r Row, cache bool) {
 // BeginBlock 开始收集下一个待发布块的修改。
 func (m *Table) BeginBlock() {
 	m.block++
+	if m.block == 0 {
+		for b := range m.bufs.buffers {
+			b.block = 0
+		}
+		m.block = 1
+	}
 	m.pubTouched = m.pubTouched[:0]
 }
 
 // Touched 返回本块首次涉及的缓冲，供写线程登记 WAL 的新序列。
 func (m *Table) Touched() []*Buffer { return m.pubTouched }
 
+// SeriesCount 返回本代已建槽数，只在写线程或封表后调用。
+func (m *Table) SeriesCount() int { return m.bufs.dense + m.bufs.pagedSeries }
+
 // Series 按 ID 访问封存表中的序列。结果借用本表存储。
-func (m *Table) Series() []*Buffer { return m.bufs.sorted() }
+func (m *Table) Series() func(func(*Buffer) bool) { return m.bufs.sorted }
 
 func (b *Buffer) Identity() *Series { return b.s }
 
 // View 获取已经发布的序列前缀。调用方持有封存表。
-func (b *Buffer) View() ([]Row, []int32, bool, bool) {
-	return b.rows, b.runs, b.unordered, b.dup
+func (slot *Buffer) View() ([]Row, []int32, bool, bool) {
+	if !slot.visible {
+		return nil, nil, false, false
+	}
+	if !slot.publishedMany {
+		return slot.first[:], nil, false, false
+	}
+	b := slot.multi
+	if b.unordered {
+		return b.rows, b.order.runs, true, b.dup
+	}
+	return b.rows, nil, false, b.dup
 }
 
 // AppendTexts 暂存文本并返回首个值的索引。值和行前缀同时发布。
@@ -291,7 +386,7 @@ func (m *Table) Allocation() (slots, owned int64) {
 	for _, chunk := range m.bufs.chunks {
 		slots += int64(cap(chunk)) * SlotBytes
 	}
-	return slots, m.writeAlloc
+	return slots, m.writeAlloc + m.overflowReserved
 }
 
 // TextCapacityBytes 是当前文本索引实际占用的后备数组大小。

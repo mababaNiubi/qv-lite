@@ -43,7 +43,7 @@ Store（实例目录：CATALOG + 实例独占锁）
            │
            │  ④ 无锁读视图（table_snapshot → table_query / table_latest）
            └── snapshot{ active, sealed[], parts[], expireBefore, commitGen }
-                查询 acquire(refs++) → waitIngest 等已入队批发布 → 新→旧读/归并 → release(refs--)
+                查询 waitPublication 等此前接收的批次发布 → acquire(refs++) → 新→旧读/归并 → release(refs--)
 ```
 
 三类持久化文件各自只管一件事：
@@ -65,7 +65,7 @@ Store（实例目录：CATALOG + 实例独占锁）
 | `seriesCatalog` | 表内 `tag ↔ sid` 映射与 `SERIES` 持久化兼表锁 | 恢复读校验 → 运行期只增不改 → `MANIFEST` 提交前必先同步 | 256 分片 map + 1024 槽无锁直映缓存；`sid` 从 0 连续递增 |
 | `manifest` | 表级原子提交账本（刷盘/合并/过期） | 打开重建 `live`（含 `seq`）→ 追加提交（原子点）→ 重开超 1024 条自动重写为 1 条 | `adds` 持久化 `(ID, Partition, Seq)`；未进入 `MANIFEST` 的 `part` 对重启不可见 |
 | `ingestBlock` | 调用方 → 表写线程的批搬运单元（可打包多个完整用户批） | `active` 攒批 → `queue` 冻结待取 → 消费并移交预算 → 回收 `free` 或丢弃 | `maxQueued = 1`；小批 ≤256 行合进同一 WAL 子帧，大批绝不拆；变长表借 `MemtableBytes` 作软上限 |
-| `writeBufferBudget` | 仅定长表（Float/Int/Bool）的**内存**准入账本 | 建表初始化（≥64 KiB）→ 写入预留 → `Settle` 移交内存表 → 引用归零归还 | **与 `WALBudgetBytes`（盘）完全无关**；`workspace = min(limit/16, 512 KiB)`；预留计入一块未满槽位余量 `slotSlack` |
+| `writeBufferBudget` | 仅定长表（Float/Int/Bool）的**内存**准入账本 | 建表初始化（≥64 KiB）→ 写入预留 → `Settle` 移交内存表 → 引用归零归还 | **与 `WALBudgetBytes`（盘）完全无关**；`workspace = min(limit/16, 512 KiB)`；`slotSlack` 覆盖首点槽与行块、多点状态与小数组两组未满尾块 |
 | `tableBuffer` | 内存表封装（行 + WAL 水位 `maxSeq` + 封表时刻） | `active`（边写边发布）→ `sealed`（只读待刷盘）→ `Detach` → `refs==0` 归还额度 | 封表必须**先挂 `snapshot.sealed` 再进 `flush.queue`**，防切换瞬间丢读 |
 | `snapshot` | 某时刻不可变读视图 | `installSnapshot`（`refs=1`）→ `acquire`（`refs++`）→ 被 `swap` 换下 → `refs==0` 释放旧 `part` 和受预算内存表 | 绝不原地改切片；`closeFiles` 保持 `view.current` 非空（启用预算时换入空快照并 `Detach` 旧内存表），防并发 `writeCutoff()` 解引用空指针 |
 | `partStore` / `partWriter` / `part` | QVP2 编码、帧缓存、索引与只读读取 | `newWriter`（刷盘走 `archive.Image`）/ `newMergedWriter`（合并走 `archive.DirectWriter` 懒创建直写新 `.qvp`）→ 攒行组封帧压缩 → `finish` → `seal` 转 `part` → 挂入 `snapshot` → `unlinked` + `refs==0` 调 `archives.Retire` | 目录压缩限 `[1 KiB, 1 MiB]`；帧目标 `16 KiB`（普通刷盘且 run<16）/ `64 KiB`；`MaxParts>=8` 走异步可取消 `tier-k8-r8` 分层合并（产物不设为 `active[pid]`），`<8` 整分区折叠 |
@@ -100,3 +100,19 @@ Store（实例目录：CATALOG + 实例独占锁）
 | 8. 值转换与复合值 | [value_parse_int.go](value_parse_int.go) · [compound_value.go](compound_value.go) · [compound_read.go](compound_read.go) |
 
 运行测试：`go test ./tsdbv2/...`；运行示例：`go run ./docs/v2/example`。高基数容量与分区暂存诊断见 [write_budget](../../testdata/research/studies/write_budget/README.md)。
+
+## 表代与刷盘等待
+
+[内存表](../memtable/table.go)按块独立保存无指针首行，连续 SID 前缀直接定位槽块，余下 SID 分页。第二行才分配多点状态和连续小数组，时间倒退时建立分段状态。已发布的旧行在扩容后仍有效。预算结算后先唤醒等待者，仍有压力再封表。
+
+[Flush](table_flush.go) 等待已接收批发布，在写锁内封存并捕获本表队列的提交序号，等待该目标完成。这个序号只用于进程内单表等待，与共享 WAL 的 LSN 独立。关闭仍等全队列。日志、归档和清单屏障不变。
+
+`Stats.Memtables` 按代统计在用结构容量。`ActiveBytes` 取最近一次发布或回放，封表时归零。`SealedBytes` 从封存计至成功发布并解绑，失败而未发布的表仍在此列。`RetainedBytes` 仅计解绑后仍由旧视图保留的表。`PeakNonActiveBytes` 是后两者同时峰值，不能直接累加各自峰值。计量不含旧行数组、GC 滞留和目录，与写预算独立。见[生命周期计量](table_memory_stats.go)。
+
+`Stats.Seals` 按入口记录实际封表次数。`ReachedSize` 与 `ReachedAge` 可以重叠。`LastChargedBytes` 和 `PeakChargedBytes` 记录结构容量加变长正文，达到 `MemtableBytes` 后按整块封存。`LastLogicalBytes` 只供历史对照。`LastCapacityBytes` 与 `PeakCapacityBytes` 是单代封存时的结构容量估计，含块内空槽及稀疏目录估计，不含旧快照、文本正文、外部工作区和分配器开销。`WriteBufferStats` 继续报告独立的定长写预算。
+
+## 段读取与可选压缩
+
+普通组沿用 v8，短行组使用 [v9 批量布局](../qvp/short_batch.go)，可直接按连续 SID 定位。首刷与合并共用 `qvp.Group`，写入校验行数、值数和顺序。读者先查目录与帧，按 Run 表定位时间和值，普通查询和扫描经 `visitRange` 取闭区间。借用切片只在回调内有效。QVC 没有瓦片偏移表。窗口查询仍顺序校验所有瓦片，按布局跳过无关行的数值重建。规则时间直接定位。`hitsWithRows` 只累计完全覆盖的单序列组用于结果预分配。物理读取粒度仍是帧。已有非重叠合并可复用整段，跨过期线时仍解码裁剪。同键冲突按原优先级重组。
+
+`Options.CompactFloats` 只改变新编码的独立无损 Float64 选择，默认关闭。详见[策略与格式](../columncodec/FORMAT.md)和[跨策略重开与合并](compact_floats_test.go)。

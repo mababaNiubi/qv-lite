@@ -36,6 +36,13 @@ func (c *partCursor) load() error {
 		if c.entry >= dir.N {
 			return nil
 		}
+		var prevSID uint32
+		var prevEnd int64
+		havePrev := len(c.runs) > 0
+		if havePrev {
+			prevSID = c.runs[len(c.runs)-1].sid
+			prevEnd = c.TS[len(c.TS)-1]
+		}
 		clear(c.val.Text) // 清空旧字符串指针，使上一行组的文本可被 GC 回收
 		c.val.Words, c.val.Text = c.val.Words[:0], c.val.Text[:0]
 		c.runs, c.TS = c.runs[:0], c.TS[:0]
@@ -62,6 +69,9 @@ func (c *partCursor) load() error {
 		})
 		if err != nil {
 			return c.reader.groupError(group, err)
+		}
+		if havePrev && (len(c.runs) == 0 || c.runs[0].sid < prevSID || c.runs[0].sid == prevSID && c.TS[0] <= prevEnd) {
+			return errCorrupt
 		}
 		c.entry++
 		c.cur = 0

@@ -81,11 +81,16 @@ var (
 
 // Stats 统计刷盘提交、合并与写入字节数。一次刷盘会在内存表涉及的每个分区各写一个 part。
 type Stats struct {
-	Commits      int
-	PartsWritten int
-	Merges       int
-	PartBytes    int64
-	MergeBytes   int64
+	Memtables         MemtableStats // 按代去重的在用结构容量
+	Seals             SealStats     // 封表入口、行数与结构容量
+	Commits           int
+	PartsWritten      int
+	Merges            int
+	PartBytes         int64
+	MergeBytes        int64
+	ArchiveCopyBytes  int64 // 已写完的搬迁归档，含封套和提交前取消的产物
+	ArchiveReclaims   int   // 成功替换的稀疏文件数
+	ArchiveCopyErrors int   // 清单提交前的搬迁失败，重开可重试
 	// DamagedParts 记录恢复时确认损坏并另存为 *.bad 的数据区数量。
 	DamagedParts int
 }
@@ -128,8 +133,9 @@ type Table struct {
 	quit chan struct{}
 	done sync.WaitGroup
 
-	statsMu sync.Mutex
-	stats   Stats
+	activeCapacity atomic.Int64
+	statsMu        sync.Mutex
+	stats          Stats
 }
 
 // replayState 保存启动回放期间的临时工作区，finishStartup 后立即清空。
@@ -252,7 +258,9 @@ func (tbl *Table) DamagedParts() int { return tbl.stats.DamagedParts }
 func (tbl *Table) Stats() Stats {
 	tbl.statsMu.Lock()
 	defer tbl.statsMu.Unlock()
-	return tbl.stats
+	s := tbl.stats
+	s.Memtables.ActiveBytes = tbl.activeCapacity.Load()
+	return s
 }
 
 // PartCount 返回当前读视图中生效的 part 数量。

@@ -86,7 +86,21 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 	type catalogRevision struct{ table, revision uint32 }
 	history := make(map[catalogRevision]*tableSchema)
 	bounded := false
-	log, err := wal.OpenShared(walDir, size, marks, func(r wal.Record) error {
+	var limits map[uint32]int64
+	if opts.WriteBufferBytes > 0 {
+		limits = make(map[uint32]int64)
+		for id, def := range defs {
+			switch TableKind(def.Kind) {
+			case FloatKind, IntKind, BoolKind:
+				b, err := newWriteBufferBudget(opts.WriteBufferBytes)
+				if err != nil {
+					return nil, err
+				}
+				limits[id] = b.replayLimit()
+			}
+		}
+	}
+	log, err := wal.OpenSharedLimited(walDir, size, marks, limits, func(r wal.Record) error {
 		def, exists := defs[r.TableID]
 		if !exists || r.Schema == 0 || r.Schema > def.Schema {
 			return fmt.Errorf("tsdbv2: unknown table or schema at database WAL sequence %d", r.LSN)
@@ -97,7 +111,7 @@ func openDatabase(dir string, opts Options, reg *namedRegistry) (*Database, erro
 		}
 		if t.write.budget != nil {
 			bounded = true
-			return t.decodeRecord(r.LSN, r.Payload, nil, true)
+			return t.decodeBudgetRecord(r, true)
 		}
 		key := catalogRevision{r.TableID, r.Schema}
 		schema := history[key]
@@ -271,7 +285,7 @@ func (d *Database) flushTableByID(id uint32) error {
 	if t == nil {
 		return fmt.Errorf("tsdbv2: missing dirty table %d", id)
 	}
-	return t.Flush()
+	return t.flushThrough(sealWAL)
 }
 
 func (d *Database) close() error {

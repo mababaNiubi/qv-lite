@@ -19,6 +19,8 @@ import (
 //
 // 注意：p.f 的读写偏移均从该 part 正文第 0 字节起算，真实归档文件偏移由 archive.Span 封装约束。
 type part struct {
+	flushOutput  bool
+	shortGroups  bool
 	kind         columncodec.Kind
 	path         string
 	id, pid, seq uint64 // seq 为 MANIFEST 持久化的逻辑顺序号（异步合并按 seq desc, id desc 判新旧）
@@ -80,6 +82,8 @@ func (p *part) loadIndex() error {
 }
 
 func (p *part) indexFrames(layout qvp.Layout, lengths []int32) error {
+	p.flushOutput = layout.Flush
+	p.shortGroups = layout.ShortGroups
 	p.kind = layout.Kind
 	if (p.kind == qvp.Dynamic || p.kind == qvp.Structure) && (layout.SchemaRevision == 0 || p.store == nil || layout.SchemaRevision > p.store.schemaRevision.Load()) {
 		return fmt.Errorf("tsdbv2: unknown schema revision %d in extent %s", layout.SchemaRevision, p.path)

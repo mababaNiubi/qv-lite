@@ -26,7 +26,8 @@ type Options struct {
 	WALBudgetBytes int64
 	// PartitionInterval 为单个时间分区的长度（默认 1 小时）；Expire 按整分区淘汰数据。
 	PartitionInterval time.Duration
-	// MemtableBytes 为活动内存表封表字节阈值（默认 32 MiB）。
+	// MemtableBytes 为活动表结构容量加变长正文的软阈值（默认 32 MiB）。整块发布后检查，允许跨过阈值。
+	// 启用写预算时，若预判本块会因溢出数组翻倍达到目标，可在整块写入前封表。
 	// 变长表同时复用该值作为单个接入块的字节软上限（ingestTextLimit）和大 WAL 构帧缓冲释放阈值。
 	MemtableBytes int64
 	// FlushInterval 为活动内存表按表龄封表阈值（默认 120s）；负数禁用按表龄封表。
@@ -41,6 +42,9 @@ type Options struct {
 	MaxParts int
 	// CompressWorkers 为单次刷盘/合并的并发压缩协程数（0 或 1 表示在调用协程原地压缩，上限 32）。
 	CompressWorkers int
+	// CompactFloats 为未指定精度的独立浮点列试用更紧凑的无损表示。
+	// 默认关闭。可能增加写入计算与查询解码开销。只影响新编码的段，旧段始终可读。
+	CompactFloats bool
 	// IngestBlock 是接入块的目标点数（默认 2048）。
 	// 单批超过该值时保留完整边界绝不拆批；查询会先等待此前接收批次写 WAL 并 Publish。
 	IngestBlock int

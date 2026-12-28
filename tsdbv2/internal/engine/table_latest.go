@@ -4,7 +4,7 @@ import "sort"
 
 // 本文件实现末值查询 QueryLatest（Float / Int / Bool / String / Unknown / Structure 共用泛型入口 latestFor）：
 //
-//  1. 同样按 filesMu.RLock() → errClosed() → waitIngest() → resolve(tag) → acquire(snapshot) 执行。
+//  1. 同样按 filesMu.RLock() → errClosed() → waitPublication() → resolve(tag) → acquire(snapshot) 执行。
 //  2. 先查内存表（active + sealed）：每个单调递增 run 只需看最后一行，得到内存候选 best 与磁盘下界 after。
 //     因为同时间戳内存赢磁盘，所以磁盘只有出现【严格大于 after】的行才可能覆盖内存结果。
 //  3. 若 snap.maxPartTs <= after 直接返回内存结果；否则查序列级无锁缓存 committedCache（按 commitGen 校验）。
@@ -34,7 +34,7 @@ func latestFor[S any](tbl *Table, tag string, memory func(wordSample, *tableBuff
 	if err := tbl.errClosed(); err != nil {
 		return zero, false, err
 	}
-	if err := tbl.waitIngest(); err != nil {
+	if err := tbl.waitPublication(); err != nil {
 		return zero, false, err
 	}
 	s := tbl.series.resolve(tag)

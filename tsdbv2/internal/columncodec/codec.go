@@ -77,10 +77,11 @@ const (
 	FloatDictionary    // Try one byte per recurring Float64 word, then use Binary32Rows fallback.
 	FrameTicks         // Prefer byte-aligned decimal ticks for blocks compressed together in a frame.
 	AdaptiveFrameTicks // Try one sampled fallback after FrameTicks cannot represent a float tile.
+	RepairFrameTicks   // Compare one lossless repair candidate against the normal fallback.
 )
 
 func (s Strategy) usesFrameTicks() bool {
-	return s == FrameTicks || s == AdaptiveFrameTicks
+	return s == FrameTicks || s == AdaptiveFrameTicks || s == RepairFrameTicks
 }
 
 func (s Strategy) usesFloatXORFallback() bool {
@@ -109,8 +110,14 @@ type Options struct {
 	MeanSamples int
 }
 
+// Validate checks the encoding options even when a group bypasses QVC.
+func (o Options) Validate() error {
+	_, err := o.tileRows()
+	return err
+}
+
 func (o Options) tileRows() (int, error) {
-	if o.Strategy > AdaptiveFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
+	if o.Strategy > RepairFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
 		o.Places > 19 || o.Period < 0 || o.Period >= maxTileRows ||
 		(o.Strategy == Periodic && o.Period < 2) || o.MeanSamples < InferMeanSamples ||
 		(o.MeanSamples != 0 && (o.Strategy != TickRepairs || !o.Decimal)) {
@@ -159,6 +166,7 @@ const (
 // Encoder reuses bounded tile workspace across calls. Use one Encoder per
 // concurrent caller, or use the package-level Encode function.
 type Encoder struct {
+	repairBuf                        []byte
 	words, values, residuals, packed []uint64
 	text                             []string
 	patches                          []patch
@@ -271,6 +279,9 @@ func (e *Encoder) appendTile(dst []byte, c Column, o Options, first, end int) []
 			}
 		}
 		words = e.words
+		if o.Strategy == RepairFrameTicks {
+			o.Strategy = FrameTicks
+		}
 		if len(words) != end-first && o.Strategy == Periodic {
 			// The compact value stream skips missing times. Its indices no
 			// longer represent equally spaced samples in this tile.

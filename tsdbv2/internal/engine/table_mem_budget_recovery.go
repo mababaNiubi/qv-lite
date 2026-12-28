@@ -1,7 +1,10 @@
 package engine
 
 import (
+	"bufio"
 	"encoding/binary"
+	"io"
+	"strings"
 
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec"
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/memtable"
@@ -29,7 +32,7 @@ func (d *Database) replayBounded(log *wal.Shared) error {
 	// 解码阶段暂存的最大整条记录副本与读缓冲也计入表级预算峰值。
 	for _, t := range d.open {
 		if b := t.write.budget; b != nil {
-			b.add(int64(b.maxBatchRows)*bufferTransientBytes + walReaderWorkspace)
+			b.add(b.replayLimit() + walReaderWorkspace)
 		}
 	}
 	if err := log.Replay(func(r wal.Record) error {
@@ -37,13 +40,13 @@ func (d *Database) replayBounded(log *wal.Shared) error {
 		if t.write.budget == nil {
 			return nil
 		}
-		return t.applyWALRecord(r.LSN, r.Payload)
+		return t.decodeBudgetRecord(r, false)
 	}); err != nil {
 		return err
 	}
 	for id, t := range d.open {
 		if b := t.write.budget; b != nil {
-			t.returnWriteBuffer(int64(b.maxBatchRows)*bufferTransientBytes + walReaderWorkspace)
+			t.returnWriteBuffer(b.replayLimit() + walReaderWorkspace)
 			if through := t.man.currentWatermark(); through > 0 {
 				if err := log.Checkpoint(id, through); err != nil {
 					return err
@@ -96,7 +99,9 @@ func (tbl *Table) replayRows(frames []byte) (int, error) {
 func (tbl *Table) reserveReplay(rows int) error {
 	b := tbl.write.budget
 	need := int64(rows)*memtable.ReservationPerRow + b.slotSlack
-	if need > b.stats.Limit-b.stats.Used {
+	m := tbl.write.active
+	// 二次扫描已完成全日志校验。只在整条记录的边界刷出上一代。
+	if need > b.stats.Limit-b.stats.Used || m.sealCharge(m.CapacityBytes()) >= tbl.opts.MemtableBytes {
 		if err := tbl.flushReplayMemtable(); err != nil {
 			return err
 		}
@@ -112,9 +117,80 @@ func (tbl *Table) reserveReplay(rows int) error {
 func (tbl *Table) flushReplayMemtable() error {
 	m := tbl.write.active
 	m.Retain()
+	tbl.recordSeal(m, sealReplay)
 	defer tbl.releaseWriteMemtable(m)
 	tbl.write.active = tbl.newActiveMemtable()
 	tbl.swap(func(s *snapshot) { s.active = tbl.write.active })
 	_, err := tbl.commitMemtable(m, false)
 	return err
+}
+
+func (b *writeBufferBudget) replayLimit() int64 {
+	return int64(b.maxBatchRows) * bufferTransientBytes
+}
+
+// Legacy WAL can carry a catalog prefix much larger than the actual point
+// frames. Restore that prefix into catalog-owned strings during validation.
+// The second pass sees the same CRC-checked, immutable log and restored IDs.
+func (tbl *Table) decodeBudgetRecord(r wal.Record, validate bool) error {
+	if r.Large == nil {
+		return tbl.decodeRecord(r.LSN, r.Payload, nil, validate)
+	}
+	src := r.Large
+	var tail [4]byte
+	if _, err := src.ReadAt(tail[:], src.Size()-4); err != nil {
+		return err
+	}
+	n := int64(binary.LittleEndian.Uint32(tail[:]))
+	split := src.Size() - 4 - n
+	if split <= 0 {
+		return errCorrupt
+	}
+	if split+4 > tbl.write.budget.replayLimit() {
+		return ErrWALFrameTooLarge
+	}
+	if validate {
+		if tbl.replay.byID == nil {
+			tbl.replay.byID = tbl.series.byID()
+		}
+		names := bufio.NewReader(io.NewSectionReader(src, split, n))
+		var hdr [8]byte
+		for n > 0 {
+			if n < 8 {
+				return errCorrupt
+			}
+			if _, err := io.ReadFull(names, hdr[:]); err != nil {
+				return err
+			}
+			id := binary.LittleEndian.Uint32(hdr[:])
+			size := int64(binary.LittleEndian.Uint32(hdr[4:]))
+			n -= 8
+			if size > n {
+				return errCorrupt
+			}
+			var name strings.Builder
+			name.Grow(int(size))
+			for left := size; left > 0; {
+				k := int(min(left, int64(names.Size())))
+				data, err := names.Peek(k)
+				if err != nil {
+					return err
+				}
+				name.Write(data)
+				_, _ = names.Discard(k)
+				left -= int64(k)
+			}
+			if err := tbl.restoreName(id, name.String()); err != nil {
+				return err
+			}
+			n -= size
+		}
+	}
+	// Reuse normal row validation, reservation and atomic LSN publication.
+	// The empty declarations trailer is zero initialized.
+	frames := make([]byte, int(split+4))
+	if _, err := src.ReadAt(frames[:split], 0); err != nil {
+		return err
+	}
+	return tbl.decodeRecord(r.LSN, frames, nil, validate)
 }

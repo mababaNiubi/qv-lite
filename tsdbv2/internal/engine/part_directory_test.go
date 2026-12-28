@@ -79,7 +79,7 @@ func TestCompressedDirectoryPreservesSmallGroups(t *testing.T) {
 	}
 	field := binary.LittleEndian
 	stored, raw := field.Uint32(body[64:]), field.Uint32(body[72:])
-	if body[4] != qvp.Version || stored == 0 || stored*2 >= raw {
+	if body[4] != qvp.LegacyVersion || stored == 0 || stored*2 >= raw {
 		t.Fatalf("directory version %d, stored %d bytes, raw %d", body[4], stored, raw)
 	}
 	reopened, err := openTestTable(dir, opts)

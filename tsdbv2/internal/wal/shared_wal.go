@@ -3,6 +3,7 @@ package wal
 import (
 	"encoding/binary"
 	"fmt"
+	"io"
 	"math"
 	"slices"
 	"sync"
@@ -28,6 +29,8 @@ type Record struct {
 	TableID, Schema uint32
 	LSN             uint64
 	Payload         []byte
+	// Large is a borrowed, CRC-checked payload for limited replay only.
+	Large *io.SectionReader
 }
 
 type sharedSpan struct{ first, last uint64 }
@@ -64,6 +67,7 @@ func (s *sharedSegment) blocker(checkpoints map[uint32]uint64) uint32 {
 //
 // 锁顺序：retire / barrier 在外，mu 在内；Close 先拿 retire、barrier 再拿 mu。
 type Shared struct {
+	replayLimits             map[uint32]int64
 	mu                       sync.Mutex // 保护 LSN 分配、段摘要与状态字段
 	retire                   sync.Mutex // 串行化 HEAD 持久化、段回收与 Close
 	barrier                  sync.Mutex // 合并重叠的 Sync / SyncThrough 请求

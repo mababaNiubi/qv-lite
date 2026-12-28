@@ -18,6 +18,20 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 		if data, ok := e.appendFramedFloats(dst, v, o); ok {
 			return data
 		}
+		if o.Strategy == RepairFrameTicks && !o.Decimal {
+			o.Strategy = Auto
+			original := e.appendFloatFallback(dst, v, o)
+			places, ok := repairPlaces(v)
+			if !ok {
+				return original
+			}
+			// Keep the winning bytes independent of the trial workspace.
+			e.repairBuf, ok = e.appendTickRepairs(e.repairBuf[:0], v, places)
+			if ok && len(e.repairBuf) < len(original)-len(dst) {
+				return append(original[:len(dst)], e.repairBuf...)
+			}
+			return original
+		}
 		if o.Strategy == AdaptiveFrameTicks {
 			if data, ok := e.appendFrameFallback(dst, v, o); ok {
 				return keepOrRaw(dst, data, v)
@@ -25,6 +39,10 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 		}
 		o.Strategy = Auto
 	}
+	return e.appendFloatFallback(dst, v, o)
+}
+
+func (e *Encoder) appendFloatFallback(dst []byte, v []uint64, o Options) []byte {
 	if o.Strategy == FloatDictionary {
 		if data, ok := e.appendFloatDictionary(dst, v); ok {
 			return data

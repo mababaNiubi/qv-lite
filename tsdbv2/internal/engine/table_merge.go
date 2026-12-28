@@ -18,7 +18,7 @@ import (
 //     maxParts < 8 时沿用整分区折叠语义，兼容既有小阈值测试。
 //   - 异步与分代：刷盘提交后立即释放 WriteBufferBytes 内存表引用，再仅当分区超硬上限时等待背压；
 //     分层模式下合并产物不设为 a.active[pid]，防止后续 L0 追加进长寿 L1/L2 文件导致死字节无法回收。
-//   - 掉电与并发 Expire：归并全程在 mergeMu 锁外执行并持有旧快照 snap；提交前短持 mergeMu 复核全部
+//   - 掉电与并发 Expire：归并全程在 mergeMu 锁外执行并单独持有所选 Part 的引用；提交前短持 mergeMu 复核全部
 //     selected 仍在 cur.parts 中且重新检查 expireBefore，若任一输入已被并发 Expire 移出则放弃提交。
 //   - 可取消关闭：stopMerge 置 cancel=true，归并循环尽快退出并清理未提交 .qvp，不阻塞嵌入端快速关表。
 
@@ -221,23 +221,22 @@ func (tbl *Table) mergeOneStep(pid uint64) (bool, error) {
 	if tbl.merge.cancel.Load() || tbl.err() != nil {
 		return false, errMergeCanceled
 	}
-	snap := tbl.acquire()
-	lo, _ := slices.BinarySearchFunc(snap.parts, pid, func(p *part, target uint64) int { return cmp.Compare(p.pid, target) })
-	hi := lo
-	for hi < len(snap.parts) && snap.parts[hi].pid == pid {
-		hi++
-	}
-	selected := pickMergeParts(snap.parts[lo:hi], tbl.opts.MaxParts)
+	selected, cutoff := tbl.pinMergeInputs(pid)
 	if len(selected) == 0 {
-		tbl.release(snap)
-		return false, nil
+		return tbl.reclaimArchive(pid)
 	}
-	selected = slices.Clone(selected)
+	defer func() {
+		for _, p := range selected {
+			p.release()
+		}
+	}()
+	for _, p := range selected {
+		tbl.parts.archives.Seal(pid, p.path)
+	}
 	mergedSeq := selected[0].seq
 	activate := tbl.opts.MaxParts < mergeTierFanout
-	merged, written, err := tbl.mergePartsWithOptions(pid, selected, snap.expireBefore, activate, &tbl.merge.cancel)
+	merged, written, err := tbl.mergePartsWithOptions(pid, selected, cutoff, activate, &tbl.merge.cancel)
 	if err != nil {
-		tbl.release(snap)
 		return false, err
 	}
 	if merged != nil {
@@ -250,7 +249,6 @@ func (tbl *Table) mergeOneStep(pid uint64) (bool, error) {
 		if merged != nil {
 			_ = merged.remove()
 		}
-		tbl.release(snap)
 		return false, errMergeCanceled
 	}
 	cur := tbl.view.current.Load()
@@ -265,11 +263,10 @@ func (tbl *Table) mergeOneStep(pid uint64) (bool, error) {
 			if merged != nil {
 				_ = merged.remove()
 			}
-			tbl.release(snap)
 			return true, nil
 		}
 	}
-	if cur.expireBefore > snap.expireBefore && merged != nil && merged.maxTs < cur.expireBefore {
+	if cur.expireBefore > cutoff && merged != nil && merged.maxTs < cur.expireBefore {
 		_ = merged.remove()
 		merged, written = nil, 0
 	}
@@ -297,17 +294,36 @@ func (tbl *Table) mergeOneStep(pid uint64) (bool, error) {
 		}
 		s.parts = out
 	}); err != nil {
+		// MANIFEST 可能已经写入完整替换记录。保留新旧归档，
+		// 重开时由 Reconcile 按实际生效的清单回收未引用的文件。
 		tbl.mergeMu.Unlock()
-		if merged != nil {
-			_ = merged.remove()
-		}
-		tbl.release(snap)
 		return false, err
 	}
 	tbl.mergeMu.Unlock()
-	tbl.release(snap)
+	for _, p := range selected {
+		tbl.parts.archives.Obsolete(partRef{ID: p.id, Partition: pid})
+	}
 	tbl.addStat(func(s *Stats) { s.Merges++; s.MergeBytes += written })
 	return true, nil
+}
+
+// pinMergeInputs 在视图仍有效时为每个输入加引用。只能复制所选切片，
+// 否则合并期间会通过底层数组保留其他分区。过期后仍可读到提交复核为止。
+func (tbl *Table) pinMergeInputs(pid uint64) ([]*part, int64) {
+	snap := tbl.acquire()
+	defer tbl.release(snap)
+	lo, _ := slices.BinarySearchFunc(snap.parts, pid, func(p *part, target uint64) int { return cmp.Compare(p.pid, target) })
+	hi := lo
+	for hi < len(snap.parts) && snap.parts[hi].pid == pid {
+		hi++
+	}
+	selected := pickMergeParts(snap.parts[lo:hi], tbl.opts.MaxParts)
+
+	selected = slices.Clone(selected)
+	for _, p := range selected {
+		p.refs.Add(1)
+	}
+	return selected, snap.expireBefore
 }
 
 // mergeIfNeeded 保留给直接同步触发检查的调用方/测试。

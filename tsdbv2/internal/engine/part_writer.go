@@ -16,27 +16,28 @@ import (
 //   - 自适应 Zstd：从默认档起步；若上一帧原长 >= 4 KiB 且节省字节 < 1/16，则切换快速档。
 //   - 压缩后不比原样更小（含打平）时直接存原样载荷（PlainFrame），避免无收益解压。
 type partWriter struct {
-	schemaRevision uint32
-	store          *partStore
-	pool           *compressPool
-	pid, id        uint64
+	schemaRevision  uint32
+	store           *partStore
+	pool            *compressPool
+	pid, id         uint64
 	image           *archive.Image
 	direct          *archive.DirectWriter
 	activateArchive bool // true 时允许后续同分区 L0 追加到该新归档；分层合并产物置 false
 	groupRows       int
-	merged         bool
-	pos            int64
-	raw            []byte // 当前尚未封帧压缩的原始字节
-	comp           []byte
-	fastFrame      bool // 上一帧原长 >= 4 KiB 且外层压缩节省不足 1/16，本帧先切快速档
-	compLens       []int32
-	frames         int
-	g              qvp.Group
-	text           payloadRunBuffer
-	rows           uint64
-	dir            qvp.Directory
-	layout         qvp.Layout
-	err            error
+	lastEnd         int64
+	merged          bool
+	pos             int64
+	raw             []byte // 当前尚未封帧压缩的原始字节
+	comp            []byte
+	fastFrame       bool // 上一帧原长 >= 4 KiB 且外层压缩节省不足 1/16，本帧先切快速档
+	compLens        []int32
+	frames          int
+	g               qvp.Group
+	text            payloadRunBuffer
+	rows            uint64
+	dir             qvp.Directory
+	layout          qvp.Layout
+	err             error
 }
 
 func (pw *partWriter) write(p []byte) {
@@ -57,7 +58,7 @@ func (pw *partWriter) write(p []byte) {
 }
 
 func (pw *partWriter) groupRoom() int {
-	if pw.g.Rows() >= pw.groupRows || pw.g.RawLen() >= qvp.GroupTarget {
+	if pw.g.Rows() >= pw.groupRows || pw.g.RawLen() >= qvp.GroupTarget || pw.g.Short() && pw.g.RawLen() >= 16<<10 {
 		pw.closeGroup()
 	}
 	return pw.groupRows - pw.g.Rows()
@@ -69,10 +70,12 @@ func (pw *partWriter) addRawValues(sid uint32, ts []int64, rawVals []byte) {
 	if pw.g.Rows() > 0 && (pw.g.Rows()+len(ts) > pw.groupRows || pw.g.RawLen()+len(rawVals) > qvp.GroupTarget) {
 		pw.closeGroup()
 	}
-	pw.g.AddRawValues(sid, ts, rawVals)
+	if err := pw.g.AddRawValues(sid, ts, rawVals); err != nil {
+		pw.err = errCorrupt
+	}
 }
 
-// addMemRows 只把能放进当前行组的那一段行转置到暂存切片（qvp.Group.AddWords 会立刻消费这两列）。
+// addMemRows 只把能放进当前行组的那一段行转置到暂存切片（AddStoredWords 会在返回前消费或复制这两列）。
 func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, source []string) error {
 	if qvp.VariablePayload(pw.store.kind) {
 		return pw.addMemPayload(sid, rows, buf, source)
@@ -83,7 +86,7 @@ func (pw *partWriter) addMemRows(sid uint32, rows []row, buf *flushScratch, sour
 		for i, r := range rows[:n] {
 			ts[i], val[i] = r.TS, r.Word
 		}
-		if err := pw.g.AddWords(sid, ts, val); err != nil {
+		if err := pw.g.AddStoredWords(sid, ts, val); err != nil {
 			return err
 		}
 		rows = rows[n:]
@@ -98,13 +101,24 @@ func (pw *partWriter) closeGroup() {
 		return
 	}
 	target := qvp.FrameTarget
-	if !pw.merged && g.Runs() < 16 {
+	if g.Short() {
+		pw.layout.ShortGroups = true
+	}
+	if g.Short() || !pw.merged && g.Runs() < 16 {
 		target = 16 << 10
 	}
 	if len(pw.raw) > 0 && len(pw.raw)+g.RawLen() > target {
 		pw.emitFrame()
 	}
 	sidLo, sidHi, tsLo, tsHi := g.Bounds()
+	first, last := g.EdgeTimes()
+	if pw.dir.N > 0 {
+		prev := pw.dir.SidHi[pw.dir.N-1]
+		if (sidLo < prev || sidLo == prev && first <= pw.lastEnd) && pw.err == nil {
+			pw.err = errCorrupt
+		}
+	}
+	pw.lastEnd = last
 	rows := g.Rows()
 	off, n := g.AppendTo(&pw.raw)
 	pw.dir.Add(sidLo, sidHi, tsLo, tsHi, rows, pw.frames, off, n)
@@ -157,7 +171,7 @@ func (pw *partWriter) finish() error {
 	}
 	if pw.err == nil {
 		dir, rawLen := pw.store.storeDirectory(&pw.dir, pw.compLens)
-		pw.layout = qvp.Layout{Kind: pw.store.kind, SchemaRevision: pw.schemaRevision, Rows: pw.rows, Frames: uint32(pw.frames),
+		pw.layout = qvp.Layout{Flush: !pw.merged, ShortGroups: pw.layout.ShortGroups, Kind: pw.store.kind, SchemaRevision: pw.schemaRevision, Rows: pw.rows, Frames: uint32(pw.frames),
 			DirOff: pw.pos, DirLen: uint32(len(dir)), DirCRC: crc32c(dir), DirRawLen: rawLen}
 		pw.write(dir)
 		pw.write(pw.layout.Footer())

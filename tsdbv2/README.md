@@ -21,7 +21,7 @@ root/db-1/t-1/{SERIES,MANIFEST,data/}  表的序列、检查点与 QVP 分区文
 
 整数表使用 `database.CreateTable("累计量", tsdbv2.IntKind)`，布尔表使用 `BoolKind`。重开后调用 `database.Table(name)`。写入 `ValuePoint{Tag, Timestamp, Value}`，其中 Value 是 `variant.Variant`，范围和末值查询按表的声明类型返回。固定整数表接受可精确表示的整数字符串，超出 int64 范围会在整批入队前报错，包括以 UInt64 输入的超范围计数器。同一时间戳仍以后写入的点为准。[类型和句柄](internal/engine/typed_table.go) · [完整读写与重开示例](internal/engine/typed_table_test.go)
 
-所有类型共用 QVP v8，数据区头记录物理列类型。它们共用时间向量、目录、外层帧和覆盖合并规则。整数在 WAL 中使用有符号变长整数，布尔值在每个表批中按位打包。压实分别使用 QVC Int64、Bool 列。库级 `WALBudgetBytes` 达到保护水位时，新写入会在接收前等待，同时后台刷出阻塞最老日志段的表。正在排队的批次仍可完成。[日志编码](internal/engine/scalar_ingest.go) · [值列](internal/qvp/value_column.go) · [库级背压](internal/engine/db_journal.go)
+所有类型可读写 QVP v8，含定长短行组的数据区使用 QVP v9。旧程序遇到 v9 会拒绝打开，降级需恢复升级前的一致备份。数据区头记录物理列类型。它们共用时间向量、目录、外层帧和覆盖合并规则。整数在 WAL 中使用有符号变长整数，布尔值在每个表批中按位打包。压实分别使用 QVC Int64、Bool 列。库级 `WALBudgetBytes` 达到保护水位时，新写入会在接收前等待，同时后台刷出阻塞最老日志段的表。正在排队的批次仍可完成。[日志编码](internal/engine/scalar_ingest.go) · [值列](internal/qvp/value_column.go) · [库级背压](internal/engine/db_journal.go)
 
 核算托管库的最终占用时，整库清单还包括 CATALOG、TABLES 和发生过日志回收的库所需的恢复起点 HEAD。HEAD 有两个 16 字节的交替槽，单列它的长度便于核对。运行期的 `.wal` 段另计。做备份必须带上仍有恢复作用的日志和 HEAD。Windows 上的进程退出回归覆盖进程重启；设备断电时的恢复能力还取决于文件系统与磁盘对同步写的保证。
 

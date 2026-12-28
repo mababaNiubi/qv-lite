@@ -103,6 +103,12 @@ func (j *Shared) persistHead(first uint64) error {
 // OpenShared 打开并校验库级共享 WAL。checkpoints 必须包含全部已登记表（含无检查点的冷表）。
 // 新建空目录在首次写入前不会提前创建段文件。
 func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay func(Record) error) (*Shared, error) {
+	return OpenSharedLimited(dir, maxSize, checkpoints, nil, replay)
+}
+
+// OpenSharedLimited streams CRC verification above a table's payload limit.
+// The callback gets a section of the immutable log instead of a full copy.
+func OpenSharedLimited(dir string, maxSize int64, checkpoints map[uint32]uint64, limits map[uint32]int64, replay func(Record) error) (*Shared, error) {
 	if maxSize <= 0 {
 		maxSize = DefaultSegmentBytes
 	}
@@ -116,7 +122,7 @@ func OpenShared(dir string, maxSize int64, checkpoints map[uint32]uint64, replay
 	if err != nil {
 		return nil, err
 	}
-	j := &Shared{log: &segmentLog{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
+	j := &Shared{replayLimits: limits, log: &segmentLog{dir: dir, maxSize: maxSize, nextSeq: first}, headSlot: slot, checkpoints: make(map[uint32]uint64), latest: make(map[uint32]uint64)}
 	for t, seq := range checkpoints {
 		j.checkpoints[t], j.latest[t] = seq, seq
 	}
@@ -253,15 +259,36 @@ func (j *Shared) scanSegment(f *os.File, size int64, scratch *[]byte, replay fun
 		if length > math.MaxInt {
 			return 0, disk.ErrCorrupt
 		}
-		payload := slices.Grow((*scratch)[:0], int(length))[:int(length)]
-		*scratch = payload
-		if _, err := io.ReadFull(r, payload); err != nil {
-			return 0, err
+		rec := Record{LSN: le.Uint64(head[9:]), TableID: le.Uint32(head[17:]), Schema: le.Uint32(head[21:])}
+		crc := disk.CRC32C(head[8:])
+		if limit := j.replayLimits[rec.TableID]; limit > 0 && length > limit {
+			*scratch = nil // release the normal payload buffer before bounded fallback
+			rec.Large = io.NewSectionReader(f, s.size+sharedFrameHeader, length)
+			for left := length; left > 0; {
+				n := int(min(left, int64(r.Size())))
+				piece, err := r.Peek(n)
+				if err != nil {
+					return 0, err
+				}
+				crc = disk.ExtendCRC32C(crc, piece)
+				_, _ = r.Discard(n)
+				left -= int64(n)
+			}
+		} else {
+			if limit == 0 {
+				*scratch = slices.Grow((*scratch)[:0], int(length))
+			} else if length > int64(cap(*scratch)) {
+				*scratch = make([]byte, int(length))
+			}
+			rec.Payload = (*scratch)[:int(length)]
+			if _, err := io.ReadFull(r, rec.Payload); err != nil {
+				return 0, err
+			}
+			crc = disk.ExtendCRC32C(crc, rec.Payload)
 		}
-		if disk.ExtendCRC32C(disk.CRC32C(head[8:]), payload) != le.Uint32(head[4:]) {
+		if crc != le.Uint32(head[4:]) {
 			return 0, disk.ErrCorrupt
 		}
-		rec := Record{LSN: le.Uint64(head[9:]), TableID: le.Uint32(head[17:]), Schema: le.Uint32(head[21:]), Payload: payload}
 		if rec.LSN != j.log.nextSeq || rec.LSN == math.MaxUint64 {
 			return 0, ErrWALSequence
 		}
@@ -294,7 +321,7 @@ func (j *Shared) Replay(visit func(Record) error) error {
 	if len(j.segments) == 0 {
 		return nil
 	}
-	scan := Shared{log: &segmentLog{nextSeq: j.segments[0].first}, checkpoints: j.checkpoints, latest: make(map[uint32]uint64)}
+	scan := Shared{replayLimits: j.replayLimits, log: &segmentLog{nextSeq: j.segments[0].first}, checkpoints: j.checkpoints, latest: make(map[uint32]uint64)}
 	var scratch []byte
 	for _, seg := range j.segments {
 		path := filepath.Join(j.log.dir, SegmentName(seg.first))

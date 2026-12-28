@@ -205,13 +205,13 @@ func (c *seriesCatalog) create(tag string) *series {
 		sh.Unlock()
 		return s
 	}
-	s := newSeries(c.nextID.Add(1)-1, tag)
-	sh.m[tag] = s
-	sh.Unlock()
-
+	// Publish an ID only after its record is part of the contiguous pending prefix.
 	c.mu.Lock()
+	s := newSeries(c.nextID.Add(1)-1, tag)
 	c.pending = encodeSeriesRecord(c.pending, s.ID, tag)
 	c.mu.Unlock()
+	sh.m[tag] = s
+	sh.Unlock()
 
 	t := c.cache.Load()
 	t.slot[h&t.mask].CompareAndSwap(nil, s)
@@ -239,10 +239,20 @@ func (c *seriesCatalog) rebuildCache() {
 	c.cache.Store(next)
 }
 
-// flushPending 把暂存的新序列记录写入操作系统缓存（须在 MANIFEST 检查点前完成）。
-func (c *seriesCatalog) flushPending() error {
+// persist snapshots the durable catalog prefix for both flush and large declarations.
+func (c *seriesCatalog) persist() (uint32, uint64, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if err := c.flushPendingLocked(); err != nil {
+		return 0, 0, err
+	}
+	if err := c.syncLocked(); err != nil {
+		return 0, 0, err
+	}
+	return c.nextID.Load(), c.fileBytes, nil
+}
+
+func (c *seriesCatalog) flushPendingLocked() error {
 	if len(c.pending) == 0 {
 		return nil
 	}
@@ -256,6 +266,10 @@ func (c *seriesCatalog) flushPending() error {
 func (c *seriesCatalog) sync() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.syncLocked()
+}
+
+func (c *seriesCatalog) syncLocked() error {
 	if !c.dirty {
 		return nil
 	}

@@ -23,6 +23,35 @@ func budgetTestOptions() Options {
 	return Options{WriteBufferBytes: budgetTestBytes, IngestBlock: budgetTestRows, FlushInterval: -1, Sync: Synced}
 }
 
+// 按准入公式留出一批的空间，再留半批已结算槽位，使下一批必须等待。
+func pressureTestOptions() Options {
+	opts := budgetTestOptions()
+	opts.WriteBufferBytes = pressureLimit(0)
+	return opts
+}
+
+// held 为允许同时保留的完整内存表数。用真实的首点结算，比固定预算更能适应槽位变化。
+func pressureLimit(held int64) int64 {
+	for limit := int64(64 << 10); limit <= budgetTestBytes; limit += 4096 {
+		b, _ := newWriteBufferBudget(limit)
+		if b.maxBatchRows < budgetTestRows {
+			continue
+		}
+		m := memtable.New(b.slotLimit)
+		m.BeginBlock()
+		for i := range budgetTestRows {
+			m.Append(&memtable.Series{ID: uint32(i)}, memtable.Row{}, false)
+		}
+		m.Publish()
+		charge := m.Settle()
+		need := b.workspace + b.estimateBlockNeed(budgetTestRows, budgetTestRows, true, false)
+		if limit >= need+held*charge+charge/2 && limit < need+(held+1)*charge {
+			return limit
+		}
+	}
+	panic("cannot construct backpressure fixture")
+}
+
 func budgetTestBatch(first, n int) []Point {
 	p := make([]Point, n)
 	for i := range p {
@@ -101,15 +130,20 @@ func TestWriteBufferBudgetSettlesInlineRowsWithTheirSlots(t *testing.T) {
 	if first < slots || first > slots+tags*64 {
 		t.Fatalf("first rows: settled %d B for %d B of allocated slots", first, slots)
 	}
-	for round := 1; round < 4; round++ {
+	publish(1)
+	second := m.Reserved()
+	if second-first < tags*memtable.SmallBytes {
+		t.Fatalf("small row blocks charged %d", second-first)
+	}
+	for round := 2; round < 4; round++ {
 		publish(round)
 	}
-	if db.write.active != m || m.Reserved() != first {
-		t.Fatalf("inline rows charged again: first=%d four=%d", first, m.Reserved())
+	if db.write.active != m || m.Reserved() != second {
+		t.Fatalf("small rows charged again: second=%d four=%d", second, m.Reserved())
 	}
 	publish(4)
 	minPromoted := int64(tags) * 8 * int64(unsafe.Sizeof(row{}))
-	if delta := m.Reserved() - first; delta < minPromoted {
+	if delta := m.Reserved() - second; delta < minPromoted {
 		t.Fatalf("row array promotion retained at least %d B, charged %d B", minPromoted, delta)
 	}
 	budgetTestUsage(t, db)
@@ -119,7 +153,7 @@ func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
 	db := budgetTestDB(t, budgetTestOptions())
 	var held [][]row
 	var backingBytes int64
-	for begin, end := 0, memtable.InlineRows+1; end <= 129; end = 2*(end-1) + 1 {
+	for begin, end := 0, memtable.SmallRows+1; end <= 129; end = 2*(end-1) + 1 {
 		for i := begin; i < end; i++ {
 			if err := db.Write("tag", int64(i), float64(i)); err != nil {
 				t.Fatal(err)
@@ -151,7 +185,7 @@ func TestWriteBufferBudgetAccountsForEarlierRowArrays(t *testing.T) {
 }
 
 func TestWriteBufferBudgetDrainsOnSlowCommit(t *testing.T) {
-	db := budgetTestDB(t, budgetTestOptions())
+	db := budgetTestDB(t, pressureTestOptions())
 	started, allow := make(chan struct{}), make(chan struct{})
 	var startOnce, allowOnce sync.Once
 	unblock := func() { allowOnce.Do(func() { close(allow) }) }
@@ -193,7 +227,7 @@ func TestWriteBufferBudgetDrainsOnSlowCommit(t *testing.T) {
 }
 
 func TestWriteBufferBudgetWaitsForLastSnapshot(t *testing.T) {
-	db := budgetTestDB(t, budgetTestOptions())
+	db := budgetTestDB(t, pressureTestOptions())
 	if err := db.WriteBatch(budgetTestBatch(0, budgetTestRows)); err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +266,7 @@ func TestWriteBufferBudgetWaitsForLastSnapshot(t *testing.T) {
 
 func TestWriteBufferBudgetLetsInFlightCommitReleaseCredit(t *testing.T) {
 	opts := budgetTestOptions()
-	opts.WriteBufferBytes = 640 << 10
+	opts.WriteBufferBytes = pressureLimit(1)
 	db := budgetTestDB(t, opts)
 	entered, proceed := make(chan struct{}), make(chan struct{})
 	var once, allow sync.Once
@@ -325,7 +359,7 @@ func TestWriteBufferBudgetWakesOnCloseOrCommitFailure(t *testing.T) {
 	diskErr := errors.New("injected commit I/O failure")
 	for _, closeTable := range []bool{false, true} {
 		t.Run(fmt.Sprint("close=", closeTable), func(t *testing.T) {
-			db := budgetTestDB(t, budgetTestOptions())
+			db := budgetTestDB(t, pressureTestOptions())
 			allow := make(chan struct{})
 			var once sync.Once
 			release := func() { once.Do(func() { close(allow) }) }

@@ -41,6 +41,7 @@ type snapshot struct {
 // installSnapshot 为新快照取得所有包含资源的引用后发布为当前视图（仅在打开恢复阶段或持有 view.mu 时调用）。
 func (tbl *Table) installSnapshot(next *snapshot) {
 	next.refs.Store(1)
+	tbl.trackView(next, 1)
 	if tbl.write.budget != nil {
 		if next.active != nil {
 			next.active.Retain()
@@ -83,6 +84,7 @@ func (tbl *Table) release(s *snapshot) {
 	if s.refs.Add(-1) != 0 {
 		return
 	}
+	tbl.trackView(s, -1)
 	for _, p := range s.parts {
 		p.release()
 	}

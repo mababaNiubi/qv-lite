@@ -514,6 +514,14 @@ func assertRoundTrip(t *testing.T, c Column, o Options) []byte {
 		if err := DecodeDenseWords(data, c.Kind, words); err != nil || !slices.Equal(words, c.Words) {
 			t.Fatalf("decode into reused words kind=%d rows=%d: %v", c.Kind, c.Rows(), err)
 		}
+		// Reuse every dense fixture, including hand-selected tick layouts.
+		lo, hi := len(words)/3, len(words)-len(words)/4
+		for i := lo; i < hi; i++ {
+			words[i] = ^c.Words[i]
+		}
+		if err := DecodeDenseWindow(data, c.Kind, words, lo, hi); err != nil || !slices.Equal(words[lo:hi], c.Words[lo:hi]) {
+			t.Fatalf("window kind=%d rows=%d: %v", c.Kind, c.Rows(), err)
+		}
 	}
 	return data
 }

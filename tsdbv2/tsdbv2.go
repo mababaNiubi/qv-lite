@@ -129,6 +129,8 @@ var (
 type (
 	Options          = engine.Options          // 表配置和实例级默认配置。
 	SyncLevel        = engine.SyncLevel        // WAL 同步配置。
+	MemtableStats    = engine.MemtableStats    // 内存表生命周期容量统计
+	SealStats        = engine.SealStats        // 封表原因与容量统计
 	Stats            = engine.Stats            // 刷出、合并和归档统计。
 	WriteBufferStats = engine.WriteBufferStats // 定长表的写入额度统计。
 	CommitStep       = engine.CommitStep       // 用于故障注入的提交阶段。
@@ -148,19 +150,19 @@ const (
 )
 
 var (
-	ErrCatalogExists      = engine.ErrCatalogExists
-	ErrCatalogName        = engine.ErrCatalogName
-	ErrCatalogNotFound    = engine.ErrCatalogNotFound
-	ErrClosed             = engine.ErrClosed
-	ErrExpired            = engine.ErrExpired
-	ErrFieldDefinition    = engine.ErrFieldDefinition
-	ErrIntegerRange       = engine.ErrIntegerRange
-	ErrInvalidCondition   = engine.ErrInvalidCondition
-	ErrInvalidSeriesRef   = engine.ErrInvalidSeriesRef
-	ErrInvalidWindowSize  = engine.ErrInvalidWindowSize
-	ErrNegativeTime       = engine.ErrNegativeTime
-	ErrPartitionInterval  = engine.ErrPartitionInterval
-	ErrPreparedNotFloat   = engine.ErrPreparedNotFloat
+	ErrCatalogExists          = engine.ErrCatalogExists
+	ErrCatalogName            = engine.ErrCatalogName
+	ErrCatalogNotFound        = engine.ErrCatalogNotFound
+	ErrClosed                 = engine.ErrClosed
+	ErrExpired                = engine.ErrExpired
+	ErrFieldDefinition        = engine.ErrFieldDefinition
+	ErrIntegerRange           = engine.ErrIntegerRange
+	ErrInvalidCondition       = engine.ErrInvalidCondition
+	ErrInvalidSeriesRef       = engine.ErrInvalidSeriesRef
+	ErrInvalidWindowSize      = engine.ErrInvalidWindowSize
+	ErrNegativeTime           = engine.ErrNegativeTime
+	ErrPartitionInterval      = engine.ErrPartitionInterval
+	ErrPreparedNotFloat       = engine.ErrPreparedNotFloat
 	ErrQueryLimitExceeded     = engine.ErrQueryLimitExceeded
 	ErrStructureTooLong       = engine.ErrStructureTooLong
 	ErrTableInUse             = engine.ErrTableInUse

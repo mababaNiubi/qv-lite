@@ -116,6 +116,9 @@ func emitCursorRun(out *mergeOutput, c *partCursor, sid uint32, cutoff int64) er
 			}
 			out.have, out.sid, out.last = true, sid, ts[len(ts)-1]
 			out.w.addRawValues(sid, ts, rawVals)
+			if out.w.err != nil {
+				return out.w.err
+			}
 			return c.advance(len(ts))
 		}
 		first, _ := slices.BinarySearch(ts, cutoff)
@@ -344,7 +347,7 @@ func (o *mergeOutput) flush() error {
 	if o.isTicks {
 		err = o.w.g.AddFrameTicks(o.sid, o.TS, o.val)
 	} else {
-		err = o.w.g.AddWords(o.sid, o.TS, o.val)
+		err = o.w.g.AddStoredWords(o.sid, o.TS, o.val)
 	}
 	o.TS, o.val = o.TS[:0], o.val[:0]
 	o.isTicks = false

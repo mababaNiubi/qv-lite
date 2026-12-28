@@ -3,6 +3,7 @@ package engine
 import (
 	"cmp"
 	"encoding/binary"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -129,10 +130,15 @@ func (r *manRecord) decode(src []byte) error {
 	return nil
 }
 
+type manifestFile interface {
+	io.WriteCloser
+	Sync() error
+}
+
 // manifest 维护表的追加式提交账本。
 type manifest struct {
 	path         string
-	f            *os.File
+	f            manifestFile
 	records      int
 	live         map[partRef]uint64 // partRef -> 逻辑顺序号 Seq
 	mu           sync.Mutex

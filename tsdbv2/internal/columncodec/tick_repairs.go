@@ -164,6 +164,10 @@ func readRepairScale(r *reader, descriptor byte) float64 {
 }
 
 func readTickRepairs(r *reader, dst []uint64) {
+	readRepairWindow(r, dst, 0, len(dst))
+}
+
+func readRepairWindow(r *reader, dst []uint64, lo, hi int) {
 	descriptor := r.byte()
 	scale := readRepairScale(r, descriptor)
 	if r.bad || len(dst) < 8 {
@@ -179,11 +183,11 @@ func readTickRepairs(r *reader, dst []uint64) {
 		return
 	}
 	if layout == dictionaryTickRepairs {
-		readRepairIDs(r, dst, scale)
+		readRepairIDs(r, dst, scale, lo, hi)
 		return
 	}
-	for i, tick := range dst {
-		dst[i] = math.Float64bits(float64(int64(tick)) / scale)
+	for i := lo; i < hi; i++ {
+		dst[i] = math.Float64bits(float64(int64(dst[i])) / scale)
 	}
 	switch layout {
 	case sparseTickRepairs:
@@ -217,7 +221,7 @@ func readRepairBitmap(r *reader, dst []uint64) {
 	}
 }
 
-func readRepairIDs(r *reader, dst []uint64, scale float64) {
+func readRepairIDs(r *reader, dst []uint64, scale float64, lo, hi int) {
 	count := int(r.byte())
 	if r.bad || count == 0 || count > len(dst) {
 		r.bad = true
@@ -236,7 +240,20 @@ func readRepairIDs(r *reader, dst []uint64, scale float64) {
 	if r.bad {
 		return
 	}
-	for i, tick := range dst {
+	for _, id := range ids[:lo] {
+		if int(id) > count {
+			r.bad = true
+			return
+		}
+	}
+	for _, id := range ids[hi:] {
+		if int(id) > count {
+			r.bad = true
+			return
+		}
+	}
+	for i := lo; i < hi; i++ {
+		tick := dst[i]
 		if id := int(ids[i]); id > count {
 			r.bad = true
 			return

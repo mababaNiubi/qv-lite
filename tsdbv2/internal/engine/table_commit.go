@@ -46,10 +46,8 @@ func (tbl *Table) commitMemtable(m *tableBuffer, retireWAL bool) ([]uint64, erro
 		return nil, err
 	}
 	// 步骤 1：先刷写并同步 SERIES，确保数据区引用的每个 sid 在未来删掉 WAL 后仍能找回名称。
-	if err := tbl.series.flushPending(); err != nil {
-		return nil, err
-	}
-	if err := tbl.series.sync(); err != nil {
+	_, seriesBytes, err := tbl.series.persist()
+	if err != nil {
 		return nil, err
 	}
 	// 步骤 2–3：编码各分区 QVP2 镜像并追加进归档文件。
@@ -67,11 +65,18 @@ func (tbl *Table) commitMemtable(m *tableBuffer, retireWAL bool) ([]uint64, erro
 		}
 	}
 	// 步骤 4–5：在 mergeMu 下提交 MANIFEST 并切换查询快照，随后解绑旧内存表写缓存指针。
-	published, err := tbl.publishFlush(m, parts)
+	published, err := tbl.publishFlush(m, parts, seriesBytes)
 	if err != nil {
 		return nil, err
 	}
+	// Only published generations count. Later checkpoint failure cannot undo publication.
+	var written int64
+	for _, p := range parts {
+		written += p.size + archiveHeaderSize
+	}
+	tbl.addStat(func(s *Stats) { s.Commits++; s.PartsWritten += len(parts); s.PartBytes += written })
 	m.Detach()
+	tbl.finishSealed(m)
 	if err := tbl.hook(StepSnapshotSwapped); err != nil {
 		return nil, err
 	}
@@ -100,11 +105,11 @@ func (tbl *Table) commitMemtable(m *tableBuffer, retireWAL bool) ([]uint64, erro
 
 // publishFlush 在 mergeMu 下重新读取最新 expireBefore（编码期间并发 Expire 可能已推进过期线）。
 // 完全落在过期线之前的 part 直接退休；横跨截止线的 part 靠查询过滤，待后续合并清除过期行。
-func (tbl *Table) publishFlush(m *tableBuffer, parts []*part) ([]*part, error) {
+func (tbl *Table) publishFlush(m *tableBuffer, parts []*part, seriesBytes uint64) ([]*part, error) {
 	tbl.mergeMu.Lock()
 	defer tbl.mergeMu.Unlock()
 	cutoff := tbl.view.current.Load().expireBefore
-	rec := &manRecord{watermark: m.maxSeq, seriesBytes: tbl.series.fileBytes}
+	rec := &manRecord{watermark: m.maxSeq, seriesBytes: seriesBytes}
 	kept := make([]*part, 0, len(parts))
 	var seq uint64
 	for _, p := range parts {

@@ -13,7 +13,7 @@ import (
 //
 // 查询固定执行步骤：
 //  1. 拿 filesMu.RLock() 保活底层句柄，检查 flush.closing（errClosed）确认表未关闭。
-//  2. 调 waitIngest() 等此前接收的批次全部写完 WAL 并 Publish（保证读己所写）。
+//  2. 调 waitPublication() 等此前接收的批次全部写完 WAL 并 Publish（保证读己所写）。
 //  3. 查 seriesCatalog 获取 sid，acquire 读快照引用（之后全程无锁，不碰 write.mu/flush.mu）。
 //  4. 按“新 → 旧”收集来源：active 内存表 → sealed 内存表 → 分区与时间范围相交的磁盘 part。
 //  5. 0 个来源返回 nil；1 个来源直接零拷贝返回；多个来源交由 query_merge.go 的最小堆按段归并（等时间戳取较新来源）。
@@ -88,7 +88,7 @@ func (p rangeProjection[S]) query(tbl *Table, tag string, start, end int64) ([]S
 		return nil, err
 	}
 	// 准入阶段已分配 sid；这里必须等写线程把此前已接收批次写进 WAL 并 Publish，才能保证读己所写。
-	if err := tbl.waitIngest(); err != nil {
+	if err := tbl.waitPublication(); err != nil {
 		return nil, err
 	}
 	s := tbl.series.resolve(tag)

@@ -40,6 +40,10 @@ func openPartStore(dir string, opts Options) (*partStore, error) {
 	s.archives = archive.New(filepath.Join(dir, "data"), qvp.HeaderSize+qvp.FooterSize, 0)
 	s.cache = newFrameCache(opts.FrameCacheBytes)
 	s.valueOptions = columncodec.Options{Strategy: columncodec.FrameTicks, Decimal: opts.FloatPrecision > 0, Places: uint8(opts.FloatPrecision)}
+	// NewGroup clears float options for all other physical types.
+	if opts.CompactFloats && !s.valueOptions.Decimal {
+		s.valueOptions.Strategy = columncodec.RepairFrameTicks
+	}
 	s.encoders.New = func() any { return newFrameEncoder(zstd.SpeedDefault) }
 	s.fastEncoders.New = func() any { return newFrameEncoder(zstd.SpeedFastest) }
 	return s, nil

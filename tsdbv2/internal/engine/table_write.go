@@ -16,7 +16,7 @@ import (
 //
 // 核心对象与不变量：
 //   - tableWrite 持有活动内存表及单表唯一复用的 WAL 构帧工作区（启动恢复阶段独占；运行期由 write.mu 串行化）。
-//   - 返回 nil 只表示已进入接入队列，不表示已写 WAL 或对查询可见；查询/Flush/Sync 会先 waitIngest()。
+//   - 返回 nil 只表示已进入接入队列，不表示已写 WAL 或对查询可见；查询等待发布，Flush/Sync 会先 waitIngest()。
 //   - 必须先写共享 WAL 成功再调 Publish()，确保 WAL 追加失败的批次永远不会对读者可见。
 //   - 浮点精度舍入放在写线程而不是调用线程，避免调用方额外分配切片；WAL 浮点子帧的 scale 字段上限为 7，
 //     精度 8–19 会先按表精度舍入，再强制落 raw 区原样保存 IEEE 754 位，保证重放逐位一致。
@@ -102,6 +102,24 @@ func (tbl *Table) ingestBlock(blk *ingestBlock) error {
 	tbl.write.mu.Lock()
 	defer tbl.write.mu.Unlock()
 	m := tbl.write.active
+	// 只在临近扩容的数组集中翻倍可能跨过软目标时检查本块。新槽、
+	// 突发增长和块内再次扩容仍走发布后检查，绝不拆分接入块。
+	if hint := m.GrowthHint(); hint > 0 {
+		gap := tbl.opts.MemtableBytes - tbl.activeCapacity.Load()
+		if hint >= gap {
+			for i := range blk.pts {
+				gap -= m.CountGrowth(&blk.pts[i].s.Series)
+				if gap <= 0 {
+					tbl.sealLocked(sealSize)
+					if err := tbl.err(); err != nil {
+						return err
+					}
+					m = tbl.write.active
+					break
+				}
+			}
+		}
+	}
 	m.BeginBlock()
 	profile := tbl.ingest.profile
 	var cycleStart uint64
@@ -143,8 +161,9 @@ func (tbl *Table) ingestBlock(blk *ingestBlock) error {
 		return err
 	}
 	// 第 3 步：活动内存表达到封表阈值时立即封存，交给后台刷盘线程。
-	if m.Bytes >= tbl.opts.MemtableBytes {
-		tbl.sealLocked()
+	// 复用本块发布时计算的结构容量。write.mu 保证活动代未发生切换。
+	if m.sealCharge(tbl.activeCapacity.Load()) >= tbl.opts.MemtableBytes {
+		tbl.sealLocked(sealSize)
 	}
 	return tbl.err()
 }
@@ -184,6 +203,7 @@ func (tbl *Table) appendWALAndPublish(m *tableBuffer) error {
 	}
 	if len(m.Touched()) > 0 {
 		m.Publish()
+		tbl.activeCapacity.Store(m.CapacityBytes())
 	}
 	tbl.write.walBuf = tbl.write.walBuf[:0]
 	return nil

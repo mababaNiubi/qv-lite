@@ -1,6 +1,9 @@
 package memtable
 
-import "slices"
+import (
+	"math/bits"
+	"slices"
+)
 
 const indexPageSlots = 8
 
@@ -9,23 +12,25 @@ type seriesPage struct {
 	slots  *[indexPageSlots]*Buffer
 }
 
-// memSeries 是一张内存表的序列索引。首段连续 ID 按切片访问，其余按 ID 分页。
+// memSeries 是一张内存表的序列索引。首段连续 ID 按块定位，其余按 ID 分页。
 // 只有一个成员的页直接引用该缓冲区，第二个成员到达时才分配八个指针槽。
 type memSeries struct {
-	lastID       uint32
-	unorderedIDs bool
-	base         uint32
-	dense        []*Buffer
-	pages        map[uint32]seriesPage
-	pagedSeries  int
-	pageBytes    int64
-	chunks       [][]seriesSlot // 按首次登记序列的顺序分配
-	spare        []seriesSlot
+	lastID                          uint32
+	unorderedIDs                    bool
+	base                            uint32
+	dense                           int
+	fullStart, fullIndex, chunkSize int
+	pages                           map[uint32]seriesPage
+	pagedSeries                     int
+	pageBytes                       int64
+	chunks                          [][]Buffer // 按首次登记序列的顺序分配
+	spare                           []Buffer
+	seeds                           [][1]Row
 }
 
 func (x *memSeries) get(id uint32) *Buffer {
-	if offset := uint64(id) - uint64(x.base); offset < uint64(len(x.dense)) {
-		return x.dense[offset]
+	if offset := uint64(id) - uint64(x.base); offset < uint64(x.dense) {
+		return x.at(int(offset))
 	}
 	if x.pages == nil {
 		return nil
@@ -34,34 +39,42 @@ func (x *memSeries) get(id uint32) *Buffer {
 	if p.slots != nil {
 		return p.slots[id%indexPageSlots]
 	}
-	if p.single != nil && p.single.id == id {
+	if p.single != nil && p.single.s.ID == id {
 		return p.single
 	}
 	return nil
 }
 
-// add 登记已分配的槽。同一序列后续写入会沿用这个槽。
+// at 仅定位从首槽开始连续登记的 ID。分块先按 1、2、4 增长，
+// 再按固定大小增长。预算限制下固定大小可以不是二次幂。
+func (x *memSeries) at(i int) *Buffer {
+	if i < x.fullStart {
+		k := bits.Len(uint(i+1)) - 1
+		return &x.chunks[k][i+1-(1<<k)]
+	}
+	i -= x.fullStart
+	return &x.chunks[x.fullIndex+i/x.chunkSize][i%x.chunkSize]
+}
+
+// 首次出现缺口后固定前缀，随后即使补齐也使用分页路径。
 func (x *memSeries) add(b *Buffer) {
+	id := b.s.ID
 	if !x.unorderedIDs {
-		x.unorderedIDs = b.id < x.lastID
-		x.lastID = b.id
+		x.unorderedIDs = id < x.lastID
+		x.lastID = id
 	}
-	if len(x.dense) == 0 {
-		x.base = b.id
+	if x.dense == 0 {
+		x.base = id
 	}
-	if uint64(b.id) == uint64(x.base)+uint64(len(x.dense)) {
-		if b.m.writeChunkSlots > 0 {
-			x.dense = appendBudgeted(x.dense, b)
-		} else {
-			x.dense = append(x.dense, b)
-		}
+	if x.pagedSeries == 0 && uint64(id) == uint64(x.base)+uint64(x.dense) {
+		x.dense++
 		return
 	}
 	x.pagedSeries++
-	key := b.id / indexPageSlots
+	key := id / indexPageSlots
 	p := x.pages[key]
 	if p.slots != nil {
-		p.slots[b.id%indexPageSlots] = b
+		p.slots[id%indexPageSlots] = b
 		return
 	}
 	if p.single == nil {
@@ -73,51 +86,55 @@ func (x *memSeries) add(b *Buffer) {
 		return
 	}
 	slots := new([indexPageSlots]*Buffer)
-	slots[p.single.id%indexPageSlots] = p.single
-	slots[b.id%indexPageSlots] = b
+	slots[p.single.s.ID%indexPageSlots] = p.single
+	slots[id%indexPageSlots] = b
 	x.pages[key] = seriesPage{slots: slots}
 	x.pageBytes += indexPageBytes
 }
 
-// sorted 为刷出按 ID 输出槽位。升序登记时沿原分配顺序遍历；否则只排序页号，
-// 页内按下标遍历。连续首段的 ID 都已在切片中，可整体插入结果。
-func (x *memSeries) sorted() []*Buffer {
-	if x.pagedSeries == 0 {
-		return x.dense
-	}
-	out := make([]*Buffer, 0, len(x.dense)+x.pagedSeries)
+// sorted 对封存表按 SID 流式输出，只需为乱序页号分配临时空间。
+// 分页成员不可能出现在连续前缀内部，首次越过前缀时将它整体输出。
+func (x *memSeries) sorted(yield func(*Buffer) bool) {
 	if !x.unorderedIDs {
-		for b := range x.buffers {
-			out = append(out, b)
-		}
-		return out
+		x.buffers(yield)
+		return
 	}
 	keys := make([]uint32, 0, len(x.pages))
 	for key := range x.pages {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
-	dense := x.dense
-	appendBuffer := func(b *Buffer) {
-		if len(dense) != 0 && b.id > x.base {
-			out = append(out, dense...)
-			dense = nil
+	dense := 0
+	emitDense := func() bool {
+		for dense < x.dense {
+			if !yield(x.at(dense)) {
+				return false
+			}
+			dense++
 		}
-		out = append(out, b)
+		return true
+	}
+	emit := func(b *Buffer) bool {
+		if b.s.ID > x.base && dense < x.dense && !emitDense() {
+			return false
+		}
+		return yield(b)
 	}
 	for _, key := range keys {
 		p := x.pages[key]
 		if p.slots == nil {
-			appendBuffer(p.single)
+			if !emit(p.single) {
+				return
+			}
 			continue
 		}
 		for _, b := range p.slots {
-			if b != nil {
-				appendBuffer(b)
+			if b != nil && !emit(b) {
+				return
 			}
 		}
 	}
-	return append(out, dense...)
+	emitDense()
 }
 
 // buffers 按分配顺序访问已初始化的槽，供升序刷出及解除写缓存的引用使用。
@@ -127,30 +144,34 @@ func (x *memSeries) buffers(yield func(*Buffer) bool) {
 			slots = slots[:len(slots)-len(x.spare)]
 		}
 		for j := range slots {
-			if !yield(&slots[j].buf) {
+			if !yield(&slots[j]) {
 				return
 			}
 		}
 	}
 }
 
-// seriesSlot 一起存放序列状态和头四行，短序列无需另分配行数组。
+// 槽和首行同步分块，首行独立分配以免 GC 扫描行数据。
 // 槽位按块分配，地址在内存表生存期间保持稳定，长序列扩容时也一样。
-type seriesSlot struct {
-	buf  Buffer
-	seed [InlineRows]Row
-}
 
-const InlineRows = 4
+// 第二行开始使用成块分配的连续小数组，第五行按原增长策略扩容。
+const SmallRows = 4
 const ChunkSlots = 128
 
 func (x *memSeries) alloc(m *Table, s *Series) *Buffer {
 	if len(x.spare) == 0 {
-		n := min(len(x.dense)+x.pagedSeries+1, ChunkSlots)
-		if m.writeChunkSlots > 0 {
-			n = min(n, m.writeChunkSlots)
+		if x.chunkSize == 0 {
+			x.chunkSize = ChunkSlots
+			if m.writeChunkSlots > 0 {
+				x.chunkSize = min(x.chunkSize, m.writeChunkSlots)
+			}
+			x.fullIndex = bits.Len(uint(x.chunkSize - 1))
+			x.fullStart = (1 << x.fullIndex) - 1
 		}
-		x.spare = make([]seriesSlot, n)
+		n := min(x.dense+x.pagedSeries+1, x.chunkSize)
+		x.spare = make([]Buffer, n)
+		x.seeds = make([][1]Row, n)
+		m.slotCapacity += int64(n) * SlotBytes
 		if m.writeChunkSlots > 0 {
 			m.writeAlloc += int64(n) * SlotBytes
 			x.chunks = appendBudgeted(x.chunks, x.spare)
@@ -160,6 +181,31 @@ func (x *memSeries) alloc(m *Table, s *Series) *Buffer {
 	}
 	slot := &x.spare[0]
 	x.spare = x.spare[1:]
-	slot.buf = Buffer{id: s.ID, s: s, m: m, wrows: slot.seed[:0]}
-	return &slot.buf
+	*slot = Buffer{s: s, first: &x.seeds[0]}
+	x.seeds = x.seeds[1:]
+	return slot
+}
+
+// promote 为多点序列一次分配一组小数组。三下标限制每条线的容量，防止串写。
+// 旧块由其中仍在用的小数组持有，预算保守地计到表释放。
+func (m *Table) promote(first Row) *multiRows {
+	if len(m.spareRows) == 0 {
+		n := min(m.promoted+1, ChunkSlots)
+		if m.writeChunkSlots > 0 {
+			n = min(n, m.writeChunkSlots)
+			m.writeAlloc += int64(n) * SmallBytes
+		}
+		m.spareMulti = make([]multiRows, n)
+		m.spareRows = make([]Row, n*SmallRows)
+		m.smallCapacity += int64(n) * SmallBytes
+	}
+	rows := m.spareRows[:1:SmallRows]
+	m.spareRows = m.spareRows[SmallRows:]
+	m.promoted++
+	rows[0] = first
+	b := &m.spareMulti[0]
+	m.spareMulti = m.spareMulti[1:]
+	b.m = m
+	b.wrows = rows
+	return b
 }

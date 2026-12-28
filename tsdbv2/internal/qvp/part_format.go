@@ -13,9 +13,9 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp/archive"
 )
 
-// QVP2 数据区正文布局（v8 统一头尾，所有偏移均从正文开头算起，小端，CRC32C）：
+// QVP2 数据区正文布局（v8 和 v9 统一头尾，所有偏移均从正文开头算起，小端，CRC32C）：
 //
-//	文件头 80B：magic("QVP2") | version(8) | codec | kind | reserved | partition(8B) | id(8B)
+//	文件头 80B：magic("QVP2") | version(8/9) | codec | kind | flags(bit0: flush) | partition(8B) | id(8B)
 //	            | rows(8B) | sidLo(4B) | sidHi(4B) | minTs(8B) | maxTs(8B)
 //	            | dirOff(8B) | dirLen(4B) | frames(4B) | dirRawLen(4B, 0=未压缩) | crc(4B)
 //	数据帧序列：[rawLen u32 | compLen u32 | rawCRC u32 | codec u8 | payload]...
@@ -25,7 +25,8 @@ const (
 	FrameLimit      = 4 * FrameTarget
 	MaxTextBytes    = FrameTarget
 	Magic           = "QVP2"
-	Version         = 8 // 所有表共用同一个区头，由 kind 选择值列解码器。
+	LegacyVersion   = 8
+	Version         = 9 // 所有表共用同一个区头，由 kind 选择值列解码器。
 	HeaderSize      = 80
 	FrameHeaderSize = 13
 	FooterSize      = 32
@@ -41,6 +42,8 @@ const (
 var ErrUnsupportedPartVersion = errors.New("tsdbv2: unsupported part version")
 
 type Layout struct {
+	Flush          bool
+	ShortGroups    bool
 	SchemaRevision uint32
 	Kind           columncodec.Kind
 	Rows           uint64
@@ -54,7 +57,13 @@ type Layout struct {
 func (l Layout) Header(ref archive.Ref, codec byte, d *Directory) []byte {
 	h := make([]byte, HeaderSize)
 	copy(h, Magic)
-	h[4], h[5], h[6] = Version, codec, byte(l.Kind)
+	h[4], h[5], h[6] = LegacyVersion, codec, byte(l.Kind)
+	if l.Flush {
+		h[7] = 1
+	}
+	if l.ShortGroups {
+		h[4] = Version
+	}
 	le := binary.LittleEndian
 	le.PutUint64(h[8:], ref.Partition)
 	le.PutUint64(h[16:], ref.ID)
@@ -98,10 +107,13 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 		return Layout{}, disk.ErrCorrupt
 	}
 	// magic、version 与头校验构成公共 QVP2 封套；确认头部完整后才信任版本号。
-	if h[4] != Version {
+	if h[4] != Version && h[4] != LegacyVersion {
 		return Layout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
 	kind := columncodec.Kind(h[6])
+	if h[4] == Version && VariablePayload(kind) {
+		return Layout{}, disk.ErrCorrupt
+	}
 	switch kind {
 	case columncodec.Float64, columncodec.Int64, columncodec.Bool, columncodec.String, Dynamic, Structure:
 	default:
@@ -132,6 +144,19 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 	if (kind == Dynamic || kind == Structure) != (revision != 0) {
 		return Layout{}, disk.ErrCorrupt
 	}
-	return Layout{Kind: kind, SchemaRevision: revision, Rows: le.Uint64(h[24:]), Frames: le.Uint32(h[68:]),
+	return Layout{Flush: h[7]&1 != 0, ShortGroups: h[4] == Version, Kind: kind, SchemaRevision: revision, Rows: le.Uint64(h[24:]), Frames: le.Uint32(h[68:]),
 		DirOff: off, DirLen: length, DirCRC: le.Uint32(foot[16:]), DirRawLen: rawLen}, nil
+}
+
+// RelocateHeader updates identity, clears the L0 flag and refreshes the checksum.
+// The directory, frames, schema revision and format version stay byte-identical.
+func RelocateHeader(h []byte, old archive.Ref, id uint64) error {
+	le := binary.LittleEndian
+	if len(h) != HeaderSize || string(h[:4]) != Magic || le.Uint32(h[76:]) != disk.CRC32C(h[:76]) || le.Uint64(h[8:]) != old.Partition || le.Uint64(h[16:]) != old.ID {
+		return disk.ErrCorrupt
+	}
+	h[7] &^= 1
+	le.PutUint64(h[16:], id)
+	le.PutUint32(h[76:], disk.CRC32C(h[:76]))
+	return nil
 }

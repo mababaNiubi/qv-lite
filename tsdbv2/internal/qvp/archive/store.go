@@ -33,6 +33,7 @@ type archiveFile struct {
 	pid, serial    uint64
 	path           string
 	end            int64
+	dead           int64 // 已退出清单的字节，包括仍由旧快照持有的范围
 	broken         bool
 	brokenAt       int64
 	extents        int // 包含仍被旧快照钉住的待回收数据区
@@ -74,6 +75,7 @@ type Store struct {
 	active  map[uint64]*archiveFile
 	files   map[string]*archiveFile
 	index   map[Ref]Span
+	sparse  map[uint64]map[string]struct{}
 	pending map[*archiveFile]struct{} // 已退休但暂时被外部占用删不掉的文件，下次追加/关闭重试
 }
 
@@ -83,7 +85,7 @@ func New(dir string, minBody, rollBytes int64) *Store {
 		rollBytes = archiveRollBytes
 	}
 	return &Store{
-		dir: dir, roll: rollBytes, minBody: minBody,
+		sparse: make(map[uint64]map[string]struct{}), dir: dir, roll: rollBytes, minBody: minBody,
 		active: make(map[uint64]*archiveFile), files: make(map[string]*archiveFile),
 		index: make(map[Ref]Span),
 	}

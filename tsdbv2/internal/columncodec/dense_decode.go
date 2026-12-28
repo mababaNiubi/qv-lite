@@ -1,10 +1,22 @@
 package columncodec
 
-import "fmt"
+import (
+	"encoding/binary"
+	"fmt"
+)
 
 // DecodeDenseWords 把稠密数值列解码到调用方提供的缓冲。dst 的长度须与
 // 行数一致。解码出错时，dst 可能已被部分写入，内容无效。
 func DecodeDenseWords(data []byte, kind Kind, dst []uint64) error {
+	return DecodeDenseWindow(data, kind, dst, 0, len(dst))
+}
+
+// DecodeDenseWindow validates the entire column. Only dst[lo:hi] is defined
+// on success. Predictive modes may use the rest of dst as scratch.
+func DecodeDenseWindow(data []byte, kind Kind, dst []uint64, lo, hi int) error {
+	if lo < 0 || hi < lo || hi > len(dst) {
+		return ErrFormat
+	}
 	if kind < Float64 || kind > Bool || len(data) < len(magic) || len(data) > maxBlockBytes || string(data[:len(magic)]) != magic {
 		return ErrFormat
 	}
@@ -17,7 +29,13 @@ func DecodeDenseWords(data []byte, kind Kind, dst []uint64) error {
 		return ErrFormat
 	}
 	for first := 0; first < rows; first += tileRows {
-		readWords(&r, kind, dst[first:min(first+tileRows, rows)], true)
+		tile := dst[first:min(first+tileRows, rows)]
+		a, b := min(len(tile), max(0, lo-first)), min(len(tile), max(0, hi-first))
+		if a == 0 && b == len(tile) || kind == Bool || len(r.data) == 0 {
+			readWords(&r, kind, tile, true)
+		} else {
+			readWindow(&r, kind, tile, a, b)
+		}
 		if r.bad {
 			return fmt.Errorf("%w at tile starting at row %d", ErrFormat, first)
 		}
@@ -45,4 +63,40 @@ func ValidateDenseHeader(data []byte, kind Kind, expectedRows int) error {
 		return ErrFormat
 	}
 	return nil
+}
+
+// Consume the full payload even when no row in this tile is requested.
+// Boolean words need full validation and don't take this path.
+func readWindow(r *reader, kind Kind, tile []uint64, lo, hi int) {
+	switch mode(r.data[0]) {
+	case rawWords:
+		r.byte()
+		data := r.take(8 * len(tile))
+		if !r.bad {
+			for i := lo; i < hi; i++ {
+				tile[i] = binary.LittleEndian.Uint64(data[i*8:])
+			}
+		}
+		return
+	case constant:
+		r.byte()
+		word := r.word()
+		for i := lo; i < hi; i++ {
+			tile[i] = word
+		}
+		return
+	case frameTicks:
+		if kind == Float64 {
+			r.byte()
+			readFrameWindow(r, tile, lo, hi)
+			return
+		}
+	case tickRepairs:
+		if kind == Float64 {
+			r.byte()
+			readRepairWindow(r, tile, lo, hi)
+			return
+		}
+	}
+	readWords(r, kind, tile, true)
 }

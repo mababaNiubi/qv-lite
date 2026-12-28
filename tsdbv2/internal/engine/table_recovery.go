@@ -46,6 +46,18 @@ func (tbl *Table) recover() error {
 	if err := tbl.parts.archives.Reconcile(tbl.man.liveRefs()); err != nil {
 		return err
 	}
+	// Older headers have no L0 marker. Keep those files readable but do
+	// not resume tiered appends into an unknown or merged generation.
+	if tbl.opts.MaxParts >= mergeTierFanout {
+		for _, p := range tbl.view.current.Load().parts {
+			if !p.flushOutput {
+				tbl.parts.archives.Seal(p.pid, p.path)
+			}
+		}
+	}
+	for _, pid := range tbl.parts.archives.SparsePartitions() {
+		tbl.merge.pending[pid] = struct{}{}
+	}
 	if err := tbl.parts.removeOrphans(); err != nil {
 		return err
 	}

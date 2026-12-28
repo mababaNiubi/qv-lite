@@ -10,12 +10,20 @@ import (
 	"github.com/mababaNiubi/qv-lite/tsdbv2/internal/qvp"
 )
 
-type groupRef struct{ frame, off, rawLen int32 }
+type groupRef struct{ frame, off, rawLen, index int32 }
 
 // hits 根据稀疏行组目录找出可能包含 sid 在 [start, end] 内行的行组列表。
 // 若整个 part 只含这一条序列（SingleSeries），行组时间区间严格不重叠且递增，直接二分 TsLo/TsHi；
 // 否则按 SidHi >= sid 二分定位起点，扫到 SidLo > sid 即停，逐个核对时间交集。
 func (p *part) hits(sid uint32, start, end int64, dst []groupRef) []groupRef {
+	groups, _ := p.hitsWithRows(sid, start, end, dst)
+	return groups
+}
+
+// Count only fully covered single-SID groups. Mixed groups and partial
+// windows contribute no speculative result capacity.
+func (p *part) hitsWithRows(sid uint32, start, end int64, dst []groupRef) ([]groupRef, uint64) {
+	var rows uint64
 	d := &p.dir
 	first, last := 0, d.N
 	if d.SingleSeries(sid) {
@@ -31,22 +39,26 @@ func (p *part) hits(sid uint32, start, end int64, dst []groupRef) []groupRef {
 	for i := first; i < last && d.SidLo[i] <= sid; i++ {
 		if d.TsHi[i] >= start && d.TsLo[i] <= end {
 			dst = append(dst, groupAt(d, i))
+			if d.SidLo[i] == sid && d.SidHi[i] == sid && start <= d.TsLo[i] && end >= d.TsHi[i] {
+				rows += uint64(d.Rows[i])
+			}
 		}
 	}
-	return dst
+	return dst, rows
 }
 
 func groupAt(d *qvp.Directory, i int) groupRef {
-	return groupRef{frame: d.Frame[i], off: d.Off[i], rawLen: d.RawLen[i]}
+	return groupRef{index: int32(i), frame: d.Frame[i], off: d.Off[i], rawLen: d.RawLen[i]}
 }
 
 // partReader 在读取同一 part 的相邻行组时复用同一帧解压缓冲；
 // 底层 readBuf 归单次查询或单个合并游标独占。
 type partReader struct {
-	part  *part
-	buf   *readBuf
-	frame int32
-	raw   []byte
+	part   *part
+	buf    *readBuf
+	frame  int32
+	raw    []byte
+	rawGen uint64 // 0 表示持有不可变缓存载荷
 }
 
 func newPartReader(p *part, b *readBuf) partReader {
@@ -70,18 +82,31 @@ func (r *partReader) visitWords(g groupRef, filter bool, sid uint32, visit qvp.W
 }
 
 func (r *partReader) groupData(g groupRef) ([]byte, error) {
-	if r.frame != g.frame || r.raw == nil {
+	// 同一帧的相邻组之间，其他 Part 的游标也可能借用过这份工作区。
+	if r.frame != g.frame || r.raw == nil || (r.rawGen != 0 && r.rawGen != r.buf.rawGen) {
+		before := r.buf.rawGen
 		raw, err := r.part.frame(int(g.frame), r.buf)
 		if err != nil {
 			return nil, r.groupError(g, err)
 		}
 		r.raw, r.frame = raw, g.frame
+		r.rawGen = 0
+		if r.buf.rawGen != before {
+			r.rawGen = r.buf.rawGen
+		}
 	}
 	off, size := int(g.off), int(g.rawLen)
 	if off < 0 || size <= 0 || off > len(r.raw) || size > len(r.raw)-off {
 		return nil, fmt.Errorf("tsdbv2: part %s frame %d group offset %d length %d: %w", r.part.path, g.frame, off, size, errCorrupt)
 	}
-	return r.raw[off : off+size], nil
+	data := r.raw[off : off+size]
+	if qvp.IsShort(data) {
+		d, i := &r.part.dir, int(g.index)
+		if !r.part.shortGroups || i < 0 || i >= d.N || !qvp.ShortMatches(data, d.SidLo[i], d.SidHi[i], d.Rows[i]) {
+			return nil, errCorrupt
+		}
+	}
+	return data, nil
 }
 
 func (r *partReader) groupError(g groupRef, err error) error {
@@ -99,13 +124,14 @@ func (r *partReader) visitColumns(g groupRef, filter bool, sid uint32, visit qvp
 	return nil
 }
 
-func (p *part) visitSeriesColumns(sid uint32, start, end int64, b *readBuf, visit qvp.ColumnVisitor) error {
-	var local [8]groupRef
-	r := newPartReader(p, b)
-	for _, group := range p.hits(sid, start, end, local[:0]) {
-		if err := r.visitColumns(group, true, sid, visit); err != nil {
-			return err
-		}
+// All matched runs remain validated, including the payload outside the window.
+func (r *partReader) visitRange(g groupRef, sid uint32, start, end int64, lastOnly bool, visit qvp.ColumnVisitor) error {
+	raw, err := r.groupData(g)
+	if err != nil {
+		return err
+	}
+	if err := qvp.DecodeRange(raw, sid, r.part.kind, start, end, lastOnly, visit, &r.buf.rows); err != nil {
+		return r.groupError(g, err)
 	}
 	return nil
 }
@@ -138,23 +164,30 @@ func (p *part) readText(sid uint32, start, end int64, dst []payloadSample, b *re
 }
 
 func readPartSamples[S, V any](p *part, sid uint32, start, end int64, dst []S, b *readBuf, values func(columncodec.Column) []V, sample func(int64, V) S) ([]S, error) {
-	// 单序列完全覆盖时索引已知精确行数；仍用 32 MiB 上限封顶，防止损坏文件头诱导一次性巨量分配。
-	if p.dir.SingleSeries(sid) && start <= p.minTs && end >= p.maxTs {
+	var local [8]groupRef
+	groups, rows := p.hitsWithRows(sid, start, end, local[:0])
+	// Keep the existing 32 MiB cap on directory-based preallocation.
+	if rows > 0 {
 		maxReserveRows := uint64((32 << 20) / 16)
 		if qvp.VariablePayload(p.kind) {
 			maxReserveRows = (32 << 20) / 24
 		}
-		dst = slices.Grow(dst, int(min(p.rows, maxReserveRows)))
+		dst = slices.Grow(dst, int(min(rows, maxReserveRows)))
 	}
-	err := p.visitSeriesColumns(sid, start, end, b, func(_ uint32, ts []int64, c columncodec.Column) {
+	reader := newPartReader(p, b)
+	visit := func(_ uint32, ts []int64, c columncodec.Column) {
 		val := values(c)
+		dst = slices.Grow(dst, len(ts))
 		for i, t := range ts {
-			if t >= start && t <= end {
-				dst = append(dst, sample(t, val[i]))
-			}
+			dst = append(dst, sample(t, val[i]))
 		}
-	})
-	return dst, err
+	}
+	for _, g := range groups {
+		if err := reader.visitRange(g, sid, start, end, false, visit); err != nil {
+			return dst, err
+		}
+	}
+	return dst, nil
 }
 
 func (p *part) latest(sid uint32, cutoff int64, b *readBuf) (Sample, bool, error) {
@@ -190,7 +223,7 @@ func latestPartSample[S, V any](p *part, sid uint32, cutoff int64, b *readBuf, v
 		}
 		var best S
 		found := false
-		err := reader.visitColumns(groupAt(d, i), true, sid, func(_ uint32, ts []int64, c columncodec.Column) {
+		err := reader.visitRange(groupAt(d, i), sid, cutoff, math.MaxInt64, true, func(_ uint32, ts []int64, c columncodec.Column) {
 			last := len(ts) - 1
 			if ts[last] >= cutoff {
 				best, found = sample(ts[last], values(c)[last]), true

@@ -46,14 +46,11 @@ func (tbl *Table) writeMemtableParts(m *tableBuffer) ([]*part, error) {
 	if err != nil {
 		return nil, err
 	}
-	var written int64
 	for _, w := range writers {
 		if err := w.finish(); err != nil {
 			return nil, err
 		}
-		written += w.pos + archiveHeaderSize
 	}
-	tbl.addStat(func(s *Stats) { s.Commits++; s.PartsWritten += len(writers); s.PartBytes += written })
 	if err := tbl.hook(StepPartsWritten); err != nil {
 		return nil, err
 	}
@@ -89,7 +86,7 @@ func (tbl *Table) encodeMemtable(m *tableBuffer, pool *compressPool) ([]*partWri
 		buf.TS = make([]int64, qvp.MergeGroupRows)
 		buf.val = make([]uint64, qvp.MergeGroupRows)
 	}
-	for _, series := range m.Series() {
+	for series := range m.Series() {
 		rows := m.rowsForFlush(series, cutoff, buf)
 		for i := 0; i < len(rows); {
 			pid := partitionOf(rows[i].TS, interval)

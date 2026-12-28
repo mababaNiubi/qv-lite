@@ -54,6 +54,7 @@ type readBuf struct {
 	cache     *frameCache
 	seq       *seqReader
 	comp, raw []byte
+	rawGen    uint64 // 多个查询游标共享 raw，每次可能覆写前推进
 	rows      qvp.Scratch
 }
 
@@ -68,6 +69,7 @@ func borrowReadBuf(cache *frameCache) *readBuf {
 func (b *readBuf) recycle() {
 	b.cache = nil
 	b.seq = nil
+	b.rawGen = 0
 	if cap(b.comp) <= 1<<20 && cap(b.raw) <= qvp.FrameLimit {
 		readBufs.Put(b)
 	}
@@ -111,6 +113,8 @@ func (p *part) frame(i int, b *readBuf) ([]byte, error) {
 	} else if _, err := p.f.ReadAt(b.comp, off); err != nil {
 		return nil, err
 	}
+	// 解码失败也可能已经改写了工作区。缓存命中直接返回独立载荷，不推进代次。
+	b.rawGen++
 	raw, err := qvp.DecodeFrame(b.comp, b.raw, p.dec)
 	if err != nil {
 		return nil, err

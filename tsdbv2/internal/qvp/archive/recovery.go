@@ -94,6 +94,7 @@ func (a *Store) Missing(ref Ref) error {
 // Reconcile 在调用者验证清单后修剪旧尾，选出各分区可继续追加的文件。
 // 文件中部的失效范围随旧文件整代回收。
 func (a *Store) Reconcile(live map[Ref]struct{}) error {
+	used := make(map[*archiveFile]int64)
 	ends := make(map[*archiveFile]int64)
 	for ref, span := range a.index {
 		if _, ok := live[ref]; !ok {
@@ -102,6 +103,7 @@ func (a *Store) Reconcile(live map[Ref]struct{}) error {
 		}
 		ends[span.file] = max(ends[span.file], span.off+span.size)
 		span.file.extents++
+		used[span.file] += span.size + HeaderSize
 	}
 	for _, f := range a.files {
 		end := ends[f]
@@ -116,6 +118,11 @@ func (a *Store) Reconcile(live map[Ref]struct{}) error {
 				return err
 			}
 			f.end = end
+		}
+		f.dead = end - used[f]
+		if f.dead > 0 {
+			a.consider(f)
+			continue
 		}
 		if current := a.active[f.pid]; current == nil || current.serial < f.serial {
 			a.active[f.pid] = f

@@ -31,14 +31,83 @@ import (
 // maxSealedMemtables 是等待刷盘的封存内存表队列上限。队列满时封表阻塞等待空位，向写线程传递背压。
 const maxSealedMemtables = 2
 
+type sealReason uint8
+
+const (
+	sealSize sealReason = iota
+	sealAge
+	sealExplicit
+	sealClose
+	sealMemory
+	sealWAL
+	sealReplay
+)
+
+// SealStats 按实际发起切换的入口计数，空表不计。ReachedSize 和 ReachedAge
+// 是封表时同时满足的条件，可重叠。容量仅包含表内结构，不能代替进程峰值。
+type SealStats struct {
+	Size, Age, Explicit, Close, MemoryPressure, WALPressure, Replay uint64
+	ReachedSize, ReachedAge                                         uint64
+	Rows, SeriesSlots                                               uint64
+	LastLogicalBytes, LastCapacityBytes, PeakCapacityBytes          int64
+	LastChargedBytes, PeakChargedBytes                              int64 // 封表口径，结构容量加变长正文
+}
+
+func (tbl *Table) recordSeal(m *tableBuffer, why sealReason) {
+	bytes := m.CapacityBytes()
+	age := tbl.opts.FlushInterval > 0 && m.maxSeq > 0 && time.Since(m.created) >= tbl.opts.FlushInterval
+	tbl.addStat(func(s *Stats) {
+		tbl.activeCapacity.Store(0)
+		m.sealedBytes = bytes
+		life := &s.Memtables
+		life.SealedBytes += bytes
+		life.Sealed++
+		life.PeakSealedBytes = max(life.PeakSealedBytes, life.SealedBytes)
+		life.PeakNonActiveBytes = max(life.PeakNonActiveBytes, life.SealedBytes+life.RetainedBytes)
+		a := &s.Seals
+		switch why {
+		case sealSize:
+			a.Size++
+		case sealAge:
+			a.Age++
+		case sealExplicit:
+			a.Explicit++
+		case sealClose:
+			a.Close++
+		case sealMemory:
+			a.MemoryPressure++
+		case sealWAL:
+			a.WALPressure++
+		case sealReplay:
+			a.Replay++
+		}
+		charged := m.sealCharge(bytes)
+		a.LastChargedBytes = charged
+		a.PeakChargedBytes = max(a.PeakChargedBytes, charged)
+		if charged >= tbl.opts.MemtableBytes {
+			a.ReachedSize++
+		}
+		if age {
+			a.ReachedAge++
+		}
+		a.Rows += uint64(m.Rows)
+		a.SeriesSlots += uint64(m.SeriesCount())
+		a.LastLogicalBytes = m.Bytes
+		a.LastCapacityBytes = bytes
+		a.PeakCapacityBytes = max(a.PeakCapacityBytes, bytes)
+	})
+}
+
 // tableFlush 保存封表队列和后台刷盘任务状态。
 type tableFlush struct {
 	mu      sync.Mutex
 	cond    *sync.Cond
 	queue   []*tableBuffer // 按封表顺序排列，队头最早
 	running bool
-	err     error // 首次刷盘错误会立刻终止所有等待方
-	closing bool  // 兼作表级“是否已开始关闭”标志，见 table_close.go
+	// 单表 FIFO。issued 在 write.mu 和 flush.mu 下递增，completed 在 flush.mu 下推进。
+	issued, completed uint64
+	err               error // 首次刷盘错误会立刻终止所有等待方
+	closing           bool  // 兼作表级“是否已开始关闭”标志，见 table_close.go
 
 	scratch flushScratch // 刷盘排序复用工作区：运行期仅 flushLoop 独占，启动阶段由回放流程独占
 	timing  flushTiming
@@ -57,7 +126,7 @@ func (f *tableFlush) waitLocked() error {
 // -----------------------------------------------------------------------------
 
 // sealLocked 交换活动内存表并把旧表交给后台刷盘（调用方必须持有 write.mu）。
-func (tbl *Table) sealLocked() {
+func (tbl *Table) sealLocked(why sealReason) {
 	m := tbl.write.active
 	if m.Rows == 0 && m.maxSeq == 0 {
 		return
@@ -78,6 +147,10 @@ func (tbl *Table) sealLocked() {
 	if err != nil {
 		return
 	}
+	tbl.recordSeal(m, why)
+	if tbl.write.budget != nil {
+		tbl.returnWriteBuffer(m.SealBudget())
+	}
 	m.sealedAt = monotonicNanos()
 	fresh := tbl.newActiveMemtable()
 	tbl.write.active = fresh
@@ -87,36 +160,50 @@ func (tbl *Table) sealLocked() {
 		s.sealed = append([]*tableBuffer{m}, s.sealed...)
 	})
 	tbl.flush.mu.Lock()
+	tbl.flush.issued++
 	tbl.flush.queue = append(tbl.flush.queue, m)
 	tbl.flush.cond.Broadcast()
 	tbl.flush.mu.Unlock()
 }
 
-// Flush 等待调用前已接收的全部批次发布，再封存当前活动内存表并等待后台刷盘完成。
-func (tbl *Table) Flush() error {
+// Flush 等待调用前的写入发布并完成其所在表代的提交，不追赶之后持续入队的新表。
+func (tbl *Table) Flush() error { return tbl.flushThrough(sealExplicit) }
+
+func (tbl *Table) flushThrough(why sealReason) error {
 	if err := tbl.waitIngest(); err != nil {
 		return err
 	}
-	if err := tbl.sealActive(); err != nil {
+	tbl.write.mu.Lock()
+	if err := tbl.err(); err != nil {
+		tbl.write.mu.Unlock()
 		return err
 	}
-	tbl.flush.mu.Lock()
-	err := tbl.flush.waitLocked()
-	tbl.flush.mu.Unlock()
-	if err == nil {
-		err = tbl.mergeErr()
+	tbl.sealLocked(why)
+	target := tbl.flush.issued
+	err := tbl.err()
+	tbl.write.mu.Unlock()
+	if err != nil {
+		return err
 	}
-	return err
+	return tbl.waitFlushThrough(target)
 }
 
-func (tbl *Table) sealActive() error {
-	tbl.write.mu.Lock()
-	defer tbl.write.mu.Unlock()
-	if err := tbl.err(); err != nil {
-		return err
+func (tbl *Table) waitFlushThrough(target uint64) error {
+	f := &tbl.flush
+	f.mu.Lock()
+	for f.completed < target && f.err == nil && !f.closing {
+		f.cond.Wait()
 	}
-	tbl.sealLocked()
-	return tbl.err()
+	if f.completed < target {
+		err := f.err
+		f.mu.Unlock()
+		if err != nil {
+			return err
+		}
+		return ErrClosed
+	}
+	f.mu.Unlock()
+	return tbl.mergeErr()
 }
 
 // -----------------------------------------------------------------------------
@@ -161,6 +248,9 @@ func (tbl *Table) flushLoop() {
 
 		tbl.flush.mu.Lock()
 		tbl.flush.running = false
+		if err == nil {
+			tbl.flush.completed++
+		}
 		if err != nil && tbl.flush.err == nil {
 			tbl.flush.err = err
 			tbl.fail(err)
@@ -182,7 +272,7 @@ func (tbl *Table) ageLoop() {
 		case <-t.C:
 			tbl.write.mu.Lock()
 			if tbl.err() == nil && tbl.write.active.maxSeq > 0 && time.Since(tbl.write.active.created) >= tbl.opts.FlushInterval {
-				tbl.sealLocked()
+				tbl.sealLocked(sealAge)
 			}
 			tbl.write.mu.Unlock()
 		}

@@ -1,6 +1,6 @@
 # 使用嵌入式时序库
 
-[文档目录](../README.md) · [完整程序](example/main.go) · [公开类型](../../tsdbv2.go)
+[文档目录](../README.md) · [完整程序](example/main.go) · [公开类型](../../tsdb/v2.go)
 
 导入 github.com/mababaNiubi/qv-lite，Go 包名 tsdbv2。运行 go run ./docs/v2/example，可看到两个库写入同名测线，乱序读回并在重开后取得各自末值。示例用 Int 保存大于 2⁵³ 的整数。
 

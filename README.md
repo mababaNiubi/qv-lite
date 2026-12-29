@@ -14,7 +14,7 @@ import "github.com/mababaNiubi/qv-lite"
 
 - [使用及开发手册](docs/README.md)
 - [可运行示例](docs/v2/example/main.go)
-- [公开 API](tsdbv2.go)
+- [公开 API](tsdb/v2.go)
 - [研究结论与验收记录](docs/research/README.md)
 
 ~~~sh

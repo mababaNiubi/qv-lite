@@ -1,6 +1,6 @@
 # V2 源码导航
 
-应用层入口在 [tsdbv2](../../tsdbv2.go)（对外公开单库 `Open`/`DB` 与多库 `OpenStore`/`Store`/`Database`，**不对外暴露表句柄**；时间戳统一使用 Unix 纳秒；用法见 [V2 手册](../v2/usage.md)）。
+应用层入口在 [tsdbv2](../../tsdb/v2.go)（对外公开单库 `Open`/`DB` 与多库 `OpenStore`/`Store`/`Database`，**不对外暴露表句柄**；时间戳统一使用 Unix 纳秒；用法见 [V2 手册](../v2/usage.md)）。
 
 ```text
 qv-lite

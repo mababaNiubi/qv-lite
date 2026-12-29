@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"github.com/mababaNiubi/qv-lite/internal/wal"
 	"math"
 	"os"
 	"runtime"
@@ -11,6 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/mababaNiubi/qv-lite/tsdb/wal"
 )
 
 var scale [6]atomic.Int64

@@ -18,19 +18,26 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 		if data, ok := e.appendFramedFloats(dst, v, o); ok {
 			return data
 		}
-		if o.Strategy == AdaptiveFrameTicks {
-			if data, ok := e.appendFrameFallback(dst, v, o); ok {
-				return keepOrRaw(dst, data, v)
+		if o.Strategy == RepairFrameTicks && !o.Decimal {
+			o.Strategy = Auto
+			original := e.appendFloatFallback(dst, v, o)
+			places, ok := repairPlaces(v)
+			if !ok {
+				return original
 			}
+			// Keep the winning bytes independent of the trial workspace.
+			e.repairBuf, ok = e.appendTickRepairs(e.repairBuf[:0], v, places)
+			if ok && len(e.repairBuf) < len(original)-len(dst) {
+				return append(original[:len(dst)], e.repairBuf...)
+			}
+			return original
 		}
 		o.Strategy = Auto
 	}
-	if o.Strategy == FloatDictionary {
-		if data, ok := e.appendFloatDictionary(dst, v); ok {
-			return data
-		}
-		o.Strategy = Binary32Rows
-	}
+	return e.appendFloatFallback(dst, v, o)
+}
+
+func (e *Encoder) appendFloatFallback(dst []byte, v []uint64, o Options) []byte {
 	rowFallback := o.Strategy.usesFloatXORFallback()
 	if o.Strategy == Periodic && len(v)/o.Period >= 2 {
 		if o.Decimal {
@@ -44,11 +51,6 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 	if o.Strategy == SparseSpikes {
 		return e.appendImpulses(dst, v)
 	}
-	if o.Strategy == Binary32Decimal && o.Decimal {
-		if data, ok := e.appendBinary32Decimal(dst, v, o.Places); ok {
-			return data
-		}
-	}
 	if o.Decimal {
 		if o.Strategy == Auto || rowFallback {
 			if data, ok := e.appendTickChanges(dst, v, o.Places, false); ok {
@@ -56,13 +58,6 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 			}
 		}
 		if o.Strategy == TickRepairs {
-			if o.MeanSamples != 0 {
-				if m := meanMultiplier(v, o.Places, o.MeanSamples); m != 0 {
-					if data, ok := e.appendMeanRepairs(dst, v, m); ok {
-						return keepOrRaw(dst, data, v)
-					}
-				}
-			}
 			if data, ok := e.appendTickRepairs(dst, v, o.Places); ok {
 				return keepOrRaw(dst, data, v)
 			}
@@ -76,26 +71,6 @@ func (e *Encoder) appendFloats(dst []byte, v []uint64, o Options) []byte {
 				return keepOrRaw(dst, data, v)
 			}
 		}
-	}
-	var binaryFormat mode
-	switch o.Strategy {
-	case Binary32Fallback:
-		binaryFormat = floatBinary32
-	case Binary32Rows, Binary32Decimal:
-		binaryFormat = binary32Rows
-	case Binary32RawSplit:
-		binaryFormat = binary32RawSplit
-	case Binary32NarrowRows:
-		binaryFormat = binary32NarrowRows
-	case Binary32PrefixRows:
-		binaryFormat = binary32PrefixRows
-	}
-	if binaryFormat != 0 {
-		data, ok := e.appendBinary32(dst, v, binaryFormat)
-		if ok {
-			return keepOrRaw(dst, data, v)
-		}
-		dst = data
 	}
 	// An almost full-width XOR in multiple sampled neighbors is an inexpensive
 	// reason to write raw. BytePlanes can still be selected during calibration.

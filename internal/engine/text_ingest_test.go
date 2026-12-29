@@ -1,0 +1,84 @@
+package engine
+
+import (
+	"bytes"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"unsafe"
+
+	"github.com/mababaNiubi/qv-lite/internal/columncodec"
+	"github.com/mababaNiubi/variant"
+)
+
+func TestTextBatchOwnershipAndReplay(t *testing.T) {
+	db, err := newTestEngine(t.TempDir(), 1, StringKind)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.closeFiles()
+	oversize := strings.Repeat("x", MaxTextBytes+1)
+	if err := db.enqueuePayload([]ValuePoint{{"valid", 1, variant.NewString("ok")}, {"bad", 2, variant.NewString(oversize)}}, 0); !errors.Is(err, ErrTextTooLong) {
+		t.Fatalf("oversize text returned %v", err)
+	}
+	if db.series.count() != 0 || db.ingest.active != nil {
+		t.Fatal("invalid batch allocated a series or a queue slot")
+	}
+	want := []string{"", oversize[:MaxTextBytes], "运行\x00中"}
+	p := make([]ValuePoint, len(want))
+	for i, v := range want {
+		p[i] = ValuePoint{"pump", int64(i), variant.NewString(v)}
+	}
+	if err := db.enqueuePayload(p, 0); err != nil {
+		t.Fatal(err)
+	}
+	b := db.ingest.active
+	if unsafe.StringData(b.texts[1]) == unsafe.StringData(want[1]) {
+		t.Fatal("queued value retained caller's backing storage")
+	}
+	m := db.write.active
+	m.BeginBlock()
+	db.appendPayloadBatch(m, b.pts, b.texts)
+	if len(m.Texts()) != 0 {
+		t.Fatal("unlogged string visible")
+	}
+	m.Publish()
+	old := m.Texts()
+	oldRows, _, _, _, _ := m.Lookup(0, true)
+	if !slices.Equal(old, want) || oldRows[1].Word != 1 {
+		t.Fatalf("unexpected publication: %d strings, row index %d", len(old), oldRows[1].Word)
+	}
+	// Reuse the queue, and grow the active table's string-reference array.
+	// An earlier lookup and the saved text snapshot still correspond.
+	firstFrame := bytes.Clone(db.write.walBuf[4:])
+	db.recycleLocked(b)
+	m.BeginBlock()
+	s := db.series.resolve("pump")
+	extra := make([]string, 100)
+	rows := make([]ingestPoint, len(extra))
+	for i := range rows {
+		extra[i] = "changed"
+		rows[i] = ingestPoint{s: s, TS: int64(3 + i)}
+	}
+	db.appendPayloadBatch(m, rows, extra)
+	m.Publish()
+	if !slices.Equal(old, want) || old[oldRows[1].Word] != want[1] {
+		t.Fatal("old text view changed after publication")
+	}
+	if m.Bytes < int64(len(want[1])+len(want[2])+len(extra)*len("changed"))+m.TextCapacityBytes()+16*int64(len(want)+len(extra)) {
+		t.Fatal("memtable undercounted retained payload or indices")
+	}
+	reopened := &Table{
+		kind:   columncodec.String,
+		replay: &replayState{cutoff: 1, byID: map[uint32]*series{0: s}},
+		write:  tableWrite{active: newMemtable()},
+	}
+	if err := reopened.replayPayload(firstFrame); err != nil {
+		t.Fatal(err)
+	}
+	clear(firstFrame)
+	if !slices.Equal(reopened.write.active.Texts(), want[1:]) {
+		t.Fatal("recovered strings changed when journal released its buffer")
+	}
+}

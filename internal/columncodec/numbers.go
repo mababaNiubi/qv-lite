@@ -133,30 +133,6 @@ func readWords(r *reader, kind Kind, dst []uint64, complete bool) {
 			return
 		}
 		readTickChanges(r, dst)
-	case floatBinary32:
-		if kind != Float64 {
-			r.bad = true
-			return
-		}
-		readBinary32(r, dst)
-	case binary32Rows, binary32RawSplit:
-		if kind != Float64 {
-			r.bad = true
-			return
-		}
-		readRawBinary32(r, dst, tag)
-	case binary32NarrowRows:
-		if kind != Float64 {
-			r.bad = true
-			return
-		}
-		readNarrowBinary32(r, dst)
-	case binary32PrefixRows:
-		if kind != Float64 {
-			r.bad = true
-			return
-		}
-		readPrefixBinary32(r, dst)
 	case binary32Decimal:
 		if kind != Float64 {
 			r.bad = true
@@ -169,12 +145,6 @@ func readWords(r *reader, kind Kind, dst []uint64, complete bool) {
 			return
 		}
 		readTickRepairs(r, dst)
-	case floatDictionary:
-		if kind != Float64 {
-			r.bad = true
-			return
-		}
-		readFloatDictionary(r, dst)
 	case frameTicks:
 		if kind != Float64 {
 			r.bad = true

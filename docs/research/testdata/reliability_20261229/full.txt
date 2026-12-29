@@ -1,0 +1,20 @@
+=== RUN   TestReliabilityFull
+=== RUN   TestReliabilityFull/wal
+    full_test.go:138: failed=write E:\acceptance\full-4267903072\store\db-1\wal\00000000000000000067.wal: There is not enough space on the disk. filled=115961856 cut=50000
+
+=== RUN   TestReliabilityFull/flush
+    full_test.go:138: failed=write E:\acceptance\full-4150003786\store\db-1\t-1\data\p1-000000000002.qvp: There is not enough space on the disk. filled=115900416 cut=50000
+
+=== RUN   TestReliabilityFull/expire
+    full_test.go:138: failed=write E:\acceptance\full-305385039\store\db-1\t-1\MANIFEST: There is not enough space on the disk. filled=115900416 cut=50043
+
+=== RUN   TestReliabilityFull/series
+    full_test.go:138: failed=write E:\acceptance\full-3673516612\store\db-1\t-1\SERIES: There is not enough space on the disk. filled=115900416 cut=50000
+
+--- PASS: TestReliabilityFull (2.94s)
+    --- PASS: TestReliabilityFull/wal (0.73s)
+    --- PASS: TestReliabilityFull/flush (0.69s)
+    --- PASS: TestReliabilityFull/expire (0.90s)
+    --- PASS: TestReliabilityFull/series (0.62s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdbv2/internal/engine	5.791s

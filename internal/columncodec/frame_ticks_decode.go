@@ -6,6 +6,10 @@ import (
 )
 
 func readFrameTicks(r *reader, dst []uint64) {
+	readFrameWindow(r, dst, 0, len(dst))
+}
+
+func readFrameWindow(r *reader, dst []uint64, lo, hi int) {
 	places, layout := r.byte(), r.byte()
 	var q uint64
 	if layout&frameNarrowBase != 0 {
@@ -23,15 +27,20 @@ func readFrameTicks(r *reader, dst []uint64) {
 		r.bad = true
 		return
 	}
+	// Even with an empty interval the layout body must be consumed and checked.
+	if lo == hi {
+		lo, hi = 0, 0
+	}
 	scale := math.Pow10(int(places))
 	word := func(q uint64) uint64 { return math.Float64bits(float64(int64(q)) / scale) }
-	dst[0] = word(q)
+	if lo == 0 && hi > 0 {
+		dst[0] = word(q)
+	}
 	switch layout {
 	case frameStride:
 		step := unzigzag(r.uvarint())
-		for i := 1; i < len(dst); i++ {
-			q += step
-			dst[i] = word(q)
+		for i := max(1, lo); i < hi; i++ {
+			dst[i] = word(q + uint64(i)*step)
 		}
 	case frameUpBits, frameDownBits:
 		n := len(dst) - 1
@@ -44,9 +53,11 @@ func readFrameTicks(r *reader, dst []uint64) {
 		if layout == frameDownBits {
 			step = ^uint64(0)
 		}
-		for i := range n {
+		for i := 0; i < hi-1; i++ {
 			q += step * uint64(data[i/8]>>(i%8)&1)
-			dst[i+1] = word(q)
+			if i+1 >= lo {
+				dst[i+1] = word(q)
+			}
 		}
 	case framePeriodicUp, framePeriodicDown:
 		next, gap := r.count(len(dst)-1), r.count(len(dst)-1)
@@ -58,29 +69,41 @@ func readFrameTicks(r *reader, dst []uint64) {
 		if layout == framePeriodicDown {
 			step = ^uint64(0)
 		}
-		for i := 1; i < len(dst); i++ {
+		for i := 1; i < hi; i++ {
 			if i == next {
 				q += step
 				next += gap
 			}
-			dst[i] = word(q)
+			if i >= lo {
+				dst[i] = word(q)
+			}
 		}
 	case frameDelta8:
 		data := r.take(len(dst) - 1)
-		for i, delta := range data {
-			q += unzigzag(uint64(delta))
-			dst[i+1] = word(q)
+		if r.bad {
+			return
+		}
+		for i := 1; i < lo; i++ {
+			q += unzigzag(uint64(data[i-1]))
+		}
+		for i := max(lo, 1); i < hi; i++ {
+			q += unzigzag(uint64(data[i-1]))
+			dst[i] = word(q)
 		}
 	case frameOffset8:
-		for i, offset := range r.take(len(dst)) {
-			dst[i] = word(q + uint64(offset))
+		data := r.take(len(dst))
+		if r.bad {
+			return
+		}
+		for i := lo; i < hi; i++ {
+			dst[i] = word(q + uint64(data[i]))
 		}
 	case frameOffset16:
 		data := r.take(2 * len(dst))
 		if r.bad {
 			return
 		}
-		for i := range dst {
+		for i := lo; i < hi; i++ {
 			dst[i] = word(q + uint64(binary.LittleEndian.Uint16(data[i*2:])))
 		}
 	default:

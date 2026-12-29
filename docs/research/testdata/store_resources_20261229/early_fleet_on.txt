@@ -1,0 +1,6 @@
+empty heap=185136 tasks=3 handles=151 {ActiveChargeBytes:0 OpenDatabases:0 ResidentTables:0 BusyTables:0 ClosingTables:0 MemtableBytes:0 CachedFrameBytes:0 Evictions:0 EvictionErrors:0}
+load_ms 2285
+warm heap=2319720 tasks=39 handles=197 {ActiveChargeBytes:0 OpenDatabases:4 ResidentTables:8 BusyTables:0 ClosingTables:0 MemtableBytes:0 CachedFrameBytes:63251 Evictions:56 EvictionErrors:0}
+revisit heap=1438400 tasks=39 handles=197 {ActiveChargeBytes:640 OpenDatabases:4 ResidentTables:8 BusyTables:0 ClosingTables:0 MemtableBytes:640 CachedFrameBytes:63251 Evictions:120 EvictionErrors:0}
+released heap=355840 tasks=3 handles=157 {ActiveChargeBytes:0 OpenDatabases:0 ResidentTables:0 BusyTables:0 ClosingTables:0 MemtableBytes:0 CachedFrameBytes:0 Evictions:120 EvictionErrors:0}
+PASS

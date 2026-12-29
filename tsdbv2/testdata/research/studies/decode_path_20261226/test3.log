@@ -1,5 +1,0 @@
-=== RUN   TestIndependentSections
-    reg_test.go:78: verified 46090
---- PASS: TestIndependentSections (0.61s)
-PASS
-ok  	command-line-arguments	2.013s

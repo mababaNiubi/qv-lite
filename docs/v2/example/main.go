@@ -6,8 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/mababaNiubi/qv-lite/tsdbv2"
-	"github.com/mababaNiubi/variant"
+	"github.com/mababaNiubi/qv-lite"
 )
 
 const (
@@ -30,32 +29,29 @@ func writePlant(store *tsdbv2.Store, name string, base int64) error {
 	if err != nil {
 		return err
 	}
-	table, err := db.CreateTable("counter", tsdbv2.IntKind)
+	err = db.CreateIntTable("counter")
 	if err != nil {
 		return err
 	}
-	err = table.WriteBatch([]tsdbv2.ValuePoint{
-		{Tag: tag, Timestamp: t2, Value: variant.NewInt64(base + 1)},
-		{Tag: tag, Timestamp: t1, Value: variant.NewInt64(base)},
+	err = db.WriteIntBatch("counter", []tsdbv2.IntPoint{
+		{Tag: tag, Timestamp: t2, Value: base + 1},
+		{Tag: tag, Timestamp: t1, Value: base},
 	})
 	if err != nil {
 		return err
 	}
-	rows, err := table.Query(tag, t1, t2)
+	rows, err := db.QueryInt("counter", tag, t1, t2)
 	if err != nil {
 		return err
 	}
 	for _, row := range rows {
-		value, err := row.Value.AsInt64()
-		if err != nil {
-			return err
-		}
+		value := row.V
 		fmt.Printf("%s 范围 %d %d\n", name, row.Tms, value)
 	}
-	if err := table.Sync(); err != nil {
+	if err := db.Sync(); err != nil {
 		return err
 	}
-	return table.Flush()
+	return db.Flush("counter")
 }
 
 func readLatest(store *tsdbv2.Store, name string) error {
@@ -63,21 +59,14 @@ func readLatest(store *tsdbv2.Store, name string) error {
 	if err != nil {
 		return err
 	}
-	table, err := db.Table("counter")
-	if err != nil {
-		return err
-	}
-	row, found, err := table.QueryLatest(tag)
+	row, found, err := db.QueryLatestInt("counter", tag)
 	if err != nil {
 		return err
 	}
 	if !found {
 		return fmt.Errorf("%s 找不到可见末值", name)
 	}
-	value, err := row.Value.AsInt64()
-	if err != nil {
-		return err
-	}
+	value := row.V
 	fmt.Printf("%s 重开末值 %d %d\n", name, row.Tms, value)
 	return nil
 }

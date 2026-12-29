@@ -7,8 +7,42 @@ import (
 	"math"
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"testing"
 )
+
+func TestDecodeDenseWordsRejectsInvalidColumn(t *testing.T) {
+	dense, err := Encode(Column{Kind: Int64, Words: []uint64{1, 2}}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nullable, err := Encode(Column{Kind: Int64, Words: []uint64{1, 2}, Valid: []byte{1}}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := [2]uint64{99, 99}
+	for _, test := range []struct {
+		name string
+		data []byte
+		kind Kind
+		rows int
+	}{
+		{"wrong kind", dense, Float64, 2},
+		{"wrong row count", dense, Int64, 1},
+		{"nullable", nullable, Int64, 2},
+		{"truncated tile", dense[:len(dense)-1], Int64, 2},
+		{"trailing byte", append(bytes.Clone(dense), 0), Int64, 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := DecodeDenseWords(test.data, test.kind, words[:test.rows]); !errors.Is(err, ErrFormat) {
+				t.Fatalf("decode: %v", err)
+			}
+			if err := DecodeDenseWords(dense, Int64, words[:]); err != nil || words != [2]uint64{1, 2} {
+				t.Fatalf("reuse after failure: %v, %v", words, err)
+			}
+		})
+	}
+}
 
 func TestBoolStatesMatchExistingLayout(t *testing.T) {
 	rng := rand.New(rand.NewPCG(71, 39))
@@ -284,7 +318,7 @@ func TestSlowSeriesStreams(t *testing.T) {
 		if got := tileRowsInTest(payload); got != 4096 {
 			t.Fatalf("temperature chose %d rows per tile", got)
 		}
-		for _, strategy := range []Strategy{XORRowFallback, XORWidthFallback, Binary32Fallback, Binary32Rows, Binary32RawSplit, Binary32NarrowRows, Binary32PrefixRows, Binary32Decimal} {
+		for _, strategy := range []Strategy{XORRowFallback, XORWidthFallback} {
 			if got := assertRoundTrip(t, c, Options{Strategy: strategy, Decimal: true, Places: 1}); !bytes.Equal(got, payload) {
 				t.Fatalf("strategy %d changed the existing compact temperature stream", strategy)
 			}
@@ -472,5 +506,38 @@ func assertRoundTrip(t *testing.T, c Column, o Options) []byte {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("round trip kind=%d rows=%d: %v", c.Kind, c.Rows(), err)
 	}
+	if c.Kind != String && c.Valid == nil {
+		words := make([]uint64, len(c.Words))
+		for i := range words {
+			words[i] = ^uint64(0)
+		}
+		if err := DecodeDenseWords(data, c.Kind, words); err != nil || !slices.Equal(words, c.Words) {
+			t.Fatalf("decode into reused words kind=%d rows=%d: %v", c.Kind, c.Rows(), err)
+		}
+		// Reuse every dense fixture, including hand-selected tick layouts.
+		lo, hi := len(words)/3, len(words)-len(words)/4
+		for i := lo; i < hi; i++ {
+			words[i] = ^c.Words[i]
+		}
+		if err := DecodeDenseWindow(data, c.Kind, words, lo, hi); err != nil || !slices.Equal(words[lo:hi], c.Words[lo:hi]) {
+			t.Fatalf("window kind=%d rows=%d: %v", c.Kind, c.Rows(), err)
+		}
+	}
 	return data
+}
+
+func TestReservedFloatLayoutsRejected(t *testing.T) {
+	for _, tag := range []byte{0x11, 0x12, 0x13, 0x14, 0x15, 0x18} {
+		// Zero-filled suffix would be valid for several former reference layouts.
+		r := reader{data: append([]byte{tag}, make([]byte, 128)...)}
+		readWords(&r, Float64, make([]uint64, 8), true)
+		if !r.bad {
+			t.Fatalf("accepted reserved mode %x", tag)
+		}
+	}
+	r := reader{data: []byte{1}}
+	readRepairScale(&r, 0xff)
+	if !r.bad {
+		t.Fatal("accepted retired explicit multiplier")
+	}
 }

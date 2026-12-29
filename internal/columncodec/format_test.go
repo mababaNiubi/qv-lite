@@ -12,7 +12,7 @@ import (
 )
 
 func TestQVCFormatExamples(t *testing.T) {
-	file, err := os.ReadFile("FORMAT.md")
+	file, err := os.ReadFile("../../docs/reference/FORMAT.md")
 	if err != nil {
 		t.Fatal(err)
 	}

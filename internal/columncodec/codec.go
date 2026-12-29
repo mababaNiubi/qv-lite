@@ -64,29 +64,21 @@ const (
 	SplitTail
 	Periodic
 	SparseSpikes
-	CounterExceptions  // Compare small increments with explicit exceptions for integer tiles.
-	XORRowFallback     // Keep full-precision float XOR bytes in row order.
-	XORWidthFallback   // Also compare a separate stream of per-XOR byte widths.
-	Binary32Fallback   // Benchmark comparison using split reference XOR and repairs.
-	Binary32Rows       // Keep each binary32 reference adjacent to its correction.
-	Binary32RawSplit   // Benchmark comparison storing references and corrections separately.
-	Binary32NarrowRows // Benchmark comparison removing common reference bits.
-	Binary32PrefixRows // Benchmark comparison removing common leading reference bytes.
-	Binary32Decimal    // Try a caller-specified decimal scale through Float32 rounding.
-	TickRepairs        // Try a decimal reference with exact sparse or repeated corrections.
-	FloatDictionary    // Try one byte per recurring Float64 word, then use Binary32Rows fallback.
-	FrameTicks         // Prefer byte-aligned decimal ticks for blocks compressed together in a frame.
-	AdaptiveFrameTicks // Try one sampled fallback after FrameTicks cannot represent a float tile.
+	CounterExceptions // Compare small increments with explicit exceptions for integer tiles.
+	XORRowFallback    // Keep full-precision float XOR bytes in row order.
+	XORWidthFallback  // Also compare a separate stream of per-XOR byte widths.
+	TickRepairs       // Try a decimal reference with exact sparse or repeated corrections.
+	FrameTicks        // Prefer byte-aligned decimal ticks for blocks compressed together in a frame.
+	RepairFrameTicks  // Compare one lossless repair candidate against the normal fallback.
 )
 
 func (s Strategy) usesFrameTicks() bool {
-	return s == FrameTicks || s == AdaptiveFrameTicks
+	return s == FrameTicks || s == RepairFrameTicks
 }
 
 func (s Strategy) usesFloatXORFallback() bool {
 	switch s {
-	case XORRowFallback, XORWidthFallback, Binary32Fallback, Binary32Rows,
-		Binary32RawSplit, Binary32NarrowRows, Binary32PrefixRows, Binary32Decimal, TickRepairs:
+	case XORRowFallback, XORWidthFallback, TickRepairs:
 		return true
 	}
 	return false
@@ -101,25 +93,24 @@ type Options struct {
 	// input bits. In a quantizing caller, pass the desired quantized values.
 	Decimal bool
 	Places  uint8
+}
 
-	// MeanSamples is available for Float64 with TickRepairs and Decimal.
-	// Zero uses decimal ticks. A positive count describes an arithmetic
-	// mean of that many source readings. InferMeanSamples estimates the
-	// count per tile. Every returned Float64 bit is preserved in all cases.
-	MeanSamples int
+// Validate checks the encoding options even when a group bypasses QVC.
+func (o Options) Validate() error {
+	_, err := o.tileRows()
+	return err
 }
 
 func (o Options) tileRows() (int, error) {
-	if o.Strategy > AdaptiveFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
+	if o.Strategy > RepairFrameTicks || o.TileRows < 0 || o.TileRows > maxTileRows ||
 		o.Places > 19 || o.Period < 0 || o.Period >= maxTileRows ||
-		(o.Strategy == Periodic && o.Period < 2) || o.MeanSamples < InferMeanSamples ||
-		(o.MeanSamples != 0 && (o.Strategy != TickRepairs || !o.Decimal)) {
+		(o.Strategy == Periodic && o.Period < 2) {
 		return 0, ErrColumn
 	}
 	if o.TileRows != 0 {
 		return o.TileRows, nil
 	}
-	if o.Strategy == Periodic || o.Strategy == SparseSpikes || o.Strategy == FloatDictionary {
+	if o.Strategy == Periodic || o.Strategy == SparseSpikes {
 		return maxTileRows, nil
 	}
 	return defaultTileRows, nil
@@ -145,27 +136,21 @@ const (
 	tickChanges
 	smallSteps
 	smallStepExceptions
-	floatBinary32
-	binary32Rows
-	binary32RawSplit
-	binary32NarrowRows
-	binary32PrefixRows
-	binary32Decimal
-	tickRepairs
-	floatDictionary
-	frameTicks
+	// 0x11–0x15 和 0x18 已保留，不再解码试验布局。现行方式的磁盘编号固定。
+	binary32Decimal mode = 0x16
+	tickRepairs     mode = 0x17
+	frameTicks      mode = 0x19
 )
 
 // Encoder reuses bounded tile workspace across calls. Use one Encoder per
 // concurrent caller, or use the package-level Encode function.
 type Encoder struct {
+	repairBuf                        []byte
 	words, values, residuals, packed []uint64
 	text                             []string
 	patches                          []patch
-	adjustments                      []byte
-	repairIDs                        map[uint64]byte
-	floatIDs                         map[uint64]byte
-	floatRowIDs                      []byte
+
+	repairIDs map[uint64]byte
 }
 
 func Encode(c Column, options Options) ([]byte, error) {
@@ -175,7 +160,7 @@ func Encode(c Column, options Options) ([]byte, error) {
 // Append appends one complete block. A returned error leaves dst unchanged.
 func (e *Encoder) Append(dst []byte, c Column, options Options) ([]byte, error) {
 	tileRows, err := options.tileRows()
-	if err != nil || !validColumn(c) || c.Kind != Float64 && (options.MeanSamples != 0 || options.Strategy.usesFrameTicks()) {
+	if err != nil || !validColumn(c) || c.Kind != Float64 && options.Strategy.usesFrameTicks() {
 		return dst, ErrColumn
 	}
 	if options.TileRows == 0 && c.Valid == nil && c.Rows() > defaultTileRows {
@@ -271,6 +256,9 @@ func (e *Encoder) appendTile(dst []byte, c Column, o Options, first, end int) []
 			}
 		}
 		words = e.words
+		if o.Strategy == RepairFrameTicks {
+			o.Strategy = FrameTicks
+		}
 		if len(words) != end-first && o.Strategy == Periodic {
 			// The compact value stream skips missing times. Its indices no
 			// longer represent equally spaced samples in this tile.

@@ -1,5 +1,0 @@
-=== RUN   TestPrice
-eligible=1146 selected=1145 ans_abs_error_median=1 p95=1 max=1 serialized_direct=215544 serialized_forced_ans=234047 relative_time_median=0.245 p95=0.611 slower=21
---- PASS: TestPrice (2.89s)
-PASS
-ok  	command-line-arguments	4.742s

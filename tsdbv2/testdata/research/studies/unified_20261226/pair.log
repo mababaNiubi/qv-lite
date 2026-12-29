@@ -1,5 +1,0 @@
-points 245237 different 59912 distinct denominators 124
-divide budget 0 1631490 {'allocated': 28452192, 'cpu': 0.09375, 'feed': 0.0543056, 'n': 245237, 'peak': 46002176, 'seconds': 0.1348703} {'n': 245237, 'partitions': 1, 'parts': 1, 'peak': 40431616, 'visible': 245237}
-divide uni 0 592339 {'allocated': 21357592, 'cpu': 0.09375, 'feed': 0.0551199, 'n': 245237, 'peak': 42680320, 'seconds': 0.103188} {'n': 245237, 'partitions': 1, 'parts': 1, 'peak': 40710144, 'visible': 245237}
-multiply budget 0 1635862 {'allocated': 28523624, 'cpu': 0.078125, 'feed': 0.0596719, 'n': 245237, 'peak': 48013312, 'seconds': 0.1640689} {'n': 245237, 'partitions': 1, 'parts': 1, 'peak': 41619456, 'visible': 245237}
-multiply uni 0 978123 {'allocated': 25344208, 'cpu': 0.0625, 'feed': 0.0607321, 'n': 245237, 'peak': 44068864, 'seconds': 0.128607} {'n': 245237, 'partitions': 1, 'parts': 1, 'peak': 39968768, 'visible': 245237}

@@ -1,8 +1,0 @@
-type sample struct{Enter,Exit int64}
-var samples []*sample
-func(tbl *Table)readFence(tag string,start,end int64)error{
- x:=&sample{Enter:monotonicNanos()}
- err:=tbl.waitIngest()
- x.Exit=monotonicNanos()
- return err
-}

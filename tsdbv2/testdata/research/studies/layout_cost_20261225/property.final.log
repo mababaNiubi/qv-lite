@@ -1,5 +1,0 @@
-=== RUN   TestIndependentSections
-    property_test.go:78: verified 46090
---- PASS: TestIndependentSections (0.35s)
-PASS
-ok  	command-line-arguments	0.853s

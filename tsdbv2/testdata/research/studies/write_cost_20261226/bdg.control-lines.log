@@ -1,4 +1,0 @@
-Total: 4.36s
-ROUTINE ======================== github.com/mababaNiubi/qv-lite/tsdbv2/internal/columncodec/ib.(*worker).fast in C:\Users\Administrator\GolandProjects\qv-lite\tsdbv2\internal\columncodec\ib\ib_fast.go
-     380ms      710ms (flat, cum) 16.28% of Total
- Error: could not find file tsdbv2\internal\columncodec\ib\ib_fast.go on path C:\Users\Administrator\GolandProjects\qv-lite

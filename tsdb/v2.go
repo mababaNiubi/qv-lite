@@ -1,4 +1,4 @@
-// Package tsdbv2 提供嵌入式时序存储。
+// Package tsdb 提供嵌入式时序存储。
 //
 // 本文件是外部调用方的唯一公开总入口，按 4 段重导出全部类型、常量与错误：
 //  1. 实例与库（Open / DB / OpenStore / Store / Database / DefaultDatabaseName / DefaultTableName）

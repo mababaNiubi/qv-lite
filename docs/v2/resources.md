@@ -2,7 +2,7 @@
 
 ## 判断写入是否积压
 
-通过 `stats, err := db.Stats(tableName)` 取得表统计，先检查错误，再按固定时间间隔比较 `stats.Write`。完整字段见 [WriteProgress](../../internal/engine/table_progress.go)。
+通过 `stats, err := db.Stats(tableName)` 取得表统计，先检查错误，再按固定时间间隔比较 `stats.Write`。完整字段见 [WriteProgress](../../tsdb/engine/table_progress.go)。
 
 - `AcceptedRows`、`PublishedRows`、`CommittedRows` 分别统计本次开表后接收、写入 WAL 并发布、随内存表提交的原始点数。含重复和随后过期的点，排除启动回放。按批看 `AcceptedBatches` 和 `PublishedBatches`。
 - `UnpublishedRows` 持续增加表示接收领先于发布。`UncommittedRows` 包含未封存的活动表，需跨多次封表观察。接入之前的积压要和调用方计划到达量对照。致命写错后差额可能无法排空。
@@ -31,4 +31,4 @@
 
 表回收后命名库仍持有共享 WAL 和登记文件。确认某库暂停使用时可调用 `store.CloseDatabase(name)` 并检查错误。成功后通过 `store.Database(name)` 重新取得库，旧库和旧序列句柄失效。关库失败时该槽保留错误直至关闭实例，禁止原地重开掩盖失败。单库 `Open` 返回的对象也可调用 `Resources()`。
 
-[实现](../../internal/engine/store_resources.go) · [并发、回收及恢复回归](../../internal/engine/store_resources_test.go) · [多库实测与反例](../research/testdata/store_resources_20261229/README.md)
+[实现](../../tsdb/engine/store_resources.go) · [并发、回收及恢复回归](../../tsdb/engine/store_resources_test.go) · [多库实测与反例](../research/testdata/store_resources_20261229/README.md)

@@ -4,7 +4,7 @@ d=Path(__file__).resolve().parent
 root=d.parents[3]
 a=root/'_audit'/d.name
 a.mkdir(exist_ok=True,parents=True)
-e=root/'internal/engine'
+e=root/'tsdb/engine'
 src=(d/'probe.go').read_text(encoding='utf8')
 src='\n'.join(x for x in src.splitlines() if '/wal"' not in x and 'wal.' not in x)
 src=src.replace("case 'f':","case 'u':rate=0\n case 'f':")
@@ -13,7 +13,7 @@ p=a/'scale.go'
 p.write_text(src,encoding='utf8')
 overlay=a/'overlay.json'
 overlay.write_text(json.dumps({'Replace':{str(e/'scale_test.go'):str(p),str(e/'fleet_test.go'):str(d/'fleet.go')}}))
-sp.run(['go','test','-c','-overlay='+str(overlay),'-o',a/'check.exe','./internal/engine'],cwd=root,check=True)
+sp.run(['go','test','-c','-overlay='+str(overlay),'-o',a/'check.exe','./tsdb/engine'],cwd=root,check=True)
 for k in sys.argv[1:]:
  case,mode=k.split('_')
  test='TestFleet' if case=='fleet' else 'TestScale'

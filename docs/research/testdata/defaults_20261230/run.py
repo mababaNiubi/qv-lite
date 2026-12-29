@@ -2,7 +2,7 @@ from pathlib import Path
 import os,sys,subprocess as sp,json
 d=Path(__file__).resolve().parent
 root=d.parents[3]
-e=root/'internal/engine'
+e=root/'tsdb/engine'
 a=root/'_audit'/d.name
 a.mkdir(parents=True,exist_ok=True)
 if sys.argv[1]=='build':
@@ -31,7 +31,7 @@ if sys.argv[1]=='build':
         replace[str(e/'part_store.go')]=str(a/'base.go')
     overlay=a/'overlay.json'
     overlay.write_text(json.dumps({'Replace':replace}))
-    sp.run(['go','test','-c','-overlay='+str(overlay),'-o',a/(label+'.exe'),'./internal/engine'],cwd=root,check=True)
+    sp.run(['go','test','-c','-overlay='+str(overlay),'-o',a/(label+'.exe'),'./tsdb/engine'],cwd=root,check=True)
 else:
     for name in sys.argv[1:]:
         label,mode=name[0],name[2:]

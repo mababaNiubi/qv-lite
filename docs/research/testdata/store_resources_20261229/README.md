@@ -3,7 +3,7 @@
 
 ## 交付
 
-生产 [实例管理器](../../../../internal/engine/store_resources.go)、[公共调用](../../../../internal/engine/api_database.go)、[跨表帧缓存](../../../../internal/engine/part_frame_cache.go)、[配置说明](../../../../README.md#实例级资源治理)。零值保持原驻留策略。开启表数量、空闲时间或活动表容量治理时，每实例只增加一条管理协程。表操作持有使用计数，回收先独占，再在库锁外排干原有写入和检查点，关闭文件。并发重开同表等待原代结束。回收失败保留错误，阻止同库继续写入并在关库时报告。显式关库后旧引用失效。磁盘布局与 WAL 顺序不变。
+生产 [实例管理器](../../../../tsdb/engine/store_resources.go)、[公共调用](../../../../tsdb/engine/api_database.go)、[跨表帧缓存](../../../../tsdb/engine/part_frame_cache.go)、[配置说明](../../../../README.md#实例级资源治理)。零值保持原驻留策略。开启表数量、空闲时间或活动表容量治理时，每实例只增加一条管理协程。表操作持有使用计数，回收先独占，再在库锁外排干原有写入和检查点，关闭文件。并发重开同表等待原代结束。回收失败保留错误，阻止同库继续写入并在关库时报告。显式关库后旧引用失效。磁盘布局与 WAL 顺序不变。
 
 纠正三处偏差。只 Prepare 未写的名称需在回收时保存。仅持有已关闭表的历史引用不应保留整个表引擎，改为关表时清空直达指针。库级 Sync、压力任务与统计读取不刷新最近使用时间。三项先观察失败再回归。早期 early_* 文件保留作为反例，未修正直达指针时，关闭四库但保留用户句柄，未启用治理组仍有 9685504 B 堆。最终同条件 407872 B。
 
@@ -37,6 +37,6 @@ Windows amd64，Go 1.26.5，GOMAXPROCS=4，同一程序开关，每轮新进程�
 
 ## 验收与复现
 
-[定向回归](../../../../internal/engine/store_resources_test.go) 覆盖同编号跨表缓存隔离、回收与读写交错、旧句柄、跨库活动表计费、提交前后故障、关库并发、重开与子进程退出。全套 go test ./... 通过。新增的跨库计费与回收中关库也纳入两轮定向 race，与 TestAPI、TestPrepared、TestWriteRef、TestStoreRecoveryInterleavedDatabases、TestSharedWALConcurrentTableWorkers、TestDatabaseWALPressure 和 TestResource 同跑。未进行物理掉电测试。
+[定向回归](../../../../tsdb/engine/store_resources_test.go) 覆盖同编号跨表缓存隔离、回收与读写交错、旧句柄、跨库活动表计费、提交前后故障、关库并发、重开与子进程退出。全套 go test ./... 通过。新增的跨库计费与回收中关库也纳入两轮定向 race，与 TestAPI、TestPrepared、TestWriteRef、TestStoreRecoveryInterleavedDatabases、TestSharedWALConcurrentTableWorkers、TestDatabaseWALPressure 和 TestResource 同跑。未进行物理掉电测试。
 
 在仓库根以 python -B -X utf8 执行本目录 run.py，参数 fleet_off fleet_on 11ru_on 11ru_off 11ru2_off 11ru2_on 11rl_off 11rl_on 11rl2_on 11rl2_off。fleet.go 通过 Go overlay 仅加入测试，结果单位列见上表，热表 R 列沿用旧驱动，原探针数组未启用。下一阶段按计划做整库交付验收，保留频繁重开反例，不继续调本轮阈值。

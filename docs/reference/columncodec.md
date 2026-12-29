@@ -1,6 +1,6 @@
 # QVC 时序值列编解码
 
-`internal/columncodec` 把一个测点按采样顺序排列的值写成 QVC，读回时恢复每个有效值的原始位和缺测位置。时间戳由上层按行对应。
+`tsdb/columncodec` 把一个测点按采样顺序排列的值写成 QVC，读回时恢复每个有效值的原始位和缺测位置。时间戳由上层按行对应。
 
 **读格式先从电网频率样例入手。** 6 个连续读数从 `50.013` 变到 `49.952 Hz`。QVC 写下首个毫赫兹读数 `50013`，接着只用 5 个字节表示五次不等幅的下降。加上块头、方式和计数，一共 28 字节。可以对着样例从第一个字节一直算回最后一个读数。[QVC v1 编码文档与逐字节样例](FORMAT.md#1-跟着一段真实电网频率读-qvc)
 
@@ -33,7 +33,7 @@ func frequencyRoundTrip() (columncodec.Column, error) {
 | 读一个完整 QVC | `columncodec.Decode(payload)`。上层还保存了行数时，用 `columncodec.DecodeRows(payload, rows)` 在分配输出前核对。 |
 | 持久化 | QVC 值列交给 QVP 行组和帧写入器，见[文件布局](../v2/encoding.md)。 |
 
-`Words` 存 Float64 原始位、Int64 的二进制表示或布尔值 0/1。字符串放在 `Text`。`Valid == nil` 表示全列有效。传入位图时，1 表示有值，0 表示缺测。每列最多 65,536 行，QVC 上限 64 MiB。[输入类型与边界](../../internal/columncodec/codec.go)
+`Words` 存 Float64 原始位、Int64 的二进制表示或布尔值 0/1。字符串放在 `Text`。`Valid == nil` 表示全列有效。传入位图时，1 表示有值，0 表示缺测。每列最多 65,536 行，QVC 上限 64 MiB。[输入类型与边界](../../tsdb/columncodec/codec.go)
 
 ## 默认怎样判断数据特性
 
@@ -50,6 +50,6 @@ func frequencyRoundTrip() (columncodec.Column, error) {
 
 ## 验证与存储接入
 
-在仓库根目录运行 `go test ./internal/columncodec -run '^TestQVCFormatExamples$' -v -count=1` 可以逐例打印字节，并用文档中的字节解码。运行 `go test ./internal/columncodec -count=1` 可覆盖完整的一阶段测试。[样例输入与断言](../../internal/columncodec/format_test.go)
+在仓库根目录运行 `go test ./tsdb/columncodec -run '^TestQVCFormatExamples$' -v -count=1` 可以逐例打印字节，并用文档中的字节解码。运行 `go test ./tsdb/columncodec -count=1` 可覆盖完整的一阶段测试。[样例输入与断言](../../tsdb/columncodec/format_test.go)
 
 接入段文件或独立值流时，按容器选择帧的所有者，并在重开后核对查询可见值。[存储布局](../v2/encoding.md) · [研究记录](../research/README.md)

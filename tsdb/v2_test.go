@@ -1,4 +1,4 @@
-package qv_lite_test
+package tsdb_test
 
 import (
 	"errors"
@@ -34,14 +34,14 @@ func TestPublicFacadeSmoke(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].Tms != 2000 {
 		t.Fatalf("generic filtered query: %+v %v", rows, err)
 	}
-	wins, err := db.QueryWindow("", "tag1", 0, 5000, 10*time.Microsecond, tsdb.AggAvg, tsdb.tsdbv2{})
+	wins, err := db.QueryWindow("", "tag1", 0, 5000, 10*time.Microsecond, tsdb.AggAvg, tsdb.QueryOptions{})
 	if err != nil || len(wins) != 1 {
 		t.Fatalf("generic window query: %+v %v", wins, err)
 	}
 	if avg, _ := wins[0].Value.AsFloat64(); avg != 20 {
 		t.Fatalf("unexpected window avg: %v", avg)
 	}
-	agg, ok, err := db.Aggregate("", "tag1", 0, 5000, tsdb.tsdbv2{})
+	agg, ok, err := db.Aggregate("", "tag1", 0, 5000, tsdb.QueryOptions{})
 	if err != nil || !ok || agg.Count != 2 || agg.Avg != 20 {
 		t.Fatalf("generic aggregate: %+v ok=%v err=%v", agg, ok, err)
 	}
@@ -63,7 +63,7 @@ func TestPublicFacadeSmoke(t *testing.T) {
 	if err := db.CreateStringTable("logs"); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.CreateStructureTable("dev", []tsdb.tsdbv2{{Name: "ok", Kind: tsdb.BoolKind}}); err != nil {
+	if err := db.CreateStructureTable("dev", []tsdb.Field{{Name: "ok", Kind: tsdb.BoolKind}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -84,7 +84,7 @@ func TestPublicFacadeSmoke(t *testing.T) {
 	if err := db.WriteIntRef(cRef, 10, 42); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.WriteIntBatchRefs([]tsdb.tsdbv2{{Ref: cRef, Timestamp: 20, Value: 99}}); err != nil {
+	if err := db.WriteIntBatchRefs([]tsdb.IntRefPoint{{Ref: cRef, Timestamp: 20, Value: 99}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.WriteBool("flags", "b1", 10, true); err != nil {
@@ -107,10 +107,10 @@ func TestPublicFacadeSmoke(t *testing.T) {
 	if err := db.WriteFloatRef(cRef, 30, 1.5); !errors.Is(err, tsdb.ErrPreparedNotFloat) {
 		t.Fatalf("WriteFloatRef with int ref: %v", err)
 	}
-	if err := db.WriteIntBatchRefs([]tsdb.tsdbv2{{Ref: cRef, Timestamp: 30, Value: 1}, {Ref: fRef, Timestamp: 31, Value: 2}}); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
+	if err := db.WriteIntBatchRefs([]tsdb.IntRefPoint{{Ref: cRef, Timestamp: 30, Value: 1}, {Ref: fRef, Timestamp: 31, Value: 2}}); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
 		t.Fatalf("mixed table WriteIntBatchRefs: %v", err)
 	}
-	if err := db.WriteFloatRef(tsdb.tsdbv2{}, 30, 1.5); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
+	if err := db.WriteFloatRef(tsdb.SeriesRef{}, 30, 1.5); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
 		t.Fatalf("zero SeriesRef: %v", err)
 	}
 
@@ -146,25 +146,25 @@ func TestPublicFacadeSmoke(t *testing.T) {
 		t.Fatalf("stale ref after reopen: %v", err)
 	}
 	fGot, err := db2.QueryFloat("temp", "s1", 0, 100)
-	if err != nil || !slices.Equal(fGot, []tsdb.tsdbv2{{Tms: 10, V: 23.45}, {Tms: 20, V: 24.55}}) {
+	if err != nil || !slices.Equal(fGot, []tsdb.Sample{{Tms: 10, V: 23.45}, {Tms: 20, V: 24.55}}) {
 		t.Fatalf("QueryFloat: %+v %v", fGot, err)
 	}
 	iGot, err := db2.QueryInt("counters", "c1", 0, 100)
-	if err != nil || !slices.Equal(iGot, []tsdb.tsdbv2{{Tms: 10, V: 42}, {Tms: 20, V: 99}}) {
+	if err != nil || !slices.Equal(iGot, []tsdb.IntSample{{Tms: 10, V: 42}, {Tms: 20, V: 99}}) {
 		t.Fatalf("QueryInt: %+v %v", iGot, err)
 	}
 	bGot, err := db2.QueryBool("flags", "b1", 0, 100)
-	if err != nil || !slices.Equal(bGot, []tsdb.tsdbv2{{Tms: 10, V: true}}) {
+	if err != nil || !slices.Equal(bGot, []tsdb.BoolSample{{Tms: 10, V: true}}) {
 		t.Fatalf("QueryBool: %+v %v", bGot, err)
 	}
 	sGot, err := db2.QueryString("logs", "l1", 0, 100)
-	if err != nil || !slices.Equal(sGot, []tsdb.tsdbv2{{Tms: 10, V: "ready"}}) {
+	if err != nil || !slices.Equal(sGot, []tsdb.StringSample{{Tms: 10, V: "ready"}}) {
 		t.Fatalf("QueryString: %+v %v", sGot, err)
 	}
 }
 
 func TestPublicFacadeCrossDatabaseRefRejected(t *testing.T) {
-	st, err := tsdb.OpenStore(t.TempDir(), tsdb.tsdbv2{FlushInterval: -1})
+	st, err := tsdb.OpenStore(t.TempDir(), tsdb.Options{FlushInterval: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestPublicFacadeCrossDatabaseRefRejected(t *testing.T) {
 	if err := dbB.WriteFloatRef(refA, 1, 1.0); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
 		t.Fatalf("cross-DB WriteFloatRef: %v", err)
 	}
-	if err := dbB.WriteFloatBatchRefs([]tsdb.tsdbv2{{Ref: refA, Timestamp: 1, Value: 1.0}}); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
+	if err := dbB.WriteFloatBatchRefs([]tsdb.RefPoint{{Ref: refA, Timestamp: 1, Value: 1.0}}); !errors.Is(err, tsdb.ErrInvalidSeriesRef) {
 		t.Fatalf("cross-DB WriteFloatBatchRefs: %v", err)
 	}
 }

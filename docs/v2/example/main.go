@@ -15,8 +15,8 @@ const (
 	t2  = int64(2_000_000_000)
 )
 
-func withStore(dir string, work func(*tsdb.tsdbv2) error) (err error) {
-	store, err := tsdb.tsdbv2.OpenStore(dir, tsdb.tsdbv2{Sync: tsdb.tsdbv2.Synced})
+func withStore(dir string, work func(*tsdb.Store) error) (err error) {
+	store, err := tsdb.OpenStore(dir, tsdb.Options{Sync: tsdb.Synced})
 	if err != nil {
 		return err
 	}
@@ -24,7 +24,7 @@ func withStore(dir string, work func(*tsdb.tsdbv2) error) (err error) {
 	return work(store)
 }
 
-func writePlant(store *tsdb.tsdbv2, name string, base int64) error {
+func writePlant(store *tsdb.Store, name string, base int64) error {
 	db, err := store.CreateDatabase(name)
 	if err != nil {
 		return err
@@ -33,7 +33,7 @@ func writePlant(store *tsdb.tsdbv2, name string, base int64) error {
 	if err != nil {
 		return err
 	}
-	err = db.WriteIntBatch("counter", []tsdb.tsdbv2{
+	err = db.WriteIntBatch("counter", []tsdb.IntPoint{
 		{Tag: tag, Timestamp: t2, Value: base + 1},
 		{Tag: tag, Timestamp: t1, Value: base},
 	})
@@ -54,7 +54,7 @@ func writePlant(store *tsdb.tsdbv2, name string, base int64) error {
 	return db.Flush("counter")
 }
 
-func readLatest(store *tsdb.tsdbv2, name string) error {
+func readLatest(store *tsdb.Store, name string) error {
 	db, err := store.Database(name)
 	if err != nil {
 		return err
@@ -78,7 +78,7 @@ func run() error {
 	}
 	defer os.RemoveAll(dir)
 
-	err = withStore(dir, func(store *tsdb.tsdbv2) error {
+	err = withStore(dir, func(store *tsdb.Store) error {
 		if err := writePlant(store, "东厂区", 9_007_199_254_740_993); err != nil {
 			return err
 		}
@@ -87,7 +87,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	return withStore(dir, func(store *tsdb.tsdbv2) error {
+	return withStore(dir, func(store *tsdb.Store) error {
 		if err := readLatest(store, "东厂区"); err != nil {
 			return err
 		}

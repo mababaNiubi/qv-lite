@@ -262,6 +262,28 @@ func (e *Encoder) appendFrameTickTile(dst []byte, tile []uint64, places byte, sc
 		return out
 	}
 
+	if sparse, ok := e.appendTickChanges(dst, tile, places, true); ok {
+		return sparse
+	}
+	// Input is already verified. Pack and check steps together, without
+	// building a second integer array or converting back to Float64.
+	if directByteSteps(step, tile) {
+		out := frameTickHeader(dst, places, frameDelta8, int64(first))
+		out = slices.Grow(out, len(tile)-1)
+		for i, q := range tile[1:] {
+			z := zigzag(q - tile[i])
+			if z > math.MaxUint8 {
+				return e.appendWideTickTile(dst, tile, places, scale)
+			}
+			out = append(out, byte(z))
+		}
+		return out
+	}
+	return e.appendWideTickTile(dst, tile, places, scale)
+}
+
+func (e *Encoder) appendWideTickTile(dst []byte, tile []uint64, places byte, scale float64) []byte {
+	first, second := tile[0], tile[1]
 	a, b := int64(first), int64(second)
 	span := frameTickRange{min(a, b), max(a, b), b - a, b - a}
 	for i := 2; i < len(tile); i++ {
@@ -269,9 +291,6 @@ func (e *Encoder) appendFrameTickTile(dst []byte, tile []uint64, places byte, sc
 		s := q - int64(tile[i-1])
 		span.minStep, span.maxStep = min(span.minStep, s), max(span.maxStep, s)
 		span.low, span.high = min(span.low, q), max(span.high, q)
-	}
-	if sparse, ok := e.appendTickChanges(dst, tile, places, true); ok {
-		return sparse
 	}
 	switch {
 	case span.minStep >= 0 && span.maxStep <= 1:

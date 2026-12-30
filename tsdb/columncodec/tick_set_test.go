@@ -134,7 +134,11 @@ func TestPredictionFloor(t *testing.T) {
 				}
 				ticks[n-1] = ticks[n-2] + 128
 				scratch = enc.appendTickPrediction(scratch[:0], ticks, 0, 0, false)
-				if lower := predictionFloor(ticks); lower > len(scratch) {
+				var floor tickFloor
+				for i, q := range ticks[1:] {
+					floor.add(q - ticks[i])
+				}
+				if lower := floor.size(); lower > len(scratch) {
 					t.Fatalf("width=%d n=%d run=%d floor=%d actual=%d", width, n, run, lower, len(scratch))
 				}
 			}
@@ -164,6 +168,51 @@ func TestRankedTickQuotients(t *testing.T) {
 		readTickSet(&r, got, 0, n, 0, 0)
 		if r.bad || len(r.data) != 0 || !slices.Equal(got, want) {
 			t.Fatal(k)
+		}
+	}
+}
+
+func TestFusedDeltaFallback(t *testing.T) {
+	for _, step := range []int64{-128, -2, 2, 127} {
+		for _, jump := range []int{2, 3, 17, 255, 510, 511, 512} {
+			q := make([]uint64, 512)
+			x := make([]uint64, len(q))
+			v := int64(-121)
+			for i := range q {
+				if i != 0 {
+					v += step
+				}
+				if i == 4 {
+					v -= step
+				}
+				if i == jump {
+					v += 1000000
+				}
+				q[i] = uint64(v)
+				x[i] = math.Float64bits(float64(v) / 100)
+			}
+			opts := Options{Strategy: FrameTicks, Decimal: true, Places: 2}
+			var e Encoder
+			b, err := e.Append(make([]byte, 0, 600), Column{Kind: Float64, Words: x}, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if jump == 512 && len(e.values) != 0 {
+				t.Fatal("materialized byte-step ticks")
+			}
+			merged, err := e.AppendFrameTickValues(nil, q, 2, opts)
+			if err != nil || !slices.Equal(b, merged) {
+				t.Fatal("merge mismatch", step, jump, err)
+			}
+			out := make([]uint64, len(x))
+			if DecodeDenseWords(b, Float64, out) != nil || !slices.Equal(x, out) {
+				t.Fatal(step, jump)
+			}
+			x[509] = math.Float64bits(math.Copysign(0, -1))
+			b, err = e.Append(b[:0], Column{Kind: Float64, Words: x}, opts)
+			if err != nil || DecodeDenseWords(b, Float64, out) != nil || !slices.Equal(x, out) {
+				t.Fatal("fallback", step, jump)
+			}
 		}
 	}
 }

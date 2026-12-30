@@ -66,6 +66,12 @@ func (e *Encoder) appendFramedFloats(dst []byte, words []uint64, o Options) ([]b
 	return e.appendFrameTicks(dst, words, places)
 }
 
+// A non-unit first step excludes both step bitmaps. Keep sparse runs
+// ahead of the direct byte layout, as in the general selector.
+func directByteSteps(step uint64, values []uint64) bool {
+	return zigzag(step) <= math.MaxUint8 && (int64(step) < -1 || int64(step) > 1) && !fewSampledChanges(values)
+}
+
 func (e *Encoder) appendFrameTicks(dst []byte, words []uint64, places byte) ([]byte, bool) {
 	// appendWords has already handled constant and empty tiles.
 	scale := math.Pow10(int(places))
@@ -84,10 +90,39 @@ func (e *Encoder) appendFrameTicks(dst []byte, words []uint64, places byte) ([]b
 		return keepOrRaw(dst, out, words), true
 	}
 
+	// At a jump retain the verified prefix as deltas
+	// until the integer workspace is needed.
+	var prefix []byte
+	if directByteSteps(step, words) {
+		out := frameTickHeader(dst, places, frameDelta8, int64(first))
+		out = slices.Grow(out, len(words)-1)
+		head := len(out)
+		out = append(out, byte(zigzag(step)))
+		prev := second
+		for i := 2; i < len(words); i++ {
+			q := prev
+			if words[i] != words[i-1] {
+				q, ok = exactFrameTick(words[i], scale)
+				if !ok {
+					return dst, false
+				}
+			}
+			z := zigzag(q - prev)
+			if z > math.MaxUint8 {
+				prefix = out[head:]
+				break
+			}
+			out = append(out, byte(z))
+			prev = q
+		}
+		if prefix == nil {
+			return out, true
+		}
+	}
 	e.values = slices.Grow(e.values[:0], len(words))[:len(words)]
 	values := e.values
 	values[0], values[1] = first, second
-	span, ok := fillFrameTicks(values, words, scale)
+	span, ok := fillFrameTicks(values, words, scale, prefix)
 	if !ok {
 		return dst, false
 	}

@@ -1,0 +1,6 @@
+=== RUN   TestPanelCPU
+field-20m 0 0 1575256417 1544646166
+bdg-2017 0 0 2154305286 2154029494
+--- PASS: TestPanelCPU (4.37s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/tsdb/columncodec	4.937s

@@ -66,10 +66,17 @@ type frameTickRange struct {
 
 // The first two ticks are already verified. tickReference bounds each tick
 // to (-2^62, 2^62), so both the span and each adjacent signed step fit.
-func fillFrameTicks(values, words []uint64, scale float64) (frameTickRange, bool) {
+func fillFrameTicks(values, words []uint64, scale float64, prefix []byte) (frameTickRange, bool) {
 	a, b := int64(values[0]), int64(values[1])
 	span := frameTickRange{min(a, b), max(a, b), b - a, b - a}
-	for i := 2; i < len(words); i++ {
+	for i := 2; i <= len(prefix); i++ {
+		q := values[i-1] + unzigzag(uint64(prefix[i-1]))
+		values[i] = q
+		span.low, span.high = min(span.low, int64(q)), max(span.high, int64(q))
+		// The next step exceeds the byte range, so exact prefix step extrema
+		// cannot change the layout.
+	}
+	for i := max(2, len(prefix)+1); i < len(words); i++ {
 		q := values[i-1]
 		if words[i] != words[i-1] {
 			var ok bool

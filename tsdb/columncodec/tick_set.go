@@ -53,15 +53,14 @@ var tickUnits = [34]int{
 // A byte-plane exception stores at least as many bytes as the unpatched
 // integer. The packed alternative needs whole words. Ignore all headers
 // except the mode, scale, predictor, seed, residual mode and patch count.
-func predictionFloor(v []uint64) int {
-	units, bytes := 0, 0
-	for i, q := range v[1:] {
-		w := bits.Len64(zigzag(q - v[i]))
-		units += tickUnits[w]
-		bytes += (w + 7) / 8
-	}
-	return 13 + min(bytes, 8*((units+239)/240))
+type tickFloor struct{ units, bytes int }
+
+func (f *tickFloor) add(delta uint64) {
+	w := bits.Len64(zigzag(delta))
+	f.units += tickUnits[w]
+	f.bytes += (w + 7) / 8
 }
+func (f tickFloor) size() int { return 13 + min(f.bytes, 8*((f.units+239)/240)) }
 
 func (e *Encoder) appendIrregularTicks(dst []byte, places byte, span frameTickRange, v []uint64) []byte {
 	start := len(dst)
@@ -85,7 +84,13 @@ func (e *Encoder) appendIrregularTicks(dst []byte, places byte, span frameTickRa
 	base := uint64(span.low)
 	var mask [13]byte
 	var hist [33]int
-	for _, q := range v {
+	var floor tickFloor
+	prev := v[0]
+	for i, q := range v {
+		if !offsets && i != 0 {
+			floor.add(q - prev)
+			prev = q
+		}
 		x := uint32(q - base)
 		hist[bits.Len32(x)]++
 		r := x % 100
@@ -122,7 +127,7 @@ func (e *Encoder) appendIrregularTicks(dst []byte, places byte, span frameTickRa
 		if plan.width == 0 {
 			return appendFrameOffsets(dst, places, span, v)
 		}
-	} else if span.minStep == span.maxStep || plan.bytes >= predictionFloor(v) {
+	} else if span.minStep == span.maxStep || plan.bytes >= floor.size() {
 		// An inconclusive bound must not change tie breaking.
 		dst = e.appendTickPrediction(dst, v, places, 0, false)
 		if len(dst)-start <= plan.bytes {

@@ -40,12 +40,13 @@ type ingestPoint struct {
 
 // ingestBlock 是写线程一次处理的单位，可打包多个完整用户批次。
 type ingestBlock struct {
-	pts       []ingestPoint
-	texts     []string // 仅变长载荷表（String/Unknown/Structure）使用，与 pts 一一对应
-	textBytes int64    // 准入估算的文本与切片开销（由 acceptBatch 累加），决定变长表何时换块或冻结
-	frameEnds []int    // pts 中每个 WAL 子帧的结束下标（左闭右开）
-	batches   int      // 本块承载的用户批次数，写线程处理完后累加到 ingest.done
-	reserved  int64    // 仍归本块持有的表级内存预算（移交给内存表的部分会在 ingestBlock 结算时扣除）
+	publishedLSN uint64 // 写线程在封表前从本块所在代捕获
+	pts          []ingestPoint
+	texts        []string // 仅变长载荷表（String/Unknown/Structure）使用，与 pts 一一对应
+	textBytes    int64    // 准入估算的文本与切片开销（由 acceptBatch 累加），决定变长表何时换块或冻结
+	frameEnds    []int    // pts 中每个 WAL 子帧的结束下标（左闭右开）
+	batches      int      // 本块承载的用户批次数，写线程处理完后累加到 ingest.done
+	reserved     int64    // 仍归本块持有的表级内存预算（移交给内存表的部分会在 ingestBlock 结算时扣除）
 }
 
 // endBatch 在一个完整用户批次追加到 pts 后记录 WAL 子帧边界：
@@ -304,7 +305,7 @@ func (tbl *Table) ingestLoop() {
 				failed = tbl.ingestBlock(blk)
 				if failed == nil {
 					published += uint64(blk.batches)
-					in.publication.advance(published)
+					in.publication.advance(published, blk.publishedLSN)
 				}
 			}
 		}

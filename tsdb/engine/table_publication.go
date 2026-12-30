@@ -13,6 +13,7 @@ type publicationProgress struct {
 	mu       sync.Mutex
 	changed  *sync.Cond
 	done     uint64
+	lsn      uint64 // 与 done 在同一临界区发布，失败推进 done 时不产生新水位
 	err      error
 	failed   bool
 }
@@ -31,9 +32,9 @@ func (in *ingest) notifyPublicationLocked() {
 
 // 单写线程在完整块 WAL 和内存发布成功后推进读屏障。
 // 接入预算、Flush 与关闭仍按原来的整轮 done 结算。
-func (p *publicationProgress) advance(done uint64) {
+func (p *publicationProgress) advance(done, lsn uint64) {
 	p.mu.Lock()
-	p.done = done
+	p.done, p.lsn = done, lsn
 	if p.changed != nil {
 		p.changed.Broadcast()
 	}
@@ -44,6 +45,11 @@ func (p *publicationProgress) advance(done uint64) {
 // acceptBatch 唤醒空闲写线程，忙碌写线程在下一轮取块前自行冻结 active。
 // 查询无需抢接入锁推进小批，也不等待不断到来的新目标。
 func (tbl *Table) waitPublication() error {
+	_, err := tbl.publishedThrough()
+	return err
+}
+
+func (tbl *Table) publishedThrough() (uint64, error) {
 	p := &tbl.ingest.publication
 	target := p.accepted.Load()
 	p.mu.Lock()
@@ -53,7 +59,7 @@ func (tbl *Table) waitPublication() error {
 		}
 		p.changed.Wait()
 	}
-	err := p.err
+	lsn, err := p.lsn, p.err
 	p.mu.Unlock()
-	return err
+	return lsn, err
 }

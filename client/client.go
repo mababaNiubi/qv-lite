@@ -1,0 +1,284 @@
+// Package client is the Go SDK for the authenticated qv-lite data service.
+package client
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"os"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/mababaNiubi/qv-lite/internal/localapi"
+	"github.com/mababaNiubi/qv-lite/internal/wire"
+)
+
+var (
+	ErrClosed     = errors.New("qv: closed")
+	ErrUnknown    = errors.New("qv: write outcome unknown")
+	ErrIncomplete = errors.New("qv: incomplete or invalid stream")
+	ErrInvalid    = wire.ErrFormat
+)
+
+type Error struct {
+	Status          int
+	Code, RequestID string
+}
+
+func (e *Error) Error() string {
+	return fmt.Sprintf("qv: HTTP %d %s (%s)", e.Status, e.Code, e.RequestID)
+}
+
+type Options struct {
+	Profile            string // Trusted client.json, including the local TLS certificate.
+	Address            string // Optional loopback address including port.
+	Token              string // Service key or existing data session.
+	Username, Password string // Alternatively, request a data session.
+}
+
+type Client struct {
+	login      bool
+	once       sync.Once
+	http       *http.Client
+	url, token string
+	root       context.Context
+	cancel     context.CancelFunc
+}
+
+type Table struct{ DB, Name, Kind string }
+
+// Point holds a nanosecond timestamp and either raw numeric bits or text.
+type Point = wire.Row
+
+func Float(tag string, t int64, v float64) Point {
+	return Point{Kind: "float", Tag: tag, Time: t, Bits: math.Float64bits(v)}
+}
+func Int(tag string, t, v int64) Point { return Point{Kind: "int", Tag: tag, Time: t, Bits: uint64(v)} }
+func Bool(tag string, t int64, v bool) Point {
+	var b uint64
+	if v {
+		b = 1
+	}
+	return Point{Kind: "bool", Tag: tag, Time: t, Bits: b}
+}
+func String(tag string, t int64, v string) Point {
+	return Point{Kind: "string", Tag: tag, Time: t, Text: v}
+}
+
+// Open shares a connection pool across all operations. Token authentication
+// is checked by the server on each request. Password login runs immediately.
+func Open(ctx context.Context, o Options) (*Client, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if o.Profile == "" {
+		o.Profile = os.Getenv("QV_PROFILE")
+	}
+	p, e := localapi.Load(o.Profile)
+	if e != nil {
+		return nil, e
+	}
+	if o.Address == "" {
+		o.Address = localapi.Address
+	}
+	host, _, e := net.SplitHostPort(o.Address)
+	roots := x509.NewCertPool()
+	if e != nil || !net.ParseIP(host).IsLoopback() || !roots.AppendCertsFromPEM([]byte(p.Certificate)) {
+		return nil, errors.New("qv: invalid local endpoint")
+	}
+	if o.Token == "" && (o.Username == "" || o.Password == "") || o.Token != "" && (o.Username != "" || o.Password != "") {
+		return nil, errors.New("qv: specify token or login")
+	}
+	tr := &http.Transport{
+		TLSClientConfig:   &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13},
+		ForceAttemptHTTP2: true, MaxConnsPerHost: 8, MaxIdleConnsPerHost: 8,
+		IdleConnTimeout: 25 * time.Second, DisableCompression: true, MaxResponseHeaderBytes: 16384,
+	}
+	root, cancel := context.WithCancel(context.Background())
+	c := &Client{
+		http: &http.Client{Transport: tr, Timeout: 35 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		root: root, cancel: cancel, url: "https://" + o.Address + "/api/v2/", token: o.Token,
+	}
+	if o.Token == "" {
+		raw, _ := json.Marshal(map[string]string{"username": o.Username, "password": o.Password})
+		var result struct {
+			Token string `json:"access_token"`
+		}
+		e = c.post(ctx, "login", "application/json", raw, func(r *http.Response) error { return decode(r, &result) })
+		if e != nil || result.Token == "" {
+			c.Close()
+			if e == nil {
+				e = ErrIncomplete
+			}
+			return nil, e
+		}
+		c.token = result.Token
+		c.login = true
+	}
+	return c, nil
+}
+
+// Close cancels active operations. Close writers first to drain accepted data.
+func (c *Client) Close() {
+	c.once.Do(func() {
+		c.cancel()
+		if c.login {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			req, e := http.NewRequestWithContext(ctx, "POST", c.url+"logout", nil)
+			if e == nil {
+				req.Header.Set("Authorization", "Bearer "+c.token)
+				if r, e := c.http.Do(req); e == nil {
+					r.Body.Close()
+				}
+			}
+		}
+		c.http.CloseIdleConnections()
+	})
+}
+
+func decode(r *http.Response, dst any) error {
+	b, e := io.ReadAll(io.LimitReader(r.Body, 65537))
+	if e != nil {
+		return e
+	}
+	if len(b) > 65536 || json.Unmarshal(b, dst) != nil {
+		return ErrIncomplete
+	}
+	return nil
+}
+
+func (c *Client) post(ctx context.Context, path, media string, b []byte, read func(*http.Response) error) error {
+	if c.root.Err() != nil {
+		return ErrClosed
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(c.root, cancel)
+	defer stop()
+	req, e := http.NewRequestWithContext(ctx, "POST", c.url+path, bytes.NewReader(b))
+	if e != nil {
+		return e
+	}
+	req.GetBody = nil
+	req.Header.Set("Content-Type", media)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	r, e := c.http.Do(req)
+	if e == nil {
+		defer r.Body.Close()
+		if r.StatusCode == 200 {
+			e = read(r)
+		} else {
+			var p struct {
+				Code, Outcome string
+				ID            string `json:"request_id"`
+			}
+			e = decode(r, &p)
+			if e == nil {
+				if p.Code == "" || p.ID == "" || p.ID != r.Header.Get("X-Request-ID") {
+					e = ErrIncomplete
+				} else {
+					e = &Error{r.StatusCode, p.Code, p.ID}
+					if p.Outcome == "rejected" && r.StatusCode >= 400 {
+						return e
+					}
+				}
+			}
+		}
+	}
+	if e != nil && path == "batches" {
+		return fmt.Errorf("%w: %w", ErrUnknown, e)
+	}
+	return e
+}
+
+// Write returns nil only after the database durability barrier succeeds.
+func (c *Client) Write(ctx context.Context, t Table, rows []Point) error {
+	b, e := wire.Encode(nil, wire.Batch{DB: t.DB, Table: t.Name, Kind: t.Kind, Rows: rows})
+	if e != nil {
+		return e
+	}
+	return c.post(ctx, "batches", wire.Media, b, func(r *http.Response) error {
+		var a struct {
+			Written int
+			Outcome string
+			ID      string `json:"request_id"`
+		}
+		if e := decode(r, &a); e != nil {
+			return e
+		}
+		if a.Written != len(rows) || a.Outcome != "durable" || a.ID == "" || a.ID != r.Header.Get("X-Request-ID") {
+			return ErrIncomplete
+		}
+		return nil
+	})
+}
+
+// Scan visits one series in [start,end). A callback error stops the stream.
+// Only nil confirms a complete result, even after successful callbacks.
+func (c *Client) Scan(ctx context.Context, t Table, tag string, start, end int64, visit func([]Point) error) error {
+	if !valid(t) || !wire.Name(tag) || start < 0 || end <= start || visit == nil {
+		return ErrInvalid
+	}
+	b, _ := json.Marshal(map[string]string{"db": t.DB, "table": t.Name, "tag": tag, "start": strconv.FormatInt(start, 10), "end": strconv.FormatInt(end, 10)})
+	return c.post(ctx, "scan", "application/json", b, func(r *http.Response) error {
+		if r.Header.Get("Content-Type") != wire.Media {
+			return ErrIncomplete
+		}
+		var h [12]byte
+		var total uint64
+		last := int64(-1)
+		var buf []byte
+		for {
+			if _, err := io.ReadFull(r.Body, h[:]); err != nil {
+				return fmt.Errorf("%w: %w", ErrIncomplete, err)
+			}
+			n := binary.LittleEndian.Uint32(h[:])
+			if n > wire.MaxBytes || binary.LittleEndian.Uint64(h[4:]) != total {
+				return ErrIncomplete
+			}
+			if n == 0 {
+				if _, err := io.ReadFull(r.Body, h[:1]); err != io.EOF {
+					return ErrIncomplete
+				}
+				return nil
+			}
+			if int(n) > cap(buf) {
+				buf = make([]byte, n)
+			}
+			if _, err := io.ReadFull(r.Body, buf[:n]); err != nil {
+				return fmt.Errorf("%w: %w", ErrIncomplete, err)
+			}
+			block, err := wire.Decode(buf[:n])
+			if err != nil || block.DB != t.DB || block.Table != t.Name || block.Kind != t.Kind {
+				return ErrIncomplete
+			}
+			for _, v := range block.Rows {
+				if v.Tag != tag || v.Time <= last || v.Time < start || v.Time >= end {
+					return ErrIncomplete
+				}
+				last = v.Time
+			}
+			if err := visit(block.Rows); err != nil {
+				return err
+			}
+			total += uint64(len(block.Rows))
+		}
+	})
+}
+func valid(t Table) bool { return wire.Name(t.DB) && wire.Name(t.Name) && wire.ValidKind(t.Kind) }

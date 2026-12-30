@@ -14,9 +14,10 @@ import "github.com/mababaNiubi/qv-lite/tsdb/engine"
 // -----------------------------------------------------------------------------
 
 type (
-	DB       = engine.DB       // 单库直开实例（内嵌 *Database 并托管单库 Store 生命周期）。
-	Store    = engine.Store    // 多库实例及其资源所有者。
-	Database = engine.Database // 唯一操作门面：持有库级共享 WAL，统一管控建表、读写、查询与维护。
+	DB        = engine.DB        // 单库直开实例（内嵌 *Database 并托管单库 Store 生命周期）。
+	Store     = engine.Store     // 多库实例及其资源所有者。
+	SyncPoint = engine.SyncPoint // 已发布的表写入前缀，调用 Sync 后确认持久化
+	Database  = engine.Database  // 唯一操作门面：持有库级共享 WAL，统一管控建表、读写、查询与维护。
 )
 
 const (

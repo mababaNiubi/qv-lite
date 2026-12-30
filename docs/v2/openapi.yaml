@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: QV Lite V2 数据服务（设计草案）
+  version: 0.1.0-draft
+  description: |
+    仅描述数据端 HTTPS，尚未实现。示例地址假定安装了受信任的本地证书。
+    先登录，再把 access_token 填入 Bearer 授权框。采集器可使用受限服务密钥。
+    本机管理使用独立的地址和凭据，数据端不能执行 DDL、创建账号或授权。
+    POST 写入请勿自动重试。只有 durable 且 written 匹配输入行数才算写成功。
+servers:
+  - url: https://localhost:8443/api/v2
+    description: 本机数据服务（建议地址）
+security:
+  - bearer: []
+tags:
+  - name: 账号
+  - name: 写入
+  - name: 查询
+paths:
+  /activate:
+    post:
+      operationId: activate
+      tags: [账号]
+      summary: 用户用一次性激活码设置密码
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, activation_code, password]
+              properties:
+                username: {type: string, minLength: 1}
+                activation_code: {type: string, minLength: 1, writeOnly: true}
+                password: {$ref: '#/components/schemas/NewPassword'}
+      responses:
+        '204': {description: 已激活，随后调用 login}
+        default: {$ref: '#/components/responses/Problem'}
+  /login:
+    post:
+      operationId: login
+      tags: [账号]
+      summary: 用账号密码取得短时数据会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, password]
+              properties:
+                username: {type: string, minLength: 1}
+                password: {type: string, format: password, writeOnly: true, minLength: 1}
+            example:
+              username: operator1
+              password: '<本人设置的密码>'
+      responses:
+        '200':
+          description: 数据会话，仅保存在当前客户端内存中
+          headers:
+            Cache-Control:
+              required: true
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token_type, access_token, expires_in]
+                properties:
+                  token_type: {type: string, const: Bearer}
+                  access_token: {type: string, minLength: 1}
+                  expires_in: {type: integer, minimum: 1, description: 最大有效秒数}
+              example: {token_type: Bearer, access_token: '<仅本次登录返回的令牌>', expires_in: 900}
+        default: {$ref: '#/components/responses/Problem'}
+  /me:
+    get:
+      operationId: currentUser
+      tags: [账号]
+      summary: 查看当前主体
+      responses:
+        '200':
+          description: 仅本人身份
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [username, kind]
+                properties:
+                  username: {type: string}
+                  kind: {type: string, enum: [person, service]}
+        default: {$ref: '#/components/responses/Problem'}
+  /logout:
+    post:
+      operationId: logout
+      tags: [账号]
+      summary: 注销当前个人会话，机器密钥需由管理员撤销
+      responses:
+        '204': {description: 会话已撤销}
+        default: {$ref: '#/components/responses/Problem'}
+  /password:
+    post:
+      operationId: changePassword
+      tags: [账号]
+      summary: 个人用户修改本人密码并撤销所有旧会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string, format: password, writeOnly: true, minLength: 1}
+                new_password: {$ref: '#/components/schemas/NewPassword'}
+      responses:
+        '204': {description: 密码已更改，必须重新登录}
+        default: {$ref: '#/components/responses/Problem'}
+  /capabilities:
+    get:
+      operationId: capabilities
+      tags: [查询]
+      summary: 当前主体可用功能和请求限制
+      responses:
+        '200':
+          description: 实际准入还受当前表与资源余量约束
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [features, max_body_bytes, max_batch_rows, max_page_rows]
+                properties:
+                  features: {type: array, items: {type: string}}
+                  max_body_bytes: {type: integer, minimum: 1}
+                  max_batch_rows: {type: integer, minimum: 1}
+                  max_page_rows: {type: integer, minimum: 1}
+        default: {$ref: '#/components/responses/Problem'}
+  /write:
+    post:
+      operationId: writeBatch
+      tags: [写入]
+      summary: 同表完整批写入，需 INSERT 权限
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WriteBatch'}
+            example:
+              db: plant
+              table: temperature
+              points:
+                - {tag: pump-01, time: '2026-01-01T00:00:00.000000001Z', value: 23.5}
+                - {tag: pump-01, time: '2026-01-01T00:01:00Z', value: 24.5}
+      responses:
+        '200':
+          description: 已发布并持久化
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+              example: {request_id: w_01, outcome: durable, written: 2}
+        default: {$ref: '#/components/responses/Problem'}
+  /latest:
+    post:
+      operationId: latestBatch
+      tags: [查询]
+      summary: 同表多测线末值，需 SELECT 权限
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [db, table, tags]
+              properties:
+                db: {$ref: '#/components/schemas/Name'}
+                table: {$ref: '#/components/schemas/Name'}
+                tags: {type: array, minItems: 1, items: {type: string}}
+            example: {db: plant, table: temperature, tags: [pump-01, pump-02]}
+      responses:
+        '200':
+          description: 按输入顺序逐项返回
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request_id, items]
+                properties:
+                  request_id: {type: string}
+                  items: {type: array, items: {$ref: '#/components/schemas/LatestItem'}}
+              example:
+                request_id: q_02
+                items:
+                  - {tag: pump-01, status: found, time: '2026-01-01T00:01:00.000000000Z', value: 24.5}
+                  - {tag: pump-02, status: not_found}
+        default: {$ref: '#/components/responses/Problem'}
+  /query:
+    post:
+      operationId: query
+      tags: [查询]
+      summary: 单测线有界范围、全区间聚合或自然时间桶
+      description: 左闭右开。原始与窗口结果可通过 Accept 选择 NDJSON，流式模式禁止分页参数。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Query'}
+            examples:
+              range:
+                value: {db: plant, table: temperature, tag: pump-01, start: '2026-01-01T00:00:00Z', end: '2026-01-01T00:05:00Z'}
+              average:
+                value: {db: plant, table: temperature, tag: pump-01, start: '2026-01-01T00:00:00Z', end: '2026-01-01T00:05:00Z', op: window, fn: avg, every: 5m}
+      responses:
+        '200':
+          description: 有界页或结果流，流式结果必须读到 end 并核对块数和行数
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Page'}
+              example:
+                request_id: q_04
+                columns: [{name: bucket, type: timestamp_ns}, {name: value, type: float64}, {name: count, type: int64}]
+                rows: [['2026-01-01T00:00:00.000000000Z', 24.0, '2']]
+                next_cursor: null
+            application/x-ndjson:
+              schema: {$ref: '#/components/schemas/Stream'}
+        default: {$ref: '#/components/responses/Problem'}
+  /sql:
+    post:
+      operationId: sql
+      tags: [查询, 写入]
+      summary: 一条参数化时序 SQL，默认只读
+      description: |
+        支持 SELECT、DESCRIBE、SHOW 和 EXPLAIN。只有 SHOW DATABASES 可省略 db。
+        INSERT 要求 mode=write 和 INSERT 权限，成功返回 Receipt。禁止 DDL 和跨库语句。
+        仅范围和窗口 SELECT 可使用 NDJSON，写入前检查 Accept，禁止自动重试。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Statement'}
+            examples:
+              select:
+                value:
+                  db: plant
+                  sql: SELECT time, value FROM temperature WHERE tag = $tag AND time >= $start AND time < $end ORDER BY time LIMIT 100
+                  params: {tag: pump-01, start: '2026-01-01T00:00:00Z', end: '2026-01-01T00:05:00Z'}
+              catalog:
+                value: {sql: SHOW DATABASES}
+              insert:
+                value:
+                  db: plant
+                  mode: write
+                  sql: INSERT INTO temperature (tag, time, value) VALUES ($tag, $at, $v)
+                  params: {tag: pump-01, at: '2026-01-01T00:06:00Z', v: 25.0}
+      responses:
+        '200':
+          description: 读返回 Page 或结果流，写返回 Receipt
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/components/schemas/Page'}
+                  - {$ref: '#/components/schemas/Receipt'}
+              example:
+                request_id: q_01
+                columns: [{name: time, type: timestamp_ns}, {name: value, type: float64}]
+                rows: [['2026-01-01T00:00:00.000000001Z', 23.5], ['2026-01-01T00:01:00.000000000Z', 24.5]]
+                next_cursor: null
+            application/x-ndjson:
+              schema: {$ref: '#/components/schemas/Stream'}
+        default: {$ref: '#/components/responses/Problem'}
+  /queries/{id}/cancel:
+    post:
+      operationId: cancelQuery
+      tags: [查询]
+      summary: 请求取消本人正在执行的查询，不撤销写入
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      responses:
+        '202': {description: 已请求停止}
+        default: {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: 数据会话或受限服务密钥。管理端凭据不可用。
+  headers:
+    RequestID:
+      required: true
+      description: 服务端生成的追踪标识，不能作为幂等凭据
+      schema: {type: string, minLength: 1}
+  responses:
+    Problem:
+      description: |
+        400 语法，401 未认证，403 无权限，404 未找到，406 不支持的响应格式，
+        409 修订冲突，410 游标失效，413 超限，415 媒体类型，422 语义错误，
+        429 限流，500、503、504 服务故障或超时。写入缺少可靠回执时按未知处理。
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Retry-After: {description: 建议退避秒数。写请求仍须根据 outcome 判断是否能重试, schema: {type: integer, minimum: 0}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            code: WRITE_BUSY
+            request_id: w_02
+            outcome: rejected
+            detail: 写入准入超时，本批未接收
+  schemas:
+    Name:
+      type: string
+      minLength: 1
+      description: UTF-8 库或表名，不能是点或双点，禁止斜杠、反斜杠及空字符
+    NewPassword:
+      type: string
+      format: password
+      minLength: 15
+      writeOnly: true
+    Time:
+      type: string
+      description: 非负 Unix 纳秒字符串，或带时区的 RFC 3339 时间。按 int64 边界复核。
+      pattern: '^([0-9]{1,19}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2}))$'
+    Value:
+      description: |
+        按目标表定义验证。浮点用有限数值或含 float_bits 的对象；整数用十进制字符串。
+        动态值使用 kind 和 value，结构值用字段对象，缺失与 null 分开处理。顶层不得为 null。
+      type: [number, string, boolean, object]
+    WriteBatch:
+      type: object
+      additionalProperties: false
+      required: [db, table, points]
+      properties:
+        db: {$ref: '#/components/schemas/Name'}
+        table: {$ref: '#/components/schemas/Name'}
+        revision: {type: integer, minimum: 1, maximum: 4294967295, description: 结构表必填}
+        points:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [tag, time, value]
+            properties:
+              tag: {type: string}
+              time: {$ref: '#/components/schemas/Time'}
+              value: {$ref: '#/components/schemas/Value'}
+    Receipt:
+      type: object
+      required: [request_id, outcome, written]
+      properties:
+        request_id: {type: string}
+        outcome: {type: string, const: durable}
+        written: {type: integer, minimum: 1, description: 已确认的输入行数}
+    LatestItem:
+      type: object
+      required: [tag, status]
+      properties:
+        tag: {type: string}
+        status: {type: string, enum: [found, empty, not_found]}
+        time: {$ref: '#/components/schemas/Time'}
+        value: {$ref: '#/components/schemas/Value'}
+      if:
+        properties:
+          status: {const: found}
+      then:
+        required: [time, value]
+      else:
+        not:
+          anyOf:
+            - required: [time]
+            - required: [value]
+    PageSize:
+      type: integer
+      minimum: 1
+      default: 1000
+      description: 还受服务端行数与字节预算限制
+    Query:
+      type: object
+      additionalProperties: false
+      required: [db, table, tag, start, end]
+      properties:
+        db: {$ref: '#/components/schemas/Name'}
+        table: {$ref: '#/components/schemas/Name'}
+        tag: {type: string}
+        start: {$ref: '#/components/schemas/Time'}
+        end: {$ref: '#/components/schemas/Time'}
+        op: {type: string, enum: [range, aggregate, window], default: range}
+        fn: {type: string, enum: [avg, min, max, sum, count, first, last]}
+        every: {type: string, pattern: '^[1-9][0-9]*(ns|us|ms|s|m|h|d)$'}
+        page_size: {$ref: '#/components/schemas/PageSize'}
+        cursor: {type: string, minLength: 1}
+      oneOf:
+        - properties:
+            op: {const: range}
+          not:
+            anyOf:
+              - required: [fn]
+              - required: [every]
+        - required: [op, fn]
+          properties:
+            op: {const: aggregate}
+          not:
+            required: [every]
+        - required: [op, fn, every]
+          properties:
+            op: {const: window}
+    Statement:
+      type: object
+      additionalProperties: false
+      required: [sql]
+      properties:
+        db: {$ref: '#/components/schemas/Name'}
+        sql: {type: string, minLength: 1}
+        params:
+          type: object
+          description: 按名称绑定值，参数键不包含美元符号
+          additionalProperties: {$ref: '#/components/schemas/Value'}
+        mode: {type: string, enum: [read, write], default: read}
+        page_size: {$ref: '#/components/schemas/PageSize'}
+        cursor: {type: string, minLength: 1}
+      if:
+        required: [mode]
+        properties:
+          mode: {const: write}
+      then:
+        required: [db]
+        not:
+          anyOf:
+            - required: [cursor]
+            - required: [page_size]
+    Page:
+      type: object
+      required: [request_id, columns, rows, next_cursor]
+      properties:
+        request_id: {type: string}
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name, type]
+            properties:
+              name: {type: string}
+              type: {type: string}
+        rows:
+          type: array
+          description: 行内元素按 columns 排列，空聚合值可为 null
+          items:
+            type: array
+            items: {}
+        next_cursor: {type: [string, 'null'], minLength: 1}
+    Stream:
+      type: string
+      description: 每行一个 JSON 对象。start 后是连续编号的 block，最后必须有 end 并正常结束。error 或意外断开表示不完整。
+      examples:
+        - |
+          {"type":"start","request_id":"q_03","columns":[{"name":"time","type":"timestamp_ns"},{"name":"value","type":"float64"}]}
+          {"type":"block","seq":1,"rows":[["2026-01-01T00:00:00.000000001Z",23.5],["2026-01-01T00:01:00.000000000Z",24.5]]}
+          {"type":"end","blocks":1,"rows":"2"}
+    Problem:
+      type: object
+      required: [type, title, status, code, request_id]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        code: {type: string}
+        request_id: {type: string}
+        detail: {type: string}
+        line: {type: integer, minimum: 1}
+        column: {type: integer, minimum: 1}
+        outcome: {type: string, enum: [rejected, unknown], description: 写入错误的接收边界}

@@ -14,7 +14,7 @@
 | `MemtableBytes` | 每表 32 MiB | 整块发布后按活动表结构容量加变长正文检查，块尾允许超出。相同配置下单点可能更晚封存，多点扩容可能更早封存。封存表和旧读者保留的代由启用的写预算单独约束。 |
 | `WriteBufferBytes` | 使用原有接入队列与封存控制 | 每张 Float、Int、Bool 表独立生效，最小 64 KiB。变长表按载荷封表。 |
 | `FlushInterval` | 120 秒 | 按活动表年龄检查封存。负值关闭这项触发；内存阈值、显式 Flush 和库日志压力仍能触发刷出。 |
-| `Sync`、`SyncInterval` | `SyncOff`；周期默认 1 秒 | `Synced` 启用后台周期同步，托管库共用同步器；`SyncBuffered` 没有周期同步。应用确认某次持久化时调用表的 `Sync()` 并检查返回值。托管表发布检查点时仍要执行必要同步。 |
+| `Sync`、`SyncInterval` | `SyncOff`；周期默认 1 秒 | `Synced` 启用后台周期同步，托管库共用同步器；`SyncBuffered` 没有周期同步。确认全库时调用 `db.Sync()`，仅确认一张表时可取 `db.SyncPoint(table)` 后调用目标的 `Sync()`，两步都要检查错误。托管表发布检查点时仍要执行必要同步。 |
 | `WALBudgetBytes` | 每个具名库 256 MiB | 约 75% 开始主动刷阻塞回收的表，达到硬水位有未覆盖记录时暂停接收。已接收批次可以排干。单个特别大的批次可造成短时超额。 |
 | `CompressWorkers` | 0，在提交线程顺序压帧 | 0 和 1 均顺序执行。设为 2–32 可并行压帧，提交线程仍按顺序写帧。活跃表同时刷出时，CPU 和在途帧内存按并发工作量增长。 |
 | `FrameCacheBytes` | 每表 4 MiB | 前台缓存通过校验的解压帧；负值关闭缓存。冷启动千序列末值与重复查同一小窗口的缓存行为不同。 |
@@ -35,7 +35,7 @@
 ### 两种经常混淆的等待
 
 - **写入返回前等待。** 库级 WAL 接收预算或本表接入队列可能阻塞调用方。队列后面还有每表有界的封存队列。查询一个刚写入的 tag 时也可能要等本表写线程先发布。若关心写入是否跟得上，分别计接收返回、查询可见和 Flush/Sync 排干三个时刻。接入与背压 · 多表验收口径
-- **调用 Sync 与 Flush。** 托管表的 Sync 先等本表此前批次发布，再同步共享日志。它不会替其他表把还在各自接入队列中的批次推进到 WAL。Flush 等本表此前点提交到分区并完成相应后台工作。做一致的离线复制时，应让整个实例成功关闭。同步 · 刷表 · [关闭实例](../../tsdb/engine/store.go)
+- **调用 Sync 与 Flush。** `db.Sync()` 等待库内各表在采样时已接收的写入并同步共享日志。只需确认指定表时，可以在写入成功后使用下方同步点。Flush 等本表此前点提交到分区并完成相应后台工作。做一致的离线复制时，应让整个实例成功关闭。同步 · 刷表 · [关闭实例](../../tsdb/engine/store.go)
 
 ## 过期与磁盘空间何时回收
 
@@ -84,3 +84,22 @@
 ## 内存表容量观测
 
 用 `Stats(tableName)` 返回的 `Memtables` 区分活动表、刷盘积压与旧视图。`ActiveBytes` 取最近发布或回放后的活动表容量。`Sealed` 和 `SealedBytes` 包括排队、正在提交及提交失败后仍未发布的表。发布并解绑后仍被旧视图保留的表计入 `Retained` 和 `RetainedBytes`，同一代只算一次。`PeakSealedBytes` 和 `PeakRetainedBytes` 分别记录各自峰值，`PeakNonActiveBytes` 记录两者合计的同时峰值。这里按结构容量估算，排除文本正文、旧行数组、目录、工作区和垃圾回收滞留。请另查写入预算和进程工作集。[实现](../../tsdb/engine/table_memory_stats.go)
+
+### 仅确认目标表的写入
+
+```go
+func writeDurable(db *tsdb.Database, table string, rows []tsdb.Point) error {
+    if err := db.WriteFloatBatch(table, rows); err != nil {
+        return err
+    }
+    point, err := db.SyncPoint(table)
+    if err != nil {
+        return err
+    }
+    return point.Sync()
+}
+```
+
+取得同步点仅表明本表此前接收的批次已发布，只有最后一步成功才能给出持久化回执。该点可能同时覆盖并发批次。多个同步点仅在 `point.Database()` 指针相同时可以比较 `LSN()`，等待最高序号的点成功即可。不要跨库或跨重启复用同步点。表被回收时，旧代排空并提交。重开表后若尚无新发布的块，LSN 为零，单独调用该点的 Sync 仍会同步当前日志尾。
+
+同步点不持有表、快照或文件锁。它不会隔离库级 WAL 追加、刷写和磁盘带宽竞争。调用返回错误时不保证回滚，应用应核对结果再决定是否重试。原有全库 Sync 和 Flush 语义不变。

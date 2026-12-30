@@ -147,6 +147,7 @@ func (tbl *Table) ingestBlock(blk *ingestBlock) error {
 	if err != nil {
 		return err
 	}
+	blk.publishedLSN = m.maxSeq
 	m.liveRows += uint64(len(blk.pts))
 	tbl.progress.published.Add(uint64(len(blk.pts)))
 	tbl.progress.batches.Add(uint64(blk.batches))

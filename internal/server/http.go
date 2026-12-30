@@ -1,0 +1,335 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/mababaNiubi/qv-lite/internal/localapi"
+	"github.com/mababaNiubi/qv-lite/internal/wire"
+)
+
+// Owned by a single handler. Return the processing slot once, even on
+// early errors. SQL keeps its independent query slot throughout.
+type requestPermit struct{ slots chan struct{} }
+
+func (p *requestPermit) release() {
+	if p != nil && p.slots != nil {
+		<-p.slots
+		p.slots = nil
+	}
+}
+
+type response = map[string]any
+type pending struct {
+	status int
+	data   response
+}
+type reply struct {
+	buffered *pending
+	w        http.ResponseWriter
+	id       string
+}
+
+func (o reply) send(status int, data response) {
+	if o.buffered != nil {
+		o.buffered.status = status
+		o.buffered.data = data
+		return
+	}
+	if status == 204 {
+		o.w.WriteHeader(status)
+		return
+	}
+	data["request_id"] = o.id
+	media := "application/json"
+	if status >= 400 {
+		media = "application/problem+json"
+	}
+	o.w.Header().Set("Content-Type", media)
+	o.w.WriteHeader(status)
+	_ = json.NewEncoder(o.w).Encode(data)
+}
+func (o reply) fail(status int, code string) {
+	outcome := "rejected"
+	if code == "WRITE_UNKNOWN" || code == "COMMIT_UNKNOWN" {
+		outcome = "unknown"
+	}
+	if status == 401 {
+		o.w.Header().Set("WWW-Authenticate", "Bearer")
+	}
+	o.send(status, response{"type": "about:blank", "status": status, "title": http.StatusText(status), "code": code, "outcome": outcome})
+}
+
+func (s *Server) Handler(admin bool) http.Handler {
+	prefix := "/api/v2/"
+	if admin {
+		prefix = "/admin/v2/"
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		o := reply{w: w, id: rand.Text()}
+		w.Header().Set("X-Request-ID", o.id)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if s.failed.Load() {
+			o.fail(503, "SECURITY_UNAVAILABLE")
+			return
+		}
+		if r.Header.Get("Origin") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Forwarded-For") != "" || r.URL.RawQuery != "" || !strings.HasPrefix(r.URL.Path, prefix) {
+			o.fail(403, "FORBIDDEN")
+			return
+		}
+		path := strings.TrimPrefix(r.URL.Path, prefix)
+		op := r.Method + " " + path
+		pub := op == "POST login" || admin && op == "POST bootstrap" || op == "POST activate"
+		hash := ""
+		if v := r.Header.Values("Authorization"); len(v) == 1 && strings.HasPrefix(v[0], "Bearer ") && len(v[0]) > 7 {
+			hash = digest(v[0][7:])
+		}
+		if !pub {
+			if _, ok := s.identity(hash, admin); !ok {
+				o.fail(401, "UNAUTHORIZED")
+				return
+			}
+		}
+		binaryWrite := !admin && op == "POST batches"
+		stream := !admin && op == "POST scan"
+		data := binaryWrite || !admin && (op == "POST write" || op == "POST latest")
+		query := !admin && (op == "POST query" || op == "POST sql")
+		slots := s.adminSlots
+		if stream {
+			slots = s.scans
+		}
+		if query {
+			slots = s.querySlots
+		}
+		if data {
+			slots = s.dataSlots
+			if op == "POST latest" {
+				slots = s.latestSlots
+			}
+		}
+		// Keep the original total bound across body processing, admission
+		// waits, WAL confirmation and response delivery.
+		if slots == s.dataSlots {
+			select {
+			case s.writeInFlight <- struct{}{}:
+				defer func() { <-s.writeInFlight }()
+			default:
+				o.fail(429, "BUSY")
+				return
+			}
+		}
+		if !s.admit(r.Context(), slots) {
+			if r.Context().Err() == nil {
+				o.fail(429, "BUSY")
+			}
+			return
+		}
+		permit := requestPermit{slots}
+		defer permit.release()
+		var b []byte
+		if r.Method != "GET" {
+			size := int64(64 << 10)
+			if data {
+				size = localapi.MaxBody
+			}
+			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			expected := "application/json"
+			if binaryWrite {
+				expected = wire.Media
+			}
+			if (err != nil || media != expected) && !(op == "POST logout" && r.ContentLength == 0) || r.Header.Get("Content-Encoding") != "" {
+				o.fail(415, "MEDIA")
+				return
+			}
+			b, err = io.ReadAll(http.MaxBytesReader(w, r.Body, size))
+			if err != nil {
+				var large *http.MaxBytesError
+				if errors.As(err, &large) {
+					o.fail(413, "TOO_LARGE")
+				} else {
+					o.fail(400, "BODY")
+				}
+				return
+			}
+		}
+		if r.Context().Err() != nil {
+			return
+		}
+		if binaryWrite {
+			s.binaryWrite(o, r, hash, b, &permit)
+			return
+		}
+		if stream {
+			s.scan(o, r, hash, b)
+			return
+		}
+		if op == "POST sql" {
+			if !strictJSON(b) {
+				o.fail(400, "INVALID_SQL")
+				return
+			}
+			mapped, body, err := catalogSQL(b, admin)
+			if err != nil {
+				o.fail(400, "INVALID_SQL")
+				return
+			}
+			if mapped == "SHOW series" {
+				s.series(o, hash, body)
+				return
+			}
+			if mapped != "" {
+				op = mapped
+				b = body
+				query = false
+			}
+		}
+		if query {
+			s.query(o, r, hash, b, path == "sql")
+			return
+		}
+		if data {
+			s.data(o, r, hash, b, path == "write", &permit)
+			return
+		}
+		if op == "POST logout" && len(b) == 0 {
+			b = []byte("{}")
+		}
+		if r.Method == "GET" {
+			b = []byte("{}")
+		}
+		if !strictJSON(b) {
+			o.fail(400, "INVALID_JSON")
+			return
+		}
+		if pub || op == "POST password" {
+			var result pending
+			buffered := o
+			buffered.buffered = &result
+			s.credentials(buffered, admin, op, hash, b)
+			o.send(result.status, result.data)
+			return
+		}
+		who, ok := s.identity(hash, admin)
+		if !ok {
+			o.fail(401, "UNAUTHORIZED")
+			return
+		}
+		switch op {
+		case "GET me":
+			o.send(200, response{"username": who.name, "kind": who.account.Kind, "id": who.account.ID})
+		case "POST logout":
+			if who.key != nil {
+				o.fail(403, "FORBIDDEN")
+				return
+			}
+			s.mu.Lock()
+			delete(s.sessions, hash)
+			s.mu.Unlock()
+			o.send(204, nil)
+		default:
+			if !admin && op != "GET databases" && op != "POST list-tables" && op != "POST describe" {
+				o.fail(403, "FORBIDDEN")
+				return
+			}
+			var result pending
+			buffered := o
+			buffered.buffered = &result
+			before := s.current.Load()
+			s.control(buffered, admin, op, hash, b)
+			if !admin && result.status == 200 {
+				if _, valid := s.identity(hash, false); !valid || before != s.current.Load() {
+					o.fail(403, "FORBIDDEN")
+					return
+				}
+			}
+			o.send(result.status, result.data)
+		}
+	})
+}
+
+// A separate, bounded parser for infrequent control requests. encoding/json
+// alone accepts duplicate keys and case aliases in struct fields.
+func strictJSON(b []byte) bool {
+	if !validText(b) || !json.Valid(b) {
+		return false
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	var walk func(int) bool
+	walk = func(depth int) bool {
+		if depth > 16 {
+			return false
+		}
+		t, err := d.Token()
+		if err != nil || t == nil {
+			return false
+		}
+		if t != json.Delim('{') && t != json.Delim('[') {
+			return depth > 0
+		}
+		if depth == 0 && t != json.Delim('{') {
+			return false
+		}
+		keys := map[string]bool{}
+		for d.More() {
+			if t == json.Delim('{') {
+				k, e := d.Token()
+				key, ok := k.(string)
+				if e != nil || !ok || strings.ToLower(key) != key || keys[key] {
+					return false
+				}
+				keys[key] = true
+			}
+			if !walk(depth + 1) {
+				return false
+			}
+		}
+		_, err = d.Token()
+		return err == nil
+	}
+	return walk(0)
+}
+func parse(b []byte, dst any) bool {
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.DisallowUnknownFields()
+	return d.Decode(dst) == nil
+}
+
+// Only writes may wait for admission. Keep one wave of pending requests,
+// before reading/decoding the body. The handler rechecks authorization after
+// admission. Longer stalls are reported as explicit pre-write rejection.
+func (s *Server) admit(ctx context.Context, slots chan struct{}) bool {
+	select {
+	case slots <- struct{}{}:
+		return true
+	default:
+	}
+	if slots != s.dataSlots {
+		return false
+	}
+	select {
+	case s.writeQueue <- struct{}{}:
+	default:
+		return false
+	}
+	defer func() { <-s.writeQueue }()
+	timer := time.NewTimer(250 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case slots <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return false
+	}
+}

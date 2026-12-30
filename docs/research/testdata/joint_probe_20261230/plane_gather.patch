@@ -1,0 +1,27 @@
+diff --git a/tsdb/columncodec/residuals.go b/tsdb/columncodec/residuals.go
+index 550f721..ad0efad 100644
+--- a/tsdb/columncodec/residuals.go
++++ b/tsdb/columncodec/residuals.go
+@@ -394,10 +394,18 @@ func readWordsWidth(r *reader, dst []uint64, width int, planes bool) {
+ 			dst[i] = uint64(b)
+ 		}
+ 	case planes:
+-		clear(dst)
+-		for plane := range width {
+-			for i, value := range data[plane*len(dst) : (plane+1)*len(dst)] {
+-				dst[i] |= uint64(value) << (8 * plane)
++		if width == 8 {
++			n := len(dst)
++			for i := range dst {
++				dst[i] = uint64(data[i]) | uint64(data[i+n])<<8 | uint64(data[i+n*2])<<16 | uint64(data[i+n*3])<<24 |
++					uint64(data[i+n*4])<<32 | uint64(data[i+n*5])<<40 | uint64(data[i+n*6])<<48 | uint64(data[i+n*7])<<56
++			}
++		} else {
++			clear(dst)
++			for plane := range width {
++				for i, value := range data[plane*len(dst) : (plane+1)*len(dst)] {
++					dst[i] |= uint64(value) << (8 * plane)
++				}
+ 			}
+ 		}
+ 	case width == 8:

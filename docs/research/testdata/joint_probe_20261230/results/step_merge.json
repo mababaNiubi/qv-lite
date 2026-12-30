@@ -1,0 +1,307 @@
+{
+  "input": "_audit/codec30/step.bin",
+  "name": "step",
+  "mode": "merge",
+  "selected_rows": 2097152,
+  "series": 128,
+  "groups": 512,
+  "frames": 1,
+  "variants": [
+    "production",
+    "auto",
+    "raw",
+    "planes",
+    "xor-row",
+    "xor-widths",
+    "prod-or-planes",
+    "prod-or-xor-row",
+    "prod-or-xor-widths",
+    "prod-or-planes-05pct",
+    "prod-or-planes-1pct",
+    "prod-or-planes-2pct",
+    "prod-or-planes-5pct",
+    "prod-or-planes-10pct",
+    "prod-or-planes-20pct"
+  ],
+  "validation_rows": {
+    "auto": 2097152,
+    "planes": 2097152,
+    "production": 2097152,
+    "raw": 2097152,
+    "xor-row": 2097152,
+    "xor-widths": 2097152
+  },
+  "group_rows": 4096,
+  "frame_results": [
+    {
+      "i": 0,
+      "rows": 2097152,
+      "groups": 512,
+      "raw": [
+        44800,
+        12693060,
+        16803584,
+        16803584,
+        12693060,
+        12693060,
+        44800,
+        44800,
+        44800,
+        44800,
+        44800,
+        44800,
+        44800,
+        44800,
+        44800
+      ],
+      "default_comp": [
+        5105,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5105,
+        5105,
+        5105,
+        5105,
+        5105,
+        5105,
+        5105,
+        5105,
+        5105
+      ],
+      "fast_comp": [
+        5203,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        5203,
+        5203,
+        5203,
+        5203,
+        5203,
+        5203,
+        5203,
+        5203,
+        5203
+      ],
+      "valid": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "default_stored": [
+        5118,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5118,
+        5118,
+        5118,
+        5118,
+        5118,
+        5118,
+        5118,
+        5118,
+        5118
+      ],
+      "fast_stored": [
+        5216,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5216,
+        5216,
+        5216,
+        5216,
+        5216,
+        5216,
+        5216,
+        5216,
+        5216
+      ]
+    }
+  ],
+  "dictionaries": null,
+  "joins": [
+    {
+      "max_requested_raw": 1048576,
+      "chunks": 1,
+      "independent_stored": 5118,
+      "joined_stored": 5118,
+      "raw": 44800,
+      "saved": 0,
+      "frame_headers_saved": 0,
+      "details": [
+        {
+          "first_frame": 0,
+          "last_frame": 0,
+          "raw": 44800,
+          "independent_stored": 5118,
+          "joined_stored": 5118,
+          "frame_headers_saved": 0
+        }
+      ]
+    }
+  ],
+  "strips": [
+    {
+      "kind": "per_frame",
+      "cap_raw": 0,
+      "chunks": 1,
+      "strips": 3,
+      "raw": 44800,
+      "independent_stored": 5118,
+      "whole_stored": 5118,
+      "split_stored": 5774
+    },
+    {
+      "kind": "grouped_frames",
+      "cap_raw": 16384,
+      "chunks": 1,
+      "strips": 3,
+      "raw": 44800,
+      "independent_stored": 5118,
+      "whole_stored": 5118,
+      "split_stored": 5774
+    },
+    {
+      "kind": "grouped_frames",
+      "cap_raw": 65536,
+      "chunks": 1,
+      "strips": 3,
+      "raw": 44800,
+      "independent_stored": 5118,
+      "whole_stored": 5118,
+      "split_stored": 5774
+    },
+    {
+      "kind": "grouped_frames",
+      "cap_raw": 262144,
+      "chunks": 1,
+      "strips": 3,
+      "raw": 44800,
+      "independent_stored": 5118,
+      "whole_stored": 5118,
+      "split_stored": 5774
+    },
+    {
+      "kind": "grouped_frames",
+      "cap_raw": 1048576,
+      "chunks": 1,
+      "strips": 3,
+      "raw": 44800,
+      "independent_stored": 5118,
+      "whole_stored": 5118,
+      "split_stored": 5774
+    }
+  ],
+  "timings": [
+    {
+      "name": "production",
+      "default_nanos": 1202100,
+      "fast_nanos": 1172800
+    },
+    {
+      "name": "auto",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "raw",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "planes",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "xor-row",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "xor-widths",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-planes",
+      "default_nanos": 508800,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-xor-row",
+      "default_nanos": 1998100,
+      "fast_nanos": 997300
+    },
+    {
+      "name": "prod-or-xor-widths",
+      "default_nanos": 1528500,
+      "fast_nanos": 507200
+    },
+    {
+      "name": "prod-or-planes-05pct",
+      "default_nanos": 1013600,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-planes-1pct",
+      "default_nanos": 998200,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-planes-2pct",
+      "default_nanos": 0,
+      "fast_nanos": 999300
+    },
+    {
+      "name": "prod-or-planes-5pct",
+      "default_nanos": 0,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-planes-10pct",
+      "default_nanos": 513100,
+      "fast_nanos": 0
+    },
+    {
+      "name": "prod-or-planes-20pct",
+      "default_nanos": 2012300,
+      "fast_nanos": 0
+    }
+  ],
+  "selected_groups": {
+    "prod-or-planes": 0,
+    "prod-or-planes-05pct": 0,
+    "prod-or-planes-10pct": 0,
+    "prod-or-planes-1pct": 0,
+    "prod-or-planes-20pct": 0,
+    "prod-or-planes-2pct": 0,
+    "prod-or-planes-5pct": 0,
+    "prod-or-xor-row": 0,
+    "prod-or-xor-widths": 0
+  },
+  "elapsed_ms": 715
+}

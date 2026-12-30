@@ -1,0 +1,20 @@
+{
+  "source_sha256": "039d909d8981e2d69eaeb366144e6ab7e84fa5e7e216aee42bddd95384a66418",
+  "panel": {
+    "tags": 1552,
+    "rows": 13255006,
+    "panel_sha256": "d3e3bf31e94d1c4bd82eeb47d6fe43aba0fd61fa4045f7d0ea56f980c3a50c65"
+  },
+  "nonempty_hours": 8760,
+  "blanks": 568274,
+  "nonfinite": 0,
+  "partitions": 13,
+  "rows_per_auto_seal": [
+    2087840,
+    2099199
+  ],
+  "auto_seals": [
+    6,
+    6
+  ]
+}

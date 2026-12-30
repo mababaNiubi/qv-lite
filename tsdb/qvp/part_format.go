@@ -15,7 +15,7 @@ import (
 
 // QVP2 数据区正文布局（统一头尾，所有偏移均从正文开头算起，小端，CRC32C）：
 //
-//	文件头 80B：magic("QVP2") | version(10) | codec | kind | flags(bit0: flush, bit1: short groups) | partition(8B) | id(8B)
+//	文件头 80B：magic("QVP2") | version(11) | codec | kind | flags(bit0: flush, bit1: short groups) | partition(8B) | id(8B)
 //	            | rows(8B) | sidLo(4B) | sidHi(4B) | minTs(8B) | maxTs(8B)
 //	            | dirOff(8B) | dirLen(4B) | frames(4B) | dirRawLen(4B, 0=未压缩) | crc(4B)
 //	数据帧序列：[rawLen u32 | compLen u32 | rawCRC u32 | codec u8 | payload]...
@@ -25,7 +25,7 @@ const (
 	FrameLimit      = 4 * FrameTarget
 	MaxTextBytes    = FrameTarget
 	Magic           = "QVP2"
-	Version         = 10 // 所有表共用同一个区头，由 kind 选择值列解码器。
+	Version         = 11 // 所有表共用同一个区头，由 kind 选择值列解码器。
 	flagFlush       = 1
 	flagShortGroups = 2
 	HeaderSize      = 80
@@ -108,7 +108,8 @@ func ReadLayout(f io.ReaderAt, size int64, path string, ref archive.Ref) (Layout
 		return Layout{}, disk.ErrCorrupt
 	}
 	// magic、version 与头校验构成公共 QVP2 封套；确认头部完整后才信任版本号。
-	if h[4] != Version {
+	// v11 adds a frameTicks layout. All v10 bodies use the same read path.
+	if h[4] != Version && h[4] != 10 {
 		return Layout{}, fmt.Errorf("%w %d in %s", ErrUnsupportedPartVersion, h[4], path)
 	}
 	kind := columncodec.Kind(h[6])

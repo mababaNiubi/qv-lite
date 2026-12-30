@@ -37,6 +37,8 @@ func readFrameWindow(r *reader, dst []uint64, lo, hi int) {
 		dst[0] = word(q)
 	}
 	switch layout {
+	case frameSet:
+		readTickSet(r, dst, lo, hi, q, scale)
 	case frameStride:
 		step := unzigzag(r.uvarint())
 		for i := max(1, lo); i < hi; i++ {

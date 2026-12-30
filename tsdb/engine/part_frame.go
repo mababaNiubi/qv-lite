@@ -51,11 +51,13 @@ func (s *seqReader) readAt(dst []byte, off int64) error {
 // readBuf 在单次查询访问多个 part 时复用压缩/解压帧和行组解码缓冲。
 // 合并游标持有独立 readBuf 并置 cache=nil（绕过前台查询帧缓存），按需挂载有界 seqReader。
 type readBuf struct {
-	cache     *frameCache
-	seq       *seqReader
-	comp, raw []byte
-	rawGen    uint64 // 多个查询游标共享 raw，每次可能覆写前推进
-	rows      qvp.Scratch
+	cache                   *frameCache
+	seq                     *seqReader
+	comp, raw               []byte
+	rawGen                  uint64 // 多个查询游标共享 raw，每次可能覆写前推进
+	rows                    qvp.Scratch
+	samples                 []Sample // borrowed only after another nonempty source forces a merge
+	sampleHint, sampleCount int
 }
 
 var readBufs = sync.Pool{New: func() any { return new(readBuf) }}
@@ -70,6 +72,10 @@ func (b *readBuf) recycle() {
 	b.cache = nil
 	b.seq = nil
 	b.rawGen = 0
+	if b.sampleCount > 0 {
+		b.sampleHint = b.sampleCount
+		b.sampleCount = 0
+	}
 	if cap(b.comp) <= 1<<20 && cap(b.raw) <= qvp.FrameLimit {
 		readBufs.Put(b)
 	}

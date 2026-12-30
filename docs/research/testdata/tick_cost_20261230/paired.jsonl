@@ -1,0 +1,12 @@
+{"allocated": 1434483136, "cpu": 7.90625, "feed": 4.9529798, "n": 20000000, "peak": 516632576, "seconds": 7.2142699, "name": "field-20m", "label": "A", "size": 36875873}
+{"allocated": 1420424896, "cpu": 9.625, "feed": 5.4070876, "n": 20000000, "peak": 465276928, "seconds": 7.1292726, "name": "field-20m", "label": "B", "size": 33239993}
+{"allocated": 1421486416, "cpu": 9.625, "feed": 6.3115035, "n": 20000000, "peak": 515190784, "seconds": 7.8196867, "name": "field-20m", "label": "C", "size": 33239993}
+{"allocated": 1433262768, "cpu": 9.859375, "feed": 6.5858188, "n": 20000000, "peak": 513355776, "seconds": 7.7462794, "name": "field-20m", "label": "A", "size": 36875873}
+{"allocated": 1417378752, "cpu": 9.671875, "feed": 8.7145165, "n": 20000000, "peak": 460369920, "seconds": 9.8090319, "name": "field-20m", "label": "C", "size": 33239993}
+{"allocated": 1421562896, "cpu": 9.90625, "feed": 6.4702677, "n": 20000000, "peak": 448671744, "seconds": 8.8662131, "name": "field-20m", "label": "B", "size": 33239993}
+{"allocated": 984571736, "cpu": 6.75, "feed": 4.8815413, "n": 13255006, "peak": 443138048, "seconds": 5.9268879, "name": "bdg-2017", "label": "C", "size": 22611723}
+{"allocated": 991134096, "cpu": 7.3125, "feed": 8.9421192, "n": 13255006, "peak": 450494464, "seconds": 11.0739776, "name": "bdg-2017", "label": "A", "size": 24979338}
+{"allocated": 981036272, "cpu": 7.03125, "feed": 5.5056813, "n": 13255006, "peak": 492400640, "seconds": 7.041547, "name": "bdg-2017", "label": "B", "size": 22611723}
+{"allocated": 986263704, "cpu": 7.859375, "feed": 7.5854478, "n": 13255006, "peak": 415576064, "seconds": 8.8131296, "name": "bdg-2017", "label": "B", "size": 22611723}
+{"allocated": 994586792, "cpu": 6.984375, "feed": 5.8387729, "n": 13255006, "peak": 436645888, "seconds": 7.0297697, "name": "bdg-2017", "label": "A", "size": 24979338}
+{"allocated": 982743592, "cpu": 6.3125, "feed": 4.5293246, "n": 13255006, "peak": 443068416, "seconds": 5.8632373, "name": "bdg-2017", "label": "C", "size": 22611723}

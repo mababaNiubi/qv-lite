@@ -188,3 +188,24 @@ func TestUnavailablePartCanBeRestored(t *testing.T) {
 		t.Fatalf("restored committed part: %v, %t, %v", got, ok, err)
 	}
 }
+func TestPriorTickLayoutReopen(t *testing.T) {
+	dir, path, data := writeTestPart(t)
+	// A one-point short group has identical bytes in both versions.
+	if data[archiveHeaderSize+4] != 11 {
+		t.Fatal("new parts must signal the new layout")
+	}
+	data[archiveHeaderSize+4] = 10
+	binary.LittleEndian.PutUint32(data[archiveHeaderSize+76:], crc32c(data[archiveHeaderSize:archiveHeaderSize+76]))
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+	db, err := openTestTable(dir, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	points, err := db.Query("sensor", 1, 1)
+	if err != nil || len(points) != 1 || points[0].V != 2 {
+		t.Fatalf("%v %v", points, err)
+	}
+}

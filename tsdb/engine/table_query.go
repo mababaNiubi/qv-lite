@@ -45,12 +45,33 @@ func (s wordSample) floatSample() Sample { return Sample{s.Tms, math.Float64from
 type rangeProjection[S timestamped] struct {
 	memory func(row, []string) S
 	text   func(*tableBuffer) []string
+	more   func(*part, uint32, int64, int64, *readBuf) ([]S, error)
 	disk   func(*part, uint32, int64, int64, []S, *readBuf) ([]S, error)
 }
 
 var floatProjection = rangeProjection[Sample]{
 	memory: func(r row, _ []string) Sample { return Sample{r.TS, math.Float64frombits(r.Word)} },
 	disk:   (*part).read,
+	more:   readMoreFloats,
+}
+
+// Only called when mergeSamples will copy the rows to caller-owned storage.
+// Keep at most one frame of pointer-free scratch per borrowed reader. On
+// overflow the new part owns its buffer; prior slices remain valid.
+func readMoreFloats(p *part, sid uint32, start, end int64, b *readBuf) ([]Sample, error) {
+	const maxSamples = qvp.FrameLimit / 16
+	// The previous query supplies a bounded hint. A cold query or an
+	// unexpected longer result follows the normal allocation path.
+	if b.sampleCount == 0 && b.sampleHint > len(b.samples) {
+		b.samples = make([]Sample, b.sampleHint)
+	}
+	startRow := min(b.sampleCount, len(b.samples))
+	out, err := p.read(sid, start, end, b.samples[startRow:startRow], b)
+	if err != nil {
+		return nil, err
+	}
+	b.sampleCount = min(maxSamples, b.sampleCount+len(out))
+	return out, nil
 }
 
 var wordProjection = rangeProjection[wordSample]{
@@ -139,7 +160,13 @@ func (p rangeProjection[S]) readSnapshot(tbl *Table, snap *snapshot, sid uint32,
 		if part.maxTs < start || part.minTs > end {
 			continue
 		}
-		found, err := p.disk(part, sid, start, end, nil, b)
+		var found []S
+		var err error
+		if len(srcs) > 0 && p.more != nil {
+			found, err = p.more(part, sid, start, end, b)
+		} else {
+			found, err = p.disk(part, sid, start, end, nil, b)
+		}
 		if err != nil {
 			return nil, err
 		}

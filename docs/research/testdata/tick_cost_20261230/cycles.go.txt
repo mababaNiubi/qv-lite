@@ -1,0 +1,58 @@
+package columncodec
+import ("bytes";"encoding/binary";"fmt";"os";"syscall";"testing";"unsafe";"slices";"runtime")
+var ct=syscall.NewLazyDLL("kernel32.dll").NewProc("QueryThreadCycleTime")
+func stamp()uint64{
+ var x uint64
+ ok,_,_:=ct.Call(^uintptr(1),uintptr(unsafe.Pointer(&x)))
+ if ok==0{panic("timer")};return x
+}
+func TestPanelCPU(t *testing.T){
+ for _,file:=range []string{"field-20m","bdg-2017"}{
+ f,err:=os.Open(os.Getenv("PAN")+"/"+file+".bin");if err!=nil{t.Fatal(err)}
+ buf:=make([]byte,16+4*1024*1024*20)
+ n,err:=f.Read(buf);if err!=nil{t.Fatal(err)};f.Close()
+ le:=binary.LittleEndian
+ lines:=make([][]uint64,le.Uint32(buf[4:]))
+ p:=16
+ for range lines{p+=2+int(le.Uint16(buf[p:]))}
+ for ;p+20<=n;p+=20{id:=le.Uint32(buf[p+8:]);lines[id]=append(lines[id],le.Uint64(buf[p+12:]))}
+ var blocks []Column
+ for _,v:=range lines{for len(v)>=512{blocks=append(blocks,Column{Kind:Float64,Words:v[:512]});v=v[512:]}}
+ opts:=Options{Strategy:RepairFrameTicks}
+ candidates,trials=0,0;var e Encoder
+ data:=map[byte][][]byte{}
+ out:=make([]uint64,512)
+ for _,version=range []byte("ABC"){
+ for i,b:=range blocks{
+  payload,err:=e.Append(nil,b,opts);if err!=nil{t.Fatal(err)}
+  if version=='C'&&!bytes.Equal(payload,data['B'][i]){t.Fatal("changed bytes",file,i)}
+  if DecodeDenseWords(payload,Float64,out)!=nil||!slices.Equal(out,b.Words){t.Fatal("decode")}
+  data[version]=append(data[version],payload)
+ }}
+ var dst []byte
+ fmt.Println("candidates trials",candidates,trials);runtime.GC()
+ runtime.LockOSThread()
+ for mode:=range 3{
+  var tally [256]uint64
+  for round:=range 6{
+   for i:=0;i<len(blocks);i+=256{
+    order:=[]string{"ABC","CBA","CAB","BAC","BCA","ACB"}[round]
+    for _,version=range []byte(order){
+     start:=stamp()
+     for j:=i;j<min(i+256,len(blocks));j++{
+      switch mode{
+      case 0:dst,err=e.Append(dst[:0],blocks[j],opts)
+      case 1:err=DecodeDenseWords(data[version][j],Float64,out)
+      case 2:err=DecodeDenseWindow(data[version][j],Float64,out,200,264)
+      }
+      if err!=nil{t.Fatal(err)}
+     }
+     tally[version]+=stamp()-start
+    }
+   }
+  }
+  fmt.Println(file,mode,tally['A'],tally['B'],tally['C'])
+ }
+ runtime.UnlockOSThread()
+ }
+}

@@ -94,6 +94,9 @@ func readFrameTickValues(r *reader, wantPlaces byte, dst []uint64) bool {
 	}
 	dst[0] = q
 	switch layout {
+	case frameSet:
+		readTickSet(r, dst, 0, len(dst), q, 0)
+		return !r.bad
 	case frameStride:
 		step := unzigzag(r.uvarint())
 		if r.bad {
@@ -282,11 +285,8 @@ func (e *Encoder) appendFrameTickTile(dst []byte, tile []uint64, places byte, sc
 			out = append(out, byte(zigzag(q-tile[i])))
 		}
 		return out
-	case span.high-span.low <= math.MaxUint16:
-		return appendFrameOffsets(dst, places, span, tile)
 	default:
-		e.patches = e.patches[:0]
-		out := e.appendTickPrediction(dst, tile, places, 0, false)
+		out := e.appendIrregularTicks(dst, places, span, tile)
 		if len(out)-len(dst) >= 1+8*len(tile) {
 			return e.appendRawTicks(dst, tile, scale)
 		}

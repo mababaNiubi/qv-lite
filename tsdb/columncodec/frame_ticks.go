@@ -106,11 +106,8 @@ func (e *Encoder) appendFrameTicks(dst []byte, words []uint64, places byte) ([]b
 			out = append(out, byte(zigzag(q-values[i])))
 		}
 		return out, true
-	case span.high-span.low <= math.MaxUint16:
-		return appendFrameOffsets(dst, places, span, values), true
 	default:
-		e.patches = e.patches[:0]
-		out := e.appendTickPrediction(dst, values, places, 0, false)
+		out := e.appendIrregularTicks(dst, places, span, values)
 		return keepOrRaw(dst, out, words), true
 	}
 }
@@ -156,7 +153,7 @@ func regularStepChanges(values []uint64) (first, gap int, ok bool) {
 	return first, gap, gap > 0 && last+gap >= len(values)
 }
 
-func appendFrameOffsets(dst []byte, places byte, span frameTickRange, values []uint64) []byte {
+func offsetLayout(span frameTickRange) (int, byte, int64) {
 	width, layout := 2, frameOffset16
 	if span.high-span.low <= math.MaxUint8 {
 		width, layout = 1, frameOffset8
@@ -165,6 +162,11 @@ func appendFrameOffsets(dst []byte, places byte, span frameTickRange, values []u
 	if base >= 0 && span.high < 1<<(width*8) {
 		base = 0 // Align equal readings across tiles for the frame compressor.
 	}
+	return width, layout, base
+}
+
+func appendFrameOffsets(dst []byte, places byte, span frameTickRange, values []uint64) []byte {
+	width, layout, base := offsetLayout(span)
 	dst = frameTickHeader(dst, places, layout, base)
 	dst = slices.Grow(dst, width*len(values))
 	if width == 1 {

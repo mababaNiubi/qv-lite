@@ -176,7 +176,8 @@ func (s *Server) queryBinary(o reply, r *http.Request, hash string, body []byte)
 						break
 					}
 					bits, text, null := windowValue(v, req.Fn, h.kind)
-					out, err = wire.AppendWindowRow(out, string(h.kind), v.Tms, v.Count, null, bits, text)
+					vKind := aggValueKind(v, req.Fn, h.kind, bits, null)
+					out, err = wire.AppendWindowRow(out, vKind, v.Tms, v.Count, null, bits, text)
 					if err != nil {
 						break
 					}
@@ -260,4 +261,29 @@ func windowValue(v tsdb.WindowSample, fn string, kind tsdb.TableKind) (bits uint
 		return math.Float64bits(math.NaN()), "", true
 	}
 	return bits, text, null
+}
+
+// aggValueKind reports the value encoding kind that matches the bits/text
+// produced by windowValue for this aggregate sample.
+func aggValueKind(v tsdb.WindowSample, fn string, kind tsdb.TableKind, bits uint64, null bool) string {
+	if fn == "count" {
+		return "int"
+	}
+	switch v.Value.Type() {
+	case variant.TypeFloat64:
+		return "float"
+	case variant.TypeInt64:
+		return "int"
+	case variant.TypeBool:
+		return "bool"
+	case variant.TypeString:
+		return "string"
+	default:
+		// Null / untyped aggregate value: encode as float64 null (for non-string
+		// tables) or string null when source is string to keep round-trip simple.
+		if kind == tsdb.StringKind {
+			return "string"
+		}
+		return "float"
+	}
 }

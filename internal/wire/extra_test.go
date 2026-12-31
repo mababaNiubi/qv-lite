@@ -46,7 +46,7 @@ func TestQueryCodec(t *testing.T) {
 		out = leAppend(out, 10)
 		if op == QueryWindow {
 			out = leAppend(out, 2)
-			out = append(out, 0)
+			out = append(out, ValTypeFloat<<4)
 		}
 		out = leAppend(out, 0x7ff8000000000001)
 		out = lePut32Wrap(out, start, 1)

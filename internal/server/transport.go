@@ -31,20 +31,6 @@ func (s *Server) binaryWrite(o reply, r *http.Request, hash string, body []byte,
 		o.fail(422, "TYPE_MISMATCH")
 		return
 	}
-	if u.allowed(b.DB, b.Table, g)&insertRows == 0 {
-		o.fail(403, "FORBIDDEN")
-		return
-	}
-	if r.Context().Err() != nil {
-		return
-	}
-	if s.rejectFailedDatabase(o, b.DB) {
-		return
-	}
-	if s.storageBlocked.Load() {
-		o.fail(507, "LOW_DISK")
-		return
-	}
 	// Early-102 requests still hold writeInFlight (cap 16), and at most
 	// pipelineCreditCap of them can run ahead without a durable receipt.
 	// Quota scopes need pipelineCreditCap spare slots beyond current usage;
@@ -57,6 +43,10 @@ func (s *Server) binaryWrite(o reply, r *http.Request, hash string, body []byte,
 			permit.accepted = o.w
 		default:
 		}
+	}
+	if st, code := s.finalWriteCheck(r.Context(), hash, u.account.ID, b.DB, b.Table, h, g); st != 0 {
+		o.fail(st, code)
+		return
 	}
 	if e = s.writeView(permit, h, b); e != nil {
 		s.recordWriteError(b.DB, e)

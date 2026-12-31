@@ -1,0 +1,34 @@
+building baseline...
+building current...
+SUMMARY baseline writer conf_pps10k=119.30 confirmed=52832256 qrej=0 lowload={} qburst=False verified=52832256 rssPeak=256.4MB gorEnd=66
+SUMMARY current writer conf_pps10k=108.53 confirmed=48522240 qrej=0 lowload={} qburst=False verified=48522240 rssPeak=236.0MB gorEnd=67
+SUMMARY current writer conf_pps10k=138.60 confirmed=62454784 qrej=0 lowload={} qburst=False verified=62454784 rssPeak=202.9MB gorEnd=67
+SUMMARY baseline writer conf_pps10k=146.59 confirmed=66073600 qrej=0 lowload={} qburst=False verified=66073600 rssPeak=223.3MB gorEnd=66
+SUMMARY baseline singlec conf_pps10k=142.13 confirmed=64028672 qrej=0 lowload={} qburst=False verified=64028672 rssPeak=177.9MB gorEnd=22
+SUMMARY current singlec conf_pps10k=134.25 confirmed=60576768 qrej=0 lowload={} qburst=False verified=60576768 rssPeak=211.5MB gorEnd=22
+SUMMARY current singlec conf_pps10k=138.76 confirmed=62489600 qrej=0 lowload={} qburst=False verified=62489600 rssPeak=193.4MB gorEnd=22
+SUMMARY baseline singlec conf_pps10k=147.35 confirmed=66398208 qrej=0 lowload={} qburst=False verified=66398208 rssPeak=205.4MB gorEnd=21
+SUMMARY baseline sync conf_pps10k=50.03 confirmed=14848000 qrej=0 lowload={} qburst=False verified=14848000 rssPeak=133.7MB gorEnd=48
+SUMMARY current sync conf_pps10k=50.52 confirmed=15149056 qrej=0 lowload={} qburst=False verified=15149056 rssPeak=121.8MB gorEnd=46
+SUMMARY current sync conf_pps10k=51.73 confirmed=15512576 qrej=0 lowload={} qburst=False verified=15512576 rssPeak=130.6MB gorEnd=40
+SUMMARY baseline sync conf_pps10k=46.23 confirmed=13821952 qrej=0 lowload={} qburst=False verified=13821952 rssPeak=130.6MB gorEnd=47
+SUMMARY baseline multi conf_pps10k=183.90 confirmed=82754048 qrej=0 lowload={} qburst=False verified=82754048 rssPeak=868.1MB gorEnd=125
+SUMMARY current multi conf_pps10k=184.40 confirmed=82977792 qrej=0 lowload={} qburst=False verified=82977792 rssPeak=862.4MB gorEnd=125
+SUMMARY current multi conf_pps10k=190.47 confirmed=85712896 qrej=0 lowload={} qburst=False verified=85712896 rssPeak=822.6MB gorEnd=127
+SUMMARY baseline multi conf_pps10k=183.74 confirmed=82683392 qrej=0 lowload={} qburst=False verified=82683392 rssPeak=898.2MB gorEnd=127
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 21, 'lowload_ok': 60, 'lowload_p50_ms': 6, 'lowload_p95_ms': 12, 'lowload_p99_ms': 22} qburst=False verified=60 rssPeak=69.5MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 32, 'lowload_ok': 60, 'lowload_p50_ms': 8, 'lowload_p95_ms': 20, 'lowload_p99_ms': 34} qburst=False verified=60 rssPeak=70.1MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 30, 'lowload_ok': 60, 'lowload_p50_ms': 6, 'lowload_p95_ms': 14, 'lowload_p99_ms': 32} qburst=False verified=60 rssPeak=69.2MB gorEnd=18
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 27, 'lowload_ok': 60, 'lowload_p50_ms': 6, 'lowload_p95_ms': 14, 'lowload_p99_ms': 28} qburst=False verified=60 rssPeak=69.9MB gorEnd=18
+SUMMARY baseline qburst conf_pps10k=89.31 confirmed=12504064 qrej=0 lowload={} qburst=True verified=12504064 rssPeak=219.9MB gorEnd=47
+SUMMARY current qburst conf_pps10k=102.62 confirmed=14366720 qrej=0 lowload={} qburst=True verified=14366720 rssPeak=200.4MB gorEnd=48
+SUMMARY current qburst conf_pps10k=102.50 confirmed=14350336 qrej=0 lowload={} qburst=True verified=14350336 rssPeak=189.4MB gorEnd=53
+SUMMARY baseline qburst conf_pps10k=101.41 confirmed=14196736 qrej=0 lowload={} qburst=True verified=14196736 rssPeak=181.2MB gorEnd=48
+SUMMARY baseline throttle conf_pps10k=12.08 confirmed=3383040 qrej=625 lowload={} qburst=False verified=3383040 rssPeak=138.2MB gorEnd=22
+SUMMARY current throttle conf_pps10k=11.02 confirmed=3084544 qrej=821 lowload={} qburst=False verified=3084544 rssPeak=137.4MB gorEnd=22
+SUMMARY current throttle conf_pps10k=12.58 confirmed=3522816 qrej=692 lowload={} qburst=False verified=3522816 rssPeak=153.6MB gorEnd=22
+SUMMARY baseline throttle conf_pps10k=9.95 confirmed=2785024 qrej=798 lowload={} qburst=False verified=2785024 rssPeak=153.2MB gorEnd=22
+SUMMARY baseline throttlekill conf_pps10k=6.16 confirmed=1724672 qrej=None lowload={} qburst=False verified=1724672 rssPeak=114.9MB gorEnd=62
+SUMMARY current throttlekill conf_pps10k=5.93 confirmed=1662464 qrej=None lowload={} qburst=False verified=1662464 rssPeak=150.4MB gorEnd=63
+SUMMARY current throttlekill conf_pps10k=6.27 confirmed=1755392 qrej=None lowload={} qburst=False verified=1755392 rssPeak=141.5MB gorEnd=61
+SUMMARY baseline throttlekill conf_pps10k=4.95 confirmed=1387264 qrej=None lowload={} qburst=False verified=1387264 rssPeak=136.4MB gorEnd=64

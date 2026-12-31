@@ -62,7 +62,11 @@ type Client struct {
 	lanesMu            sync.Mutex
 	lanes              map[Table]*tableLane
 	streamMu           sync.Mutex
+	streamOpenMu       sync.Mutex
 	stream             *writeStream
+	streamIdleMu       sync.Mutex
+	streamIdleTimer    *time.Timer
+	streamIdleAfter    time.Duration
 	streamOff          bool
 	streamRetryAt      time.Time
 }
@@ -119,6 +123,7 @@ func Open(ctx context.Context, o Options) (*Client, error) {
 	}
 	c.streamHTTP = &http.Client{Transport: tr, CheckRedirect: c.http.CheckRedirect}
 	c.lanes = make(map[Table]*tableLane)
+	c.streamIdleAfter = streamIdleAfter
 	if o.Token == "" {
 		c.login = true
 		c.username, c.password = o.Username, o.Password
@@ -155,6 +160,11 @@ func (c *Client) Close() {
 			c.stream.shutdown(nil)
 		}
 		c.streamMu.Unlock()
+		c.streamIdleMu.Lock()
+		if c.streamIdleTimer != nil {
+			c.streamIdleTimer.Stop()
+		}
+		c.streamIdleMu.Unlock()
 		c.auth.Lock()
 		token := c.token
 		c.password = ""

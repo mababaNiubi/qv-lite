@@ -16,6 +16,10 @@ import (
 // Range row: int64 timestamp, value (uint64 raw bits, or length-prefixed text
 // for string tables). Window row: int64 bucket start, int64 point count, flags
 // byte (bit 0 = no value / null), value (same encoding).
+// Window row flags: bit 0 = null; bits 4..6 = encoded value type:
+// 1=int64(Bits), 2=float64(Bits), 3=bool(Bits 0/1), 4=utf8 text. Aggregate value
+// type depends on fn, not only on source table kind (e.g. count is always int64
+// even on a string or bool table; avg/sum on int values is float64).
 const (
 	QueryMedia                = "application/vnd.qv.query"
 	MaxQueryReplyBytes        = 4 << 20
@@ -26,6 +30,41 @@ const (
 	QueryStatusMissing        = 1
 	QueryNullFlag             = 1
 )
+
+const (
+	ValTypeInt    byte = 1
+	ValTypeFloat  byte = 2
+	ValTypeBool   byte = 3
+	ValTypeString byte = 4
+)
+
+func ValueTypeCode(kind string) byte {
+	switch kind {
+	case "int":
+		return ValTypeInt
+	case "float":
+		return ValTypeFloat
+	case "bool":
+		return ValTypeBool
+	case "string":
+		return ValTypeString
+	}
+	return 0
+}
+
+func ValueTypeKind(code byte) string {
+	switch code {
+	case ValTypeInt:
+		return "int"
+	case ValTypeFloat:
+		return "float"
+	case ValTypeBool:
+		return "bool"
+	case ValTypeString:
+		return "string"
+	}
+	return ""
+}
 
 type QueryRequest struct {
 	DB, Table, Op, Fn string
@@ -47,6 +86,7 @@ type QueryWindowSample struct {
 	Null  bool
 	Bits  uint64
 	Text  string
+	Kind  string // actual aggregate result kind: int, float, bool, string
 }
 
 func EncodeQuery(r QueryRequest) ([]byte, error) {
@@ -256,27 +296,29 @@ func ParseWindowReply(b []byte, kind string, want int) ([]QueryWindowSeries, err
 			count := int64(le.Uint64(rd[8:]))
 			flags := rd[16]
 			rd = rd[17:]
-			if start < 0 || count < 0 || flags&^QueryNullFlag != 0 {
+			vt := ValueTypeKind(flags >> 4)
+			if start < 0 || count < 0 || flags&0x0e != 0 || vt == "" {
 				return nil, ErrFormat
 			}
 			if i > 0 && start <= out[g].Points[i-1].Start {
 				return nil, ErrFormat
 			}
 			v := &out[g].Points[i]
-			v.Start, v.Count, v.Null = start, count, flags&QueryNullFlag != 0
-			if kind == "string" {
+			v.Start, v.Count, v.Null, v.Kind = start, count, flags&QueryNullFlag != 0, vt
+			switch vt {
+			case "string":
 				s, ok := rd.text(MaxText)
 				if !ok {
 					return nil, ErrFormat
 				}
 				v.Text = s
-			} else {
+			default:
 				if len(rd) < 8 {
 					return nil, ErrFormat
 				}
 				v.Bits = le.Uint64(rd)
 				rd = rd[8:]
-				if kind == "bool" && v.Bits > 1 && !v.Null {
+				if vt == "bool" && v.Bits > 1 && !v.Null {
 					return nil, ErrFormat
 				}
 			}
@@ -288,20 +330,34 @@ func ParseWindowReply(b []byte, kind string, want int) ([]QueryWindowSeries, err
 	return out, nil
 }
 
-// AppendWindowValue encodes a window aggregate value and null flag.
+// AppendWindowRow encodes a window aggregate value and null flag. kind is the
+// actual aggregate value kind ("int", "float", "bool" or "string").
 func AppendWindowRow(dst []byte, kind string, start, count int64, null bool, bits uint64, text string) ([]byte, error) {
+	code := ValueTypeCode(kind)
+	if code == 0 {
+		return nil, ErrFormat
+	}
 	dst = le.AppendUint64(dst, uint64(start))
 	dst = le.AppendUint64(dst, uint64(count))
-	if null {
-		dst = append(dst, QueryNullFlag)
-	} else {
-		dst = append(dst, 0)
-	}
+	flags := code << 4
 	if kind == "string" {
+		if null {
+			// Null string aggregate still encodes empty string payload for fixed parser.
+			flags |= QueryNullFlag
+		}
+		dst = append(dst, flags)
 		return AppendQueryValue(dst, kind, 0, text)
 	}
 	if null {
-		bits = math.Float64bits(math.NaN())
+		flags |= QueryNullFlag
+	}
+	dst = append(dst, flags)
+	if null {
+		if kind == "float" {
+			bits = math.Float64bits(math.NaN())
+		} else {
+			bits = 0
+		}
 	}
 	return le.AppendUint64(dst, bits), nil
 }

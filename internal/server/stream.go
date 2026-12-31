@@ -13,20 +13,28 @@ import (
 
 // Persistent binary ingest stream over HTTP/2 (QVS1).
 //
-// Invariants:
-//   - One reader goroutine reads frames strictly in sequence and calls
-//     appendView (engine Write*Batch) synchronously before reading the next
-//     data frame. A later batch can never enter engine ingest before an
-//     earlier one, without HTTP 102 or per-batch HTTP round trips.
-//   - The handler goroutine alone writes response frames (StreamAck / StreamError).
-//   - At most maxStreamInFlight batches are unconfirmed per stream, bounded by
-//     fixed slots (ringFree) and by HTTP/2 flow control. Memory stays bounded
-//     even when WAL sync is slow.
-//   - Durable progress comes only from syncGroup round results; acks carry the
-//     contiguous durable prefix of submitted batch sequence numbers.
-//   - When the client half-closes cleanly, the server confirms and acks every
-//     batch it read from the body before ending the response. Clean end of
-//     response body therefore means every written batch is durable.
+// Single admission-outcome model:
+//   - One reader goroutine reads data frames strictly in sequence (seq=1,2,...)
+//     and calls engine Write*Batch synchronously before reading the next frame.
+//   - StreamAck(seq=K) acknowledges that all appended batches with sequence
+//     <= K are persisted. Because every admission refusal is stream-terminal,
+//     there are NO skipped sequence holes in durable acks: ackSeq advances
+//     contiguously across non-refused appended sequences 1..K.
+//   - The FIRST admission refusal at sequence S (quota timeout, permission
+//     denied, type mismatch, etc.) or a fatal write/sync error terminates the
+//     stream. The handler persists and sends StreamAck(S-1) for all appended
+//     earlier batches BEFORE emitting StreamError(S) (with rejected or unknown
+//     outcome) and returning, which immediately releases streamSlots.
+//     Neither batch S nor any later batch receives a durable ACK and none of
+//     batch S or later batches were passed to engine ingest.
+//   - Because admission and engine append for a given sequence happen strictly
+//     before reading sequence+1, a later batch on the stream NEVER crosses
+//     an earlier refused batch. Resuming lane batches reschedules only proven
+//     unexecuted sequences (>=S) in original order on a fresh connection.
+//   - Every batch passes finalWriteCheck AFTER all blocking waits (quota and
+//     processing slot) and immediately before engine append.
+//   - Synchronous persistence failures are registered in the database fault
+//     guard from the completion hook regardless of client connection state.
 const (
 	maxStreamInFlight   = 32
 	streamDrainTimeout  = 30 * time.Second
@@ -46,9 +54,9 @@ type streamFault struct {
 	status  int
 	code    string
 	reason  string
-	seq     uint64 // failed batch sequence (or next expected sequence)
+	seq     uint64 // first sequence not persisted by server
 	eof     bool   // client half-closed; drain everything submitted
-	unknown bool   // batch may have been appended; outcome uncertain
+	unknown bool
 }
 
 type streamResult struct {
@@ -89,6 +97,8 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 		o.fail(429, "BUSY", "streams")
 		return
 	}
+	s.obs.streamActive.Add(1)
+	defer s.obs.streamActive.Add(-1)
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -111,24 +121,25 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 		pingCh    = make(chan struct{}, 1)
 		faultCh   = make(chan streamFault, 1)
 		readDone  = make(chan struct{})
-		pending   []int
+		pending   []int // sequence-ordered indices of appended unacknowledged batches
 		ackSeq    uint64
 		lastSent  uint64
 		terminal  *streamFault
 		lastTouch = time.Now()
 	)
+	inflightG := &streamInflightTracker{rows: make(map[int]int)}
 	for i := 0; i < maxStreamInFlight; i++ {
 		ringFree <- i
 	}
 
 	go func() {
 		defer close(readDone)
-		s.streamRead(ctx, r, rc, hash, ring, ringFree, doneCh, newSubs, pingCh, faultCh)
+		s.streamRead(ctx, r, rc, hash, ring, ringFree, doneCh, newSubs, pingCh, faultCh, inflightG)
 	}()
 
-	// Stop the reader and wait for it before releasing every held per-batch
-	// quota ticket. After readDone, the reader no longer touches ring/newSubs,
-	// so this cleanup is race-free; release is idempotent for already-acked slots.
+	// Always wait on the reader before touching ring tickets; readDone is a
+	// separate local channel variable (never overwritten to nil), so after
+	// normal reader exit this select returns immediately without a 2s stall.
 	defer func() {
 		cancel()
 		_ = r.Body.Close()
@@ -136,6 +147,9 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 		case <-readDone:
 		case <-time.After(2 * time.Second):
 		}
+		// Release local in-flight gauge contribution accurately by computing
+		// remaining owned slot rows tracked in pending/inflightG under handler.
+		inflightG.removeAll(s)
 		for i := range ring {
 			ring[i].ticket.release()
 		}
@@ -145,6 +159,8 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 	drainTimer := time.NewTimer(streamDrainTimeout)
 	drainTimer.Stop()
 	defer drainTimer.Stop()
+	// Normal acks/refusals/terminations wake the loop immediately via channels;
+	// tick is only a slow safety heartbeat for idle keepalive.
 	tick := time.NewTicker(3 * time.Second)
 	defer tick.Stop()
 	frameBuf := make([]byte, 0, 256)
@@ -162,49 +178,58 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 		return true
 	}
 
-	// drainReady moves contiguous durable completions into cumulative acks
-	// and stops at the first failed round without crossing the gap.
+	// releaseSlot returns slot index to pool and removes its row contribution
+	// from the server-wide stream inflight gauge.
+	releaseLocalSlot := func(idx int) {
+		ring[idx].ticket.release()
+		inflightG.remove(s, idx, ring[idx].rows)
+		doneFlags[idx] = false
+		ringFree <- idx
+	}
+
+	// drainReady moves contiguous durable completions into cumulative acks.
+	// Since admissions are stream-terminal, ackSeq advances contiguously
+	// through 1,2,... for all appended batches before any refused sequence.
 	drainReady := func() bool {
-		for {
-			select {
-			case idx := <-newSubs:
-				pending = append(pending, idx)
-			default:
-				goto drainedSubs
-			}
-		}
-	drainedSubs:
-		for {
-			select {
-			case res := <-doneCh:
-				doneFlags[res.idx] = true
-				ring[res.idx].err = res.err
-			default:
-				goto drainedDone
-			}
-		}
-	drainedDone:
+		progressed := false
 		for len(pending) > 0 {
 			head := pending[0]
-			if !doneFlags[head] {
-				break
-			}
-			if ring[head].err != nil {
-				seq := ring[head].seq
+			seq := ring[head].seq
+			if doneFlags[head] && ring[head].err != nil {
+				if ackSeq > lastSent {
+					if !writeFrame(wire.StreamAck, ackSeq, nil) {
+						return false
+					}
+					lastSent = ackSeq
+				}
 				s.obs.unknown.Add(1)
 				_ = writeFrame(wire.StreamError, seq, problemJSON(503, "WRITE_UNKNOWN", "sync", o.id))
 				o.trace.status = 503
+				// Release all local slots without acking this or higher seq.
+				for _, idx := range pending {
+					releaseLocalSlot(idx)
+				}
+				pending = nil
 				return false
 			}
+			if terminal != nil && !terminal.eof && seq >= terminal.seq {
+				// Past the rejection boundary: never emit durable ack, release slot.
+				pending = pending[1:]
+				releaseLocalSlot(head)
+				progressed = true
+				continue
+			}
+			if !doneFlags[head] {
+				break
+			}
 			pending = pending[1:]
-			doneFlags[head] = false
 			s.obs.confirmed.Add(uint64(ring[head].rows))
 			s.obs.batches.Add(1)
-			ring[head].ticket.release()
-			ackSeq = ring[head].seq
-			ringFree <- head
+			ackSeq = seq
+			releaseLocalSlot(head)
+			progressed = true
 		}
-		if ackSeq > lastSent {
+		if ackSeq > lastSent && (progressed || lastSent == 0) {
 			if !writeFrame(wire.StreamAck, ackSeq, nil) {
 				return false
 			}
@@ -214,18 +239,18 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 	}
 
 	for {
+		if !drainReady() {
+			return
+		}
 		if terminal != nil {
-			// Reader stopped at terminal.seq and never appended it (or any
-			// higher sequence). All preceding sequences are in pending and
-			// are either still confirming or already acked above.
-			if len(pending) == 0 {
+			// Emit StreamError(S) once all appended batches with seq < S are acked.
+			if ackSeq == lastSent && (terminal.eof || ackSeq >= terminal.seq-1) && !hasBeforeTerminal(pending, ring, terminal.seq) {
 				if terminal.eof {
-					// Clean half-close: every batch read from body is durable.
 					o.trace.status = 200
 					return
 				}
 				payload := problemJSON(terminal.status, terminal.code, terminal.reason, o.id)
-				if terminal.unknown {
+				if terminal.unknown || terminal.code == "WRITE_UNKNOWN" {
 					payload = problemJSON(503, "WRITE_UNKNOWN", terminal.reason, o.id)
 				}
 				_ = writeFrame(wire.StreamError, terminal.seq, payload)
@@ -235,6 +260,7 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 				} else if terminal.status == 429 || terminal.status == 507 {
 					s.obs.limited.Add(1)
 				}
+				// Immediately release streamSlots and streamActive via defer.
 				return
 			}
 		}
@@ -250,11 +276,7 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 				terminal.seq = ^uint64(0)
 			}
 			drainTimer.Reset(streamDrainTimeout)
-			if !drainReady() {
-				return
-			}
 		case <-readDone:
-			// Ensure a fault or EOF queued just before reader exit is handled.
 			select {
 			case f := <-faultCh:
 				fc = nil
@@ -266,14 +288,11 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 				drainTimer.Reset(streamDrainTimeout)
 			default:
 			}
+			// NOTE: never set readDone = nil; defer waits on the same channel
+			// and must not block for 2s.
 			if terminal == nil {
-				// Reader exited without a fault (ctx canceled).
 				return
 			}
-			if !drainReady() {
-				return
-			}
-			readDone = nil
 		case <-drainTimer.C:
 			return
 		case <-pingCh:
@@ -292,16 +311,170 @@ func (s *Server) serveStream(o reply, r *http.Request, hash string) {
 		case res := <-doneCh:
 			doneFlags[res.idx] = true
 			ring[res.idx].err = res.err
-			if !drainReady() {
-				return
-			}
 		case idx := <-newSubs:
 			pending = append(pending, idx)
+			inflightG.add(s, idx, ring[idx].rows)
 		}
 	}
 }
 
-func (s *Server) streamRead(ctx context.Context, r *http.Request, rc *http.ResponseController, hash string, ring []streamSlot, ringFree chan int, doneCh chan<- streamResult, newSubs chan<- int, pingCh chan<- struct{}, faultCh chan<- streamFault) {
+func hasBeforeTerminal(pending []int, ring []streamSlot, termSeq uint64) bool {
+	for _, idx := range pending {
+		if ring[idx].seq < termSeq {
+			return true
+		}
+	}
+	return false
+}
+
+// streamInflightTracker tracks which ring slot indices owned by THIS stream
+// are currently counted in the server-wide streamInflight gauge. Each stream
+// updates the global gauge with Add deltas (never Store of a local value).
+type streamInflightTracker struct {
+	rows map[int]int
+}
+
+func (t *streamInflightTracker) add(s *Server, idx int, rows int) {
+	t.rows[idx] = rows
+	s.obs.streamInflight.Add(1)
+	s.obs.streamInflightRows.Add(int64(rows))
+}
+
+func (t *streamInflightTracker) remove(s *Server, idx int, rows int) {
+	if r, ok := t.rows[idx]; ok {
+		delete(t.rows, idx)
+		s.obs.streamInflight.Add(-1)
+		s.obs.streamInflightRows.Add(-int64(r))
+	}
+}
+
+func (t *streamInflightTracker) removeAll(s *Server) {
+	for idx, r := range t.rows {
+		s.obs.streamInflight.Add(-1)
+		s.obs.streamInflightRows.Add(-int64(r))
+		delete(t.rows, idx)
+	}
+}
+
+func (s *Server) processStreamFrame(ctx context.Context, seq uint64, body []byte, hash string, ring []streamSlot, ringFree chan int, doneCh chan<- streamResult, newSubs chan<- int, faultCh chan<- streamFault, infl *streamInflightTracker) (keepReading bool) {
+	var slotIdx int
+	select {
+	case slotIdx = <-ringFree:
+	case <-ctx.Done():
+		return false
+	}
+	owned := false
+	ticket := quotaTicket{}
+	defer func() {
+		if !owned {
+			ringFree <- slotIdx
+			ticket.release()
+		}
+	}()
+
+	failStream := func(st int, code, reason string, unknown bool) bool {
+		s.obs.streamRejected.Add(1)
+		faultCh <- streamFault{status: st, code: code, seq: seq, reason: reason, unknown: unknown}
+		return false
+	}
+
+	b, e := wire.Parse(body)
+	if e != nil {
+		return failStream(400, "INVALID_BATCH", "format", false)
+	}
+	u, ok := s.identity(hash, false)
+	if !ok {
+		faultCh <- streamFault{status: 401, code: "UNAUTHORIZED", seq: seq, reason: "revoked", unknown: false}
+		return false
+	}
+	h, scope, status, code := s.resolve(nil, u, b.DB, b.Table, insertRows, "ACCESS_DENIED")
+	if status != 0 {
+		return failStream(status, code, resolveReason(status), false)
+	}
+	if string(h.kind) != b.Kind {
+		return failStream(422, "TYPE_MISMATCH", "kind", false)
+	}
+
+	qctx := context.WithValue(ctx, quotaAbortKey{}, func() bool {
+		if ctx.Err() != nil {
+			return false
+		}
+		return s.identityStillValid(hash, u.account.ID)
+	})
+	t, qerr := s.gov.waitBatchQuota(qctx, u.account.ID, b.DB, b.Table)
+	if qerr != nil {
+		if ctx.Err() != nil {
+			return false
+		}
+		if !s.identityStillValid(hash, u.account.ID) {
+			faultCh <- streamFault{status: 401, code: "UNAUTHORIZED", seq: seq, reason: "revoked", unknown: false}
+			return false
+		}
+		// Stream-terminal 429 QUOTA: caller lane reschedules this and all
+		// higher unexecuted sequences on a fresh stream in original order.
+		return failStream(429, "QUOTA", "batch_quota", false)
+	}
+	ticket = t
+
+	slotStart := time.Now()
+	if s.dataSlots != nil {
+		select {
+		case s.dataSlots <- struct{}{}:
+			s.obs.streamSlotWaitNS.Add(uint64(time.Since(slotStart)))
+		case <-ctx.Done():
+			return false
+		}
+	}
+	slotHeld := s.dataSlots != nil
+	releaseSlot := func() {
+		if slotHeld {
+			<-s.dataSlots
+			slotHeld = false
+		}
+	}
+
+	// Unified final admission check after ALL blocking waits, before engine.
+	st, cd := s.finalWriteCheck(ctx, hash, u.account.ID, b.DB, b.Table, h, scope)
+	if st != 0 || ctx.Err() != nil {
+		releaseSlot()
+		ticket.release()
+		ticket = quotaTicket{}
+		if ctx.Err() != nil {
+			return false
+		}
+		return failStream(st, cd, resolveReason(st), false)
+	}
+
+	err := s.appendView(h, b)
+	releaseSlot()
+	if err != nil {
+		ticket.release()
+		ticket = quotaTicket{}
+		s.recordWriteError(b.DB, err)
+		s.obs.unknown.Add(1)
+		faultCh <- streamFault{status: 503, code: "WRITE_UNKNOWN", seq: seq, reason: "append", unknown: true}
+		return false
+	}
+
+	ring[slotIdx].seq = seq
+	ring[slotIdx].rows = b.Len()
+	ring[slotIdx].err = nil
+	ring[slotIdx].ticket = ticket
+	ticket = quotaTicket{}
+	owned = true
+
+	dbName := b.DB
+	s.commits.submitRows(tableSync{h.db, h.table, &s.commits.publishNS}, uint64(b.Len()), func(syncErr error) {
+		if syncErr != nil {
+			s.recordWriteError(dbName, syncErr)
+		}
+		doneCh <- streamResult{idx: slotIdx, err: syncErr}
+	})
+	newSubs <- slotIdx
+	return true
+}
+
+func (s *Server) streamRead(ctx context.Context, r *http.Request, rc *http.ResponseController, hash string, ring []streamSlot, ringFree chan int, doneCh chan<- streamResult, newSubs chan<- int, pingCh chan<- struct{}, faultCh chan<- streamFault, infl *streamInflightTracker) {
 	expected := uint64(1)
 	var body []byte
 	hdr := make([]byte, wire.StreamHeaderLen)
@@ -346,101 +519,19 @@ func (s *Server) streamRead(ctx context.Context, r *http.Request, rc *http.Respo
 			if ctx.Err() != nil {
 				return
 			}
-			faultCh <- streamFault{status: 400, code: "BODY", seq: seq, reason: "short_body"}
+			faultCh <- streamFault{status: 400, code: "BODY", seq: seq, reason: "short_body", unknown: true}
 			return
 		}
 		expected++
-
-		// Acquire one bounded in-flight slot before engine append. Slots are
-		// only recycled on StreamAck, so ring slot contents cannot be overwritten
-		// before the ack writer consumed them.
-		var slotIdx int
-		select {
-		case slotIdx = <-ringFree:
-		case <-ctx.Done():
+		if !s.processStreamFrame(ctx, seq, body, hash, ring, ringFree, doneCh, newSubs, faultCh, infl) {
 			return
 		}
-
-		b, e := wire.Parse(body)
-		if e != nil {
-			faultCh <- streamFault{status: 400, code: "INVALID_BATCH", seq: seq, reason: "format"}
-			return
-		}
-		u, ok := s.identity(hash, false)
-		if !ok {
-			faultCh <- streamFault{status: 401, code: "UNAUTHORIZED", seq: seq, reason: "revoked"}
-			return
-		}
-		ticket, qerr := s.gov.waitBatchQuota(ctx, u.account.ID, b.DB, b.Table)
-		if qerr != nil {
-			if ctx.Err() != nil {
-				return
-			}
-			s.obs.streamRejected.Add(1)
-			faultCh <- streamFault{status: 429, code: "QUOTA", seq: seq, reason: "batch_quota"}
-			return
-		}
-		h, _, status, code := s.resolve(nil, u, b.DB, b.Table, insertRows, "ACCESS_DENIED")
-		if status != 0 {
-			ticket.release()
-			s.obs.streamRejected.Add(1)
-			faultCh <- streamFault{status: status, code: code, seq: seq, reason: resolveReason(status)}
-			return
-		}
-		if string(h.kind) != b.Kind {
-			ticket.release()
-			faultCh <- streamFault{status: 422, code: "TYPE_MISMATCH", seq: seq}
-			return
-		}
-		if s.draining.Load() || s.failed.Load() || s.recoveryRequired(b.DB) || s.storageBlocked.Load() {
-			ticket.release()
-			st, cd := 503, "RECOVERY_REQUIRED"
-			if s.storageBlocked.Load() {
-				st, cd = 507, "LOW_DISK"
-			} else if s.draining.Load() {
-				cd = "DRAINING"
-			}
-			faultCh <- streamFault{status: st, code: cd, seq: seq}
-			return
-		}
-		if ctx.Err() != nil {
-			ticket.release()
-			return
-		}
-
-		// Bound concurrent engine append across POST and stream writers.
-		// Wait on the stream context instead of rejecting with 429.
-		if s.dataSlots != nil {
-			select {
-			case s.dataSlots <- struct{}{}:
-			case <-ctx.Done():
-				ticket.release()
-				return
-			}
-		}
-		err = s.appendView(h, b)
-		if s.dataSlots != nil {
-			<-s.dataSlots
-		}
-		if err != nil {
-			ticket.release()
-			s.recordWriteError(b.DB, err)
-			s.obs.unknown.Add(1)
-			faultCh <- streamFault{status: 503, code: "WRITE_UNKNOWN", seq: seq, unknown: true}
-			return
-		}
-
-		ring[slotIdx].seq = seq
-		ring[slotIdx].rows = b.Len()
-		ring[slotIdx].err = nil
-		ring[slotIdx].ticket = ticket
-		s.commits.submit(tableSync{h.db, h.table, &s.commits.publishNS}, func(syncErr error) {
-			doneCh <- streamResult{idx: slotIdx, err: syncErr}
-		})
-		// Non-blocking by construction: newSubs capacity equals the maximum
-		// number of simultaneously borrowed ring slots.
-		newSubs <- slotIdx
 	}
+}
+
+func (s *Server) identityStillValid(hash, subject string) bool {
+	u, ok := s.identity(hash, false)
+	return ok && u.account.ID == subject
 }
 
 func (s *Server) recoveryRequired(db string) bool {

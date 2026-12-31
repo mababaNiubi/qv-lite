@@ -6,7 +6,11 @@ import "fmt"
 // header: type (1), version (1), reserved (2), sequence (8, LE), payload size
 // (4, LE). Data frames carry one QVB1 batch with strictly increasing sequence
 // numbers starting at 1. Ack frames carry the cumulative durable sequence in
-// the header and no payload. Error frames carry a JSON problem body.
+// the header and no payload. Error frames terminate the stream after all
+// sequences <seq have been persisted and acknowledged via Ack; sequence `seq`
+// and every sequence >seq are never appended on this stream. Admission
+// rejections carry outcome=rejected at seq (safe to reschedule in order);
+// sync/IO failures carry outcome=unknown (unknown batches never replayed).
 const (
 	StreamMedia     = "application/vnd.qv.stream"
 	StreamHeaderLen = 16

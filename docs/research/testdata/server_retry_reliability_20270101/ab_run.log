@@ -1,0 +1,38 @@
+building baseline...
+building current...
+SUMMARY baseline writer conf_pps10k=135.58 confirmed=60013568 qrej=0 lowload={} qburst=False verified=60013568 rssPeak=246.8MB gorEnd=65
+SUMMARY current writer conf_pps10k=131.86 confirmed=58345472 qrej=0 lowload={} qburst=False verified=58345472 rssPeak=244.2MB gorEnd=69
+SUMMARY current writer conf_pps10k=133.58 confirmed=60136448 qrej=0 lowload={} qburst=False verified=60136448 rssPeak=215.9MB gorEnd=66
+SUMMARY baseline writer conf_pps10k=140.21 confirmed=63234048 qrej=0 lowload={} qburst=False verified=63234048 rssPeak=207.4MB gorEnd=68
+SUMMARY baseline singlec conf_pps10k=109.04 confirmed=49121280 qrej=0 lowload={} qburst=False verified=49121280 rssPeak=211.0MB gorEnd=22
+SUMMARY current singlec conf_pps10k=115.77 confirmed=52234240 qrej=0 lowload={} qburst=False verified=52234240 rssPeak=199.4MB gorEnd=23
+SUMMARY current singlec conf_pps10k=114.19 confirmed=51435520 qrej=0 lowload={} qburst=False verified=51435520 rssPeak=195.8MB gorEnd=22
+SUMMARY baseline singlec conf_pps10k=113.08 confirmed=50977792 qrej=0 lowload={} qburst=False verified=50977792 rssPeak=181.9MB gorEnd=22
+SUMMARY baseline sync conf_pps10k=27.98 confirmed=8413184 qrej=0 lowload={} qburst=False verified=8413184 rssPeak=130.1MB gorEnd=54
+SUMMARY current sync conf_pps10k=41.77 confirmed=12387328 qrej=0 lowload={} qburst=False verified=12387328 rssPeak=141.6MB gorEnd=47
+SUMMARY current sync conf_pps10k=32.56 confirmed=9772032 qrej=0 lowload={} qburst=False verified=9772032 rssPeak=130.1MB gorEnd=53
+SUMMARY baseline sync conf_pps10k=41.43 confirmed=12427264 qrej=0 lowload={} qburst=False verified=12427264 rssPeak=124.7MB gorEnd=55
+SUMMARY baseline multi conf_pps10k=172.94 confirmed=77824000 qrej=0 lowload={} qburst=False verified=77824000 rssPeak=865.1MB gorEnd=125
+SUMMARY current multi conf_pps10k=128.55 confirmed=57848320 qrej=0 lowload={} qburst=False verified=57848320 rssPeak=948.5MB gorEnd=127
+SUMMARY current multi conf_pps10k=135.93 confirmed=61170176 qrej=0 lowload={} qburst=False verified=61170176 rssPeak=892.4MB gorEnd=125
+SUMMARY baseline multi conf_pps10k=145.10 confirmed=65296384 qrej=0 lowload={} qburst=False verified=65296384 rssPeak=931.6MB gorEnd=125
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 47, 'lowload_ok': 60, 'lowload_p50_ms': 10, 'lowload_p95_ms': 24, 'lowload_p99_ms': 48} qburst=False verified=60 rssPeak=69.8MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 45, 'lowload_ok': 60, 'lowload_p50_ms': 12, 'lowload_p95_ms': 34, 'lowload_p99_ms': 46} qburst=False verified=60 rssPeak=69.5MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 67, 'lowload_ok': 60, 'lowload_p50_ms': 12, 'lowload_p95_ms': 28, 'lowload_p99_ms': 75} qburst=False verified=60 rssPeak=69.5MB gorEnd=18
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 45, 'lowload_ok': 60, 'lowload_p50_ms': 10, 'lowload_p95_ms': 34, 'lowload_p99_ms': 46} qburst=False verified=60 rssPeak=69.7MB gorEnd=18
+SUMMARY baseline qburst conf_pps10k=76.38 confirmed=10693632 qrej=0 lowload={} qburst=True verified=10693632 rssPeak=229.9MB gorEnd=50
+SUMMARY current qburst conf_pps10k=86.89 confirmed=12164096 qrej=0 lowload={} qburst=True verified=12164096 rssPeak=180.3MB gorEnd=51
+SUMMARY current qburst conf_pps10k=83.33 confirmed=11666432 qrej=0 lowload={} qburst=True verified=11666432 rssPeak=204.7MB gorEnd=53
+SUMMARY baseline qburst conf_pps10k=83.16 confirmed=11641856 qrej=0 lowload={} qburst=True verified=11641856 rssPeak=194.8MB gorEnd=51
+SUMMARY baseline throttle conf_pps10k=10.35 confirmed=2898944 qrej=667 lowload={} qburst=False verified=2898944 rssPeak=142.7MB gorEnd=22
+SUMMARY current throttle conf_pps10k=9.02 confirmed=2525184 qrej=933 lowload={} qburst=False verified=2525184 rssPeak=173.2MB gorEnd=22
+SUMMARY current throttle conf_pps10k=8.92 confirmed=2496768 qrej=887 lowload={} qburst=False verified=2496768 rssPeak=151.3MB gorEnd=22
+SUMMARY baseline throttle conf_pps10k=10.65 confirmed=2980608 qrej=672 lowload={} qburst=False verified=2980608 rssPeak=153.2MB gorEnd=22
+Traceback (most recent call last):
+  File "C:\Users\Administrator\GolandProjects\qv-lite\docs\research\testdata\server_retry_reliability_20270101\ab.py", line 340, in <module>
+    _run_single(label, bins, m, MODE_DUR[m], 0 if m in ("lowload", "qburst") else 50)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\GolandProjects\qv-lite\docs\research\testdata\server_retry_reliability_20270101\ab.py", line 272, in _run_single
+    raise RuntimeError("verify failed: " + vr.stderr[-1200:])
+RuntimeError: verify failed: DRIVER_FATAL: verify scan error k=1 tag=live-01-00 idx=0 wantPrefix=1048 err=mismatch k=1 tag=0 row=1048 got(1288000001,408d3c0c49ba5e35) want(1048000001,408be76a7ef9db22)
+

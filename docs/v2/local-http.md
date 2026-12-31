@@ -29,10 +29,10 @@
 |A、D|POST /describe|db、table。返回一项 tables，包含 fields 和 partition|
 |D|POST /write|db、table、points。返回 outcome 和 written|
 |D|POST /batches|QVB1 二进制批写，返回持久化回执，见 [SDK 协议](go-sdk.md)|
-|D|POST /stream|QVS1 持续双向二进制写入流（HTTP/2 + TLS 1.3），按序追加、累计持久确认，见 [SDK 协议](go-sdk.md)|
+|D|POST /stream|QVS1 持续双向二进制写入流（HTTP/2 + TLS 1.3），按序追加、累计持久确认，任何准入前拒绝均为流级 `StreamError(seq=S)` 并关闭流（`S` 保证未入引擎、`>S` 不再被服务端读取，`<S` 未获确认的批按未知处理），帧格式与客户端重放边界见 [SDK 协议](go-sdk.md)|
 |D|POST /scan|单测线 JSON 请求，按块返回二进制数据和终止记录|
 |D|POST /latest|db、table、tags。按输入顺序返回 items，status 为 found、empty 或 not_found。也支持 [SDK 二进制协议](go-sdk.md)|
-|D|POST /query|JSON 查询；Content-Type 为 `application/vnd.qv.query` 时执行 QWQ1/QWR1 二进制多测线范围或窗口查询|
+|D|POST /query|JSON 查询；Content-Type 为 `application/vnd.qv.query` 时执行 QWQ1/QWR1 二进制多测线范围或窗口查询（窗口行按聚合实际类型编码 `kind`，`count` 为 int64）|
 
 账号名限 1–64 个 ASCII 字母、数字、下划线、点和短横线。密码至少 15 个字符，最多 512 字节，保留原文，拒绝部分简单口令。每个入口每分钟最多 60 次口令相关请求，单账号每分钟最多 10 次，全实例最多同时进行两项口令校验。服务端仅在登录或密码操作时计算 Argon2id，使用独立随机盐、19 MiB、2 次迭代、并行度 1，参数参考 [OWASP 密码存储指南](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)。会话按摘要查找，授权使用只读内存快照。写入在提交引擎前复核，已获准的批次继续完成同步，撤权不会回滚已接收数据。读结果回送前再次复核。
 

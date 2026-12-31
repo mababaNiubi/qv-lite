@@ -318,13 +318,21 @@ func (g *governor) acquireBatch(subject, db, table string) (quotaTicket, bool) {
 // database pin are available. Waiting on a stream applies HTTP/2 flow-control
 // backpressure instead of aborting the stream on transient quota saturation.
 func (g *governor) waitBatchQuota(ctx context.Context, subject, db, table string) (quotaTicket, error) {
+	var abort func() bool
+	if v, ok := ctx.Value(quotaAbortKey{}).(func() bool); ok {
+		abort = v
+	}
 	t, ok := g.acquireBatch(subject, db, table)
 	if ok {
 		return t, nil
 	}
 	timer := time.NewTimer(10 * time.Millisecond)
 	defer timer.Stop()
-	giveup := time.NewTimer(10 * time.Second)
+	giveupTimeout := 120 * time.Millisecond
+	if v, ok := ctx.Value(quotaTimeoutKey{}).(time.Duration); ok && v > 0 {
+		giveupTimeout = v
+	}
+	giveup := time.NewTimer(giveupTimeout)
 	defer giveup.Stop()
 	for {
 		select {
@@ -333,6 +341,9 @@ func (g *governor) waitBatchQuota(ctx context.Context, subject, db, table string
 		case <-giveup.C:
 			return quotaTicket{}, errQuotaTimeout
 		case <-timer.C:
+			if abort != nil && !abort() {
+				return quotaTicket{}, errQuotaAborted
+			}
 			t, ok := g.acquireBatch(subject, db, table)
 			if ok {
 				return t, nil
@@ -342,7 +353,11 @@ func (g *governor) waitBatchQuota(ctx context.Context, subject, db, table string
 	}
 }
 
+type quotaAbortKey struct{}
+type quotaTimeoutKey struct{}
+
 var errQuotaTimeout = errors.New("write quota timeout")
+var errQuotaAborted = errors.New("write quota wait aborted")
 
 func (t *quotaTicket) releaseLocked() {
 	g := t.g

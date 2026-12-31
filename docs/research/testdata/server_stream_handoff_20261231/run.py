@@ -12,6 +12,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--candidate", action="store_true", help="try the partial experiment on f4e8553")
 parser.add_argument("--run", default="^TestReview", help="go test -run expression")
 args = parser.parse_args()
+if not args.candidate:
+    # Production checkout: the 12 regression groups now live in package test
+    # files (review_regression_test.go, boundaries_regression_test.go,
+    # send_lifetime_test.go) and run directly with `go test`.
+    cmd = ["go", "test", "-race", "-count=1", "-run", args.run, "-timeout", "180s",
+           "-v", "./internal/server", "./client"]
+    sys.exit(subprocess.run(cmd, cwd=root).returncode)
 with tempfile.TemporaryDirectory(prefix="qv-check-") as temp:
     tmp = Path(temp)
     replace = {}

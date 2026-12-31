@@ -33,13 +33,14 @@ type syncGroup struct {
 	mu                                   sync.Mutex
 	active                               map[syncSource]*syncRound
 	failures                             atomic.Uint64
-	rounds, requests                     atomic.Uint64
+	rounds, requests, confirmedRows      atomic.Uint64
 	roundNS, waitNS, appendNS, publishNS atomic.Uint64
 }
 type syncRound struct {
 	next *syncRound
 	done chan struct{}
 	err  error
+	rows uint64
 	// hooks run after r.done is closed and outside g.mu. Callers append
 	// hooks only under g.mu on rounds not yet running Sync.
 	hooks []func(error)
@@ -56,6 +57,10 @@ func (g *syncGroup) wait(source syncSource) error {
 }
 
 func (g *syncGroup) waitAccepted(source syncSource, accepted func()) error {
+	return g.waitAcceptedRows(source, 0, accepted)
+}
+
+func (g *syncGroup) waitAcceptedRows(source syncSource, rows uint64, accepted func()) error {
 	start := time.Now()
 	g.mu.Lock()
 	g.requests.Add(1)
@@ -66,15 +71,17 @@ func (g *syncGroup) waitAccepted(source syncSource, accepted func()) error {
 			head.next = &syncRound{done: make(chan struct{})}
 		}
 		r = head.next
+		r.rows += rows
 		g.mu.Unlock()
 	} else {
 		if g.active == nil {
 			g.active = make(map[syncSource]*syncRound)
 		}
-		r = &syncRound{done: make(chan struct{})}
+		r = &syncRound{done: make(chan struct{}), rows: rows}
 		g.active[source] = r
 		g.mu.Unlock()
 		go g.drain(source, r)
+		// For newly created round, also accumulate rows arriving in next.
 	}
 	// Register before signalling the writer. No queue lock spans network I/O.
 	if accepted != nil {
@@ -88,11 +95,16 @@ func (g *syncGroup) waitAccepted(source syncSource, accepted func()) error {
 // submit registers a completion callback without blocking the caller on disk
 // durability. The callback runs after this batch's cohort round finishes and
 // never implies durability for any other batch or stream sequence.
-func (g *syncGroup) submit(source syncSource, hook func(error)) {
+func (g *syncGroup) submitRows(source syncSource, rows uint64, hook func(error)) {
+	start := time.Now()
 	g.requests.Add(1)
 	g.mu.Lock()
 	if g.active == nil {
 		g.active = make(map[syncSource]*syncRound)
+	}
+	wrapped := func(err error) {
+		g.waitNS.Add(uint64(time.Since(start)))
+		hook(err)
 	}
 	head := g.active[source]
 	if head != nil {
@@ -100,11 +112,12 @@ func (g *syncGroup) submit(source syncSource, hook func(error)) {
 			head.next = &syncRound{done: make(chan struct{})}
 		}
 		r := head.next
-		r.hooks = append(r.hooks, hook)
+		r.rows += rows
+		r.hooks = append(r.hooks, wrapped)
 		g.mu.Unlock()
 		return
 	}
-	r := &syncRound{done: make(chan struct{}), hooks: []func(error){hook}}
+	r := &syncRound{done: make(chan struct{}), rows: rows, hooks: []func(error){wrapped}}
 	g.active[source] = r
 	g.mu.Unlock()
 	go g.drain(source, r)
@@ -115,6 +128,9 @@ func (g *syncGroup) drain(source syncSource, r *syncRound) {
 		g.rounds.Add(1)
 		start := time.Now()
 		r.err = source.Sync()
+		if r.err == nil && r.rows > 0 {
+			g.confirmedRows.Add(r.rows)
+		}
 		if r.err != nil {
 			g.failures.Add(1)
 		}

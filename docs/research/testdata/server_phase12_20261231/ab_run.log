@@ -1,0 +1,10 @@
+building baseline...
+building current...
+SUMMARY baseline writer pps10k=157.22 confirmed=70750208 q=2138/2150 err_q=12 qP99=225ms srvCPU=70.61s rssPeak=247.6MB gor_last=67 streams=[None, None, None, None, None, None, None, None, None] verified=70750208
+SUMMARY current writer pps10k=148.00 confirmed=66600960 q=2126/2150 err_q=24 qP99=375ms srvCPU=67.05s rssPeak=254.3MB gor_last=65 streams=[12, 12, 12, 12, 12, 12, 12, 12, 12] verified=66600960
+SUMMARY current writer pps10k=161.63 confirmed=72732672 q=2136/2150 err_q=14 qP99=275ms srvCPU=69.45s rssPeak=203.1MB gor_last=65 streams=[12, 12, 12, 12, 12, 12, 12, 12, 12] verified=72732672
+SUMMARY baseline writer pps10k=160.52 confirmed=72232960 q=2139/2150 err_q=11 qP99=225ms srvCPU=69.02s rssPeak=205.9MB gor_last=66 streams=[None, None, None, None, None, None, None, None, None] verified=72232960
+SUMMARY baseline sync pps10k=52.86 confirmed=15858688 q=1398/1400 err_q=2 qP99=175ms srvCPU=27.55s rssPeak=122.6MB gor_last=49 streams=[None, None, None, None, None, None] verified=15858688
+SUMMARY current sync pps10k=57.13 confirmed=17139712 q=1392/1400 err_q=8 qP99=225ms srvCPU=30.11s rssPeak=135.7MB gor_last=53 streams=[0, 0, 0, 0, 0, 0] verified=17139712
+SUMMARY current sync pps10k=54.06 confirmed=16219136 q=1400/1400 err_q=0 qP99=125ms srvCPU=28.69s rssPeak=149.8MB gor_last=46 streams=[0, 0, 0, 0, 0, 0] verified=16219136
+SUMMARY baseline sync pps10k=54.83 confirmed=16449536 q=1400/1400 err_q=0 qP99=125ms srvCPU=28.52s rssPeak=129.1MB gor_last=51 streams=[None, None, None, None, None, None] verified=16449536

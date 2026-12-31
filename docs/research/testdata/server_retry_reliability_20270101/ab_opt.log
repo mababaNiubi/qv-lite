@@ -1,0 +1,18 @@
+building baseline...
+building current...
+SUMMARY baseline writer conf_pps10k=147.95 confirmed=65521664 qrej=0 lowload={} qburst=False verified=65521664 rssPeak=244.8MB gorEnd=66
+SUMMARY current writer conf_pps10k=143.79 confirmed=63769600 qrej=0 lowload={} qburst=False verified=63769600 rssPeak=240.3MB gorEnd=66
+SUMMARY current writer conf_pps10k=143.30 confirmed=64546816 qrej=0 lowload={} qburst=False verified=64546816 rssPeak=207.5MB gorEnd=67
+SUMMARY baseline writer conf_pps10k=139.51 confirmed=62881792 qrej=0 lowload={} qburst=False verified=62881792 rssPeak=203.1MB gorEnd=67
+SUMMARY baseline singlec conf_pps10k=141.84 confirmed=63918080 qrej=0 lowload={} qburst=False verified=63918080 rssPeak=188.2MB gorEnd=21
+SUMMARY current singlec conf_pps10k=151.72 confirmed=68316160 qrej=0 lowload={} qburst=False verified=68316160 rssPeak=182.8MB gorEnd=22
+SUMMARY current singlec conf_pps10k=116.15 confirmed=52336640 qrej=0 lowload={} qburst=False verified=52336640 rssPeak=207.7MB gorEnd=22
+SUMMARY baseline singlec conf_pps10k=134.73 confirmed=60719104 qrej=0 lowload={} qburst=False verified=60719104 rssPeak=181.9MB gorEnd=22
+SUMMARY baseline multi conf_pps10k=166.51 confirmed=74931200 qrej=0 lowload={} qburst=False verified=74931200 rssPeak=871.7MB gorEnd=127
+SUMMARY current multi conf_pps10k=160.78 confirmed=72352768 qrej=0 lowload={} qburst=False verified=72352768 rssPeak=877.9MB gorEnd=127
+SUMMARY current multi conf_pps10k=168.94 confirmed=76021760 qrej=0 lowload={} qburst=False verified=76021760 rssPeak=940.1MB gorEnd=127
+SUMMARY baseline multi conf_pps10k=171.10 confirmed=76996608 qrej=0 lowload={} qburst=False verified=76996608 rssPeak=945.1MB gorEnd=127
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 13, 'lowload_ok': 60, 'lowload_p50_ms': 6, 'lowload_p95_ms': 12, 'lowload_p99_ms': 14} qburst=False verified=60 rssPeak=70.3MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 19, 'lowload_ok': 60, 'lowload_p50_ms': 8, 'lowload_p95_ms': 12, 'lowload_p99_ms': 20} qburst=False verified=60 rssPeak=70.6MB gorEnd=18
+SUMMARY current lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 21, 'lowload_ok': 60, 'lowload_p50_ms': 8, 'lowload_p95_ms': 18, 'lowload_p99_ms': 22} qburst=False verified=60 rssPeak=70.0MB gorEnd=18
+SUMMARY baseline lowload conf_pps10k=0.00 confirmed=60 qrej=0 lowload={'lowload_close_err': '<nil>', 'lowload_fail': 0, 'lowload_max_ms': 18, 'lowload_ok': 60, 'lowload_p50_ms': 8, 'lowload_p95_ms': 16, 'lowload_p99_ms': 20} qburst=False verified=60 rssPeak=70.0MB gorEnd=18

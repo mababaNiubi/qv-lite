@@ -2,6 +2,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"math"
 	"net/http"
@@ -16,9 +17,11 @@ import (
 )
 
 type target struct {
-	db    *tsdb.Database
-	table string
-	kind  tsdb.TableKind
+	db       *tsdb.Database
+	table    string
+	kind     tsdb.TableKind
+	identity string
+	tableID  uint32
 }
 
 func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write bool, permit *requestPermit) {
@@ -84,11 +87,11 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 		return
 	}
 	if write {
-		if s.rejectFailedDatabase(o, q.db) {
+		if st, code := s.finalWriteCheck(r.Context(), hash, who.account.ID, q.db, q.table, h, scope); st != 0 {
+			o.fail(st, code)
 			return
 		}
-		if s.storageBlocked.Load() {
-			fail(507, "LOW_DISK")
+		if r.Context().Err() != nil {
 			return
 		}
 		if err = s.write(permit, h, len(q.points), func(i int) wire.Row {
@@ -275,13 +278,13 @@ func (s *Server) confirmWrite(permit *requestPermit, h target, n int) error {
 	var err error
 	if permit != nil && permit.accepted != nil {
 		g := &s.commits
-		err = g.waitAccepted(tableSync{h.db, h.table, &g.publishNS}, func() {
+		err = g.waitAcceptedRows(tableSync{h.db, h.table, &g.publishNS}, uint64(n), func() {
 			permit.accepted.Header().Set("X-QV-Accepted", "1")
 			permit.accepted.WriteHeader(http.StatusProcessing)
 			permit.accepted.Header().Del("X-QV-Accepted")
 		})
 	} else {
-		err = s.commits.confirm(h.db, h.table)
+		err = s.commits.waitAcceptedRows(tableSync{h.db, h.table, &s.commits.publishNS}, uint64(n), nil)
 	}
 	s.obs.waiting.Add(-1)
 	s.obs.waitingRows.Add(-int64(n))
@@ -365,7 +368,7 @@ func (s *Server) resolve(trace *requestTrace, who principal, name, table string,
 			}
 			return target{}, grant{}, 403, deniedCode
 		}
-		return target{db, table, me.kind}, scope, 0, ""
+		return target{db: db, table: table, kind: me.kind, identity: me.identity, tableID: me.tableID}, scope, 0, ""
 	}
 	id, e := s.store.DatabaseIdentity(name)
 	if e != nil {
@@ -411,7 +414,7 @@ func (s *Server) resolve(trace *requestTrace, who principal, name, table string,
 		}
 		return target{}, grant{}, 404, deniedCode
 	}
-	h := target{db, table, def.Kind}
+	h := target{db: db, table: table, kind: def.Kind, identity: id, tableID: scope.TableID}
 	s.metaMu.Lock()
 	if s.meta == nil {
 		s.meta = make(map[metaKey]metaEntry)
@@ -431,4 +434,38 @@ func resolveCode(status int, denied string) string {
 		return "DATABASE_CLOSING"
 	}
 	return denied
+}
+
+// finalWriteCheck is the single post-wait admission check shared by POST
+// (binary/JSON) and QVS1 stream writes, executed after all admission, quota
+// and processing-slot waits and immediately before engine Write*Batch.
+// It re-verifies current identity, account generation, live permissions and
+// stable catalog identity, plus draining / failure / recovery / disk state.
+// It never opens databases or acquires quota a second time.
+func (s *Server) finalWriteCheck(ctx context.Context, hash string, expectSubject string, dbName, table string, h target, scope grant) (status int, code string) {
+	if ctx.Err() != nil {
+		return 0, "" // caller decides client-canceled handling without engine call
+	}
+	u, ok := s.identity(hash, false)
+	if !ok || u.account.ID != expectSubject {
+		return 401, "UNAUTHORIZED"
+	}
+	if u.allowed(dbName, table, scope)&insertRows == 0 {
+		return 403, "ACCESS_DENIED"
+	}
+	// Confirm cached catalog identifiers still describe the open database and
+	// table (cheap table-ID lookup; catches DROP/re-create identity changes).
+	if tid, e := h.db.TableID(table); e != nil || tid != scope.TableID || scope.Identity != h.identity {
+		return 403, "ACCESS_DENIED"
+	}
+	if s.draining.Load() {
+		return 503, "DRAINING"
+	}
+	if s.failed.Load() || s.recoveryRequired(dbName) {
+		return 503, "RECOVERY_REQUIRED"
+	}
+	if s.storageBlocked.Load() {
+		return 507, "LOW_DISK"
+	}
+	return 0, ""
 }

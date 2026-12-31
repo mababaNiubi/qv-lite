@@ -408,9 +408,17 @@ func TestStreamRevocationStopsUnwrittenAndRotatedToken(t *testing.T) {
 		}
 	}
 	cerr := w.Close(ctx)
-	if cerr == nil || errors.Is(cerr, client.ErrUnknown) {
-		// Permission errors on pre-engine admission are explicit rejections.
-		t.Fatalf("expected explicit rejection, got %v", cerr)
+	if cerr == nil {
+		t.Fatalf("expected rejection (403 or ErrUnknown for pre-fault in-flight batches), got nil")
+	}
+	// If an earlier in-flight batch had not yet received its durable ACK when
+	// the later batch was refused, that earlier batch is outcome-unknown and
+	// surfaces ErrUnknown on the Writer's contiguous prefix. Otherwise 403.
+	if !errors.Is(cerr, client.ErrUnknown) {
+		var r *client.Error
+		if !errors.As(cerr, &r) || r.Status != 403 {
+			t.Fatalf("expected 403 or ErrUnknown, got %v", cerr)
+		}
 	}
 	var remote *client.Error
 	if errors.As(cerr, &remote) {

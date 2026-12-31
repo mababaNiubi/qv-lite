@@ -18,6 +18,7 @@ const (
 	laneHTTPWindow    = 4
 	laneByteBudget    = wire.MaxBytes - 16384
 	retryBudgetWindow = 30 * time.Second
+	streamIdleAfter   = 30 * time.Second
 )
 
 type admissionKey struct{}
@@ -49,22 +50,31 @@ type stageSeg struct {
 }
 
 type postSlot struct {
-	pb       *laneBatch
-	a        *admission
-	done     chan struct{}
-	err      error
-	accepted bool
+	pb        *laneBatch
+	attemptID uint64
+	a         *admission
+	done      chan struct{}
+	err       error
+	accepted  bool
 }
 
 // tableLane coalesces writes from all Writers of one (Client, Table).
-// Fields above mu are concurrency-protected; everything below belongs solely
-// to the lane goroutine after it starts.
+//
+// Ordering & ownership invariant: EVERY submitted physical laneBatch lives in
+// ONE ordered logical list l.pending from creation until it is terminal AND
+// all transport sendRefs are released. Retries NEVER move a batch to the tail
+// of another queue — a batch that becomes stUnwritten stays at its original
+// position in l.pending. The dispatch scan walks l.pending in order and stops
+// at the first stUnwritten batch whose backoff/timer has not expired (or whose
+// submission is blocked), so a later logical batch can never overtake an
+// earlier batch that needs re-sending. Batches already in-flight (stQueued)
+// were sent in order on their stream/POST cohort and keep their wire order.
 type tableLane struct {
 	c     *Client
 	table Table
 
-	wake   chan struct{} // cap 1, coalesced notification for any state change
-	joinCh chan *Writer  // joined writers, guarded by mu only for dead flag
+	wake   chan struct{}
+	joinCh chan *Writer
 	mu     sync.Mutex
 	dead   bool
 
@@ -76,10 +86,13 @@ type tableLane struct {
 	stageOldest   time.Time
 	targetRows    int
 	flushInterval time.Duration
-	outstanding   []*laneBatch
-	resend        []*laneBatch
+	pending       []*laneBatch // single ordered logical queue (in-flight + retry)
 	postIn        []*postSlot
+	usePOST       bool
 	timer         *time.Timer
+	nextAttemptID uint64
+	retryGen      atomic.Uint64 // incremented on EVERY transition into stUnwritten
+	seenRetryGen  uint64        // lane-owned snapshot consumed by dispatchPending
 }
 
 func (c *Client) tableLane(t Table) *tableLane {
@@ -88,29 +101,27 @@ func (c *Client) tableLane(t Table) *tableLane {
 	if c.lanes == nil {
 		c.lanes = make(map[Table]*tableLane)
 	}
-	for {
-		if l := c.lanes[t]; l != nil {
-			l.mu.Lock()
-			dead := l.dead
-			l.mu.Unlock()
-			if !dead {
-				return l
-			}
-			delete(c.lanes, t)
+	if l := c.lanes[t]; l != nil {
+		l.mu.Lock()
+		dead := l.dead
+		l.mu.Unlock()
+		if !dead {
+			return l
 		}
-		l := &tableLane{
-			c: c, table: t,
-			wake:          make(chan struct{}, 1),
-			joinCh:        make(chan *Writer, 64),
-			targetRows:    wire.MaxRows,
-			flushInterval: 10 * time.Millisecond,
-			timer:         time.NewTimer(time.Hour),
-		}
-		l.timer.Stop()
-		c.lanes[t] = l
-		go l.run()
-		return l
+		delete(c.lanes, t)
 	}
+	l := &tableLane{
+		c: c, table: t,
+		wake:          make(chan struct{}, 1),
+		joinCh:        make(chan *Writer, 64),
+		targetRows:    wire.MaxRows,
+		flushInterval: 10 * time.Millisecond,
+		timer:         time.NewTimer(time.Hour),
+	}
+	l.timer.Stop()
+	c.lanes[t] = l
+	go l.run()
+	return l
 }
 
 func (l *tableLane) addWriter(w *Writer) {
@@ -126,8 +137,6 @@ func (l *tableLane) addWriter(w *Writer) {
 			}
 		}
 		l.mu.Unlock()
-		// Either lane exited between lookup and add (retry on fresh lane) or
-		// join queue is briefly full; retry after a short pause.
 		time.Sleep(time.Millisecond)
 		if l.deadFlag() {
 			l = l.c.tableLane(w.table)
@@ -149,6 +158,9 @@ func (l *tableLane) notifyTransport() {
 	}
 }
 
+// pendingOrder returns a snapshot for test inspection.
+func (l *tableLane) pendingOrder() []*laneBatch { return l.pending }
+
 func (l *tableLane) run() {
 	defer func() {
 		l.timer.Stop()
@@ -168,8 +180,7 @@ func (l *tableLane) run() {
 			l.failAll(ErrClosed)
 			return
 		}
-		// Idle exit when no writers, stage rows, or outstanding batches remain.
-		if len(l.active) == 0 && len(l.stageRows) == 0 && len(l.outstanding) == 0 && len(l.resend) == 0 && len(l.postIn) == 0 {
+		if len(l.active) == 0 && len(l.stageRows) == 0 && len(l.pending) == 0 && len(l.postIn) == 0 {
 			l.mu.Lock()
 			empty := len(l.joinCh) == 0
 			if empty {
@@ -183,19 +194,8 @@ func (l *tableLane) run() {
 
 		now := time.Now()
 		delay := time.Duration(-1)
-		if len(l.stageRows) > 0 {
-			rem := time.Until(l.stageOldest.Add(l.flushInterval))
-			if rem < 0 {
-				rem = 0
-			}
-			delay = rem
-		}
-		if len(l.resend) > 0 {
-			next := l.resend[0].nextAt
-			if next.IsZero() {
-				next = now.Add(20 * time.Millisecond)
-			}
-			rem := time.Until(next)
+		addDeadline := func(d time.Time) {
+			rem := time.Until(d)
 			if rem < 0 {
 				rem = 0
 			}
@@ -203,27 +203,56 @@ func (l *tableLane) run() {
 				delay = rem
 			}
 		}
-		// Safety wakeup alongside transport completion push notifications.
-		if delay < 0 && (len(l.outstanding) > 0 || len(l.postIn) > 0) {
-			delay = 50 * time.Millisecond
+		if len(l.stageRows) > 0 {
+			addDeadline(l.stageOldest.Add(l.flushInterval))
+		}
+		// Nearest retry deadline among stUnwritten batches in pending.
+		for _, pb := range l.pending {
+			if pb.state.Load() == stUnwritten {
+				next := pb.nextAt
+				if next.IsZero() {
+					next = now.Add(5 * time.Millisecond)
+				}
+				addDeadline(next)
+				break // only earliest blocking retry matters
+			}
+		}
+		offFlag, retryAt := l.c.streamPolicyState()
+		if l.usePOST && !offFlag {
+			if !now.Before(retryAt) {
+				addDeadline(now.Add(25 * time.Millisecond))
+			} else {
+				addDeadline(retryAt.Add(5 * time.Millisecond))
+			}
+		}
+		if delay < 0 {
+			if l.countActiveBatches() > 0 || len(l.postIn) > 0 {
+				// Low-frequency safety net alongside push notifications.
+				addDeadline(now.Add(50 * time.Millisecond))
+			} else {
+				addDeadline(now.Add(5 * time.Second))
+			}
 		}
 
-		if delay >= 0 {
-			l.timer.Reset(delay)
-			select {
-			case <-l.wake:
-				l.stopTimer()
-			case <-l.timer.C:
-			case <-l.c.root.Done():
-				l.stopTimer()
-			}
-		} else {
-			select {
-			case <-l.wake:
-			case <-l.c.root.Done():
-			}
+		if delay < 0 {
+			delay = 50 * time.Millisecond
+		}
+		l.timer.Reset(delay)
+		select {
+		case <-l.wake:
+			l.stopTimer()
+		case <-l.timer.C:
+		case <-l.c.root.Done():
+			l.stopTimer()
 		}
 	}
+}
+
+func minDuration(a, b time.Duration) time.Duration {
+	if a < 0 || b < a {
+		return b
+	}
+	return a
 }
 
 func (l *tableLane) stopTimer() {
@@ -255,6 +284,18 @@ func (l *tableLane) recomputeLimits() {
 	}
 }
 
+// countActiveBatches counts batches still awaiting business/transport resolution.
+func (l *tableLane) countActiveBatches() int {
+	n := 0
+	for _, pb := range l.pending {
+		st := pb.state.Load()
+		if st == stQueued || st == stUnwritten || pb.pendingSegs > 0 || pb.sendRefs.Load() > 0 {
+			n++
+		}
+	}
+	return n
+}
+
 func (l *tableLane) step() {
 	for {
 		select {
@@ -267,72 +308,66 @@ func (l *tableLane) step() {
 joined:
 	l.recomputeLimits()
 	l.collectHTTP()
-
-	out := l.outstanding[:0]
-	for _, pb := range l.outstanding {
-		switch pb.state.Load() {
-		case stUnwritten:
-			l.handleUnwritten(pb)
-		case stDurable, stFailed, stUnknown:
-			l.retireIfDone(pb)
-		default:
-			out = append(out, pb)
-		}
-	}
-	l.outstanding = out
-	if len(l.outstanding) == 0 {
-		l.outstanding = nil
-	}
-
 	l.advanceWriters()
-	l.sendResend()
+	l.reapPending() // single scan: recycle finished batches (state snapshot per batch)
+	l.updateTransportEpoch()
+	l.dispatchPending()
 	l.pumpJobs()
-	// pumpJobs may have just appended barrier/stop segments with no further
-	// outstanding batch to wake us; evaluate the ledger immediately.
 	l.advanceWriters()
+	l.reapPending()
 }
 
-func (l *tableLane) handleUnwritten(pb *laneBatch) {
-	now := time.Now()
-	var re *Error
-	if errors.As(pb.err, &re) && re.Status == 401 && pb.token != "" && pb.token != l.c.getToken() && pb.authRetries < 3 {
-		pb.authRetries++
-		pb.err = nil
-		pb.nextAt = time.Time{}
-		l.resend = append(l.resend, pb)
-		return
-	}
-	if pb.retryStart.IsZero() {
-		pb.retryStart = now
-	}
-	if pb.err != nil && is429(pb.err) && now.Sub(pb.retryStart) < retryBudgetWindow {
-		if pb.backoff < 2*time.Millisecond {
-			pb.backoff = 2 * time.Millisecond
-		} else {
-			pb.backoff *= 2
-			if pb.backoff > 100*time.Millisecond {
-				pb.backoff = 100 * time.Millisecond
-			}
+// updateTransportEpoch switches between stream and POST ONLY when the lane has
+// no in-flight or retry-pending logical batches. Since l.pending never reorders,
+// switching after complete drain cannot reorder earlier vs later writes.
+func (l *tableLane) updateTransportEpoch() {
+	clean := l.countActiveBatches() == 0 && len(l.postIn) == 0
+	off, retryAt := l.c.streamPolicyState()
+	if l.usePOST {
+		if !off && clean && time.Now().After(retryAt) {
+			l.usePOST = false
 		}
-		pb.nextAt = now.Add(pb.backoff)
-		l.resend = append(l.resend, pb)
 		return
 	}
-	// Non-transient explicit rejection: batch proven unwritten, sources with
-	// data in it fail with the explicit *Error; other sources continue.
-	pb.state.Store(stFailed)
+	if off {
+		if clean {
+			l.usePOST = true
+		}
+		return
+	}
+	if l.c.peekStream() != nil {
+		return
+	}
+	if time.Now().Before(retryAt) && clean {
+		l.usePOST = true
+	}
 }
 
-func (l *tableLane) retireIfDone(pb *laneBatch) {
-	// Never recycle the encoded buffer while the batch may still be read by
-	// a transport (stQueued) or may be re-sent (stUnwritten).
-	st := pb.state.Load()
-	if pb.pendingSegs == 0 && !pb.recycled && st != stQueued && st != stUnwritten {
-		l.recycleBatch(pb)
+func (l *tableLane) reapPending() {
+	keep := l.pending[:0]
+	for _, pb := range l.pending {
+		// SINGLE consistent snapshot for deciding ownership.
+		st := pb.state.Load()
+		stillPending := st == stQueued || st == stUnwritten || pb.pendingSegs > 0 || pb.sendRefs.Load() > 0
+		if stillPending {
+			keep = append(keep, pb)
+		} else {
+			l.recycleBatch(pb)
+		}
+	}
+	// Zero tail pointers to avoid retaining references.
+	for i := len(keep); i < len(l.pending); i++ {
+		l.pending[i] = nil
+	}
+	l.pending = keep
+	if len(l.pending) == 0 && cap(l.pending) > 128 {
+		l.pending = nil
 	}
 }
 
 var bytePool = sync.Pool{New: func() any { b := make([]byte, 0, 64<<10); return &b }}
+
+const maxPooledByteCap = 2 << 20
 
 func (l *tableLane) recycleBatch(pb *laneBatch) {
 	if pb.recycled {
@@ -340,35 +375,234 @@ func (l *tableLane) recycleBatch(pb *laneBatch) {
 	}
 	pb.recycled = true
 	if pb.holder != nil {
-		*pb.holder = (*pb.holder)[:0]
-		bytePool.Put(pb.holder)
+		if cap(*pb.holder) <= maxPooledByteCap {
+			*pb.holder = (*pb.holder)[:0]
+			bytePool.Put(pb.holder)
+		}
 		pb.holder = nil
 	}
 	pb.buf = nil
 }
 
-func (l *tableLane) sendBatch(pb *laneBatch) bool {
-	st := l.c.getStream(l)
-	if st != nil {
-		pb.token = st.token
-		return st.trySubmit(pb)
+// handleUnwritten prepares pb for retry IN PLACE (it never leaves l.pending).
+// Sets pb.nextAt (backoff before next attempt) or transitions pb to stFailed/stUnknown
+// when retries are exhausted or the error is permanent. Returns false when the
+// dispatch of later batches must pause until this earlier batch is resolved.
+func (l *tableLane) scheduleUnwritten(pb *laneBatch, now time.Time) bool {
+	err := pb.resultErr()
+
+	// 401 explicit pre-engine rejection: refresh token/session if allowed.
+	if errorsIs401(err) {
+		if l.c.login && pb.authRetries < 3 {
+			ctx, cancel := context.WithTimeout(l.c.root, 15*time.Second)
+			refErr := l.c.refresh(ctx, pb.token)
+			cancel()
+			if refErr == nil {
+				pb.authRetries++
+				pb.nextAt = now // eligible immediately on new token
+				pb.backoff = 0
+				return true
+			}
+			// Refresh failed: do NOT blindly retry; fail this batch explicitly.
+			l.markFailed(pb, err)
+			return false
+		}
+		if !l.c.login && pb.token != "" && pb.token != l.c.getToken() && pb.authRetries < 3 {
+			pb.authRetries++
+			pb.nextAt = now
+			pb.backoff = 0
+			return true
+		}
 	}
-	return l.sendHTTP(pb)
+
+	if pb.retryStart.IsZero() {
+		pb.retryStart = now
+	}
+	// Retryable 429 refusals or proven-unexecuted unmarked batches:
+	if err == nil || is429(err) {
+		if now.Sub(pb.retryStart) < retryBudgetWindow {
+			if err == nil {
+				// Proven-unexecuted (never appended by server): retry immediately.
+				// Head-of-line order in l.pending still ensures any earlier
+				// refused batch is dispatched before this one.
+				pb.nextAt = now
+			} else {
+				if pb.backoff < 2*time.Millisecond {
+					pb.backoff = 2 * time.Millisecond
+				} else {
+					pb.backoff *= 2
+					if pb.backoff > 100*time.Millisecond {
+						pb.backoff = 100 * time.Millisecond
+					}
+				}
+				pb.retryCount++
+				pb.nextAt = now.Add(pb.backoff)
+			}
+			return true
+		}
+		// Retry budget exhausted: report ErrUnknown (outcome cannot be asserted
+		// for caller's business sequence without risking silent overwrite skip).
+		l.markUnknown(pb, ErrUnknown)
+		return false
+	}
+
+	// Non-retryable refusal (403, 507, 422, etc.): fail this batch.
+	l.markFailed(pb, err)
+	return false
 }
 
-func (l *tableLane) sendHTTP(pb *laneBatch) bool {
+func (l *tableLane) markFailed(pb *laneBatch, err error) {
+	pb.resMu.Lock()
+	pb.err = err
+	pb.state.Store(stFailed)
+	pb.resMu.Unlock()
+}
+
+func (l *tableLane) markUnknown(pb *laneBatch, err error) {
+	pb.resMu.Lock()
+	pb.err = err
+	pb.state.Store(stUnknown)
+	pb.resMu.Unlock()
+}
+
+// reapOutstanding is kept for direct unit-test interleaving calls; production
+// path is reapPending. Uses the SAME single-snapshot ownership rule.
+func (l *tableLane) reapOutstanding() { l.reapPending() }
+
+// retireIfDone is used by direct unit tests after dropping their segment ref;
+// batch is retained in l.pending (single owner) until reapPending recycles it.
+func (l *tableLane) retireIfDone(pb *laneBatch) {
+	if pb.state.Load() != stQueued && pb.state.Load() != stUnwritten &&
+		pb.pendingSegs == 0 && pb.sendRefs.Load() == 0 {
+		l.recycleBatch(pb)
+	}
+}
+
+// dispatchPending walks l.pending in original logical order:
+//   - stQueued entries are currently on the wire (from an earlier ordered send).
+//   - stUnwritten entries are proven unexecuted and must be re-sent IN ORDER.
+//     If its nextAt is in the future or sendAttempt fails, STOP immediately so
+//     no later batch can overtake it.
+func (l *tableLane) dispatchPending() {
+	now := time.Now()
+	seenGen := l.retryGen.Load() // snapshot BEFORE dispatching stUnwritten items
+	inFlightQueued := 0
+	for _, pb := range l.pending {
+		st := pb.state.Load() // single snapshot per entry
+		if st == stQueued {
+			inFlightQueued++
+			continue
+		}
+		if st != stUnwritten {
+			continue
+		}
+		if !pb.nextAt.IsZero() && now.Before(pb.nextAt) {
+			return // earlier retry still backing off: block all later dispatches
+		}
+		if pb.nextAt.IsZero() {
+			if !l.scheduleUnwritten(pb, now) {
+				continue // batch moved to stFailed/stUnknown; later healthy work continues
+			}
+		}
+		if !pb.nextAt.IsZero() && now.Before(pb.nextAt) {
+			return
+		}
+		if inFlightQueued >= laneStreamWindow || !l.canTransportNow() {
+			return
+		}
+		if !l.trySend(pb) {
+			// Transport momentarily unavailable/full: retry shortly WITHOUT
+			// changing batch position or losing ownership.
+			pb.nextAt = now.Add(5 * time.Millisecond)
+			return
+		}
+		inFlightQueued++
+	}
+	l.seenRetryGen = seenGen
+}
+
+func (l *tableLane) canTransportNow() bool {
+	if l.usePOST {
+		return l.canSubmitHTTP()
+	}
+	st := l.c.peekStream()
+	if st != nil {
+		st.mu.Lock()
+		closed := st.closed
+		st.mu.Unlock()
+		return !closed
+	}
+	off, retryAt := l.c.streamPolicyState()
+	if off {
+		return l.canSubmitHTTP()
+	}
+	_ = retryAt
+	return true // allow getStream attempt on demand; trySend handles failures
+}
+
+// trySend submits pb as a NEW transport attempt on current epoch. Caller
+// (lane) transitions state to stQueued on success; on failure pb stays stUnwritten.
+func (l *tableLane) trySend(pb *laneBatch) bool {
+	// Assign new attempt generation under resMu so stale old-attempt callbacks
+	// (already queued or arriving later) cannot mutate this attempt's result.
+	pb.resMu.Lock()
+	l.nextAttemptID++
+	attID := l.nextAttemptID
+	pb.attemptID = attID
+	pb.token = l.c.getToken()
+	pb.err = nil
+	pb.nextAt = time.Time{}
+	pb.state.Store(stQueued)
+	pb.resMu.Unlock()
+
+	if l.usePOST {
+		if l.sendHTTPAttempt(pb, attID) {
+			return true
+		}
+	} else {
+		st := l.c.getStream()
+		if st != nil {
+			pb.token = st.token
+			if st.submitAttempt(pb, attID) {
+				return true
+			}
+		}
+		// Stream unavailable or queue full. Only fall back to POST for this
+		// batch if there are NO in-flight stream batches anywhere on this lane
+		// (never cross POST and stream with unconfirmed earlier batches).
+		if l.countActiveBatches() <= 1 && len(l.postIn) == 0 {
+			l.usePOST = true
+			if l.sendHTTPAttempt(pb, attID) {
+				return true
+			}
+		}
+	}
+	// Restore stUnwritten for retry if attempt could not be submitted.
+	pb.resMu.Lock()
+	if pb.state.Load() == stQueued && pb.attemptID == attID {
+		pb.state.Store(stUnwritten)
+		l.retryGen.Add(1)
+	}
+	pb.resMu.Unlock()
+	return false
+}
+
+func (l *tableLane) sendHTTPAttempt(pb *laneBatch, attID uint64) bool {
 	if !l.canSubmitHTTP() {
 		return false
 	}
 	a := &admission{ready: make(chan struct{}), notify: l.notifyTransport}
-	ps := &postSlot{pb: pb, a: a, done: make(chan struct{})}
+	ps := &postSlot{pb: pb, attemptID: attID, a: a, done: make(chan struct{})}
 	l.postIn = append(l.postIn, ps)
+	pb.sendRefs.Add(1)
 	go func() {
 		ctx := context.WithValue(l.c.root, admissionKey{}, a)
 		err := l.c.writeBatch(ctx, pb.buf, pb.rows)
-		ps.err = err
+		ps.err = err // synchronized with reader via close(ps.done) happens-before
 		close(ps.done)
 		l.notifyTransport()
+		// Keep sendRefs held until collectHTTP has read ps.err and settled pb,
+		// so pb.buf is never recycled while writeBatch could still touch it.
 	}()
 	return true
 }
@@ -401,99 +635,101 @@ func (l *tableLane) collectHTTP() {
 	for _, ps := range l.postIn {
 		select {
 		case <-ps.done:
+			// ps.err is published before close(ps.done); pb.buf is not recycled
+			// because sendRefs is only decremented AFTER setResultForAttempt.
 			switch {
 			case ps.err == nil:
-				ps.pb.state.Store(stDurable)
+				ps.pb.setResultForAttempt(nil, stDurable, ps.attemptID)
 			case isRejectedError(ps.err):
-				ps.pb.err = ps.err
-				ps.pb.state.Store(stUnwritten)
+				ps.pb.setResultForAttempt(ps.err, stUnwritten, ps.attemptID)
 			default:
-				if ps.err == nil {
-					ps.err = ErrUnknown
-				}
-				ps.pb.err = ps.err
-				ps.pb.state.Store(stUnknown)
+				ps.pb.setResultForAttempt(ErrUnknown, stUnknown, ps.attemptID)
 			}
+			ps.pb.sendRefs.Add(-1)
 		default:
 			keep = append(keep, ps)
 		}
 	}
 	l.postIn = keep
-}
-
-func (l *tableLane) sendResend() {
-	for len(l.resend) > 0 {
-		pb := l.resend[0]
-		now := time.Now()
-		if !pb.nextAt.IsZero() && now.Before(pb.nextAt) {
-			return
-		}
-		pb.state.Store(stQueued)
-		if !l.sendBatch(pb) {
-			pb.state.Store(stUnwritten)
-			return
-		}
-		l.outstanding = append(l.outstanding, pb)
-		l.resend = l.resend[1:]
-	}
-	if len(l.resend) == 0 {
-		l.resend = nil
+	if len(l.postIn) == 0 {
+		l.postIn = nil
 	}
 }
 
-// flushStage encodes current stageRows and submits them. stageRows, stageSegs
-// and Writer seg lists are only modified after submission succeeded.
+func (l *tableLane) canTransportSend() bool {
+	if len(l.pending) >= laneStreamWindow+32 {
+		return false
+	}
+	return l.canTransportNow()
+}
+
 func (l *tableLane) flushStage() bool {
 	l.pruneStage()
 	if len(l.stageRows) == 0 {
 		return true
 	}
-	if len(l.resend) > 0 {
+	if !l.canTransportSend() {
 		return false
 	}
-	st := l.c.getStream(l)
-	if st != nil {
-		st.mu.Lock()
-		closed := st.closed
-		st.mu.Unlock()
-		if closed {
-			return false // old stream is closing; fresh stream opens next wake
-		}
-	} else if !l.canSubmitHTTP() {
+	// Do not start new batches while an earlier retry is waiting to preserve order.
+	if !l.canSendNewPastRetries() {
 		return false
 	}
 
 	holder := bytePool.Get().(*[]byte)
 	buf, err := wire.Encode((*holder)[:0], wire.Batch{DB: l.table.DB, Table: l.table.Name, Kind: l.table.Kind, Rows: l.stageRows})
 	if err != nil {
-		*holder = (*holder)[:0]
-		bytePool.Put(holder)
-		// Rows were validated per submission and target batch, so encoding
-		// failure is an internal invariant error, not a partial write.
+		if cap(*holder) <= maxPooledByteCap {
+			*holder = (*holder)[:0]
+			bytePool.Put(holder)
+		}
 		l.failAll(err)
 		return false
 	}
 	*holder = buf
 	pb := &laneBatch{lane: l, holder: holder, buf: buf, rows: len(l.stageRows)}
-	if st != nil {
-		pb.token = st.token
-	}
-	pb.state.Store(stQueued)
+	l.nextAttemptID++
+	pb.attemptID = l.nextAttemptID
+	pb.state.Store(stUnwritten)
+	l.pending = append(l.pending, pb) // enters unified ordered queue ONCE
 
-	if !l.sendBatch(pb) {
-		l.recycleBatch(pb)
-		return false
+	if !l.trySend(pb) {
+		l.retryGen.Add(1)
+		// trySend restored state to stUnwritten; batch remains owned in l.pending
+		// and will be retried by dispatchPending. Still register its segs now so
+		// ownership & Writer ledger are established exactly once.
+		for _, sg := range l.stageSegs {
+			sg.w.segs = append(sg.w.segs, segItem{b: pb, n: sg.n})
+			pb.pendingSegs++
+		}
+		l.resetStage()
+		return true
 	}
 	for _, sg := range l.stageSegs {
 		sg.w.segs = append(sg.w.segs, segItem{b: pb, n: sg.n})
 		pb.pendingSegs++
 	}
-	l.outstanding = append(l.outstanding, pb)
+	l.resetStage()
+	return true
+}
+
+// canSendNewPastRetries returns false when there is an stUnwritten retry batch
+// in l.pending whose nextAt is still pending; prevents new batches from being
+// put on the wire before older refused batches have been dispatched.
+func (l *tableLane) canSendNewPastRetries() bool {
+	// O(1) and race-free: retryGen increments on every transition into stUnwritten.
+	// seenRetryGen is set ONLY after dispatchPending has dispatched all stUnwritten
+	// batches that existed at its entry snapshot. Any new refusal during or after
+	// dispatch makes retryGen != seenRetryGen, blocking all new batches immediately.
+	return l.seenRetryGen == l.retryGen.Load()
+}
+
+func (l *tableLane) resetStage() {
+	clear(l.stageRows)
 	l.stageRows = l.stageRows[:0]
 	l.stageSegs = l.stageSegs[:0]
 	l.stageBytes = 0
 	l.stageOldest = time.Time{}
-	return true
 }
 
 func (l *tableLane) popJob(w *Writer) (job, bool) {
@@ -533,9 +769,6 @@ func (l *tableLane) pushFrontJob(w *Writer, j job) {
 
 func (l *tableLane) pumpJobs() {
 	for pass := 0; pass < 64; pass++ {
-		if len(l.resend) > 0 {
-			return
-		}
 		progress := false
 		for _, w := range l.active {
 			if w.doneClosed {
@@ -545,10 +778,14 @@ func (l *tableLane) pumpJobs() {
 				continue
 			}
 			for {
-				// When transport is stalled and nothing is staged yet, leave
-				// the job in w.jobs so the source's 4-job admission bound is
-				// respected (matches serial POST behavior).
-				if len(l.stageRows) == 0 && !l.canSendNow() {
+				w.qmu.Lock()
+				emptyQ := w.jhead >= len(w.jobs)
+				isCtrl := !emptyQ && (w.jobs[w.jhead].bar != nil || w.jobs[w.jhead].stop)
+				w.qmu.Unlock()
+				if emptyQ {
+					break
+				}
+				if !isCtrl && (len(l.stageRows) == 0 && !l.canTransportSend() || !l.canSendNewPastRetries()) {
 					break
 				}
 				j, ok := l.popJob(w)
@@ -557,7 +794,13 @@ func (l *tableLane) pumpJobs() {
 				}
 				progress = true
 				if j.bar != nil || j.stop {
-					if !l.flushStage() {
+					// Flush barrier/Close: must flush current stage AND also order
+					// after any earlier retry-pending batches of this lane.
+					if !l.canSendNewPastRetries() {
+						l.pushFrontJob(w, j)
+						return
+					}
+					if len(l.stageRows) > 0 && !l.flushStage() {
 						l.pushFrontJob(w, j)
 						return
 					}
@@ -605,26 +848,21 @@ func (l *tableLane) pumpJobs() {
 	}
 }
 
-func (l *tableLane) canSendNow() bool {
-	st := l.c.getStream(l)
-	if st != nil {
-		st.mu.Lock()
-		closed := st.closed
-		st.mu.Unlock()
-		return !closed
-	}
-	return l.canSubmitHTTP()
+func (l *tableLane) pruneStage() {
+	l.pruneStageWhere(func(w *Writer) bool { return w.doneClosed })
 }
 
-// pruneStage removes rows whose Writer has already terminated so failed
-// sources cannot leak staged data into later healthy batches.
-func (l *tableLane) pruneStage() {
+func (l *tableLane) pruneStageFor(target *Writer) {
+	l.pruneStageWhere(func(w *Writer) bool { return w == target })
+}
+
+func (l *tableLane) pruneStageWhere(drop func(*Writer) bool) {
 	if len(l.stageSegs) == 0 {
 		return
 	}
 	pruned := false
 	for _, sg := range l.stageSegs {
-		if sg.w.doneClosed {
+		if drop(sg.w) {
 			pruned = true
 			break
 		}
@@ -639,7 +877,7 @@ func (l *tableLane) pruneStage() {
 	for _, sg := range l.stageSegs {
 		src := l.stageRows[offset : offset+sg.n]
 		offset += sg.n
-		if sg.w.doneClosed {
+		if drop(sg.w) {
 			continue
 		}
 		rows = append(rows, src...)
@@ -664,6 +902,9 @@ func (l *tableLane) advanceWriters() {
 		}
 	}
 	l.active = keep
+	if len(l.active) == 0 && cap(keep) > 16 {
+		l.active = nil
+	}
 }
 
 func (l *tableLane) advanceWriter(w *Writer) bool {
@@ -687,9 +928,8 @@ func (l *tableLane) advanceWriter(w *Writer) bool {
 			s.b.pendingSegs--
 			w.segs[0] = segItem{}
 			w.segs = w.segs[1:]
-			l.retireIfDone(s.b)
 		case stFailed, stUnknown:
-			err := s.b.err
+			err := s.b.resultErr()
 			if err == nil {
 				if st == stUnknown {
 					err = ErrUnknown
@@ -700,6 +940,7 @@ func (l *tableLane) advanceWriter(w *Writer) bool {
 			l.failWriter(w, err)
 			return true
 		default:
+			// stQueued or stUnwritten: Writer's contiguous prefix pauses here.
 			return false
 		}
 	}
@@ -715,17 +956,15 @@ func (l *tableLane) failWriter(w *Writer, err error) {
 	if w.doneClosed {
 		return
 	}
-	// Drop all remaining unpopped segs of this Writer so batch reference counts
-	// reflect only remaining live consumers.
 	for _, s := range w.segs {
 		if s.b != nil {
 			s.b.pendingSegs--
-			l.retireIfDone(s.b)
 		}
 	}
 	clear(w.segs)
 	w.segs = nil
 	w.inflightRows = 0
+	l.pruneStageFor(w)
 
 	w.qmu.Lock()
 	for _, j := range w.jobs[w.jhead:] {
@@ -744,11 +983,13 @@ func (l *tableLane) failWriter(w *Writer, err error) {
 }
 
 func (l *tableLane) failAll(err error) {
-	for _, pb := range l.outstanding {
-		if pb.state.Load() == stQueued {
+	for _, pb := range l.pending {
+		pb.resMu.Lock()
+		if pb.state.Load() == stQueued || pb.state.Load() == stUnwritten {
 			pb.err = ErrUnknown
 			pb.state.Store(stUnknown)
 		}
+		pb.resMu.Unlock()
 	}
 	for _, w := range l.active {
 		if !w.doneClosed {
@@ -756,9 +997,15 @@ func (l *tableLane) failAll(err error) {
 		}
 	}
 	l.active = nil
+	l.reapPending()
 }
 
 func is429(err error) bool {
 	var remote *Error
 	return errors.As(err, &remote) && remote.Status == 429
+}
+
+func errorsIs401(err error) bool {
+	var remote *Error
+	return errors.As(err, &remote) && remote.Status == 401
 }

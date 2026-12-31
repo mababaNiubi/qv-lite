@@ -256,6 +256,7 @@ type WindowPoint struct {
 	Null  bool
 	Bits  uint64
 	Text  string
+	Kind  string // aggregate value kind: "int", "float", "bool" or "string"
 }
 
 // SeriesWindow is the typed window result for one requested tag.
@@ -303,7 +304,7 @@ func (c *Client) Windows(ctx context.Context, t Table, tags []string, start, end
 			if len(series[i].Points) > 0 {
 				s.Points = make([]WindowPoint, len(series[i].Points))
 				for j, v := range series[i].Points {
-					s.Points[j] = WindowPoint{Start: v.Start, Count: v.Count, Null: v.Null, Bits: v.Bits, Text: v.Text}
+					s.Points[j] = WindowPoint{Start: v.Start, Count: v.Count, Null: v.Null, Bits: v.Bits, Text: v.Text, Kind: v.Kind}
 				}
 			}
 		}

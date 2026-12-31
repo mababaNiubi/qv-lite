@@ -1,5 +1,7 @@
 # 持续写入第一、二阶段交接
 
+> 后续状态更新（本轮正式开发后）：交接中的 12 组回归已在生产代码修复并移入对应包测试文件（`internal/server/review_regression_test.go`、`internal/server/boundaries_regression_test.go`、`client/send_lifetime_test.go`），`python -B "$d/run.py"`（不带 `--candidate`）现直接在工作区以 `-race` 执行这些包内测试并 12/12 通过。`--candidate` 与 `candidate.patch` 仅保留用于 `f4e8553`/`bb1e949` 原型追溯，不能再套到修改后的源码。后续正式验收与实测见[阶段五记录](../server_phase12_20261231/README.md)。
+
 基线为 `f4e8553`。只用 Go overlay 做对照，保留主线实现。原七组回归来自上轮独立复核。
 
 ## 开跑前判断

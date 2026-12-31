@@ -1,0 +1,6 @@
+building baseline...
+building current...
+SUMMARY baseline multi pps10k=162.43 confirmed=97458688 q=2063/2150 err_q=87 qP99=375ms srvCPU=86.53s rssPeak=958.7MB gor_last=128 streams=[None, None, None, None, None, None, None, None, None, None, None, None] verified=97458688
+SUMMARY current multi pps10k=136.52 confirmed=81910784 q=2016/2150 err_q=134 qP99=900ms srvCPU=76.48s rssPeak=922.5MB gor_last=128 streams=[16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16] verified=81910784
+SUMMARY current multi pps10k=106.77 confirmed=64064000 q=1861/2150 err_q=289 qP99=1100ms srvCPU=65.81s rssPeak=1027.2MB gor_last=128 streams=[16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16] verified=64064000
+SUMMARY baseline multi pps10k=112.30 confirmed=67377664 q=1807/2150 err_q=343 qP99=1100ms srvCPU=65.05s rssPeak=1029.1MB gor_last=130 streams=[None, None, None, None, None, None, None, None, None, None, None, None] verified=67377664

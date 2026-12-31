@@ -40,6 +40,9 @@ type syncRound struct {
 	next *syncRound
 	done chan struct{}
 	err  error
+	// hooks run after r.done is closed and outside g.mu. Callers append
+	// hooks only under g.mu on rounds not yet running Sync.
+	hooks []func(error)
 }
 
 func (g *syncGroup) confirm(db *tsdb.Database, table string) error {
@@ -49,6 +52,10 @@ func (g *syncGroup) confirm(db *tsdb.Database, table string) error {
 // The running round may already have sampled its accepted prefix. No
 // request arriving later can rely on that receipt, even on the same table.
 func (g *syncGroup) wait(source syncSource) error {
+	return g.waitAccepted(source, nil)
+}
+
+func (g *syncGroup) waitAccepted(source syncSource, accepted func()) error {
 	start := time.Now()
 	g.mu.Lock()
 	g.requests.Add(1)
@@ -69,9 +76,38 @@ func (g *syncGroup) wait(source syncSource) error {
 		g.mu.Unlock()
 		go g.drain(source, r)
 	}
+	// Register before signalling the writer. No queue lock spans network I/O.
+	if accepted != nil {
+		accepted()
+	}
 	<-r.done
 	g.waitNS.Add(uint64(time.Since(start)))
 	return r.err
+}
+
+// submit registers a completion callback without blocking the caller on disk
+// durability. The callback runs after this batch's cohort round finishes and
+// never implies durability for any other batch or stream sequence.
+func (g *syncGroup) submit(source syncSource, hook func(error)) {
+	g.requests.Add(1)
+	g.mu.Lock()
+	if g.active == nil {
+		g.active = make(map[syncSource]*syncRound)
+	}
+	head := g.active[source]
+	if head != nil {
+		if head.next == nil {
+			head.next = &syncRound{done: make(chan struct{})}
+		}
+		r := head.next
+		r.hooks = append(r.hooks, hook)
+		g.mu.Unlock()
+		return
+	}
+	r := &syncRound{done: make(chan struct{}), hooks: []func(error){hook}}
+	g.active[source] = r
+	g.mu.Unlock()
+	go g.drain(source, r)
 }
 
 func (g *syncGroup) drain(source syncSource, r *syncRound) {
@@ -90,8 +126,13 @@ func (g *syncGroup) drain(source syncSource, r *syncRound) {
 		} else {
 			g.active[source] = next
 		}
+		hooks := r.hooks
+		r.hooks = nil
 		close(r.done)
 		g.mu.Unlock()
+		for _, h := range hooks {
+			h(r.err)
+		}
 		r = next
 	}
 }

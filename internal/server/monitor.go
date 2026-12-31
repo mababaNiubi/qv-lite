@@ -29,6 +29,7 @@ type observation struct {
 	calls                                                                                      [5]calls
 	confirmed, batches, unknown, limited, loginsFailed, denied, throttled, closed, closeErrors atomic.Uint64
 	waiting, waitingRows                                                                       atomic.Int64
+	busyInflight, busyQueueFull, busyQueueTimeout, streamRejected                              atomic.Uint64
 	scanned, streamBytes, stalls, aborted, queryTimeouts, cancelRequests                       atomic.Uint64
 	sockets, adminSockets                                                                      atomic.Int64
 	socketReject                                                                               atomic.Uint64
@@ -143,6 +144,7 @@ func (s *Server) metrics() response {
 		"sync_requests": g.requests.Load(), "sync_rounds": g.rounds.Load(), "sync_round_ns": g.roundNS.Load(), "sync_wait_ns": g.waitNS.Load(), "sync_publish_ns": g.publishNS.Load(), "write_append_ns": g.appendNS.Load(),
 		"sync_pending": m.waiting.Load(), "sync_pending_points": m.waitingRows.Load(), "sync_errors": g.failures.Load(),
 		"write_inflight": len(s.writeInFlight), "write_queued": len(s.writeQueue), "write_processing": len(s.dataSlots),
+		"write_busy_inflight": m.busyInflight.Load(), "write_busy_queue_full": m.busyQueueFull.Load(), "write_busy_queue_timeout": m.busyQueueTimeout.Load(),
 		"jobs": jobs, "cancel_requests": m.cancelRequests.Load(), "query_timeouts": m.queryTimeouts.Load(),
 		"scan_rows": m.scanned.Load(), "scan_bytes": m.streamBytes.Load(), "scan_stalls": m.stalls.Load(), "scan_aborted": m.aborted.Load(),
 		"limits": s.gov.limits, "quota_usage": s.gov.usage(), "quota_rejections": m.limited.Load(),

@@ -58,6 +58,13 @@ type Client struct {
 	url, token         string
 	root               context.Context
 	cancel             context.CancelFunc
+	streamHTTP         *http.Client
+	lanesMu            sync.Mutex
+	lanes              map[Table]*tableLane
+	streamMu           sync.Mutex
+	stream             *writeStream
+	streamOff          bool
+	streamRetryAt      time.Time
 }
 
 type Table struct{ DB, Name, Kind string }
@@ -110,6 +117,8 @@ func Open(ctx context.Context, o Options) (*Client, error) {
 		http: &http.Client{Transport: tr, Timeout: 35 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		root: root, cancel: cancel, url: "https://" + p.Address(false) + "/api/v2/", token: o.Token,
 	}
+	c.streamHTTP = &http.Client{Transport: tr, CheckRedirect: c.http.CheckRedirect}
+	c.lanes = make(map[Table]*tableLane)
 	if o.Token == "" {
 		c.login = true
 		c.username, c.password = o.Username, o.Password
@@ -141,6 +150,11 @@ func (c *Client) SetToken(token string) error {
 func (c *Client) Close() {
 	c.once.Do(func() {
 		c.cancel()
+		c.streamMu.Lock()
+		if c.stream != nil {
+			c.stream.shutdown(nil)
+		}
+		c.streamMu.Unlock()
 		c.auth.Lock()
 		token := c.token
 		c.password = ""
@@ -261,6 +275,13 @@ func (c *Client) request(ctx context.Context, path, media string, b []byte, toke
 		return e
 	}
 	req.GetBody = nil
+	var ticket *admission
+	if path == "batches" {
+		ticket, _ = ctx.Value(admissionKey{}).(*admission)
+		if ticket != nil {
+			req = ticket.trace(req)
+		}
+	}
 	req.Header.Set("Content-Type", media)
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -281,7 +302,7 @@ func (c *Client) request(ctx context.Context, path, media string, b []byte, toke
 					e = ErrIncomplete
 				} else {
 					e = &Error{r.StatusCode, p.Code, p.ID, p.Outcome == "rejected"}
-					if p.Outcome == "rejected" && r.StatusCode >= 400 {
+					if p.Outcome == "rejected" && r.StatusCode >= 400 && (ticket == nil || !ticket.seen.Load()) {
 						return e
 					}
 				}
@@ -300,6 +321,9 @@ func (c *Client) Write(ctx context.Context, t Table, rows []Point) error {
 	if e != nil {
 		return e
 	}
+	return c.writeBatch(ctx, b, len(rows))
+}
+func (c *Client) writeBatch(ctx context.Context, b []byte, n int) error {
 	return c.post(ctx, "batches", wire.Media, b, func(r *http.Response) error {
 		var a struct {
 			Written int
@@ -309,7 +333,7 @@ func (c *Client) Write(ctx context.Context, t Table, rows []Point) error {
 		if e := decode(r, &a); e != nil {
 			return e
 		}
-		if a.Written != len(rows) || a.Outcome != "durable" || a.ID == "" || a.ID != r.Header.Get("X-Request-ID") {
+		if a.Written != n || a.Outcome != "durable" || a.ID == "" || a.ID != r.Header.Get("X-Request-ID") {
 			return ErrIncomplete
 		}
 		return nil
@@ -331,6 +355,7 @@ func (c *Client) Scan(ctx context.Context, t Table, tag string, start, end int64
 		var total uint64
 		last := int64(-1)
 		var buf []byte
+		var rows []Point
 		for {
 			if _, err := io.ReadFull(r.Body, h[:]); err != nil {
 				return fmt.Errorf("%w: %w", ErrIncomplete, err)
@@ -351,20 +376,24 @@ func (c *Client) Scan(ctx context.Context, t Table, tag string, start, end int64
 			if _, err := io.ReadFull(r.Body, buf[:n]); err != nil {
 				return fmt.Errorf("%w: %w", ErrIncomplete, err)
 			}
-			block, err := wire.Decode(buf[:n])
-			if err != nil || block.DB != t.DB || block.Table != t.Name || block.Kind != t.Kind {
+			v, err := wire.Parse(buf[:n])
+			if err != nil || v.DB != t.DB || v.Table != t.Name || v.Kind != t.Kind {
 				return ErrIncomplete
 			}
-			for _, v := range block.Rows {
-				if v.Tag != tag || v.Time <= last || v.Time < start || v.Time >= end {
+			rows, err = v.DecodeInto(rows)
+			if err != nil {
+				return ErrIncomplete
+			}
+			for _, row := range rows {
+				if row.Tag != tag || row.Time <= last || row.Time < start || row.Time >= end {
 					return ErrIncomplete
 				}
-				last = v.Time
+				last = row.Time
 			}
-			if err := visit(block.Rows); err != nil {
+			if err := visit(rows); err != nil {
 				return err
 			}
-			total += uint64(len(block.Rows))
+			total += uint64(len(rows))
 		}
 	})
 }

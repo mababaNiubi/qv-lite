@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -10,27 +11,55 @@ import (
 )
 
 type WriterOptions struct {
-	BatchRows     int           // Default 4096.
-	FlushInterval time.Duration // Default 10 ms from the first pending point.
-}
-type job struct {
-	rows    []Point
-	barrier chan struct{}
-	stop    bool
+	BatchRows     int           // Default 4096. Caps shared physical batches for this source.
+	FlushInterval time.Duration // Default 10 ms from the oldest unsubmitted row.
 }
 
-// Writer batches a single table in admission order with bounded backpressure.
-// It stops permanently at the first failed write.
+type job struct {
+	rows   []Point
+	holder *[]Point
+	size   int
+	bar    chan struct{}
+	stop   bool
+	arriv  time.Time
+}
+
+// Writer submits ordered points for one table with bounded per-source
+// backpressure. Writers on the same Client and table share physical batches
+// through a table coordinator, while Confirmed, Flush barriers, Close and
+// failures remain scoped to each Writer's own admission prefix.
+//
+// A Writer stops permanently on an outcome-unknown failure (ErrUnknown) or a
+// non-transient explicit server rejection of its batch. Outcome-unknown data is
+// never replayed.
 type Writer struct {
-	c         *Client
-	table     Table
-	opt       WriterOptions
-	gate      chan struct{}
-	closed    bool
-	jobs      chan job
-	done      chan struct{}
-	err       error // published by closing done
+	c            *Client
+	lane         *tableLane
+	table        Table
+	opt          WriterOptions
+	slots        chan struct{} // admission semaphore: max 4 unsubmitted jobs per source
+	done         chan struct{} // closed once by lane when settled/failed/closed
+	closed       bool          // guarded by qmu
+	err          error         // guarded by qmu, published on done close
+	doneClosed   bool          // owned by lane goroutine
+	inflightRows int           // owned by lane goroutine: staged + unconfirmed points
+
+	qmu   sync.Mutex
+	jobs  []job
+	jhead int
+
 	confirmed atomic.Uint64
+	segs      []segItem // owned by lane goroutine after registration
+}
+
+// segItem is one contiguous piece of a Writer's admitted data, or a barrier/stop
+// marker. Data segments point to a physical laneBatch whose state advances the
+// durable prefix.
+type segItem struct {
+	b    *laneBatch
+	n    int
+	bar  chan struct{}
+	stop bool
 }
 
 func (c *Client) NewWriter(t Table, o WriterOptions) (*Writer, error) {
@@ -46,68 +75,97 @@ func (c *Client) NewWriter(t Table, o WriterOptions) (*Writer, error) {
 	if o.FlushInterval == 0 {
 		o.FlushInterval = 10 * time.Millisecond
 	}
-	w := &Writer{c: c, table: t, opt: o, gate: make(chan struct{}, 1), jobs: make(chan job, 4), done: make(chan struct{})}
-	go w.run()
+	l := c.tableLane(t)
+	w := &Writer{
+		c: c, lane: l, table: t, opt: o,
+		slots: make(chan struct{}, 4), done: make(chan struct{}),
+		jobs: make([]job, 0, 4),
+	}
+	l.addWriter(w)
 	return w, nil
 }
 
 func (w *Writer) status() error {
+	w.qmu.Lock()
+	defer w.qmu.Unlock()
 	if w.err != nil {
 		return w.err
 	}
 	return ErrClosed
 }
+
+// enqueue copies the submission into Writer-owned memory and queues it in
+// admission order. ctx controls admission only.
 func (w *Writer) enqueue(ctx context.Context, j job) error {
 	select {
-	case w.gate <- struct{}{}:
+	case w.slots <- struct{}{}:
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-w.done:
 		return w.status()
 	}
-	defer func() { <-w.gate }()
-	select {
-	case <-w.done:
-		return w.status()
-	default:
-	}
-	if w.closed {
-		return ErrClosed
-	}
+	release := true
+	defer func() {
+		if release {
+			<-w.slots
+		}
+	}()
+
 	if len(j.rows) > 0 {
-		rows := make([]Point, len(j.rows))
+		holder := borrowRows(len(j.rows))
+		rows := (*holder)[:len(j.rows)]
+		// Intern tags within this submission so repeated series do not clone
+		// strings once per point; text values are owned copies.
+		var tags map[string]string
+		if len(rows) > 16 {
+			tags = make(map[string]string, 16)
+		}
 		for i, p := range j.rows {
-			if i > 0 && rows[i-1].Tag == p.Tag {
-				p.Tag = rows[i-1].Tag
-			} else {
-				p.Tag = strings.Clone(p.Tag)
+			p.Kind = "" // Kind is carried by the physical batch header.
+			if p.Tag != "" {
+				if tags != nil {
+					if s, ok := tags[p.Tag]; ok {
+						p.Tag = s
+					} else {
+						s := strings.Clone(p.Tag)
+						tags[p.Tag] = s
+						p.Tag = s
+					}
+				} else if i > 0 && rows[i-1].Tag == p.Tag {
+					p.Tag = rows[i-1].Tag
+				} else {
+					p.Tag = strings.Clone(p.Tag)
+				}
 			}
-			p.Text = strings.Clone(p.Text)
+			if p.Text != "" {
+				p.Text = strings.Clone(p.Text)
+			}
 			rows[i] = p
 		}
 		j.rows = rows
+		j.holder = holder
+		j.arriv = time.Now()
 	}
-	if e := ctx.Err(); e != nil {
-		return e
+	if err := ctx.Err(); err != nil {
+		returnRows(j.holder)
+		return err
 	}
-	select {
-	case w.jobs <- j:
-		w.closed = j.stop
-		select {
-		case <-w.done:
-			return w.status()
-		default:
-			return nil
-		}
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-w.done:
+	w.qmu.Lock()
+	if w.closed || w.err != nil {
+		returnRows(j.holder)
+		w.qmu.Unlock()
 		return w.status()
 	}
+	if j.stop {
+		w.closed = true
+	}
+	w.jobs = append(w.jobs, j)
+	w.qmu.Unlock()
+	release = false
+	w.lane.notifyTransport()
+	return nil
 }
 
-// Append copies one submission into the bounded queue. Its context controls
-// admission only. Use Flush or Close for a durable acknowledgement.
 func (w *Writer) Append(ctx context.Context, rows []Point) error {
 	if len(rows) == 0 || len(rows) > wire.MaxRows {
 		return ErrInvalid
@@ -122,14 +180,15 @@ func (w *Writer) Append(ctx context.Context, rows []Point) error {
 			return ErrInvalid
 		}
 	}
-	return w.enqueue(ctx, job{rows: rows})
+	return w.enqueue(ctx, job{rows: rows, size: size})
 }
 
-// Confirmed counts the prefix of points with durable receipts.
+// Confirmed counts the prefix of points with durable persistence receipts.
 func (w *Writer) Confirmed() uint64 { return w.confirmed.Load() }
+
 func (w *Writer) Flush(ctx context.Context) error {
 	b := make(chan struct{})
-	if e := w.enqueue(ctx, job{barrier: b}); e != nil {
+	if e := w.enqueue(ctx, job{bar: b}); e != nil {
 		return e
 	}
 	select {
@@ -138,84 +197,74 @@ func (w *Writer) Flush(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-w.done:
-		return w.err
+		// The barrier may have succeeded just before Close finished.
+		select {
+		case <-b:
+			return nil
+		default:
+		}
+		return w.status()
 	}
 }
 
-// Close drains the queue. On timeout call Close again to obtain the final result.
+// Close drains data accepted before Close and returns nil only after that
+// prefix is durably confirmed. On timeout call Close again with a fresh
+// context; concurrent Close calls are safe and share the same drain.
 func (w *Writer) Close(ctx context.Context) error {
 	if e := w.enqueue(ctx, job{stop: true}); e != nil && e != ErrClosed {
 		select {
 		case <-w.done:
-			return w.err
+			return w.closeResult()
 		default:
 			return e
 		}
 	}
 	select {
 	case <-w.done:
-		return w.err
+		return w.closeResult()
 	case <-ctx.Done():
 		return ctx.Err()
 	}
 }
 
-func (w *Writer) run() {
-	defer close(w.done)
-	timer := time.NewTimer(w.opt.FlushInterval)
-	timer.Stop()
-	defer timer.Stop()
-	rows := make([]Point, 0, w.opt.BatchRows)
-	left := wire.MaxBytes - 16384
-	flush := func() bool {
-		if len(rows) == 0 {
-			return true
-		}
-		timer.Stop()
-		if e := w.c.Write(w.c.root, w.table, rows); e != nil {
-			w.err = e
-			return false
-		}
-		w.confirmed.Add(uint64(len(rows)))
-		clear(rows)
-		rows = rows[:0]
-		left = wire.MaxBytes - 16384
-		return true
+func (w *Writer) closeResult() error {
+	w.qmu.Lock()
+	defer w.qmu.Unlock()
+	return w.err
+}
+
+// Reusable Point slices for submission copies. Pools store a holder pointer so
+// borrowing and returning never allocate an interface-wrapped slice.
+var rowPools = [4]sync.Pool{
+	{New: func() any { r := make([]Point, 0, 64); return &r }},
+	{New: func() any { r := make([]Point, 0, 512); return &r }},
+	{New: func() any { r := make([]Point, 0, 2048); return &r }},
+	{New: func() any { r := make([]Point, 0, wire.MaxRows); return &r }},
+}
+
+func rowPoolIdx(n int) int {
+	switch {
+	case n <= 64:
+		return 0
+	case n <= 512:
+		return 1
+	case n <= 2048:
+		return 2
+	default:
+		return 3
 	}
-	for {
-		select {
-		case <-w.c.root.Done():
-			w.err = ErrClosed
-			return
-		case <-timer.C:
-			if !flush() {
-				return
-			}
-		case j := <-w.jobs:
-			if j.stop || j.barrier != nil {
-				if !flush() {
-					return
-				}
-				if j.stop {
-					return
-				}
-				close(j.barrier)
-				continue
-			}
-			for _, p := range j.rows {
-				size := 22 + len(p.Tag) + len(p.Text)
-				if left < size && !flush() {
-					return
-				}
-				if len(rows) == 0 {
-					timer.Reset(w.opt.FlushInterval)
-				}
-				rows = append(rows, p)
-				left -= size
-				if len(rows) == cap(rows) && !flush() {
-					return
-				}
-			}
-		}
+}
+
+func borrowRows(n int) *[]Point {
+	return rowPools[rowPoolIdx(n)].Get().(*[]Point)
+}
+
+func returnRows(holder *[]Point) {
+	if holder == nil {
+		return
 	}
+	i := rowPoolIdx(cap(*holder))
+	clear(*holder)
+	*holder = (*holder)[:0]
+	rowPools[i].Put(holder)
 }

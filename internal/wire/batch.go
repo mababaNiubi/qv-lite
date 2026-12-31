@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"slices"
+	"sync"
 	"unicode/utf8"
 )
 
@@ -48,6 +49,15 @@ func ValidRow(k string, r Row) bool {
 }
 func put(dst []byte, s string) []byte { return append(le.AppendUint32(dst, uint32(len(s))), s...) }
 
+type encodeScratch struct {
+	ids   map[string]uint16
+	order []string
+}
+
+var scratchPool = sync.Pool{New: func() any {
+	return &encodeScratch{ids: make(map[string]uint16, 64), order: make([]string, 0, 64)}
+}}
+
 // QVB1, db, table, kind, row count, dictionary size, dictionary, tag IDs,
 // nanosecond column and values. All numbers are little endian.
 func Encode(dst []byte, b Batch) ([]byte, error) {
@@ -55,12 +65,16 @@ func Encode(dst []byte, b Batch) ([]byte, error) {
 	if !Name(b.DB) || !Name(b.Table) || !ValidKind(b.Kind) || n == 0 || n > MaxRows {
 		return nil, ErrFormat
 	}
-	dst = append(dst[:0], "QVB1"...)
-	dst = put(put(put(dst, b.DB), b.Table), b.Kind)
-	dst = le.AppendUint16(dst, uint16(n))
-	at := len(dst)
-	dst = le.AppendUint16(dst, 0)
-	ids := make(map[string]uint16)
+	sc := scratchPool.Get().(*encodeScratch)
+	ids := sc.ids
+	clear(ids)
+	order := sc.order[:0]
+	defer func() {
+		clear(order)
+		sc.order = order[:0]
+		scratchPool.Put(sc)
+	}()
+	dictBytes := 0
 	var values int
 	for _, r := range b.Rows {
 		if !ValidRow(b.Kind, r) {
@@ -68,19 +82,27 @@ func Encode(dst []byte, b Batch) ([]byte, error) {
 		}
 		if _, ok := ids[r.Tag]; !ok {
 			ids[r.Tag] = uint16(len(ids))
-			dst = put(dst, r.Tag)
+			order = append(order, r.Tag)
+			dictBytes += 4 + len(r.Tag)
 		}
 		if b.Kind == "string" {
 			values += 4 + len(r.Text)
 		} else {
 			values += 8
 		}
-		if len(dst)+10*n+values > MaxBytes {
-			return nil, ErrFormat
-		}
 	}
-	le.PutUint16(dst[at:], uint16(len(ids)))
-	dst = slices.Grow(dst, 10*n+values)
+	total := 4 + (4 + len(b.DB)) + (4 + len(b.Table)) + (4 + len(b.Kind)) + 4 + dictBytes + 10*n + values
+	if total > MaxBytes {
+		return nil, ErrFormat
+	}
+	dst = slices.Grow(dst[:0], total)
+	dst = append(dst, "QVB1"...)
+	dst = put(put(put(dst, b.DB), b.Table), b.Kind)
+	dst = le.AppendUint16(dst, uint16(n))
+	dst = le.AppendUint16(dst, uint16(len(ids)))
+	for _, tag := range order {
+		dst = put(dst, tag)
+	}
 	for _, r := range b.Rows {
 		dst = le.AppendUint16(dst, ids[r.Tag])
 	}
@@ -111,8 +133,48 @@ func (r *reader) text(max int) (string, bool) {
 	*r = b[4+n:]
 	return string(b[4 : 4+n]), true
 }
-func Decode(src []byte) (Batch, error) {
-	var b Batch
+
+// View borrows numeric columns from the request body. Do not mutate the
+// body during its lifetime. Variable-length strings are decoded once.
+type View struct {
+	DB, Table, Kind string
+	tags            []string
+	columns, values []byte
+	texts           []string
+	n               int
+}
+
+func (b *View) Len() int       { return b.n }
+func (b *View) Tags() []string { return b.tags }
+func (b *View) TagIndex(i int) int {
+	return int(le.Uint16(b.columns[2*i:]))
+}
+func (b *View) Time(i int) int64 { return int64(le.Uint64(b.columns[2*b.n+8*i:])) }
+func (b *View) Bits(i int) uint64 {
+	if b.texts != nil {
+		return 0
+	}
+	return le.Uint64(b.values[8*i:])
+}
+func (b *View) Text(i int) string {
+	if b.texts == nil {
+		return ""
+	}
+	return b.texts[i]
+}
+func (b *View) At(i int) Row {
+	id := le.Uint16(b.columns[2*i:])
+	v := Row{Tag: b.tags[id], Kind: b.Kind, Time: int64(le.Uint64(b.columns[2*b.n+8*i:]))}
+	if b.texts != nil {
+		v.Text = b.texts[i]
+	} else {
+		v.Bits = le.Uint64(b.values[8*i:])
+	}
+	return v
+}
+
+func Parse(src []byte) (View, error) {
+	var b View
 	if len(src) < 4 || len(src) > MaxBytes || string(src[:4]) != "QVB1" {
 		return b, ErrFormat
 	}
@@ -144,30 +206,64 @@ func Decode(src []byte) (Batch, error) {
 	if b.Kind != "string" && len(r) != 8*n {
 		return b, ErrFormat
 	}
-	b.Rows = make([]Row, n)
-	for i := range b.Rows {
-		id := int(le.Uint16(cols[2*i:]))
-		if id >= d {
-			return Batch{}, ErrFormat
+
+	b.n, b.tags, b.columns, b.values = n, tags, cols, r
+	if b.Kind == "string" {
+		b.texts = make([]string, n)
+	}
+	for i := range n {
+		if int(le.Uint16(cols[2*i:])) >= d || int64(le.Uint64(cols[2*n+8*i:])) < 0 {
+			return View{}, ErrFormat
 		}
-		v := Row{Kind: b.Kind, Time: int64(le.Uint64(cols[2*n+8*i:])), Tag: tags[id]}
-		if b.Kind == "string" {
+		switch b.Kind {
+		case "string":
 			s, ok := r.text(MaxText)
 			if !ok {
-				return Batch{}, ErrFormat
+				return View{}, ErrFormat
 			}
-			v.Text = s
-		} else {
-			v.Bits = le.Uint64(r)
-			r = r[8:]
+			b.texts[i] = s
+		case "bool":
+			if le.Uint64(r[8*i:]) > 1 {
+				return View{}, ErrFormat
+			}
 		}
-		if v.Time < 0 || b.Kind == "bool" && v.Bits > 1 {
-			return Batch{}, ErrFormat
-		}
-		b.Rows[i] = v
 	}
-	if len(r) != 0 {
-		return Batch{}, ErrFormat
+	if b.Kind == "string" && len(r) != 0 {
+		return View{}, ErrFormat
 	}
 	return b, nil
+}
+func Decode(src []byte) (Batch, error) {
+	v, e := Parse(src)
+	if e != nil {
+		return Batch{}, e
+	}
+	b := Batch{DB: v.DB, Table: v.Table, Kind: v.Kind}
+	b.Rows, e = v.DecodeInto(nil)
+	if e != nil {
+		return Batch{}, e
+	}
+	return b, nil
+}
+
+// DecodeInto decodes src into dst, reusing its backing array when possible.
+func DecodeInto(dst []Row, src []byte) ([]Row, error) {
+	v, err := Parse(src)
+	if err != nil {
+		return nil, err
+	}
+	return v.DecodeInto(dst)
+}
+
+// DecodeInto decodes rows into dst, reusing its backing array when possible.
+func (v *View) DecodeInto(dst []Row) ([]Row, error) {
+	if cap(dst) < v.Len() {
+		dst = make([]Row, v.Len())
+	} else {
+		dst = dst[:v.Len()]
+	}
+	for i := range dst {
+		dst[i] = v.At(i)
+	}
+	return dst, nil
 }

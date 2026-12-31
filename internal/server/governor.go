@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"time"
@@ -89,6 +90,9 @@ func (t *requestTrace) take(k resourceKey, n int) bool {
 	if n == 0 {
 		return true
 	}
+	if t.n >= len(t.keys) {
+		return false
+	}
 	g := &t.s.gov
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -113,32 +117,67 @@ func (t *requestTrace) user(k workload) bool {
 	return t.take(resourceKey{class: k, user: t.subject}, t.s.gov.limits.User.limit(k))
 }
 func (t *requestTrace) database(db, table string) bool {
+	return t.databaseLimit(db, table) == 0
+}
+
+// databaseLimit returns 0 when admitted, 429 when a write quota is full, or
+// 503 when the database is closing for idle reclamation. Both database and
+// table keys and the database pin are acquired under one lock acquisition.
+func (t *requestTrace) databaseLimit(db, table string) int {
 	g := &t.s.gov
-	if !t.take(resourceKey{class: t.kind, db: db}, g.limits.Database.limit(t.kind)) ||
-		!t.take(resourceKey{class: t.kind, db: db, table: table}, g.limits.Table.limit(t.kind)) {
-		return false
+	limitDB, limitTable := g.limits.Database.limit(t.kind), g.limits.Table.limit(t.kind)
+	kdb := resourceKey{class: t.kind, db: db}
+	ktable := resourceKey{class: t.kind, db: db, table: table}
+	g.mu.Lock()
+	if t.n+2 > len(t.keys) ||
+		(limitDB > 0 && g.counts[kdb] >= limitDB) ||
+		(limitTable > 0 && g.counts[ktable] >= limitTable) {
+		g.mu.Unlock()
+		return 429
 	}
-	if !g.pin(db) {
-		return false
+	if !g.pinLocked(db) {
+		g.mu.Unlock()
+		return 503
 	}
+	if limitDB > 0 {
+		if g.counts == nil {
+			g.counts = make(map[resourceKey]int)
+		}
+		g.counts[kdb]++
+		t.keys[t.n] = kdb
+		t.n++
+	}
+	if limitTable > 0 {
+		if g.counts == nil {
+			g.counts = make(map[resourceKey]int)
+		}
+		g.counts[ktable]++
+		t.keys[t.n] = ktable
+		t.n++
+	}
+	g.mu.Unlock()
 	t.db = db
-	return true
+	return 0
 }
 func (t *requestTrace) release() {
 	g := &t.s.gov
 	if t.n != 0 {
 		g.mu.Lock()
-		for _, k := range t.keys[:t.n] {
-			if g.counts[k] == 1 {
+		for i := 0; i < t.n; i++ {
+			k := t.keys[i]
+			if g.counts[k] <= 1 {
 				delete(g.counts, k)
 			} else {
 				g.counts[k]--
 			}
+			t.keys[i] = resourceKey{}
 		}
+		t.n = 0
 		g.mu.Unlock()
 	}
 	if t.db != "" {
 		g.unpin(t.db)
+		t.db = ""
 	}
 }
 
@@ -148,6 +187,14 @@ func (g *governor) pin(name string) bool {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	return g.pinLocked(name)
+}
+
+// pinLocked requires g.mu held.
+func (g *governor) pinLocked(name string) bool {
+	if g.limits.IdleSeconds == 0 {
+		return true
+	}
 	d := g.databases[name]
 	if d == nil {
 		if g.databases == nil {
@@ -165,12 +212,24 @@ func (g *governor) pin(name string) bool {
 	d.refs++
 	return true
 }
+
 func (g *governor) unpin(name string) {
 	if g.limits.IdleSeconds == 0 {
 		return
 	}
 	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.unpinLocked(name)
+}
+
+func (g *governor) unpinLocked(name string) {
+	if g.limits.IdleSeconds == 0 {
+		return
+	}
 	d := g.databases[name]
+	if d == nil {
+		return
+	}
 	d.refs--
 	if d.refs == 0 {
 		d.idle = time.Now()
@@ -182,7 +241,132 @@ func (g *governor) unpin(name string) {
 		}
 		g.last = d
 	}
-	g.mu.Unlock()
+}
+
+// pipelineOK reports whether early-102 credits fit alongside the current
+// holder's write quota reservations. Global pipeline credits are bounded by
+// limit pipelineCreditCap, so leaving that many spare slots per key bounds
+// all concurrently spawned follow-up requests without a reservation map.
+const pipelineCreditCap = 4
+
+func (g *governor) pipelineOK(t *requestTrace) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for _, k := range t.keys[:t.n] {
+		var limit int
+		switch {
+		case k.user != "":
+			limit = g.limits.User.limit(k.class)
+		case k.table != "":
+			limit = g.limits.Table.limit(k.class)
+		default:
+			limit = g.limits.Database.limit(k.class)
+		}
+		if limit > 0 && g.counts[k]+pipelineCreditCap >= limit {
+			return false
+		}
+	}
+	return true
+}
+
+// quotaTicket accounts one in-flight write batch on a persistent stream
+// against the same user/database/table write quotas as one POST request.
+type quotaTicket struct {
+	g    *governor
+	keys [3]resourceKey
+	n    int
+	pin  string
+}
+
+func (g *governor) acquireBatch(subject, db, table string) (quotaTicket, bool) {
+	var t quotaTicket
+	t.g = g
+	want := [3]resourceKey{
+		{class: classWrite, user: subject},
+		{class: classWrite, db: db},
+		{class: classWrite, db: db, table: table},
+	}
+	lims := [3]int{g.limits.User.Writes, g.limits.Database.Writes, g.limits.Table.Writes}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for i, k := range want {
+		if lims[i] == 0 {
+			continue
+		}
+		if g.counts[k] >= lims[i] {
+			t.releaseLocked()
+			return quotaTicket{}, false
+		}
+		if g.counts == nil {
+			g.counts = make(map[resourceKey]int)
+		}
+		g.counts[k]++
+		t.keys[t.n] = k
+		t.n++
+	}
+	if !g.pinLocked(db) {
+		t.releaseLocked()
+		return quotaTicket{}, false
+	}
+	if g.limits.IdleSeconds > 0 {
+		t.pin = db
+	}
+	return t, true
+}
+
+// waitBatchQuota waits until one batch's user/database/table write quotas and
+// database pin are available. Waiting on a stream applies HTTP/2 flow-control
+// backpressure instead of aborting the stream on transient quota saturation.
+func (g *governor) waitBatchQuota(ctx context.Context, subject, db, table string) (quotaTicket, error) {
+	t, ok := g.acquireBatch(subject, db, table)
+	if ok {
+		return t, nil
+	}
+	timer := time.NewTimer(10 * time.Millisecond)
+	defer timer.Stop()
+	giveup := time.NewTimer(10 * time.Second)
+	defer giveup.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return quotaTicket{}, ctx.Err()
+		case <-giveup.C:
+			return quotaTicket{}, errQuotaTimeout
+		case <-timer.C:
+			t, ok := g.acquireBatch(subject, db, table)
+			if ok {
+				return t, nil
+			}
+			timer.Reset(10 * time.Millisecond)
+		}
+	}
+}
+
+var errQuotaTimeout = errors.New("write quota timeout")
+
+func (t *quotaTicket) releaseLocked() {
+	g := t.g
+	for _, k := range t.keys[:t.n] {
+		if g.counts[k] <= 1 {
+			delete(g.counts, k)
+		} else {
+			g.counts[k]--
+		}
+	}
+	t.n = 0
+	if t.pin != "" {
+		g.unpinLocked(t.pin)
+		t.pin = ""
+	}
+}
+
+func (t *quotaTicket) release() {
+	if t == nil || t.g == nil || t.n == 0 && t.pin == "" {
+		return
+	}
+	t.g.mu.Lock()
+	t.releaseLocked()
+	t.g.mu.Unlock()
 }
 
 // Intrusive idle queue avoids a map scan under the write-path lock and

@@ -1,0 +1,23 @@
+=== RUN   TestShortGap
+    gap_test.go:169: write writers=12 mode=tls batches=2304 submit_ms=2013.54 wall_ms=2013.54 Mpts_s=1.1717 rounds=414 wait_ms_per_req=7.6781 sum_round_ms=1995.70 alloc_B_per_req=168235
+    gap_test.go:261: read op=latest1 mode=direct count=20000 mean_us=0.404 alloc_B_per_req=0
+    gap_test.go:261: read op=latest1 mode=local count=1000 mean_us=34.575 alloc_B_per_req=7134
+    gap_test.go:261: read op=latest1 mode=tls count=1000 mean_us=591.569 alloc_B_per_req=14319
+    gap_test.go:261: read op=latest1 mode=tls count=1000 mean_us=598.653 alloc_B_per_req=14224
+    gap_test.go:261: read op=latest1 mode=local count=1000 mean_us=36.469 alloc_B_per_req=7100
+    gap_test.go:261: read op=latest1 mode=direct count=20000 mean_us=0.344 alloc_B_per_req=0
+    gap_test.go:261: read op=latest32 mode=direct count=20000 mean_us=12.086 alloc_B_per_req=0
+    gap_test.go:261: read op=latest32 mode=local count=1000 mean_us=87.549 alloc_B_per_req=22138
+    gap_test.go:261: read op=latest32 mode=tls count=1000 mean_us=740.229 alloc_B_per_req=28393
+    gap_test.go:261: read op=latest32 mode=tls count=1000 mean_us=763.909 alloc_B_per_req=28382
+    gap_test.go:261: read op=latest32 mode=local count=1000 mean_us=111.325 alloc_B_per_req=22139
+    gap_test.go:261: read op=latest32 mode=direct count=20000 mean_us=12.840 alloc_B_per_req=0
+    gap_test.go:261: read op=scan64 mode=direct count=20000 mean_us=5.799 alloc_B_per_req=1112
+    gap_test.go:261: read op=scan64 mode=local count=1000 mean_us=90.395 alloc_B_per_req=21224
+    gap_test.go:261: read op=scan64 mode=tls count=1000 mean_us=702.926 alloc_B_per_req=28411
+    gap_test.go:261: read op=scan64 mode=tls count=1000 mean_us=836.977 alloc_B_per_req=28382
+    gap_test.go:261: read op=scan64 mode=local count=1000 mean_us=91.874 alloc_B_per_req=21226
+    gap_test.go:261: read op=scan64 mode=direct count=20000 mean_us=4.237 alloc_B_per_req=1112
+--- PASS: TestShortGap (8.14s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/server	8.490s

@@ -1,0 +1,29 @@
+=== RUN   TestBoundaries
+    study_test.go:154: stage=0 kind=direct n=1024 staged=true points=1572864 submit_us=227772 us=245180 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=343.750 othercores=5.67 alloc=96880008 gc=5 rejected=0
+    study_test.go:154: stage=1 kind=local n=1024 staged=true points=1572864 submit_us=625092 us=669441 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=1109.375 othercores=6.28 alloc=237395832 gc=6 rejected=0
+    study_test.go:154: stage=2 kind=tls n=1024 staged=true points=1572864 submit_us=1005488 us=1017406 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=2984.375 othercores=5.14 alloc=268762400 gc=6 rejected=0
+    study_test.go:154: stage=3 kind=direct n=1024 staged=false points=1572864 submit_us=1056282 us=1056282 rounds=257 sync_us=1050085 publish_us=6927 wait_us=11929185 cpu_ms=906.250 othercores=5.92 alloc=107786560 gc=4 rejected=0
+    study_test.go:154: stage=4 kind=local n=1024 staged=false points=1572864 submit_us=2235372 us=2235372 rounds=268 sync_us=2228464 publish_us=87359 wait_us=23430362 cpu_ms=1468.750 othercores=7.25 alloc=245776144 gc=7 rejected=0
+    study_test.go:154: stage=5 kind=tls n=1024 staged=false points=1572864 submit_us=1681306 us=1681306 rounds=298 sync_us=1661300 publish_us=57761 wait_us=13893747 cpu_ms=3375.000 othercores=5.59 alloc=251852176 gc=10 rejected=0
+    study_test.go:154: stage=6 kind=direct n=4096 staged=true points=1572864 submit_us=228485 us=265534 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=625.000 othercores=4.71 alloc=160631768 gc=3 rejected=0
+    study_test.go:154: stage=7 kind=local n=4096 staged=true points=1572864 submit_us=240202 us=284975 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=906.250 othercores=4.22 alloc=256501920 gc=5 rejected=0
+    study_test.go:154: stage=8 kind=tls n=4096 staged=true points=1572864 submit_us=471654 us=520464 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=1765.625 othercores=4.74 alloc=279588000 gc=4 rejected=0
+    study_test.go:154: stage=9 kind=direct n=4096 staged=false points=1572864 submit_us=382132 us=382132 rounds=69 sync_us=380526 publish_us=18298 wait_us=3591189 cpu_ms=609.375 othercores=5.85 alloc=146487072 gc=3 rejected=0
+    study_test.go:154: stage=10 kind=local n=4096 staged=false points=1572864 submit_us=831751 us=831751 rounds=83 sync_us=816570 publish_us=112042 wait_us=6117131 cpu_ms=1500.000 othercores=6.27 alloc=291279080 gc=6 rejected=0
+    study_test.go:154: stage=11 kind=tls n=4096 staged=false points=1572864 submit_us=1154042 us=1154042 rounds=96 sync_us=1121029 publish_us=119845 wait_us=7366639 cpu_ms=2390.625 othercores=5.94 alloc=281028552 gc=5 rejected=0
+    study_test.go:154: stage=12 kind=tls n=4096 staged=false points=1572864 submit_us=911738 us=911738 rounds=100 sync_us=853686 publish_us=121389 wait_us=5239262 cpu_ms=2531.250 othercores=5.30 alloc=303908440 gc=5 rejected=0
+    study_test.go:154: stage=13 kind=local n=4096 staged=false points=1572864 submit_us=998864 us=998864 rounds=82 sync_us=914924 publish_us=89379 wait_us=7590416 cpu_ms=1359.375 othercores=6.63 alloc=252961016 gc=4 rejected=0
+    study_test.go:154: stage=14 kind=direct n=4096 staged=false points=1572864 submit_us=391710 us=391710 rounds=72 sync_us=386994 publish_us=32053 wait_us=3313781 cpu_ms=671.875 othercores=5.70 alloc=137881728 gc=4 rejected=0
+    study_test.go:154: stage=15 kind=tls n=4096 staged=true points=1572864 submit_us=580580 us=631954 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=1875.000 othercores=5.14 alloc=270360848 gc=5 rejected=0
+    study_test.go:154: stage=16 kind=local n=4096 staged=true points=1572864 submit_us=304576 us=372470 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=906.250 othercores=4.87 alloc=273190096 gc=4 rejected=0
+    study_test.go:154: stage=17 kind=direct n=4096 staged=true points=1572864 submit_us=195177 us=205474 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=484.375 othercores=5.09 alloc=138617056 gc=3 rejected=0
+    study_test.go:154: stage=18 kind=tls n=1024 staged=false points=1572864 submit_us=1840794 us=1840794 rounds=300 sync_us=1805654 publish_us=62147 wait_us=14910468 cpu_ms=3640.625 othercores=5.92 alloc=279813352 gc=10 rejected=0
+    study_test.go:154: stage=19 kind=local n=1024 staged=false points=1572864 submit_us=1409421 us=1409421 rounds=262 sync_us=1398913 publish_us=9925 wait_us=15225238 cpu_ms=2125.000 othercores=5.98 alloc=263357512 gc=7 rejected=0
+    study_test.go:154: stage=20 kind=direct n=1024 staged=false points=1572864 submit_us=4982055 us=4982055 rounds=274 sync_us=4934770 publish_us=404469 wait_us=50802179 cpu_ms=2062.500 othercores=7.61 alloc=116555800 gc=3 rejected=0
+    study_test.go:154: stage=21 kind=tls n=1024 staged=true points=1572864 submit_us=832931 us=859328 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=2765.625 othercores=4.78 alloc=259896192 gc=7 rejected=0
+    study_test.go:154: stage=22 kind=local n=1024 staged=true points=1572864 submit_us=552857 us=579162 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=1328.125 othercores=5.67 alloc=248634416 gc=8 rejected=0
+    study_test.go:154: stage=23 kind=direct n=1024 staged=true points=1572864 submit_us=481303 us=530280 rounds=0 sync_us=0 publish_us=0 wait_us=0 cpu_ms=625.000 othercores=6.51 alloc=99975176 gc=2 rejected=0
+    study_test.go:184: verified 37748736
+--- PASS: TestBoundaries (32.62s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/server	33.023s

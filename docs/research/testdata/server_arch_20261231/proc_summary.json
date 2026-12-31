@@ -1,0 +1,1274 @@
+{
+  "writer_abba": [
+    {
+      "label": "baseline",
+      "mode": "writer",
+      "seconds": 45,
+      "confirmed": 85873664,
+      "submitted": 85985280,
+      "pps": 1908303.6444444444,
+      "q_plan": 2092,
+      "q_ok": 2092,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.4516880000010133,
+      "verify": {
+        "confirm_sum": 85873664,
+        "verified": 85873664,
+        "verify_ms": 24066
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1370,
+          "sync_round_ns": 7774490200,
+          "sync_wait_ns": 42275288000,
+          "write_append_ns": 8284878700
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 1795,
+          "sync_round_ns": 12340716400,
+          "sync_wait_ns": 71226933500,
+          "write_append_ns": 15377179000
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 2465,
+          "sync_round_ns": 17072984600,
+          "sync_wait_ns": 101851627100,
+          "write_append_ns": 22539250000
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 3229,
+          "sync_round_ns": 21923733700,
+          "sync_wait_ns": 134919906500,
+          "write_append_ns": 29681167900
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 3761,
+          "sync_round_ns": 26805279000,
+          "sync_wait_ns": 169025412600,
+          "write_append_ns": 37179907900
+        },
+        {
+          "at": 30,
+          "confirmed_points": null,
+          "sync_rounds": 4183,
+          "sync_round_ns": 31238656000,
+          "sync_wait_ns": 197435836000,
+          "write_append_ns": 43620377800
+        },
+        {
+          "at": 35,
+          "confirmed_points": null,
+          "sync_rounds": 4819,
+          "sync_round_ns": 36049585000,
+          "sync_wait_ns": 229517400300,
+          "write_append_ns": 50850183800
+        },
+        {
+          "at": 40,
+          "confirmed_points": null,
+          "sync_rounds": 5341,
+          "sync_round_ns": 40755321000,
+          "sync_wait_ns": 259670092200,
+          "write_append_ns": 59111876600
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 12090368,
+          "q_missed": 0,
+          "q_ok": 200,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 50,
+          "q_planned": 201,
+          "q_rej": 0,
+          "t": 5.0106313,
+          "type": "tick",
+          "win_pps_10k": 241.29
+        },
+        {
+          "confirmed": 19296256,
+          "q_missed": 0,
+          "q_ok": 460,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 350,
+          "q_planned": 461,
+          "q_rej": 0,
+          "t": 10.2087211,
+          "type": "tick",
+          "win_pps_10k": 138.63
+        },
+        {
+          "confirmed": 31735808,
+          "q_missed": 0,
+          "q_ok": 721,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 500,
+          "q_planned": 721,
+          "q_rej": 0,
+          "t": 15.4077784,
+          "type": "tick",
+          "win_pps_10k": 239.27
+        },
+        {
+          "confirmed": 45437952,
+          "q_missed": 0,
+          "q_ok": 971,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 500,
+          "q_planned": 971,
+          "q_rej": 0,
+          "t": 20.4086685,
+          "type": "tick",
+          "win_pps_10k": 273.99
+        },
+        {
+          "confirmed": 54278144,
+          "q_missed": 0,
+          "q_ok": 1220,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 450,
+          "q_planned": 1221,
+          "q_rej": 0,
+          "t": 25.4088365,
+          "type": "tick",
+          "win_pps_10k": 176.8
+        },
+        {
+          "confirmed": 61504512,
+          "q_missed": 0,
+          "q_ok": 1481,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 550,
+          "q_planned": 1481,
+          "q_rej": 0,
+          "t": 30.6198707,
+          "type": "tick",
+          "win_pps_10k": 138.67
+        },
+        {
+          "confirmed": 72781824,
+          "q_missed": 0,
+          "q_ok": 1741,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 550,
+          "q_planned": 1741,
+          "q_rej": 0,
+          "t": 35.8164698,
+          "type": "tick",
+          "win_pps_10k": 217.01
+        },
+        {
+          "confirmed": 81595392,
+          "q_missed": 0,
+          "q_ok": 1997,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 550,
+          "q_planned": 1998,
+          "q_rej": 0,
+          "t": 41.0091914,
+          "type": "tick",
+          "win_pps_10k": 169.73
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "mode": "writer",
+      "seconds": 45,
+      "confirmed": 137979904,
+      "submitted": 138232832,
+      "pps": 3066220.0888888887,
+      "q_plan": 2101,
+      "q_ok": 2101,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.347719999961555,
+      "verify": {
+        "confirm_sum": 137979904,
+        "verified": 137979904,
+        "verify_ms": 30877
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1003,
+          "sync_round_ns": 7687356100,
+          "sync_wait_ns": 0,
+          "write_append_ns": 40212379200
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 1541,
+          "sync_round_ns": 12601940800,
+          "sync_wait_ns": 0,
+          "write_append_ns": 78234919300
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 1914,
+          "sync_round_ns": 17696710700,
+          "sync_wait_ns": 0,
+          "write_append_ns": 116712579900
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 2494,
+          "sync_round_ns": 22641142500,
+          "sync_wait_ns": 0,
+          "write_append_ns": 155059134400
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 3075,
+          "sync_round_ns": 27552918800,
+          "sync_wait_ns": 0,
+          "write_append_ns": 193127350500
+        },
+        {
+          "at": 30,
+          "confirmed_points": null,
+          "sync_rounds": 3584,
+          "sync_round_ns": 32582505900,
+          "sync_wait_ns": 0,
+          "write_append_ns": 231993152700
+        },
+        {
+          "at": 35,
+          "confirmed_points": null,
+          "sync_rounds": 4109,
+          "sync_round_ns": 37456657000,
+          "sync_wait_ns": 0,
+          "write_append_ns": 269729762500
+        },
+        {
+          "at": 40,
+          "confirmed_points": null,
+          "sync_rounds": 4562,
+          "sync_round_ns": 42435399100,
+          "sync_wait_ns": 0,
+          "write_append_ns": 308606821400
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 14830592,
+          "q_missed": 0,
+          "q_ok": 197,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 100,
+          "q_planned": 198,
+          "q_rej": 0,
+          "t": 5.0087073,
+          "type": "tick",
+          "win_pps_10k": 296.1
+        },
+        {
+          "confirmed": 32401408,
+          "q_missed": 0,
+          "q_ok": 460,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 150,
+          "q_planned": 461,
+          "q_rej": 0,
+          "t": 10.208425,
+          "type": "tick",
+          "win_pps_10k": 337.92
+        },
+        {
+          "confirmed": 43598848,
+          "q_missed": 0,
+          "q_ok": 720,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 250,
+          "q_planned": 721,
+          "q_rej": 0,
+          "t": 15.4083261,
+          "type": "tick",
+          "win_pps_10k": 215.34
+        },
+        {
+          "confirmed": 62014464,
+          "q_missed": 0,
+          "q_ok": 980,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 200,
+          "q_planned": 980,
+          "q_rej": 0,
+          "t": 20.6092886,
+          "type": "tick",
+          "win_pps_10k": 354.08
+        },
+        {
+          "confirmed": 81696768,
+          "q_missed": 0,
+          "q_ok": 1241,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 150,
+          "q_planned": 1241,
+          "q_rej": 0,
+          "t": 25.8080483,
+          "type": "tick",
+          "win_pps_10k": 378.6
+        },
+        {
+          "confirmed": 96264192,
+          "q_missed": 0,
+          "q_ok": 1500,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 150,
+          "q_planned": 1501,
+          "q_rej": 0,
+          "t": 31.0081821,
+          "type": "tick",
+          "win_pps_10k": 280.14
+        },
+        {
+          "confirmed": 113172480,
+          "q_missed": 0,
+          "q_ok": 1750,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 150,
+          "q_planned": 1751,
+          "q_rej": 0,
+          "t": 36.008648,
+          "type": "tick",
+          "win_pps_10k": 338.13
+        },
+        {
+          "confirmed": 128070656,
+          "q_missed": 0,
+          "q_ok": 1979,
+          "q_p50_ms": 50,
+          "q_p95_ms": 800,
+          "q_p99_ms": 1000,
+          "q_planned": 1980,
+          "q_rej": 0,
+          "t": 41.2080128,
+          "type": "tick",
+          "win_pps_10k": 286.54
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "mode": "writer",
+      "seconds": 45,
+      "confirmed": 143881216,
+      "submitted": 144129024,
+      "pps": 3197360.355555556,
+      "q_plan": 2101,
+      "q_ok": 2101,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.19135500001721084,
+      "verify": {
+        "confirm_sum": 143881216,
+        "verified": 143881216,
+        "verify_ms": 33035
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1312,
+          "sync_round_ns": 8076337100,
+          "sync_wait_ns": 0,
+          "write_append_ns": 40768868600
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 1750,
+          "sync_round_ns": 13078487200,
+          "sync_wait_ns": 0,
+          "write_append_ns": 79896087800
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 2255,
+          "sync_round_ns": 17977647400,
+          "sync_wait_ns": 0,
+          "write_append_ns": 117907508800
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 2826,
+          "sync_round_ns": 22940528300,
+          "sync_wait_ns": 0,
+          "write_append_ns": 156138830400
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 3332,
+          "sync_round_ns": 27967341400,
+          "sync_wait_ns": 0,
+          "write_append_ns": 194562322600
+        },
+        {
+          "at": 30,
+          "confirmed_points": null,
+          "sync_rounds": 3866,
+          "sync_round_ns": 32909125100,
+          "sync_wait_ns": 0,
+          "write_append_ns": 232984530400
+        },
+        {
+          "at": 35,
+          "confirmed_points": null,
+          "sync_rounds": 4449,
+          "sync_round_ns": 37551153100,
+          "sync_wait_ns": 0,
+          "write_append_ns": 268900592800
+        },
+        {
+          "at": 40,
+          "confirmed_points": null,
+          "sync_rounds": 4820,
+          "sync_round_ns": 42900690800,
+          "sync_wait_ns": 0,
+          "write_append_ns": 310009111600
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 19272704,
+          "q_missed": 0,
+          "q_ok": 200,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 50,
+          "q_planned": 201,
+          "q_rej": 0,
+          "t": 5.002902,
+          "type": "tick",
+          "win_pps_10k": 385.23
+        },
+        {
+          "confirmed": 33141760,
+          "q_missed": 0,
+          "q_ok": 433,
+          "q_p50_ms": 50,
+          "q_p95_ms": 600,
+          "q_p99_ms": 650,
+          "q_planned": 434,
+          "q_rej": 0,
+          "t": 10.0033514,
+          "type": "tick",
+          "win_pps_10k": 277.36
+        },
+        {
+          "confirmed": 50149376,
+          "q_missed": 0,
+          "q_ok": 709,
+          "q_p50_ms": 50,
+          "q_p95_ms": 500,
+          "q_p99_ms": 650,
+          "q_planned": 710,
+          "q_rej": 0,
+          "t": 15.2050362,
+          "type": "tick",
+          "win_pps_10k": 326.96
+        },
+        {
+          "confirmed": 69334016,
+          "q_missed": 0,
+          "q_ok": 970,
+          "q_p50_ms": 50,
+          "q_p95_ms": 450,
+          "q_p99_ms": 650,
+          "q_planned": 971,
+          "q_rej": 0,
+          "t": 20.4020619,
+          "type": "tick",
+          "win_pps_10k": 369.15
+        },
+        {
+          "confirmed": 84178944,
+          "q_missed": 0,
+          "q_ok": 1220,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 650,
+          "q_planned": 1220,
+          "q_rej": 0,
+          "t": 25.4037012,
+          "type": "tick",
+          "win_pps_10k": 296.8
+        },
+        {
+          "confirmed": 101511168,
+          "q_missed": 0,
+          "q_ok": 1480,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 650,
+          "q_planned": 1481,
+          "q_rej": 0,
+          "t": 30.6023075,
+          "type": "tick",
+          "win_pps_10k": 333.4
+        },
+        {
+          "confirmed": 118065152,
+          "q_missed": 0,
+          "q_ok": 1692,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 650,
+          "q_planned": 1693,
+          "q_rej": 0,
+          "t": 35.6025439,
+          "type": "tick",
+          "win_pps_10k": 331.06
+        },
+        {
+          "confirmed": 130867200,
+          "q_missed": 0,
+          "q_ok": 1986,
+          "q_p50_ms": 50,
+          "q_p95_ms": 750,
+          "q_p99_ms": 1000,
+          "q_planned": 1987,
+          "q_rej": 0,
+          "t": 40.8022352,
+          "type": "tick",
+          "win_pps_10k": 246.21
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "mode": "writer",
+      "seconds": 45,
+      "confirmed": 98395136,
+      "submitted": 98493440,
+      "pps": 2186558.577777778,
+      "q_plan": 2101,
+      "q_ok": 2101,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.23260650015436113,
+      "verify": {
+        "confirm_sum": 98395136,
+        "verified": 98395136,
+        "verify_ms": 26470
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1393,
+          "sync_round_ns": 7494867500,
+          "sync_wait_ns": 38376674100,
+          "write_append_ns": 8487084400
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 2133,
+          "sync_round_ns": 12589555600,
+          "sync_wait_ns": 71654261800,
+          "write_append_ns": 16821516700
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 2771,
+          "sync_round_ns": 17335793600,
+          "sync_wait_ns": 102318745200,
+          "write_append_ns": 24244756000
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 3450,
+          "sync_round_ns": 22127249700,
+          "sync_wait_ns": 133612528500,
+          "write_append_ns": 31627635900
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 4172,
+          "sync_round_ns": 26999512100,
+          "sync_wait_ns": 166474385500,
+          "write_append_ns": 39344078000
+        },
+        {
+          "at": 30,
+          "confirmed_points": null,
+          "sync_rounds": 4877,
+          "sync_round_ns": 31955259700,
+          "sync_wait_ns": 199461155400,
+          "write_append_ns": 46636459600
+        },
+        {
+          "at": 35,
+          "confirmed_points": null,
+          "sync_rounds": 5248,
+          "sync_round_ns": 36452201100,
+          "sync_wait_ns": 226228101100,
+          "write_append_ns": 56554262700
+        },
+        {
+          "at": 40,
+          "confirmed_points": null,
+          "sync_rounds": 5970,
+          "sync_round_ns": 41257918300,
+          "sync_wait_ns": 257804663000,
+          "write_append_ns": 64431203000
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 9924608,
+          "q_missed": 0,
+          "q_ok": 200,
+          "q_p50_ms": 50,
+          "q_p95_ms": 450,
+          "q_p99_ms": 500,
+          "q_planned": 201,
+          "q_rej": 0,
+          "t": 5.0013978,
+          "type": "tick",
+          "win_pps_10k": 198.44
+        },
+        {
+          "confirmed": 22939648,
+          "q_missed": 0,
+          "q_ok": 460,
+          "q_p50_ms": 50,
+          "q_p95_ms": 400,
+          "q_p99_ms": 450,
+          "q_planned": 461,
+          "q_rej": 0,
+          "t": 10.2007751,
+          "type": "tick",
+          "win_pps_10k": 250.32
+        },
+        {
+          "confirmed": 33784832,
+          "q_missed": 0,
+          "q_ok": 709,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 450,
+          "q_planned": 710,
+          "q_rej": 0,
+          "t": 15.2017435,
+          "type": "tick",
+          "win_pps_10k": 216.86
+        },
+        {
+          "confirmed": 46099456,
+          "q_missed": 0,
+          "q_ok": 970,
+          "q_p50_ms": 50,
+          "q_p95_ms": 300,
+          "q_p99_ms": 450,
+          "q_planned": 971,
+          "q_rej": 0,
+          "t": 20.4003421,
+          "type": "tick",
+          "win_pps_10k": 236.88
+        },
+        {
+          "confirmed": 58863616,
+          "q_missed": 0,
+          "q_ok": 1220,
+          "q_p50_ms": 50,
+          "q_p95_ms": 250,
+          "q_p99_ms": 450,
+          "q_planned": 1221,
+          "q_rej": 0,
+          "t": 25.40135,
+          "type": "tick",
+          "win_pps_10k": 255.23
+        },
+        {
+          "confirmed": 71286784,
+          "q_missed": 0,
+          "q_ok": 1477,
+          "q_p50_ms": 50,
+          "q_p95_ms": 200,
+          "q_p99_ms": 450,
+          "q_planned": 1478,
+          "q_rej": 0,
+          "t": 30.6009282,
+          "type": "tick",
+          "win_pps_10k": 238.93
+        },
+        {
+          "confirmed": 77596672,
+          "q_missed": 0,
+          "q_ok": 1740,
+          "q_p50_ms": 50,
+          "q_p95_ms": 650,
+          "q_p99_ms": 900,
+          "q_planned": 1741,
+          "q_rej": 0,
+          "t": 35.8007234,
+          "type": "tick",
+          "win_pps_10k": 121.35
+        },
+        {
+          "confirmed": 90232832,
+          "q_missed": 0,
+          "q_ok": 1990,
+          "q_p50_ms": 50,
+          "q_p95_ms": 500,
+          "q_p99_ms": 900,
+          "q_planned": 1991,
+          "q_rej": 0,
+          "t": 40.8008428,
+          "type": "tick",
+          "win_pps_10k": 252.72
+        }
+      ]
+    }
+  ],
+  "sync_abba": [
+    {
+      "label": "baseline",
+      "mode": "sync",
+      "seconds": 30,
+      "confirmed": 30974976,
+      "submitted": 30974976,
+      "pps": 1032499.2,
+      "q_plan": 1351,
+      "q_ok": 1351,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.2345620000269264,
+      "verify": {
+        "confirm_sum": 30974976,
+        "verified": 30974976,
+        "verify_ms": 9416
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1996,
+          "sync_round_ns": 7865462300,
+          "sync_wait_ns": 40086949900,
+          "write_append_ns": 1546938100
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 2970,
+          "sync_round_ns": 12550218900,
+          "sync_wait_ns": 72627668900,
+          "write_append_ns": 2844865300
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 4157,
+          "sync_round_ns": 17459721100,
+          "sync_wait_ns": 109274630300,
+          "write_append_ns": 4384677300
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 5169,
+          "sync_round_ns": 22389626500,
+          "sync_wait_ns": 144409746400,
+          "write_append_ns": 5891848600
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 6253,
+          "sync_round_ns": 27152904600,
+          "sync_wait_ns": 178474990900,
+          "write_append_ns": 7260457700
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 4982784,
+          "q_missed": 0,
+          "q_ok": 199,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 100,
+          "q_planned": 200,
+          "q_rej": 0,
+          "t": 5.0006423,
+          "type": "tick",
+          "win_pps_10k": 99.64
+        },
+        {
+          "confirmed": 9543680,
+          "q_missed": 0,
+          "q_ok": 450,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 100,
+          "q_planned": 450,
+          "q_rej": 0,
+          "t": 10.0024023,
+          "type": "tick",
+          "win_pps_10k": 91.19
+        },
+        {
+          "confirmed": 15699968,
+          "q_missed": 0,
+          "q_ok": 710,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 100,
+          "q_planned": 710,
+          "q_rej": 0,
+          "t": 15.2002567,
+          "type": "tick",
+          "win_pps_10k": 118.44
+        },
+        {
+          "confirmed": 20391936,
+          "q_missed": 0,
+          "q_ok": 960,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 200,
+          "q_planned": 961,
+          "q_rej": 0,
+          "t": 20.200334,
+          "type": "tick",
+          "win_pps_10k": 93.84
+        },
+        {
+          "confirmed": 25484288,
+          "q_missed": 0,
+          "q_ok": 1210,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 150,
+          "q_planned": 1211,
+          "q_rej": 0,
+          "t": 25.2018724,
+          "type": "tick",
+          "win_pps_10k": 101.82
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "mode": "sync",
+      "seconds": 30,
+      "confirmed": 31361024,
+      "submitted": 31361024,
+      "pps": 1045367.4666666667,
+      "q_plan": 1351,
+      "q_ok": 1351,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.20918660005554557,
+      "verify": {
+        "confirm_sum": 31361024,
+        "verified": 31361024,
+        "verify_ms": 10191
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 2020,
+          "sync_round_ns": 7881600900,
+          "sync_wait_ns": 41736512300,
+          "write_append_ns": 1739639800
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 3206,
+          "sync_round_ns": 12693159200,
+          "sync_wait_ns": 78372943700,
+          "write_append_ns": 3118598600
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 4555,
+          "sync_round_ns": 17687915200,
+          "sync_wait_ns": 117230603500,
+          "write_append_ns": 4477381100
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 5456,
+          "sync_round_ns": 22378201500,
+          "sync_wait_ns": 149048090900,
+          "write_append_ns": 6904990700
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 6207,
+          "sync_round_ns": 26843235300,
+          "sync_wait_ns": 180299375200,
+          "write_append_ns": 8762464400
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 5264384,
+          "q_missed": 0,
+          "q_ok": 200,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 150,
+          "q_planned": 201,
+          "q_rej": 0,
+          "t": 5.0003127,
+          "type": "tick",
+          "win_pps_10k": 105.28
+        },
+        {
+          "confirmed": 11491328,
+          "q_missed": 0,
+          "q_ok": 450,
+          "q_p50_ms": 50,
+          "q_p95_ms": 100,
+          "q_p99_ms": 100,
+          "q_planned": 451,
+          "q_rej": 0,
+          "t": 10.0007232,
+          "type": "tick",
+          "win_pps_10k": 124.53
+        },
+        {
+          "confirmed": 18852864,
+          "q_missed": 0,
+          "q_ok": 710,
+          "q_p50_ms": 50,
+          "q_p95_ms": 50,
+          "q_p99_ms": 100,
+          "q_planned": 711,
+          "q_rej": 0,
+          "t": 15.2001199,
+          "type": "tick",
+          "win_pps_10k": 141.58
+        },
+        {
+          "confirmed": 22877184,
+          "q_missed": 0,
+          "q_ok": 960,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 350,
+          "q_planned": 961,
+          "q_rej": 0,
+          "t": 20.2063078,
+          "type": "tick",
+          "win_pps_10k": 80.39
+        },
+        {
+          "confirmed": 26555392,
+          "q_missed": 0,
+          "q_ok": 1220,
+          "q_p50_ms": 50,
+          "q_p95_ms": 200,
+          "q_p99_ms": 350,
+          "q_planned": 1221,
+          "q_rej": 0,
+          "t": 25.4015392,
+          "type": "tick",
+          "win_pps_10k": 70.8
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "mode": "sync",
+      "seconds": 30,
+      "confirmed": 31722496,
+      "submitted": 31722496,
+      "pps": 1057416.5333333334,
+      "q_plan": 1351,
+      "q_ok": 1351,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.23814240004867315,
+      "verify": {
+        "confirm_sum": 31722496,
+        "verified": 31722496,
+        "verify_ms": 9116
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1913,
+          "sync_round_ns": 7659433900,
+          "sync_wait_ns": 39593668100,
+          "write_append_ns": 2047814100
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 2596,
+          "sync_round_ns": 12043154400,
+          "sync_wait_ns": 71002516500,
+          "write_append_ns": 3388293800
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 3601,
+          "sync_round_ns": 17014258200,
+          "sync_wait_ns": 108454366900,
+          "write_append_ns": 4708565600
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 4477,
+          "sync_round_ns": 21686159900,
+          "sync_wait_ns": 141008822600,
+          "write_append_ns": 6494332400
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 5831,
+          "sync_round_ns": 26608065600,
+          "sync_wait_ns": 181845967200,
+          "write_append_ns": 7800543400
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 4953088,
+          "q_missed": 0,
+          "q_ok": 197,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 200,
+          "q_planned": 198,
+          "q_rej": 0,
+          "t": 5.0032856,
+          "type": "tick",
+          "win_pps_10k": 99
+        },
+        {
+          "confirmed": 8338432,
+          "q_missed": 0,
+          "q_ok": 460,
+          "q_p50_ms": 50,
+          "q_p95_ms": 200,
+          "q_p99_ms": 350,
+          "q_planned": 460,
+          "q_rej": 0,
+          "t": 10.2013974,
+          "type": "tick",
+          "win_pps_10k": 65.13
+        },
+        {
+          "confirmed": 13434880,
+          "q_missed": 0,
+          "q_ok": 720,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 350,
+          "q_planned": 721,
+          "q_rej": 0,
+          "t": 15.4002279,
+          "type": "tick",
+          "win_pps_10k": 98.03
+        },
+        {
+          "confirmed": 17631232,
+          "q_missed": 0,
+          "q_ok": 970,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 350,
+          "q_planned": 971,
+          "q_rej": 0,
+          "t": 20.4052643,
+          "type": "tick",
+          "win_pps_10k": 83.84
+        },
+        {
+          "confirmed": 25691136,
+          "q_missed": 0,
+          "q_ok": 1230,
+          "q_p50_ms": 50,
+          "q_p95_ms": 150,
+          "q_p99_ms": 300,
+          "q_planned": 1231,
+          "q_rej": 0,
+          "t": 25.600181,
+          "type": "tick",
+          "win_pps_10k": 155.15
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "mode": "sync",
+      "seconds": 30,
+      "confirmed": 31595520,
+      "submitted": 31595520,
+      "pps": 1053184.0,
+      "q_plan": 1351,
+      "q_ok": 1351,
+      "q_miss": 0,
+      "q_rej": 0,
+      "restart_s": 0.1655081999488175,
+      "verify": {
+        "confirm_sum": 31595520,
+        "verified": 31595520,
+        "verify_ms": 9117
+      },
+      "server_samples": [
+        {
+          "at": 5,
+          "confirmed_points": null,
+          "sync_rounds": 1695,
+          "sync_round_ns": 7386938700,
+          "sync_wait_ns": 34670364600,
+          "write_append_ns": 10175636000
+        },
+        {
+          "at": 10,
+          "confirmed_points": null,
+          "sync_rounds": 2355,
+          "sync_round_ns": 10973416000,
+          "sync_wait_ns": 55915200800,
+          "write_append_ns": 11260907500
+        },
+        {
+          "at": 15,
+          "confirmed_points": null,
+          "sync_rounds": 3782,
+          "sync_round_ns": 15873043900,
+          "sync_wait_ns": 88982551200,
+          "write_append_ns": 12373330400
+        },
+        {
+          "at": 20,
+          "confirmed_points": null,
+          "sync_rounds": 5120,
+          "sync_round_ns": 20830816200,
+          "sync_wait_ns": 121434146300,
+          "write_append_ns": 13464981000
+        },
+        {
+          "at": 25,
+          "confirmed_points": null,
+          "sync_rounds": 6498,
+          "sync_round_ns": 25784682800,
+          "sync_wait_ns": 154498558300,
+          "write_append_ns": 14623373600
+        }
+      ],
+      "client_ticks": [
+        {
+          "confirmed": 3642368,
+          "q_missed": 0,
+          "q_ok": 154,
+          "q_p50_ms": 50,
+          "q_p95_ms": 350,
+          "q_p99_ms": 450,
+          "q_planned": 155,
+          "q_rej": 0,
+          "t": 5.249271,
+          "type": "tick",
+          "win_pps_10k": 69.39
+        },
+        {
+          "confirmed": 6559744,
+          "q_missed": 0,
+          "q_ok": 470,
+          "q_p50_ms": 50,
+          "q_p95_ms": 1000,
+          "q_p99_ms": 1000,
+          "q_planned": 471,
+          "q_rej": 0,
+          "t": 10.4008416,
+          "type": "tick",
+          "win_pps_10k": 56.63
+        },
+        {
+          "confirmed": 13364224,
+          "q_missed": 0,
+          "q_ok": 720,
+          "q_p50_ms": 50,
+          "q_p95_ms": 1000,
+          "q_p99_ms": 1000,
+          "q_planned": 721,
+          "q_rej": 0,
+          "t": 15.4009145,
+          "type": "tick",
+          "win_pps_10k": 136.09
+        },
+        {
+          "confirmed": 19126272,
+          "q_missed": 0,
+          "q_ok": 970,
+          "q_p50_ms": 50,
+          "q_p95_ms": 1000,
+          "q_p99_ms": 1000,
+          "q_planned": 970,
+          "q_rej": 0,
+          "t": 20.4009862,
+          "type": "tick",
+          "win_pps_10k": 115.24
+        },
+        {
+          "confirmed": 25603072,
+          "q_missed": 0,
+          "q_ok": 1220,
+          "q_p50_ms": 50,
+          "q_p95_ms": 1000,
+          "q_p99_ms": 1000,
+          "q_planned": 1221,
+          "q_rej": 0,
+          "t": 25.4010825,
+          "type": "tick",
+          "win_pps_10k": 129.53
+        }
+      ]
+    }
+  ]
+}

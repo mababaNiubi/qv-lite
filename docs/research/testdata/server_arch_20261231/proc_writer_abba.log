@@ -1,0 +1,42 @@
+building baseline...
+building current...
+[baseline] {"confirmed":12090368,"q_missed":0,"q_ok":200,"q_p50_ms":50,"q_p95_ms":50,"q_p99_ms":50,"q_planned":201,"q_rej":0,"t":5.0106313,"type":"tick","win_pps_10k":241.29}
+[baseline] {"confirmed":19296256,"q_missed":0,"q_ok":460,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":350,"q_planned":461,"q_rej":0,"t":10.2087211,"type":"tick","win_pps_10k":138.63}
+[baseline] {"confirmed":31735808,"q_missed":0,"q_ok":721,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":500,"q_planned":721,"q_rej":0,"t":15.4077784,"type":"tick","win_pps_10k":239.27}
+[baseline] {"confirmed":45437952,"q_missed":0,"q_ok":971,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":500,"q_planned":971,"q_rej":0,"t":20.4086685,"type":"tick","win_pps_10k":273.99}
+[baseline] {"confirmed":54278144,"q_missed":0,"q_ok":1220,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":450,"q_planned":1221,"q_rej":0,"t":25.4088365,"type":"tick","win_pps_10k":176.8}
+[baseline] {"confirmed":61504512,"q_missed":0,"q_ok":1481,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":550,"q_planned":1481,"q_rej":0,"t":30.6198707,"type":"tick","win_pps_10k":138.67}
+[baseline] {"confirmed":72781824,"q_missed":0,"q_ok":1741,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":550,"q_planned":1741,"q_rej":0,"t":35.8164698,"type":"tick","win_pps_10k":217.01}
+[baseline] {"confirmed":81595392,"q_missed":0,"q_ok":1997,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":550,"q_planned":1998,"q_rej":0,"t":41.0091914,"type":"tick","win_pps_10k":169.73}
+[baseline] {"confirmed":85873664,"q_miss":0,"q_ok":2092,"q_planned":2092,"q_rej":0,"q_unknown_w":12,"submitted":85985280,"type":"final"}
+SUMMARY baseline confirmed=85873664 pps_10k=190.83 q_ok=2092/2092 verified=85873664 verify_s=24.07 restart_s=0.452
+[current] {"confirmed":14830592,"q_missed":0,"q_ok":197,"q_p50_ms":50,"q_p95_ms":50,"q_p99_ms":100,"q_planned":198,"q_rej":0,"t":5.0087073,"type":"tick","win_pps_10k":296.1}
+[current] {"confirmed":32401408,"q_missed":0,"q_ok":460,"q_p50_ms":50,"q_p95_ms":100,"q_p99_ms":150,"q_planned":461,"q_rej":0,"t":10.208425,"type":"tick","win_pps_10k":337.92}
+[current] {"confirmed":43598848,"q_missed":0,"q_ok":720,"q_p50_ms":50,"q_p95_ms":150,"q_p99_ms":250,"q_planned":721,"q_rej":0,"t":15.4083261,"type":"tick","win_pps_10k":215.34}
+[current] {"confirmed":62014464,"q_missed":0,"q_ok":980,"q_p50_ms":50,"q_p95_ms":100,"q_p99_ms":200,"q_planned":980,"q_rej":0,"t":20.6092886,"type":"tick","win_pps_10k":354.08}
+[current] {"confirmed":81696768,"q_missed":0,"q_ok":1241,"q_p50_ms":50,"q_p95_ms":100,"q_p99_ms":150,"q_planned":1241,"q_rej":0,"t":25.8080483,"type":"tick","win_pps_10k":378.6}
+[current] {"confirmed":96264192,"q_missed":0,"q_ok":1500,"q_p50_ms":50,"q_p95_ms":100,"q_p99_ms":150,"q_planned":1501,"q_rej":0,"t":31.0081821,"type":"tick","win_pps_10k":280.14}
+[current] {"confirmed":113172480,"q_missed":0,"q_ok":1750,"q_p50_ms":50,"q_p95_ms":100,"q_p99_ms":150,"q_planned":1751,"q_rej":0,"t":36.008648,"type":"tick","win_pps_10k":338.13}
+[current] {"confirmed":128070656,"q_missed":0,"q_ok":1979,"q_p50_ms":50,"q_p95_ms":800,"q_p99_ms":1000,"q_planned":1980,"q_rej":0,"t":41.2080128,"type":"tick","win_pps_10k":286.54}
+[current] {"confirmed":137979904,"q_miss":0,"q_ok":2101,"q_planned":2101,"q_rej":0,"q_unknown_w":12,"submitted":138232832,"type":"final"}
+SUMMARY current confirmed=137979904 pps_10k=306.62 q_ok=2101/2101 verified=137979904 verify_s=30.88 restart_s=0.348
+[current] {"confirmed":19272704,"q_missed":0,"q_ok":200,"q_p50_ms":50,"q_p95_ms":50,"q_p99_ms":50,"q_planned":201,"q_rej":0,"t":5.002902,"type":"tick","win_pps_10k":385.23}
+[current] {"confirmed":33141760,"q_missed":0,"q_ok":433,"q_p50_ms":50,"q_p95_ms":600,"q_p99_ms":650,"q_planned":434,"q_rej":0,"t":10.0033514,"type":"tick","win_pps_10k":277.36}
+[current] {"confirmed":50149376,"q_missed":0,"q_ok":709,"q_p50_ms":50,"q_p95_ms":500,"q_p99_ms":650,"q_planned":710,"q_rej":0,"t":15.2050362,"type":"tick","win_pps_10k":326.96}
+[current] {"confirmed":69334016,"q_missed":0,"q_ok":970,"q_p50_ms":50,"q_p95_ms":450,"q_p99_ms":650,"q_planned":971,"q_rej":0,"t":20.4020619,"type":"tick","win_pps_10k":369.15}
+[current] {"confirmed":84178944,"q_missed":0,"q_ok":1220,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":650,"q_planned":1220,"q_rej":0,"t":25.4037012,"type":"tick","win_pps_10k":296.8}
+[current] {"confirmed":101511168,"q_missed":0,"q_ok":1480,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":650,"q_planned":1481,"q_rej":0,"t":30.6023075,"type":"tick","win_pps_10k":333.4}
+[current] {"confirmed":118065152,"q_missed":0,"q_ok":1692,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":650,"q_planned":1693,"q_rej":0,"t":35.6025439,"type":"tick","win_pps_10k":331.06}
+[current] {"confirmed":130867200,"q_missed":0,"q_ok":1986,"q_p50_ms":50,"q_p95_ms":750,"q_p99_ms":1000,"q_planned":1987,"q_rej":0,"t":40.8022352,"type":"tick","win_pps_10k":246.21}
+[current] {"confirmed":143881216,"q_miss":0,"q_ok":2101,"q_planned":2101,"q_rej":0,"q_unknown_w":12,"submitted":144129024,"type":"final"}
+SUMMARY current confirmed=143881216 pps_10k=319.74 q_ok=2101/2101 verified=143881216 verify_s=33.03 restart_s=0.191
+[baseline] {"confirmed":9924608,"q_missed":0,"q_ok":200,"q_p50_ms":50,"q_p95_ms":450,"q_p99_ms":500,"q_planned":201,"q_rej":0,"t":5.0013978,"type":"tick","win_pps_10k":198.44}
+[baseline] {"confirmed":22939648,"q_missed":0,"q_ok":460,"q_p50_ms":50,"q_p95_ms":400,"q_p99_ms":450,"q_planned":461,"q_rej":0,"t":10.2007751,"type":"tick","win_pps_10k":250.32}
+[baseline] {"confirmed":33784832,"q_missed":0,"q_ok":709,"q_p50_ms":50,"q_p95_ms":350,"q_p99_ms":450,"q_planned":710,"q_rej":0,"t":15.2017435,"type":"tick","win_pps_10k":216.86}
+[baseline] {"confirmed":46099456,"q_missed":0,"q_ok":970,"q_p50_ms":50,"q_p95_ms":300,"q_p99_ms":450,"q_planned":971,"q_rej":0,"t":20.4003421,"type":"tick","win_pps_10k":236.88}
+[baseline] {"confirmed":58863616,"q_missed":0,"q_ok":1220,"q_p50_ms":50,"q_p95_ms":250,"q_p99_ms":450,"q_planned":1221,"q_rej":0,"t":25.40135,"type":"tick","win_pps_10k":255.23}
+[baseline] {"confirmed":71286784,"q_missed":0,"q_ok":1477,"q_p50_ms":50,"q_p95_ms":200,"q_p99_ms":450,"q_planned":1478,"q_rej":0,"t":30.6009282,"type":"tick","win_pps_10k":238.93}
+[baseline] {"confirmed":77596672,"q_missed":0,"q_ok":1740,"q_p50_ms":50,"q_p95_ms":650,"q_p99_ms":900,"q_planned":1741,"q_rej":0,"t":35.8007234,"type":"tick","win_pps_10k":121.35}
+[baseline] {"confirmed":90232832,"q_missed":0,"q_ok":1990,"q_p50_ms":50,"q_p95_ms":500,"q_p99_ms":900,"q_planned":1991,"q_rej":0,"t":40.8008428,"type":"tick","win_pps_10k":252.72}
+[baseline] {"confirmed":98395136,"q_miss":0,"q_ok":2101,"q_planned":2101,"q_rej":0,"q_unknown_w":12,"submitted":98493440,"type":"final"}
+SUMMARY baseline confirmed=98395136 pps_10k=218.66 q_ok=2101/2101 verified=98395136 verify_s=26.47 restart_s=0.233

@@ -187,6 +187,8 @@ func TestSDKTransport(t *testing.T) {
 	other.Name = "b"
 	check403(c.Write(ctx, other, []client.Point{client.Float("x", 1, 1)}))
 	f.manage("DELETE grants", grant, 200)
+	_, e = c.Latest(ctx, table, []string{"x"})
+	check403(e)
 	check403(c.Scan(ctx, table, "x", 1, 5100, func([]client.Point) error { return nil }))
 	check403(c.Write(ctx, table, []client.Point{client.Float("x", 1, 1)}))
 }
@@ -338,6 +340,10 @@ func TestWriterBackpressureClose(t *testing.T) {
 	entered, release := make(chan struct{}), make(chan struct{})
 	var count atomic.Int32
 	o := sdkOptions(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v2/stream" {
+			w.WriteHeader(404)
+			return
+		}
 		if count.Add(1) == 1 {
 			close(entered)
 			<-release
@@ -410,6 +416,11 @@ func TestSDKScalarTables(t *testing.T) {
 		f.manage("POST grants", response{"username": "testdata", "db": "main", "table": tbl.Name, "action": "both"}, 200)
 		if e = c.Write(ctx, tbl, []client.Point{pt}); e != nil {
 			t.Fatal(e)
+		}
+		items, err := c.Latest(ctx, tbl, []string{"x"})
+		want, _ := json.Marshal((wire.LatestValue{Bits: pt.Bits, Text: pt.Text}).JSONValue(pt.Kind))
+		if err != nil || len(items) != 1 || items[0].Time.UnixNano() != 0 || string(items[0].Value) != string(want) {
+			t.Fatal(pt.Kind, err)
 		}
 		called := false
 		e = c.Scan(ctx, tbl, "x", 0, 1, func(rows []client.Point) error {

@@ -3,11 +3,11 @@ package server
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -23,7 +23,9 @@ type target struct {
 
 func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write bool, permit *requestPermit) {
 	fail, send := o.fail, o.send
-	q, err := decode(data, write)
+	var q batch
+	var err error
+	q, err = decode(data, write)
 	if err != nil {
 		fail(400, "INVALID_BATCH")
 		return
@@ -37,13 +39,9 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 	if write {
 		need = insertRows
 	}
-	h, scope, status := s.resolve(o.trace, who, q.db, q.table, need)
-	if status == 429 {
-		o.fail(429, "QUOTA")
-		return
-	}
+	h, scope, status, code := s.resolve(o.trace, who, q.db, q.table, need, "ACCESS_DENIED")
 	if status != 0 {
-		fail(status, "ACCESS_DENIED")
+		o.fail(status, code)
 		return
 	}
 	switch h.kind {
@@ -104,7 +102,8 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 		send(200, response{"written": len(q.points), "outcome": "durable"})
 		return
 	}
-	items := make([]response, 0, len(q.points))
+	var items []response
+	items = make([]response, 0, len(q.points))
 	budget := 1 << 20 // Bound strings before JSON escaping, even for repeated tags.
 	for _, p := range q.points {
 		if r.Context().Err() != nil {
@@ -116,14 +115,20 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 			return
 		}
 		budget -= len(p.tag)
-		if str, ok := item["value"].(string); ok {
-			budget -= len(str)
+		budget -= len(item.Text)
+		if h.kind == tsdb.IntKind && item.Status == "found" {
+			budget -= len(strconv.FormatInt(int64(item.Bits), 10))
 		}
 		if budget < 0 {
 			fail(413, "RESULT_TOO_LARGE")
 			return
 		}
-		items = append(items, item)
+		v := response{"tag": p.tag, "status": item.Status}
+		if item.Status == "found" {
+			v["time"] = time.Unix(0, item.Time).UTC().Format("2006-01-02T15:04:05.000000000Z")
+			v["value"] = item.JSONValue(string(h.kind))
+		}
+		items = append(items, v)
 	}
 	if !authorized() {
 		fail(403, "FORBIDDEN")
@@ -135,47 +140,149 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 func (s *Server) write(permit *requestPermit, h target, n int, at func(int) wire.Row) error {
 	start := time.Now()
 	if h.kind == tsdb.BoolKind {
-		rows := make([]tsdb.BoolPoint, n)
+		bp := boolPointPool.Get().(*[]tsdb.BoolPoint)
+		rows := (*bp)[:n]
 		for i := range rows {
 			p := at(i)
 			rows[i] = tsdb.BoolPoint{Tag: p.Tag, Timestamp: p.Time, Value: p.Bits != 0}
 		}
-		if err := h.db.WriteBoolBatch(h.table, rows); err != nil {
+		err := h.db.WriteBoolBatch(h.table, rows)
+		putBoolPoints(bp)
+		if err != nil {
 			return err
 		}
 	} else if h.kind == tsdb.StringKind {
-		rows := make([]tsdb.StringPoint, n)
+		sp := stringPointPool.Get().(*[]tsdb.StringPoint)
+		rows := (*sp)[:n]
 		for i := range rows {
 			p := at(i)
 			rows[i] = tsdb.StringPoint{Tag: p.Tag, Timestamp: p.Time, Value: p.Text}
 		}
-		if err := h.db.WriteStringBatch(h.table, rows); err != nil {
+		err := h.db.WriteStringBatch(h.table, rows)
+		putStringPoints(sp)
+		if err != nil {
 			return err
 		}
 	} else if h.kind == tsdb.IntKind {
-		rows := make([]tsdb.IntPoint, n)
+		ip := intPointPool.Get().(*[]tsdb.IntPoint)
+		rows := (*ip)[:n]
 		for i := range rows {
 			p := at(i)
 			rows[i] = tsdb.IntPoint{Tag: p.Tag, Timestamp: p.Time, Value: int64(p.Bits)}
 		}
-		if err := h.db.WriteIntBatch(h.table, rows); err != nil {
+		err := h.db.WriteIntBatch(h.table, rows)
+		putIntPoints(ip)
+		if err != nil {
 			return err
 		}
 	} else {
-		rows := make([]tsdb.Point, n)
+		fp := pointPool.Get().(*[]tsdb.Point)
+		rows := (*fp)[:n]
 		for i := range rows {
 			p := at(i)
 			rows[i] = tsdb.Point{Tag: p.Tag, Timestamp: p.Time, Value: math.Float64frombits(p.Bits)}
 		}
-		if err := h.db.WriteFloatBatch(h.table, rows); err != nil {
+		err := h.db.WriteFloatBatch(h.table, rows)
+		putFloatPoints(fp)
+		if err != nil {
 			return err
 		}
 	}
 	s.commits.appendNS.Add(uint64(time.Since(start)))
+	return s.confirmWrite(permit, h, n)
+}
+
+var (
+	pointPool       = sync.Pool{New: func() any { r := make([]tsdb.Point, wire.MaxRows); return &r }}
+	intPointPool    = sync.Pool{New: func() any { r := make([]tsdb.IntPoint, wire.MaxRows); return &r }}
+	boolPointPool   = sync.Pool{New: func() any { r := make([]tsdb.BoolPoint, wire.MaxRows); return &r }}
+	stringPointPool = sync.Pool{New: func() any { r := make([]tsdb.StringPoint, wire.MaxRows); return &r }}
+)
+
+func putFloatPoints(p *[]tsdb.Point)        { clear(*p); *p = (*p)[:0]; pointPool.Put(p) }
+func putIntPoints(p *[]tsdb.IntPoint)       { clear(*p); *p = (*p)[:0]; intPointPool.Put(p) }
+func putBoolPoints(p *[]tsdb.BoolPoint)     { clear(*p); *p = (*p)[:0]; boolPointPool.Put(p) }
+func putStringPoints(p *[]tsdb.StringPoint) { clear(*p); *p = (*p)[:0]; stringPointPool.Put(p) }
+
+// writeView appends a parsed QVB1 batch directly from its columns without
+// constructing intermediate wire.Row values. Engine Write*Batch copies every
+// row into its ingest block before returning, so pooled slices are returned
+// immediately after Write*Batch returns.
+func (s *Server) writeView(permit *requestPermit, h target, b wire.View) error {
+	if err := s.appendView(h, b); err != nil {
+		return err
+	}
+	return s.confirmWrite(permit, h, b.Len())
+}
+
+func (s *Server) appendView(h target, b wire.View) error {
+	start := time.Now()
+	n := b.Len()
+	switch h.kind {
+	case tsdb.BoolKind:
+		bp := boolPointPool.Get().(*[]tsdb.BoolPoint)
+		rows := (*bp)[:n]
+		for i := 0; i < n; i++ {
+			rows[i] = tsdb.BoolPoint{Tag: b.Tags()[b.TagIndex(i)], Timestamp: b.Time(i), Value: b.Bits(i) != 0}
+		}
+		err := h.db.WriteBoolBatch(h.table, rows)
+		putBoolPoints(bp)
+		if err != nil {
+			return err
+		}
+	case tsdb.StringKind:
+		sp := stringPointPool.Get().(*[]tsdb.StringPoint)
+		rows := (*sp)[:n]
+		for i := 0; i < n; i++ {
+			rows[i] = tsdb.StringPoint{Tag: b.Tags()[b.TagIndex(i)], Timestamp: b.Time(i), Value: b.Text(i)}
+		}
+		err := h.db.WriteStringBatch(h.table, rows)
+		putStringPoints(sp)
+		if err != nil {
+			return err
+		}
+	case tsdb.IntKind:
+		ip := intPointPool.Get().(*[]tsdb.IntPoint)
+		rows := (*ip)[:n]
+		for i := 0; i < n; i++ {
+			rows[i] = tsdb.IntPoint{Tag: b.Tags()[b.TagIndex(i)], Timestamp: b.Time(i), Value: int64(b.Bits(i))}
+		}
+		err := h.db.WriteIntBatch(h.table, rows)
+		putIntPoints(ip)
+		if err != nil {
+			return err
+		}
+	default:
+		fp := pointPool.Get().(*[]tsdb.Point)
+		rows := (*fp)[:n]
+		for i := 0; i < n; i++ {
+			rows[i] = tsdb.Point{Tag: b.Tags()[b.TagIndex(i)], Timestamp: b.Time(i), Value: math.Float64frombits(b.Bits(i))}
+		}
+		err := h.db.WriteFloatBatch(h.table, rows)
+		putFloatPoints(fp)
+		if err != nil {
+			return err
+		}
+	}
+	s.commits.appendNS.Add(uint64(time.Since(start)))
+	return nil
+}
+
+func (s *Server) confirmWrite(permit *requestPermit, h target, n int) error {
 	permit.release()
 	s.obs.waiting.Add(1)
 	s.obs.waitingRows.Add(int64(n))
-	err := s.commits.confirm(h.db, h.table)
+	var err error
+	if permit != nil && permit.accepted != nil {
+		g := &s.commits
+		err = g.waitAccepted(tableSync{h.db, h.table, &g.publishNS}, func() {
+			permit.accepted.Header().Set("X-QV-Accepted", "1")
+			permit.accepted.WriteHeader(http.StatusProcessing)
+			permit.accepted.Header().Del("X-QV-Accepted")
+		})
+	} else {
+		err = s.commits.confirm(h.db, h.table)
+	}
 	s.obs.waiting.Add(-1)
 	s.obs.waitingRows.Add(-int64(n))
 	if err == nil {
@@ -185,82 +292,143 @@ func (s *Server) write(permit *requestPermit, h target, n int, at func(int) wire
 	return err
 }
 
-func (h *target) latest(tag string) (response, error) {
-	var ts int64
-	var value any
+func (h *target) latest(tag string) (v wire.LatestValue, err error) {
 	var found bool
-	var err error
-	if h.kind == tsdb.BoolKind {
+	switch h.kind {
+	case tsdb.BoolKind:
 		var s tsdb.BoolSample
 		s, found, err = h.db.QueryLatestBool(h.table, tag)
-		ts, value = s.Tms, s.V
-	} else if h.kind == tsdb.StringKind {
+		v.Time = s.Tms
+		if s.V {
+			v.Bits = 1
+		}
+	case tsdb.StringKind:
 		var s tsdb.StringSample
 		s, found, err = h.db.QueryLatestString(h.table, tag)
 		if !utf8.ValidString(s.V) {
-			return nil, invalid
+			return v, invalid
 		}
-		ts, value = s.Tms, s.V
-	} else if h.kind == tsdb.IntKind {
+		v.Time, v.Text = s.Tms, s.V
+	case tsdb.IntKind:
 		var s tsdb.IntSample
 		s, found, err = h.db.QueryLatestInt(h.table, tag)
-		ts, value = s.Tms, strconv.FormatInt(s.V, 10)
-	} else {
+		v.Time, v.Bits = s.Tms, uint64(s.V)
+	default:
 		var s tsdb.Sample
 		s, found, err = h.db.QueryLatestFloat(h.table, tag)
-		ts, value = s.Tms, s.V
-		if math.IsNaN(s.V) || math.IsInf(s.V, 0) || s.V == 0 && math.Signbit(s.V) {
-			value = response{"float_bits": fmt.Sprintf("0x%016x", math.Float64bits(s.V))}
-		}
+		v.Time, v.Bits = s.Tms, math.Float64bits(s.V)
 	}
-	item := response{"tag": tag}
 	switch {
 	case errors.Is(err, tsdb.ErrTagNotFound):
-		item["status"] = "not_found"
+		v.Status = "not_found"
 	case err != nil:
-		return nil, err
+		return v, err
 	case !found:
-		item["status"] = "empty"
+		v.Status = "empty"
 	default:
-		item["status"] = "found"
-		item["time"] = time.Unix(0, ts).UTC().Format("2006-01-02T15:04:05.000000000Z")
-		item["value"] = value
+		v.Status = "found"
 	}
-	return item, nil
+	return v, nil
 }
 
-func (s *Server) resolve(trace *requestTrace, who principal, name, table string, need uint8) (target, grant, int) {
+func (s *Server) resolve(trace *requestTrace, who principal, name, table string, need uint8, deniedCode string) (target, grant, int, string) {
 	if !who.visible(name, table) {
-		return target{}, grant{}, 403
+		return target{}, grant{}, 403, deniedCode
 	}
 	// Reject unauthorized names and actions before opening any cold database.
+	mk := metaKey{name, table}
+	s.metaMu.RLock()
+	me, hit := s.meta[mk]
+	s.metaMu.RUnlock()
+	if hit {
+		scope := grant{Identity: me.identity, TableID: me.tableID}
+		if who.allowed(name, table, scope)&need == 0 {
+			return target{}, grant{}, 403, deniedCode
+		}
+		var st int
+		if trace != nil {
+			st = trace.databaseLimit(name, table)
+		}
+		if st != 0 {
+			return target{}, grant{}, st, resolveCode(st, deniedCode)
+		}
+		db, e := s.store.Database(name)
+		if e != nil {
+			if trace != nil {
+				trace.release()
+			}
+			return target{}, grant{}, 503, deniedCode
+		}
+		if who.allowed(name, table, scope)&need == 0 {
+			if trace != nil {
+				trace.release()
+			}
+			return target{}, grant{}, 403, deniedCode
+		}
+		return target{db, table, me.kind}, scope, 0, ""
+	}
 	id, e := s.store.DatabaseIdentity(name)
+	if e != nil {
+		return target{}, grant{}, 403, deniedCode
+	}
 	entries := who.account.Grants[name]
 	scope := grant{Identity: id, TableID: entries[table].TableID}
 	if who.key != nil {
 		scope.TableID = who.key.Scope.TableID
 	}
-	if e != nil || who.allowed(name, table, scope)&need == 0 {
-		return target{}, grant{}, 403
+	if who.allowed(name, table, scope)&need == 0 {
+		return target{}, grant{}, 403, deniedCode
 	}
-	if !trace.database(name, table) {
-		return target{}, grant{}, 429
+	if trace != nil {
+		if st := trace.databaseLimit(name, table); st != 0 {
+			return target{}, grant{}, st, resolveCode(st, deniedCode)
+		}
 	}
 	db, e := s.store.Database(name)
 	if e != nil {
-		return target{}, grant{}, 503
+		if trace != nil {
+			trace.release()
+		}
+		return target{}, grant{}, 503, deniedCode
 	}
 	scope.TableID, e = db.TableID(table)
 	if e != nil {
-		return target{}, grant{}, 404
+		if trace != nil {
+			trace.release()
+		}
+		return target{}, grant{}, 404, deniedCode
 	}
 	if who.allowed(name, table, scope)&need == 0 {
-		return target{}, grant{}, 403
+		if trace != nil {
+			trace.release()
+		}
+		return target{}, grant{}, 403, deniedCode
 	}
 	def, e := db.DescribeTable(table)
 	if e != nil {
-		return target{}, grant{}, 404
+		if trace != nil {
+			trace.release()
+		}
+		return target{}, grant{}, 404, deniedCode
 	}
 	h := target{db, table, def.Kind}
-	return h, scope, 0
+	s.metaMu.Lock()
+	if s.meta == nil {
+		s.meta = make(map[metaKey]metaEntry)
+	} else if len(s.meta) >= 8192 {
+		clear(s.meta)
+	}
+	s.meta[mk] = metaEntry{identity: id, tableID: scope.TableID, kind: def.Kind}
+	s.metaMu.Unlock()
+	return h, scope, 0, ""
+}
+
+func resolveCode(status int, denied string) string {
+	if status == 429 {
+		return "QUOTA"
+	}
+	if status == 503 {
+		return "DATABASE_CLOSING"
+	}
+	return denied
 }

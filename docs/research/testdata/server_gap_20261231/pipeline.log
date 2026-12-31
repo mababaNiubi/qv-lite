@@ -1,0 +1,58 @@
+=== RUN   TestPipelineGap
+=== RUN   TestPipelineGap/1-0-tls
+    gap_test.go:169: write writers=1 mode=tls batches=192 submit_ms=1037.43 wall_ms=1037.43 Mpts_s=0.1895 rounds=192 wait_ms_per_req=3.7089 sum_round_ms=708.45 alloc_B_per_req=192900
+=== RUN   TestPipelineGap/1-1-serial
+    gap_test.go:169: write writers=1 mode=serial batches=192 submit_ms=1184.80 wall_ms=1184.80 Mpts_s=0.1659 rounds=192 wait_ms_per_req=3.9731 sum_round_ms=760.31 alloc_B_per_req=197378
+=== RUN   TestPipelineGap/1-2-pipeline
+    gap_test.go:169: write writers=1 mode=pipeline batches=192 submit_ms=412.07 wall_ms=412.07 Mpts_s=0.4771 rounds=110 wait_ms_per_req=5.6271 sum_round_ms=409.84 alloc_B_per_req=202551
+=== RUN   TestPipelineGap/1-3-pipeline
+    gap_test.go:169: write writers=1 mode=pipeline batches=192 submit_ms=407.52 wall_ms=407.52 Mpts_s=0.4825 rounds=108 wait_ms_per_req=5.6879 sum_round_ms=403.84 alloc_B_per_req=201928
+=== RUN   TestPipelineGap/1-4-serial
+    gap_test.go:169: write writers=1 mode=serial batches=192 submit_ms=1213.03 wall_ms=1213.03 Mpts_s=0.1621 rounds=192 wait_ms_per_req=4.0897 sum_round_ms=778.51 alloc_B_per_req=195902
+=== RUN   TestPipelineGap/1-5-tls
+    gap_test.go:169: write writers=1 mode=tls batches=192 submit_ms=2067.99 wall_ms=2067.99 Mpts_s=0.0951 rounds=192 wait_ms_per_req=6.6907 sum_round_ms=1261.77 alloc_B_per_req=193649
+=== RUN   TestPipelineGap/12-0-tls
+    gap_test.go:169: write writers=12 mode=tls batches=2304 submit_ms=2935.30 wall_ms=2935.30 Mpts_s=0.8038 rounds=451 wait_ms_per_req=10.1049 sum_round_ms=2861.90 alloc_B_per_req=170056
+    gap_test.go:261: read op=latest1 mode=direct count=20000 mean_us=0.299 alloc_B_per_req=0
+    gap_test.go:261: read op=latest1 mode=local count=1000 mean_us=38.239 alloc_B_per_req=7140
+    gap_test.go:261: read op=latest1 mode=tls count=1000 mean_us=584.801 alloc_B_per_req=14297
+    gap_test.go:261: read op=latest1 mode=tls count=1000 mean_us=730.064 alloc_B_per_req=14234
+    gap_test.go:261: read op=latest1 mode=local count=1000 mean_us=34.381 alloc_B_per_req=7096
+    gap_test.go:261: read op=latest1 mode=direct count=20000 mean_us=0.290 alloc_B_per_req=0
+    gap_test.go:261: read op=latest32 mode=direct count=20000 mean_us=10.877 alloc_B_per_req=0
+    gap_test.go:261: read op=latest32 mode=local count=1000 mean_us=69.299 alloc_B_per_req=22141
+    gap_test.go:261: read op=latest32 mode=tls count=1000 mean_us=601.361 alloc_B_per_req=28396
+    gap_test.go:261: read op=latest32 mode=tls count=1000 mean_us=677.248 alloc_B_per_req=28373
+    gap_test.go:261: read op=latest32 mode=local count=1000 mean_us=82.609 alloc_B_per_req=22140
+    gap_test.go:261: read op=latest32 mode=direct count=20000 mean_us=11.374 alloc_B_per_req=0
+    gap_test.go:261: read op=scan64 mode=direct count=20000 mean_us=6.739 alloc_B_per_req=1112
+    gap_test.go:261: read op=scan64 mode=local count=1000 mean_us=109.685 alloc_B_per_req=21167
+    gap_test.go:261: read op=scan64 mode=tls count=1000 mean_us=1334.513 alloc_B_per_req=28244
+    gap_test.go:261: read op=scan64 mode=tls count=1000 mean_us=1687.812 alloc_B_per_req=28179
+    gap_test.go:261: read op=scan64 mode=local count=1000 mean_us=87.345 alloc_B_per_req=21166
+    gap_test.go:261: read op=scan64 mode=direct count=20000 mean_us=4.496 alloc_B_per_req=1112
+=== RUN   TestPipelineGap/12-1-serial
+    gap_test.go:169: write writers=12 mode=serial batches=2304 submit_ms=2329.99 wall_ms=2329.99 Mpts_s=1.0126 rounds=428 wait_ms_per_req=8.5188 sum_round_ms=2314.73 alloc_B_per_req=188247
+=== RUN   TestPipelineGap/12-2-pipeline
+    gap_test.go:169: write writers=12 mode=pipeline batches=2304 submit_ms=2864.98 wall_ms=2864.98 Mpts_s=0.8235 rounds=388 wait_ms_per_req=10.4594 sum_round_ms=2637.97 alloc_B_per_req=190733
+=== RUN   TestPipelineGap/12-3-pipeline
+    gap_test.go:169: write writers=12 mode=pipeline batches=2304 submit_ms=2247.34 wall_ms=2247.34 Mpts_s=1.0498 rounds=388 wait_ms_per_req=8.1927 sum_round_ms=2069.03 alloc_B_per_req=187652
+=== RUN   TestPipelineGap/12-4-serial
+    gap_test.go:169: write writers=12 mode=serial batches=2304 submit_ms=3574.18 wall_ms=3574.18 Mpts_s=0.6601 rounds=470 wait_ms_per_req=11.8392 sum_round_ms=3447.66 alloc_B_per_req=188307
+=== RUN   TestPipelineGap/12-5-tls
+    gap_test.go:169: write writers=12 mode=tls batches=2304 submit_ms=2105.16 wall_ms=2105.16 Mpts_s=1.1207 rounds=441 wait_ms_per_req=7.3988 sum_round_ms=2068.07 alloc_B_per_req=168725
+--- PASS: TestPipelineGap (36.65s)
+    --- PASS: TestPipelineGap/1-0-tls (1.39s)
+    --- PASS: TestPipelineGap/1-1-serial (1.59s)
+    --- PASS: TestPipelineGap/1-2-pipeline (0.81s)
+    --- PASS: TestPipelineGap/1-3-pipeline (0.75s)
+    --- PASS: TestPipelineGap/1-4-serial (1.62s)
+    --- PASS: TestPipelineGap/1-5-tls (2.46s)
+    --- PASS: TestPipelineGap/12-0-tls (10.64s)
+    --- PASS: TestPipelineGap/12-1-serial (3.05s)
+    --- PASS: TestPipelineGap/12-2-pipeline (3.65s)
+    --- PASS: TestPipelineGap/12-3-pipeline (3.08s)
+    --- PASS: TestPipelineGap/12-4-serial (4.53s)
+    --- PASS: TestPipelineGap/12-5-tls (3.07s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/server	37.113s

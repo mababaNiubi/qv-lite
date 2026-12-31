@@ -30,7 +30,7 @@ $m.quota_usage
 
 ### 如何排查
 
-1. 写入变慢时看 `write_queued`、`write_processing`、`write_inflight`、`sync_pending` 和 `sync_pending_points`。前三项统计直接写入，后两项覆盖所有等待持久化确认的写入，包括 SQL。`confirmed_points` 是服务端已完成同步的点数，响应丢失时可大于客户端收到的点数。`unknown_batches` 统计明确返回 WRITE_UNKNOWN 的批次。不要用计数决定是否重试。writes_blocked 表示全实例空间保护，recovery_required 单独列出写入或同步时发生文件 I/O 错误、需要恢复的库名。处理步骤见[服务运维](server-operations.md)。
+1. 写入变慢时看 `write_queued`、`write_processing`、`write_inflight`、`sync_pending` 和 `sync_pending_points`。前三项统计直接 POST 写入（流连接另占独立最多 16 条流名额），`sync_pending` 和 `sync_pending_points` 覆盖 POST 路径正在等待持久化确认的写入（流内等待确认批计入 `sync_requests`/`sync_rounds` 和逐批 `quota_usage`）。`write_busy_inflight`、`write_busy_queue_full`、`write_busy_queue_timeout` 分别累计 429 BUSY 的在途满、等待队列满和排队超时次数，便于区分过载原因（429 QUOTA 不计入这三项）。`confirmed_points` 是服务端已完成同步的点数，响应丢失时可大于客户端收到的点数。`unknown_batches` 统计明确返回 WRITE_UNKNOWN 的批次。不要用计数决定是否重试。writes_blocked 表示全实例空间保护，recovery_required 单独列出写入或同步时发生文件 I/O 错误、需要恢复的库名。处理步骤见[服务运维](server-operations.md)。
 2. 用两次 metrics 的差值计算 `sync_requests / sync_rounds` 和 `sync_round_ns / sync_rounds`。前者是每轮请求数，后者是每轮等待发布及日志屏障的平均纳秒数。表级轮次会重叠，已同步进度可复用，无法推算物理刷盘次数。`sync_errors` 计失败轮数。
 3. 使用 `stats DB TABLE` 核对 Write 中的 UnpublishedRows、UncommittedRows、PendingPartitions、MergeRunning、MergeReencodedRows 和 WALRetainedBytes。WAL 属于整个库，不能按表相加。Memtables 区分活动、封表和旧快照保留量。Commits、Merges 和 MergeBytes 反映后台工作。ResidencyID 变化后重新建立基线。
 4. `requests` 按 write、latest、query、scan 和 control 分组。active 是当前数量，completed 包含失败。errors、rejected（413、429、507）、incomplete 分开统计。延迟覆盖服务端处理过程，包括失败和排队。buckets 为以微秒计的 2 的幂次上界，末桶包含溢出。metrics 的 P50、P95、P99 是进程累计的近似上界，watch 的 P99 使用相邻直方图差值，均不同于客户端端到端耗时。
@@ -57,7 +57,7 @@ $m.quota_usage
 }
 ```
 
-- 默认不额外限制单一用户、库或表。正数是并发上限，0 仍受原有实例级限制。按账号身份合并多个会话和密钥，按库名及库表组合分别计费，HTTP、CLI、SDK 共用。账号先于读取正文计费，库表在解析和权限检查后计费。SQL INSERT 先占 SQL 查询名额，再检查写入限额。拒绝时返回 429，已进入写入的请求不会被配额撤销。配额限制并发，不保证每个用户独占 CPU 或磁盘带宽。
+- 默认不额外限制单一用户、库或表。正数是并发上限，0 仍受原有实例级限制。按账号身份合并多个会话和密钥，按库名及库表组合分别计费，HTTP、CLI、SDK 共用。在 QVS1 持续写入流中，每个在途未确认批各占 1 个写配额名额（确认后归还），配额满时流内自然等待背压。账号先于读取正文计费，库表在解析和权限检查后计费。SQL INSERT 先占 SQL 查询名额，再检查写入限额。拒绝时返回 429，已进入写入的请求不会被配额撤销。配额限制并发，不保证每个用户独占 CPU 或磁盘带宽。
 - 默认库空闲 600 秒后可关闭，0 关闭自动回收。每 2 秒检查空闲队首，每轮在约 100 毫秒内启动关库，已开始的关闭可能花更长时间。回执、元数据调用和查询未释放期间不回收，磁盘保护期间暂停。关库期间新请求可能收到 429，之后按需重开。table_idle_seconds 默认 0，正值沿用引擎的空闲表机制。
 - max_range_seconds 限制每次范围、聚合、窗口与流式扫描的时间跨度，默认不附加限制。aggregate_points 限制聚合匹配点数，0 沿用 100 万。scan_rows 和 scan_bytes 限制每次 Scan 可见行数及编码块正文总字节，0 不附加限制。超限在首块前返回 413，部分发送后终止流且不发送成功终止记录。scan_rows 运行计数包含进入生产缓冲的行，scan_bytes 运行计数仅统计成功刷新到响应的块正文。
 - 分页、限额和取消按请求生效。过滤前实际访问行、磁盘读取及解码工作量仍无法由服务层精确计量。已有引擎等待和系统 I/O 可能延迟响应取消，执行结束前继续占用名额。

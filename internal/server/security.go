@@ -89,7 +89,9 @@ type Server struct {
 	access                                                    accessHistory
 	commits                                                   syncGroup
 	writeInFlight                                             chan struct{}
+	pipelineCredits                                           chan struct{}
 	writeQueue                                                chan struct{}
+	streamSlots                                               chan struct{}
 	scans, shortScans                                         chan struct{}
 	ready                                                     chan struct{}
 	store                                                     *tsdb.Store
@@ -109,6 +111,19 @@ type Server struct {
 	expires                                                   atomic.Int64
 	draining                                                  atomic.Bool
 	serving                                                   atomic.Bool
+	metaMu                                                    sync.RWMutex
+	meta                                                      map[metaKey]metaEntry
+}
+
+// metaEntry caches immutable catalog identifiers (database identity, table
+// ID and scalar kind). Database/table permissions are always re-evaluated
+// against the current principal, and the live database handle is still
+// opened per request, so revocation and idle reopen semantics are unchanged.
+type metaKey struct{ db, table string }
+type metaEntry struct {
+	identity string
+	tableID  uint32
+	kind     tsdb.TableKind
 }
 type limit struct {
 	start int64
@@ -226,11 +241,13 @@ func Open(store *tsdb.Store, dir, anchor string, initialize bool) (*Server, erro
 		ready: make(chan struct{}), store: store, dir: dir, anchor: ids[anchor], signing: key,
 		sessions: map[string]session{}, attempts: map[string]limit{},
 		hashSlots: make(chan struct{}, 2), adminSlots: make(chan struct{}, 8),
-		dataSlots:     make(chan struct{}, writeProcessors),
-		writeQueue:    make(chan struct{}, queuedWrites),
-		writeInFlight: make(chan struct{}, writeProcessors+queuedWrites),
-		latestSlots:   make(chan struct{}, 4),
-		querySlots:    make(chan struct{}, 4), scans: make(chan struct{}, 2), shortScans: make(chan struct{}, 2),
+		dataSlots:       make(chan struct{}, writeProcessors),
+		writeQueue:      make(chan struct{}, queuedWrites),
+		pipelineCredits: make(chan struct{}, queuedWrites/2),
+		writeInFlight:   make(chan struct{}, writeProcessors+queuedWrites),
+		streamSlots:     make(chan struct{}, 16),
+		latestSlots:     make(chan struct{}, 4),
+		querySlots:      make(chan struct{}, 4), scans: make(chan struct{}, 2), shortScans: make(chan struct{}, 2),
 	}
 	if initialize {
 		code := rand.Text()

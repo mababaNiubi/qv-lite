@@ -1,0 +1,6 @@
+=== RUN   TestSharedGap
+    gap_test.go:322: phase=0 elapsed_s=5.0066 rounds=1041 sum_round_ms=4987.35 counts=[520 498 519 498 519 499 520 497 520 494 520 499] direct=3118 sdk=2985 mean_ms=9.6276/10.0595 approx_wait_ms=9.3344/7.3459
+    gap_test.go:322: phase=1 elapsed_s=5.0088 rounds=1074 sum_round_ms=4993.98 counts=[519 536 520 536 522 536 520 535 514 536 517 537] direct=3216 sdk=3112 mean_ms=9.3438/9.6509 approx_wait_ms=9.0576/7.2137
+--- PASS: TestSharedGap (12.06s)
+PASS
+ok  	github.com/mababaNiubi/qv-lite/internal/server	12.494s

@@ -170,13 +170,9 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 		o.fail(401, "UNAUTHORIZED")
 		return
 	}
-	h, scope, status := s.resolve(o.trace, who, q.db, q.table, selectRows)
-	if status == 429 {
-		o.fail(429, "QUOTA")
-		return
-	}
+	h, scope, status, code := s.resolve(o.trace, who, q.db, q.table, selectRows, "QUERY_DENIED")
 	if status != 0 {
-		o.fail(status, "QUERY_DENIED")
+		o.fail(status, code)
 		return
 	}
 	authorized := func() bool {
@@ -495,13 +491,9 @@ func (s *Server) series(o reply, hash string, b []byte) {
 		o.fail(401, "UNAUTHORIZED")
 		return
 	}
-	h, g, status := s.resolve(o.trace, u, q.DB, q.Table, selectRows)
-	if status == 429 {
-		o.fail(429, "QUOTA")
-		return
-	}
+	h, g, status, code := s.resolve(o.trace, u, q.DB, q.Table, selectRows, "QUERY_DENIED")
 	if status != 0 {
-		o.fail(status, "QUERY_DENIED")
+		o.fail(status, code)
 		return
 	}
 	tags, err := h.db.SampleTags(q.Table, q.Limit)

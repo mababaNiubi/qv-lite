@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,7 +19,10 @@ import (
 
 // Owned by a single handler. Return the processing slot once, even on
 // early errors. SQL keeps its independent query slot throughout.
-type requestPermit struct{ slots chan struct{} }
+type requestPermit struct {
+	slots    chan struct{}
+	accepted http.ResponseWriter
+}
 
 func (p *requestPermit) release() {
 	if p != nil && p.slots != nil {
@@ -85,7 +89,7 @@ func (o reply) send(status int, data response) {
 		o.trace.status = 0
 	}
 }
-func (o reply) fail(status int, code string) {
+func (o reply) fail(status int, code string, reason ...string) {
 	outcome := "rejected"
 	if code == "WRITE_UNKNOWN" || code == "COMMIT_UNKNOWN" {
 		outcome = "unknown"
@@ -93,7 +97,28 @@ func (o reply) fail(status int, code string) {
 	if status == 401 {
 		o.w.Header().Set("WWW-Authenticate", "Bearer")
 	}
-	o.send(status, response{"type": "about:blank", "status": status, "title": http.StatusText(status), "code": code, "outcome": outcome})
+	data := response{"type": "about:blank", "status": status, "title": http.StatusText(status), "code": code, "outcome": outcome}
+	if len(reason) > 0 && reason[0] != "" {
+		data["reason"] = reason[0]
+	}
+	o.send(status, data)
+}
+
+// durable writes the fixed durable receipt without building a map or using
+// reflection JSON encoding on the binary write hot path.
+func (o reply) durable(n int) {
+	if o.trace != nil {
+		o.trace.status = 200
+	}
+	o.w.Header().Set("Content-Type", "application/json")
+	o.w.WriteHeader(200)
+	b := make([]byte, 0, 96)
+	b = append(b, `{"written":`...)
+	b = strconv.AppendInt(b, int64(n), 10)
+	b = append(b, `,"outcome":"durable","request_id":`...)
+	b = strconv.AppendQuote(b, o.id)
+	b = append(b, '}', '\n')
+	_, _ = o.w.Write(b)
 }
 
 func (s *Server) Handler(admin bool) http.Handler {
@@ -105,7 +130,7 @@ func (s *Server) Handler(admin bool) http.Handler {
 		trace := requestTrace{s: s, start: time.Now()}
 		if !admin {
 			switch r.URL.Path {
-			case "/api/v2/write", "/api/v2/batches":
+			case "/api/v2/write", "/api/v2/batches", "/api/v2/stream":
 				trace.kind = classWrite
 			case "/api/v2/latest":
 				trace.kind = classLatest
@@ -153,7 +178,8 @@ func (s *Server) Handler(admin bool) http.Handler {
 		if v := r.Header.Values("Authorization"); len(v) == 1 && strings.HasPrefix(v[0], "Bearer ") && len(v[0]) > 7 {
 			hash = digest(v[0][7:])
 		}
-		if !pub {
+		streamWrite := !admin && op == "POST stream"
+		if !pub && !streamWrite {
 			o.audit = &s.access
 			who, ok := s.identity(hash, admin)
 			if !ok {
@@ -167,8 +193,22 @@ func (s *Server) Handler(admin bool) http.Handler {
 				return
 			}
 		}
+		if streamWrite {
+			if r.ProtoMajor != 2 {
+				o.fail(426, "HTTP2_REQUIRED")
+				return
+			}
+			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || media != wire.StreamMedia || r.Header.Get("Content-Encoding") != "" {
+				o.fail(415, "MEDIA")
+				return
+			}
+			s.serveStream(o, r, hash)
+			return
+		}
 		binaryWrite := !admin && op == "POST batches"
 		stream := !admin && op == "POST scan"
+		binaryQuery := !admin && op == "POST query" && r.Header.Get("Content-Type") == wire.QueryMedia
 		data := binaryWrite || !admin && (op == "POST write" || op == "POST latest")
 		query := !admin && (op == "POST query" || op == "POST sql")
 		slots := s.adminSlots
@@ -191,7 +231,8 @@ func (s *Server) Handler(admin bool) http.Handler {
 			case s.writeInFlight <- struct{}{}:
 				defer func() { <-s.writeInFlight }()
 			default:
-				o.fail(429, "BUSY")
+				s.obs.busyInflight.Add(1)
+				o.fail(429, "BUSY", "inflight")
 				return
 			}
 		}
@@ -199,29 +240,43 @@ func (s *Server) Handler(admin bool) http.Handler {
 		// ordinary query permits. A borrowed permit can never stream a
 		// second block or hold an engine snapshot across a network write.
 		singleBlock := false
-		admitted := s.admit(r.Context(), slots)
-		if !admitted && stream && s.admit(r.Context(), s.shortScans) {
+		why := s.admitReason(r.Context(), slots)
+		if why != "" && stream && s.admitReason(r.Context(), s.shortScans) == "" {
 			defer func() { <-s.shortScans }()
 			singleBlock = true
 			slots = s.querySlots
-			admitted = s.admit(r.Context(), slots)
+			why = s.admitReason(r.Context(), slots)
 		}
-		if !admitted {
+		if why != "" {
 			if r.Context().Err() == nil {
-				o.fail(429, "BUSY")
+				switch why {
+				case "queue_full":
+					s.obs.busyQueueFull.Add(1)
+				case "queue_timeout":
+					s.obs.busyQueueTimeout.Add(1)
+				}
+				o.fail(429, "BUSY", why)
 			}
 			return
 		}
-		permit := requestPermit{slots}
+		permit := requestPermit{slots: slots}
 		defer permit.release()
 		var b []byte
+		binaryLatestHeader := false
 		if r.Method != "GET" {
 			size := int64(64 << 10)
-			if data {
+			if data || binaryQuery {
 				size = localapi.MaxBody
 			}
 			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			expected := "application/json"
+			if op == "POST latest" && media == wire.LatestMedia {
+				expected = media
+				binaryLatestHeader = true
+			}
+			if op == "POST query" && media == wire.QueryMedia {
+				expected = media
+			}
 			if binaryWrite {
 				expected = wire.Media
 			}
@@ -229,7 +284,19 @@ func (s *Server) Handler(admin bool) http.Handler {
 				o.fail(415, "MEDIA")
 				return
 			}
-			b, err = io.ReadAll(http.MaxBytesReader(w, r.Body, size))
+			body := http.MaxBytesReader(w, r.Body, size)
+			if binaryWrite && r.ContentLength > 0 && r.ContentLength <= size {
+				b = make([]byte, r.ContentLength)
+				if _, err = io.ReadFull(body, b); err == nil {
+					var tail [1]byte
+					if _, e := io.ReadFull(body, tail[:]); e != io.EOF {
+						o.fail(400, "BODY")
+						return
+					}
+				}
+			} else {
+				b, err = io.ReadAll(body)
+			}
 			if err != nil {
 				var large *http.MaxBytesError
 				if errors.As(err, &large) {
@@ -245,6 +312,14 @@ func (s *Server) Handler(admin bool) http.Handler {
 		}
 		if binaryWrite {
 			s.binaryWrite(o, r, hash, b, &permit)
+			return
+		}
+		if binaryLatestHeader {
+			s.binaryLatest(o, r, hash, b)
+			return
+		}
+		if binaryQuery {
+			s.queryBinary(o, r, hash, b)
 			return
 		}
 		if stream {
@@ -390,29 +465,34 @@ func parse(b []byte, dst any) bool {
 // before reading/decoding the body. The handler rechecks authorization after
 // admission. Longer stalls are reported as explicit pre-write rejection.
 func (s *Server) admit(ctx context.Context, slots chan struct{}) bool {
+	return s.admitReason(ctx, slots) == ""
+}
+
+// admitReason returns "" when admitted, or the specific refusal reason.
+func (s *Server) admitReason(ctx context.Context, slots chan struct{}) string {
 	select {
 	case slots <- struct{}{}:
-		return true
+		return ""
 	default:
 	}
 	if slots != s.dataSlots {
-		return false
+		return "queue_full"
 	}
 	select {
 	case s.writeQueue <- struct{}{}:
 	default:
-		return false
+		return "queue_full"
 	}
 	defer func() { <-s.writeQueue }()
 	timer := time.NewTimer(250 * time.Millisecond)
 	defer timer.Stop()
 	select {
 	case slots <- struct{}{}:
-		return true
+		return ""
 	case <-ctx.Done():
-		return false
+		return "cancelled"
 	case <-timer.C:
-		return false
+		return "queue_timeout"
 	}
 }
 

@@ -106,37 +106,33 @@ func (c *Client) Latest(ctx context.Context, t Table, tags []string) ([]LatestIt
 	if !valid(t) || len(tags) == 0 || len(tags) > localapi.MaxTags {
 		return nil, ErrInvalid
 	}
-	for _, tag := range tags {
-		if !wire.Name(tag) {
-			return nil, ErrInvalid
-		}
-	}
-	data, e := json.Marshal(map[string]any{"db": t.DB, "table": t.Name, "tags": tags})
-	if e != nil || len(data) > localapi.MaxBody {
+	data, e := wire.LatestRequest(t.DB, t.Name, tags)
+	if e != nil {
 		return nil, ErrInvalid
 	}
-	var out struct{ Items []LatestItem }
-	e = c.post(ctx, "latest", "application/json", data, func(r *http.Response) error {
-		const limit = 8 << 20
-		body, e := io.ReadAll(io.LimitReader(r.Body, limit+1))
+	var items []LatestItem
+	e = c.post(ctx, "latest", wire.LatestMedia, data, func(r *http.Response) error {
+		if r.Header.Get("Content-Type") != wire.LatestMedia {
+			return ErrIncomplete
+		}
+		body, e := io.ReadAll(io.LimitReader(r.Body, wire.MaxLatestBytes+1))
 		if e != nil {
 			return e
 		}
-		if len(body) > limit || json.Unmarshal(body, &out) != nil || len(out.Items) != len(tags) {
+		values, e := wire.ReadLatest(body, t.Kind, tags)
+		if e != nil {
 			return ErrIncomplete
 		}
-		for i, v := range out.Items {
-			if v.Tag != tags[i] {
-				return ErrIncomplete
-			}
-			switch v.Status {
-			case "found":
-				if v.Time.IsZero() || len(v.Value) == 0 {
-					return ErrIncomplete
+		items = make([]LatestItem, len(tags))
+		for i, v := range values {
+			a := &items[i]
+			a.Tag, a.Status = tags[i], v.Status
+			if v.Status == "found" {
+				a.Time = time.Unix(0, v.Time).UTC()
+				a.Value, e = json.Marshal(v.JSONValue(t.Kind))
+				if e != nil {
+					return e
 				}
-			case "not_found", "empty":
-			default:
-				return ErrIncomplete
 			}
 		}
 		return nil
@@ -144,5 +140,177 @@ func (c *Client) Latest(ctx context.Context, t Table, tags []string) ([]LatestIt
 	if e != nil {
 		return nil, e
 	}
-	return out.Items, nil
+	return items, nil
+}
+
+// LatestValue is a typed latest sample without JSON re-encoding. Status is
+// "found", "empty", or "not_found". Bits holds the raw float64/int64/bool word
+// for non-string tables, preserving NaN, infinities and negative zero.
+type LatestValue struct {
+	Tag, Status string
+	Time        int64 // Unix nanoseconds when found
+	Bits        uint64
+	Text        string
+}
+
+// LatestValues fetches typed latest samples for up to 256 tags in order,
+// including duplicate tags. It avoids per-item JSON conversion.
+func (c *Client) LatestValues(ctx context.Context, t Table, tags []string) ([]LatestValue, error) {
+	if !valid(t) || len(tags) == 0 || len(tags) > localapi.MaxTags {
+		return nil, ErrInvalid
+	}
+	data, e := wire.LatestRequest(t.DB, t.Name, tags)
+	if e != nil {
+		return nil, ErrInvalid
+	}
+	var out []LatestValue
+	e = c.post(ctx, "latest", wire.LatestMedia, data, func(r *http.Response) error {
+		if r.Header.Get("Content-Type") != wire.LatestMedia {
+			return ErrIncomplete
+		}
+		body, e := io.ReadAll(io.LimitReader(r.Body, wire.MaxLatestBytes+1))
+		if e != nil {
+			return e
+		}
+		if len(body) > wire.MaxLatestBytes {
+			return ErrIncomplete
+		}
+		values, e := wire.ReadLatest(body, t.Kind, tags)
+		if e != nil {
+			return ErrIncomplete
+		}
+		out = make([]LatestValue, len(tags))
+		for i, v := range values {
+			out[i] = LatestValue{Tag: tags[i], Status: v.Status, Time: v.Time, Bits: v.Bits, Text: v.Text}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	return out, nil
+}
+
+// SeriesRange is the typed range result for one requested tag.
+type SeriesRange struct {
+	Tag    string
+	Found  bool
+	Points []Point
+}
+
+// Range fetches raw range samples for one or more tags in a single binary
+// request. start is inclusive, end exclusive. Each series returns at most
+// limit points in ascending time order. Found is false for an unknown tag.
+func (c *Client) Range(ctx context.Context, t Table, tags []string, start, end int64, limit int) ([]SeriesRange, error) {
+	if !valid(t) || start < 0 || end <= start || limit < 1 || limit > wire.MaxQueryRows {
+		return nil, ErrInvalid
+	}
+	req, e := wire.EncodeQuery(wire.QueryRequest{
+		DB: t.DB, Table: t.Name, Op: wire.QueryRange, Start: start, End: end, Limit: uint32(limit), Tags: tags,
+	})
+	if e != nil {
+		return nil, ErrInvalid
+	}
+	var out []SeriesRange
+	e = c.post(ctx, "query", wire.QueryMedia, req, func(r *http.Response) error {
+		if r.Header.Get("Content-Type") != wire.QueryMedia {
+			return ErrIncomplete
+		}
+		body, e := io.ReadAll(io.LimitReader(r.Body, wire.MaxQueryReplyBytes+1))
+		if e != nil {
+			return e
+		}
+		if len(body) > wire.MaxQueryReplyBytes {
+			return ErrIncomplete
+		}
+		series, e := wire.ParseRangeReply(body, t.Kind, len(tags))
+		if e != nil {
+			return ErrIncomplete
+		}
+		out = make([]SeriesRange, len(tags))
+		for i := range tags {
+			s := &out[i]
+			s.Tag, s.Found = tags[i], series[i].Status == wire.QueryStatusOK
+			if len(series[i].Points) > 0 {
+				s.Points = make([]Point, len(series[i].Points))
+				for j, v := range series[i].Points {
+					s.Points[j] = Point{Kind: t.Kind, Tag: tags[i], Time: v.Time, Bits: v.Bits, Text: v.Text}
+				}
+			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	return out, nil
+}
+
+// WindowPoint is one typed natural window bucket. Start is the bucket start in
+// Unix nanoseconds, Count is the number of points in the bucket, Null marks an
+// aggregate with no numeric value (also preserved in Bits as float64 NaN).
+// Bits holds the raw result word (float64 bits, int64 bits, or count).
+type WindowPoint struct {
+	Start int64
+	Count int64
+	Null  bool
+	Bits  uint64
+	Text  string
+}
+
+// SeriesWindow is the typed window result for one requested tag.
+type SeriesWindow struct {
+	Tag    string
+	Found  bool
+	Points []WindowPoint
+}
+
+// Windows fetches window aggregates for one or more tags in a single binary
+// request. fn is count, first, last, avg, sum, min, or max. start is inclusive,
+// end exclusive. Each series returns at most limit buckets in ascending start
+// order. Found is false for an unknown tag.
+func (c *Client) Windows(ctx context.Context, t Table, tags []string, start, end int64, every time.Duration, fn string, limit int) ([]SeriesWindow, error) {
+	if !valid(t) || start < 0 || end <= start || every <= 0 || limit < 1 || limit > wire.MaxQueryRows {
+		return nil, ErrInvalid
+	}
+	req, e := wire.EncodeQuery(wire.QueryRequest{
+		DB: t.DB, Table: t.Name, Op: wire.QueryWindow, Fn: fn, Width: int64(every),
+		Start: start, End: end, Limit: uint32(limit), Tags: tags,
+	})
+	if e != nil {
+		return nil, ErrInvalid
+	}
+	var out []SeriesWindow
+	e = c.post(ctx, "query", wire.QueryMedia, req, func(r *http.Response) error {
+		if r.Header.Get("Content-Type") != wire.QueryMedia {
+			return ErrIncomplete
+		}
+		body, e := io.ReadAll(io.LimitReader(r.Body, wire.MaxQueryReplyBytes+1))
+		if e != nil {
+			return e
+		}
+		if len(body) > wire.MaxQueryReplyBytes {
+			return ErrIncomplete
+		}
+		series, e := wire.ParseWindowReply(body, t.Kind, len(tags))
+		if e != nil {
+			return ErrIncomplete
+		}
+		out = make([]SeriesWindow, len(tags))
+		for i := range tags {
+			s := &out[i]
+			s.Tag, s.Found = tags[i], series[i].Status == wire.QueryStatusOK
+			if len(series[i].Points) > 0 {
+				s.Points = make([]WindowPoint, len(series[i].Points))
+				for j, v := range series[i].Points {
+					s.Points[j] = WindowPoint{Start: v.Start, Count: v.Count, Null: v.Null, Bits: v.Bits, Text: v.Text}
+				}
+			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, e
+	}
+	return out, nil
 }

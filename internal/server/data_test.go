@@ -27,7 +27,7 @@ func TestLocalAccessAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	h, err := testHandler(store, t.TempDir(), localapi.Profile{DB: "d", Table: "t", Kind: "float", Token: "secret"}, true)
+	h, err := testHandler(store, t.TempDir(), localapi.Profile{DB: "d", Table: "t", Kind: "float"}, "secret", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,33 +63,33 @@ func TestLocalDurable(t *testing.T) {
 	} {
 		t.Run(tc.kind+tc.value, func(t *testing.T) {
 			home := filepath.Join(t.TempDir(), "local")
-			if err := localapi.Create(home, "d", "t", tc.kind); err != nil {
+			if err := localapi.Create(home, "d", "t", tc.kind, 8443, 8444); err != nil {
 				t.Fatal(err)
 			}
-			if err := localapi.Create(home, "d", "t", tc.kind); err == nil {
+			if err := localapi.Create(home, "d", "t", tc.kind, 8443, 8444); err == nil {
 				t.Fatal("overwrote credentials")
 			}
 			p, err := localapi.Load(filepath.Join(home, "client.json"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			p.Token = "secret"
+			const token = "secret"
 			for _, init := range []bool{true, false} {
 				store, err := tsdb.OpenStore(filepath.Join(home, "data"), tsdb.Options{})
 				if err != nil {
 					t.Fatal(err)
 				}
-				h, err := testHandler(store, home, p, init)
+				h, err := testHandler(store, home, p, token, init)
 				if err != nil {
 					t.Fatal(err)
 				}
 				if init {
-					w := request(h, "write", p.Token, fmt.Sprintf(`{"db":"d","table":"t","points":[{"time":"2025-01-01T00:00:00.000000001Z","tag":"x","value":%s}]}`, tc.value))
+					w := request(h, "write", token, fmt.Sprintf(`{"db":"d","table":"t","points":[{"time":"2025-01-01T00:00:00.000000001Z","tag":"x","value":%s}]}`, tc.value))
 					if w.Code != 200 || !strings.Contains(w.Body.String(), `"outcome":"durable"`) {
 						t.Fatal(w.Body)
 					}
 				}
-				w := request(h, "latest", p.Token, `{"db":"d","table":"t","tags":["missing","x"]}`)
+				w := request(h, "latest", token, `{"db":"d","table":"t","tags":["missing","x"]}`)
 				var result struct {
 					Items []struct {
 						Status, Time string
@@ -109,7 +109,7 @@ func TestLocalDurable(t *testing.T) {
 
 // Keep the wire tests independent of password hashing and exercise production
 // authorization (including durable service-key lookup) on every request.
-func testHandler(store *tsdb.Store, dir string, p localapi.Profile, init bool) (http.Handler, error) {
+func testHandler(store *tsdb.Store, dir string, p localapi.Profile, token string, init bool) (http.Handler, error) {
 	if init {
 		d, e := store.CreateDatabase(p.DB)
 		if e != nil {
@@ -132,7 +132,7 @@ func testHandler(store *tsdb.Store, dir string, p localapi.Profile, init bool) (
 		n.Setup = ""
 		a := newAccount("service")
 		n.Users["tester"] = a
-		n.Keys[digest(p.Token)] = &machineKey{User: "tester", DB: p.DB, Table: p.Table, Scope: g, Generation: a.Generation, Actions: 3, Expires: 1 << 40}
+		n.Keys[digest(token)] = &machineKey{User: "tester", DB: p.DB, Table: p.Table, Scope: g, Generation: a.Generation, Actions: 3, Expires: 1 << 40}
 		g.Actions = 3
 		a.Grants[p.DB] = map[string]grant{p.Table: g}
 		if e = s.publish(n); e != nil {

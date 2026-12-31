@@ -64,3 +64,9 @@
 - 数据请求上限 1 MiB，控制请求 64 KiB。最多 4096 点或 256 个末值，末值响应的原始 tag 和字符串合计最多 1 MiB。读写支持 float、int、bool、string。授权按表控制，库级授权包含未来新表。管理 API 没有物理删除库表操作。
 - 写入仅在返回 durable 且 written 等于输入点数时得到确认。请求超时、传输中断、缺失回执或 unknown 时不能盲目重放。DDL 先提交引擎，再记录管理审计，两者不在同一事务。若接口返回 COMMIT_UNKNOWN，先查目录和授权现状。
 - 账号文件缺失、完整性校验失败或锚点库身份不符会阻止启动。恢复时必须使用同一份备份中的权限和数据。登录失败与普通读写未纳入持久审计。
+
+## 运行检查
+
+管理端根路径 GET /livez 和 GET /readyz 仅返回存活和就绪状态，均无需会话，成功 204，未就绪 503。其余管理操作仍需凭据。GET /admin/v2/status 增加 free_bytes、writes_blocked、certificate_expires（Unix 秒）、draining。GET /admin/v2/audit 的 events 记录持久管理事件，recent_access 包含最近 512 条内存认证及拒绝事件，重启清空。磁盘保护时写入和建库建表等请求可能收到 507 LOW_DISK，outcome=rejected。发生写入 I/O 故障时，第一批及其他已在途请求须按各自结果核对。503 WRITE_UNKNOWN 的 outcome=unknown。status 和 metrics 中的 recovery_required 列出当前进程需要恢复的库，新写入和表结构变更返回 503 RECOVERY_REQUIRED，outcome=rejected。操作步骤见[服务运维](server-operations.md)。
+
+管理员可使用 GET /metrics、GET /disk、POST /stats、POST /cancel。请求体、指标口径、取消和权限限制见[资源限制与运行监控](server-monitoring.md)。

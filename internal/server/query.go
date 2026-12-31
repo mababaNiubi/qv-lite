@@ -137,6 +137,10 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 				o.fail(413, "TOO_LARGE")
 				return
 			}
+			if !o.trace.user(classWrite) {
+				o.fail(429, "QUOTA")
+				return
+			}
 			s.data(o, r, hash, wire, true, nil)
 			return
 		}
@@ -166,7 +170,11 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 		o.fail(401, "UNAUTHORIZED")
 		return
 	}
-	h, scope, status := s.resolve(who, q.db, q.table, selectRows)
+	h, scope, status := s.resolve(o.trace, who, q.db, q.table, selectRows)
+	if status == 429 {
+		o.fail(429, "QUOTA")
+		return
+	}
 	if status != 0 {
 		o.fail(status, "QUERY_DENIED")
 		return
@@ -194,8 +202,12 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 	if q.limit > 0 {
 		page = min(q.limit, page)
 	}
+	if q.op != "latest" && s.gov.limits.tooWide(q.lo, q.hi) {
+		o.fail(413, "QUERY_SPAN")
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-	defer cancel()
+	defer s.track(o, cancel, q.db, q.table, q.op)()
 	opts := tsdb.QueryOptions{Ctx: ctx, Limit: page + 1, MaxPoints: page + 1}
 	if q.limit == page {
 		opts.Limit = page
@@ -234,6 +246,12 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 		o.send(200, response{"operator": q.op, "lower_ns": strconv.FormatInt(q.lo, 10), "upper_ns": strconv.FormatInt(q.hi, 10), "series": 1, "table": q.table, "columns": columns, "limit": q.limit, "filter": q.predicate != nil, "page_size": page})
 		return
 	}
+	if q.op == "aggregate" {
+		opts.MaxPoints = s.gov.limits.AggregatePoints
+		if opts.MaxPoints == 0 {
+			opts.MaxPoints = 1000000
+		}
+	}
 	rows, next, e := q.run(h, opts, page)
 	if e != nil {
 		switch {
@@ -243,11 +261,17 @@ func (s *Server) query(o reply, r *http.Request, hash string, b []byte, sql bool
 			o.fail(413, "QUERY_LIMIT")
 		case errors.Is(e, tsdb.ErrInvalidCondition) || errors.Is(e, invalid):
 			o.fail(422, "INVALID_QUERY")
+		case errors.Is(ctx.Err(), context.Canceled):
+			o.fail(409, "QUERY_CANCELLED")
 		case ctx.Err() != nil:
 			o.fail(504, "QUERY_TIMEOUT")
 		default:
 			o.fail(503, "QUERY_FAILED")
 		}
+		return
+	}
+	if ctx.Err() == context.Canceled {
+		o.fail(409, "QUERY_CANCELLED")
 		return
 	}
 	if ctx.Err() != nil {
@@ -397,7 +421,6 @@ func (q plan) run(h target, opts tsdb.QueryOptions, page int) ([][]any, int64, e
 	}
 	switch q.op {
 	case "aggregate":
-		opts.MaxPoints = 1000000
 		opts.Limit = 0
 		a, _, e := h.db.Aggregate(q.table, q.tag, q.lo, q.hi, opts)
 		if e != nil {
@@ -472,7 +495,11 @@ func (s *Server) series(o reply, hash string, b []byte) {
 		o.fail(401, "UNAUTHORIZED")
 		return
 	}
-	h, g, status := s.resolve(u, q.DB, q.Table, selectRows)
+	h, g, status := s.resolve(o.trace, u, q.DB, q.Table, selectRows)
+	if status == 429 {
+		o.fail(429, "QUOTA")
+		return
+	}
 	if status != 0 {
 		o.fail(status, "QUERY_DENIED")
 		return

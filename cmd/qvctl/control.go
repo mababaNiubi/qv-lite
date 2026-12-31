@@ -3,7 +3,9 @@ package main
 import (
 	"bufio"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
@@ -12,18 +14,21 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mababaNiubi/qv-lite/internal/localapi"
 	"golang.org/x/term"
 )
 
 const help = `qvctl -profile client.json [options] command [arguments]
+  health | ready | cert-info (local, no credentials)
   bootstrap USER SETUP_FILE | activate USER CODE_FILE | login USER | logout | password | me
   databases | tables DB | describe DB TABLE
   range TAG START END | aggregate TAG START END FN | window TAG START END FN EVERY
   sql "SELECT ..." | insert "INSERT ..." (or read SQL from stdin)
   write TAG TIME VALUE | batch < points.json | latest TAG...
-  -admin: status | audit | users | permissions USER | keys
+  -admin: metrics | watch [SECONDS [COUNT]] | stats DB TABLE | disk | cancel REQUEST_ID
+          status | audit | users | permissions USER | keys
           user-add USER person|admin|service | enable USER | disable USER | reset USER | user-delete USER
           grant|revoke USER DB TABLE select|insert|both
           grant-db|revoke-db USER DB select|insert|both
@@ -53,10 +58,11 @@ func execute() error {
 		flag.Usage()
 		return errors.New("profile and command required")
 	}
-	p, err := localapi.Load(*profile)
+	profileData, err := localapi.Load(*profile)
 	if err != nil {
 		return err
 	}
+	p := connection{Profile: profileData}
 	if *db != "" {
 		p.DB = *db
 	}
@@ -67,13 +73,42 @@ func execute() error {
 		p.Kind = *kind
 	}
 	cmd := flag.Arg(0)
+	if cmd == "health" || cmd == "ready" || cmd == "cert-info" {
+		if flag.NArg() != 1 {
+			return errors.New("unexpected arguments")
+		}
+		if cmd == "cert-info" {
+			block, _ := pem.Decode([]byte(p.Certificate))
+			if block == nil {
+				return errors.New("invalid certificate")
+			}
+			cert, e := x509.ParseCertificate(block.Bytes)
+			if e != nil {
+				return e
+			}
+			return json.NewEncoder(os.Stdout).Encode(map[string]any{"expires": cert.NotAfter, "valid_now": !time.Now().Before(cert.NotBefore) && time.Now().Before(cert.NotAfter), "data": p.Address(false), "admin": p.Address(true), "sha256": fmt.Sprintf("%x", sha256.Sum256(cert.Raw))})
+		}
+		path := "/livez"
+		if cmd == "ready" {
+			path = "/readyz"
+		}
+		_, status, e := exchange(p.Address(true), p, "GET", path, nil)
+		if e != nil {
+			return e
+		}
+		if status != 204 {
+			return fmt.Errorf("%s: HTTP %d", cmd, status)
+		}
+		fmt.Println("OK")
+		return nil
+	}
 	a := flag.Args()[1:]
 	if cmd == "bootstrap" {
 		*admin = true
 	}
-	addr, prefix := localapi.Address, "/api/v2/"
+	addr, prefix := p.Address(false), "/api/v2/"
 	if *admin {
-		addr, prefix = localapi.AdminAddress, "/admin/v2/"
+		addr, prefix = p.Address(true), "/admin/v2/"
 	}
 	public := cmd == "bootstrap" || cmd == "activate" || cmd == "login"
 	sum := sha256.Sum256([]byte(p.Certificate + addr))
@@ -98,12 +133,12 @@ func execute() error {
 		if *key != "" {
 			path = *key
 		}
-		p.Token, err = readSecret(path)
+		p.token, err = readSecret(path)
 		if err == nil && *key == "" {
-			if !strings.HasPrefix(p.Token, binding) {
+			if !strings.HasPrefix(p.token, binding) {
 				return errors.New("session does not match instance or listener")
 			}
-			p.Token = strings.TrimPrefix(p.Token, binding)
+			p.token = strings.TrimPrefix(p.token, binding)
 		}
 		if err != nil {
 			return fmt.Errorf("credential required: %w", err)
@@ -115,6 +150,8 @@ func execute() error {
 		}
 		return call(addr, p, flag.Args(), os.Stdin, os.Stdout)
 	}
+	rejected := false
+	expected := 0
 	send := func(method, path string, q argsMap) ([]byte, error) {
 		var payload []byte
 		if method != "GET" {
@@ -129,6 +166,8 @@ func execute() error {
 			return nil, e
 		}
 		if status != 200 && status != 204 {
+			var failure struct{ Outcome string }
+			rejected = json.Unmarshal(raw, &failure) == nil && failure.Outcome == "rejected" && status >= 400
 			return nil, fmt.Errorf("HTTP %d: %s", status, raw)
 		}
 		return raw, nil
@@ -181,6 +220,10 @@ func execute() error {
 			}
 			if cmd == "insert" {
 				q["mode"] = "write"
+				expected = insertRows(q["sql"].(string))
+				if expected < 1 {
+					return bad
+				}
 			}
 			if *params != "" {
 				raw, e := os.ReadFile(*params)
@@ -230,6 +273,36 @@ func execute() error {
 	case "logout":
 		if len(a) != 0 {
 			return bad
+		}
+	case "watch", "metrics", "disk", "stats", "cancel":
+		if !*admin {
+			return errors.New("management login required (-admin)")
+		}
+		switch cmd {
+		case "watch":
+			return watch(a, func() ([]byte, error) {
+				token, e := readSecret(*session)
+				if e != nil || !strings.HasPrefix(token, binding) {
+					return nil, errors.New("session changed or missing")
+				}
+				p.token = strings.TrimPrefix(token, binding)
+				return send("GET", "metrics", nil)
+			}, os.Stdout)
+		case "metrics", "disk":
+			if len(a) != 0 {
+				return bad
+			}
+			method = "GET"
+		case "stats":
+			if len(a) != 2 {
+				return bad
+			}
+			q["db"], q["table"] = a[0], a[1]
+		case "cancel":
+			if len(a) != 1 {
+				return bad
+			}
+			q["id"] = a[0]
 		}
 	case "me", "status", "audit", "users", "keys", "databases":
 		if len(a) != 0 {
@@ -363,13 +436,16 @@ func execute() error {
 	raw, err := send(method, path, q)
 	if cmd == "insert" {
 		if err != nil {
-			return uncertain(1, err)
+			if rejected {
+				return err
+			}
+			return uncertain(expected, err)
 		}
 		var receipt struct {
 			Outcome string
 			Written int
 		}
-		if json.Unmarshal(raw, &receipt) != nil || receipt.Outcome != "durable" || receipt.Written < 1 {
+		if json.Unmarshal(raw, &receipt) != nil || receipt.Outcome != "durable" || receipt.Written != expected {
 			return uncertain(1, errors.New("invalid receipt"))
 		}
 	}
@@ -401,7 +477,7 @@ func execute() error {
 		return json.NewEncoder(os.Stdout).Encode(res)
 	}
 	if cmd == "password" || cmd == "logout" {
-		if current, _ := readSecret(*session); current != binding+p.Token {
+		if current, _ := readSecret(*session); current != binding+p.token {
 			return errors.New("session changed during request")
 		}
 		if e := os.Remove(*session); e != nil && !os.IsNotExist(e) {
@@ -453,4 +529,42 @@ func saveSession(path, binding, s string) error {
 		return e
 	}
 	return os.Rename(f.Name(), path)
+}
+
+// INSERT always has one column list followed by one parenthesized tuple
+// per row. Ignore quoted identifiers and literals, including doubled quotes.
+func insertRows(sql string) int {
+	n, depth := -1, 0
+	var quote byte
+	for i := 0; i < len(sql); i++ {
+		c := sql[i]
+		if quote != 0 {
+			if c == quote {
+				if i+1 < len(sql) && sql[i+1] == quote {
+					i++
+				} else {
+					quote = 0
+				}
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			if depth == 0 {
+				n++
+			}
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return -1
+			}
+		}
+	}
+	if quote != 0 || depth != 0 {
+		return -1
+	}
+	return n
 }

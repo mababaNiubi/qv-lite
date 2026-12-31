@@ -18,14 +18,15 @@ import (
 
 func TestLocalHTTPS(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "qv")
-	if err := localapi.Create(home, "plant", "meter", "int"); err != nil {
+	if err := localapi.Create(home, "plant", "meter", "int", 8443, 8444); err != nil {
 		t.Fatal(err)
 	}
-	p, err := localapi.Load(filepath.Join(home, "client.json"))
+	profileData, err := localapi.Load(filepath.Join(home, "client.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	key, err := os.ReadFile(filepath.Join(home, "server.key"))
+	p := connection{Profile: profileData}
+	key, err := os.ReadFile(filepath.Join(home, p.KeyName()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +78,7 @@ func TestLocalHTTPS(t *testing.T) {
 	token = post("login", `{"username":"owner","password":"testing local example"}`)
 	post("users", `{"username":"agent","kind":"service"}`)
 	post("grants", `{"username":"agent","db":"plant","table":"meter","action":"both","revision":2}`)
-	p.Token = post("keys", `{"username":"agent","db":"plant","table":"meter","action":"both","revision":3,"name":"test","days":1}`)
+	p.token = post("keys", `{"username":"agent","db":"plant","table":"meter","action":"both","revision":3,"name":"test","days":1}`)
 	var h http.Handler = svc.Handler(false)
 	s := httptest.NewUnstartedServer(h)
 	s.TLS = &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS13}
@@ -98,8 +99,20 @@ func TestLocalHTTPS(t *testing.T) {
 			t.Fatalf("%v %s", err, out.String())
 		}
 	}
-	p.Token = "wrong"
+	p.token = "wrong"
 	if err = call(addr, p, []string{"latest", "a"}, nil, &out); err == nil || !strings.Contains(err.Error(), "401") {
 		t.Fatal(err)
+	}
+}
+
+func TestSQLReceiptCount(t *testing.T) {
+	for sql, want := range map[string]int{
+		`INSERT INTO "a(" (tag,time,value) VALUES ('x''(','1',')'),($tag,$t,1)`: 2,
+		`INSERT INTO a(tag,time,value) VALUES ('x','0',false)`:                  1,
+		`INSERT INTO a(tag,time,value) VALUES ('x','0',1`:                       -1,
+	} {
+		if n := insertRows(sql); n != want {
+			t.Fatal(sql, n)
+		}
 	}
 }

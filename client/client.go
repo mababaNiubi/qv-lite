@@ -12,10 +12,10 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"net"
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,6 +33,7 @@ var (
 type Error struct {
 	Status          int
 	Code, RequestID string
+	rejected        bool
 }
 
 func (e *Error) Error() string {
@@ -41,18 +42,22 @@ func (e *Error) Error() string {
 
 type Options struct {
 	Profile            string // Trusted client.json, including the local TLS certificate.
-	Address            string // Optional loopback address including port.
 	Token              string // Service key or existing data session.
 	Username, Password string // Alternatively, request a data session.
 }
 
 type Client struct {
-	login      bool
-	once       sync.Once
-	http       *http.Client
-	url, token string
-	root       context.Context
-	cancel     context.CancelFunc
+	login              bool
+	auth               sync.RWMutex
+	refreshing         chan struct{}
+	username, password string
+	retryAt            time.Time
+	lastAuthErr        error
+	once               sync.Once
+	http               *http.Client
+	url, token         string
+	root               context.Context
+	cancel             context.CancelFunc
 }
 
 type Table struct{ DB, Name, Kind string }
@@ -88,12 +93,8 @@ func Open(ctx context.Context, o Options) (*Client, error) {
 	if e != nil {
 		return nil, e
 	}
-	if o.Address == "" {
-		o.Address = localapi.Address
-	}
-	host, _, e := net.SplitHostPort(o.Address)
 	roots := x509.NewCertPool()
-	if e != nil || !net.ParseIP(host).IsLoopback() || !roots.AppendCertsFromPEM([]byte(p.Certificate)) {
+	if !roots.AppendCertsFromPEM([]byte(p.Certificate)) {
 		return nil, errors.New("qv: invalid local endpoint")
 	}
 	if o.Token == "" && (o.Username == "" || o.Password == "") || o.Token != "" && (o.Username != "" || o.Password != "") {
@@ -107,37 +108,49 @@ func Open(ctx context.Context, o Options) (*Client, error) {
 	root, cancel := context.WithCancel(context.Background())
 	c := &Client{
 		http: &http.Client{Transport: tr, Timeout: 35 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		root: root, cancel: cancel, url: "https://" + o.Address + "/api/v2/", token: o.Token,
+		root: root, cancel: cancel, url: "https://" + p.Address(false) + "/api/v2/", token: o.Token,
 	}
 	if o.Token == "" {
-		raw, _ := json.Marshal(map[string]string{"username": o.Username, "password": o.Password})
-		var result struct {
-			Token string `json:"access_token"`
-		}
-		e = c.post(ctx, "login", "application/json", raw, func(r *http.Response) error { return decode(r, &result) })
-		if e != nil || result.Token == "" {
-			c.Close()
-			if e == nil {
-				e = ErrIncomplete
-			}
-			return nil, e
-		}
-		c.token = result.Token
 		c.login = true
+		c.username, c.password = o.Username, o.Password
+		if err := c.refresh(ctx, ""); err != nil {
+			c.Close()
+			return nil, err
+		}
 	}
 	return c, nil
+}
+
+// SetToken rotates a service key for subsequent requests without replaying
+// in-flight writes. Use the same identity and scope. Password clients renew
+// their own sessions and cannot switch authentication modes.
+func (c *Client) SetToken(token string) error {
+	if c.login || token == "" || strings.ContainsAny(token, " \r\n\t") {
+		return ErrInvalid
+	}
+	c.auth.Lock()
+	defer c.auth.Unlock()
+	if c.root.Err() != nil {
+		return ErrClosed
+	}
+	c.token = token
+	return nil
 }
 
 // Close cancels active operations. Close writers first to drain accepted data.
 func (c *Client) Close() {
 	c.once.Do(func() {
 		c.cancel()
-		if c.login {
+		c.auth.Lock()
+		token := c.token
+		c.password = ""
+		c.auth.Unlock()
+		if c.login && token != "" {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 			req, e := http.NewRequestWithContext(ctx, "POST", c.url+"logout", nil)
 			if e == nil {
-				req.Header.Set("Authorization", "Bearer "+c.token)
+				req.Header.Set("Authorization", "Bearer "+token)
 				if r, e := c.http.Do(req); e == nil {
 					r.Body.Close()
 				}
@@ -159,6 +172,80 @@ func decode(r *http.Response, dst any) error {
 }
 
 func (c *Client) post(ctx context.Context, path, media string, b []byte, read func(*http.Response) error) error {
+	c.auth.RLock()
+	token := c.token
+	c.auth.RUnlock()
+	started := false
+	err := c.request(ctx, path, media, b, token, func(r *http.Response) error { started = true; return read(r) })
+	// Only a validated pre-admission rejection can trigger a replay.
+	var remote *Error
+	if !started && c.login && errors.As(err, &remote) && remote.Status == 401 && remote.Code == "UNAUTHORIZED" && remote.rejected && !errors.Is(err, ErrUnknown) {
+		if e := c.refresh(ctx, token); e != nil {
+			return e
+		}
+		c.auth.RLock()
+		token = c.token
+		c.auth.RUnlock()
+		return c.request(ctx, path, media, b, token, read)
+	}
+	return err
+}
+
+// Only one refresh performs a password login; waiters may cancel independently.
+func (c *Client) refresh(ctx context.Context, old string) error {
+	for {
+		c.auth.Lock()
+		if c.root.Err() != nil {
+			c.auth.Unlock()
+			return ErrClosed
+		}
+		if old != c.token {
+			c.auth.Unlock()
+			return nil
+		}
+		if ch := c.refreshing; ch != nil {
+			c.auth.Unlock()
+			select {
+			case <-ch:
+				continue
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-c.root.Done():
+				return ErrClosed
+			}
+		}
+		if time.Now().Before(c.retryAt) {
+			err := c.lastAuthErr
+			c.auth.Unlock()
+			return err
+		}
+		c.refreshing = make(chan struct{})
+		raw, _ := json.Marshal(map[string]string{"username": c.username, "password": c.password})
+		c.auth.Unlock()
+		var result struct {
+			Token string `json:"access_token"`
+		}
+		err := c.request(ctx, "login", "application/json", raw, "", func(r *http.Response) error { return decode(r, &result) })
+		if err == nil && result.Token == "" {
+			err = ErrIncomplete
+		}
+		c.auth.Lock()
+		if c.root.Err() != nil {
+			err = ErrClosed
+		}
+		if err == nil {
+			c.token = result.Token
+		} else if ctx.Err() == nil {
+			c.retryAt = time.Now().Add(time.Second)
+			c.lastAuthErr = err
+		}
+		close(c.refreshing)
+		c.refreshing = nil
+		c.auth.Unlock()
+		return err
+	}
+}
+func (c *Client) request(ctx context.Context, path, media string, b []byte, token string, read func(*http.Response) error) error {
 	if c.root.Err() != nil {
 		return ErrClosed
 	}
@@ -175,8 +262,8 @@ func (c *Client) post(ctx context.Context, path, media string, b []byte, read fu
 	}
 	req.GetBody = nil
 	req.Header.Set("Content-Type", media)
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	r, e := c.http.Do(req)
 	if e == nil {
@@ -193,7 +280,7 @@ func (c *Client) post(ctx context.Context, path, media string, b []byte, read fu
 				if p.Code == "" || p.ID == "" || p.ID != r.Header.Get("X-Request-ID") {
 					e = ErrIncomplete
 				} else {
-					e = &Error{r.StatusCode, p.Code, p.ID}
+					e = &Error{r.StatusCode, p.Code, p.ID, p.Outcome == "rejected"}
 					if p.Outcome == "rejected" && r.StatusCode >= 400 {
 						return e
 					}

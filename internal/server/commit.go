@@ -32,6 +32,7 @@ func (t tableSync) Sync() error {
 type syncGroup struct {
 	mu                                   sync.Mutex
 	active                               map[syncSource]*syncRound
+	failures                             atomic.Uint64
 	rounds, requests                     atomic.Uint64
 	roundNS, waitNS, appendNS, publishNS atomic.Uint64
 }
@@ -78,6 +79,9 @@ func (g *syncGroup) drain(source syncSource, r *syncRound) {
 		g.rounds.Add(1)
 		start := time.Now()
 		r.err = source.Sync()
+		if r.err != nil {
+			g.failures.Add(1)
+		}
 		g.roundNS.Add(uint64(time.Since(start)))
 		g.mu.Lock()
 		next := r.next

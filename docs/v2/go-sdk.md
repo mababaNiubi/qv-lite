@@ -1,6 +1,6 @@
 # Go SDK 和批量传输
 
-应用直接操作自己的数据目录时用 `tsdb`。目录已交给 qv-server 时用 `github.com/mababaNiubi/qv-lite/client`。SDK 只依赖 Go 标准库和仓库内的协议、证书配置包。当前运行在本机，复用数据端 8443 的 TLS 1.3 和 HTTP/2，不需要额外启动 RPC 服务。
+应用直接操作自己的数据目录时用 `tsdb`。目录已交给 qv-server 时用 `github.com/mababaNiubi/qv-lite/client`。SDK 只依赖 Go 标准库和仓库内的协议、证书配置包。SDK 从 client.json 读取本机数据端口和证书，通过 TLS 1.3 和 HTTP/2 复用连接。默认端口为 8443。
 
 ## 跑通一次采集
 
@@ -16,7 +16,7 @@ $env:QV_KEY_FILE = Join-Path $dir "sdk.key"
 go run ./docs/v2/sdk-example
 ```
 
-[完整示例](sdk-example/main.go)可以重复运行，开户和签发密钥只做一次。把 client.json 和密钥分别交付，禁止向应用分发 server.key。个人登录也可用 `client.Open(ctx, client.Options{Profile: path, Username: name, Password: password})`。会话绝对期限 15 分钟，空闲期限 10 分钟，服务重启后失效。Close 会尝试注销 SDK 自行登录的会话。Token 模式在实际请求时鉴权。SDK 不保存口令、不自动续签。
+[完整示例](sdk-example/main.go)可以重复运行，开户和签发密钥只做一次。把 client.json 和密钥分别交付，禁止向应用分发 server-*.key。个人登录也可用 `client.Open(ctx, client.Options{Profile: path, Username: name, Password: password})`。会话绝对期限 15 分钟，空闲期限 10 分钟，服务重启后失效。Close 会尝试注销 SDK 自行登录的会话。Token 模式在实际请求时鉴权。密码模式在 Client 生命周期内保留内存中的用户名和口令，不写入磁盘。收到请求 ID 匹配、明确未接收的 401 UNAUTHORIZED 后，共享同一次重新登录并最多再提交一次。登录失败短暂退避，禁用、撤权或未知结果不会触发写入重放。会话变化后旧游标须重新查询。使用服务密钥时可以先签发同权限新密钥，调用 Client.SetToken 更新后续请求，等旧请求完成再撤销旧密钥。更换证书后重新分发 client.json 并重建 Client。
 
 ## 选择写入方式
 
@@ -30,7 +30,7 @@ err := c.Write(ctx, table, []client.Point{
 - 已有批次用 Write。每次一个库表，1 到 4096 点，编码后最多 1 MiB。返回 nil 表示整批拿到了持久化回执。时间为非负 Unix 纳秒。同测线同时间后写覆盖。表配置的精度仍然生效。
 - 连续采集用 NewWriter。Append 复制输入，成功只代表进入内存队列。一次可交 1 到 4096 点，按每行 22 字节加 tag 和文本长度保守计费，合计不超过 1 MiB。队列有 4 个等待位置，满后等待或返回调用上下文错误。默认满 4096 行、达到字节预算或首点等待 10 毫秒后发送。计时不包含等待前批回执的时间。一个 Writer 同时只提交一批。
 - Flush 等待此前接收的数据确认。退出时先 Close(ctx) 每个 Writer，再关闭 Client。Flush 或 Close 等待超时不会撤回已入队数据，可用新上下文再次等待。Client.Close 直接取消进行中的请求。进程崩溃会丢失仍在客户端内存的队列，采集源只应按确认进度提交自己的检查点。
-- Confirmed 是按入队顺序已确认的点数。首次发送失败即停止该 Writer，错误会传递给后续操作。单次 Append 可能拆到不同批次，没有跨批事务。用 `errors.Is(err, client.ErrUnknown)` 判断回执丢失、同步失败等不确定结果，先核对存储，避免覆盖其他写入。用 `errors.As` 提取 `*client.Error` 的 HTTP 状态、Code、RequestID。429 rejected 表示该请求未进入引擎。SDK 不自动重放写入。普通和二进制批写合计最多在途 16 笔，其中最多 8 笔同时处理请求体并送入引擎。等待持久化只占在途名额。处理前最多排队 8 笔，排队上限 250 毫秒。遇到持续过载请降低并发或增加单批点数，不要紧密循环重试。
+- Confirmed 是按入队顺序已确认的点数。首次发送失败即停止该 Writer，错误会传递给后续操作。单次 Append 可能拆到不同批次，没有跨批事务。用 `errors.Is(err, client.ErrUnknown)` 判断回执丢失、同步失败等不确定结果，先核对存储，避免覆盖其他写入。用 `errors.As` 提取 `*client.Error` 的 HTTP 状态、Code、RequestID。429 rejected 表示写入未获准。507 LOW_DISK 和 503 RECOVERY_REQUIRED 表示该笔写入被提前拒绝。后者需要由管理员恢复对应库，不能按 HTTP 状态码把此前的 503 WRITE_UNKNOWN 也当成拒绝。除上文明确未接收的认证错误外，SDK 不自动重放写入。普通和二进制批写合计最多在途 16 笔，其中最多 8 笔同时处理请求体并送入引擎。等待持久化只占在途名额。处理前最多排队 8 笔，排队上限 250 毫秒。遇到持续过载请降低并发或增加单批点数，不要紧密循环重试。
 - 同一个 Client 可并发使用。需要保持覆盖顺序的点交给同一个 Writer。无顺序依赖的测线可以分给少量 Writer，共享连接。服务端每次请求独立检查凭据和库表权限。同一库表的等待请求合为一轮，一次取得已发布前缀的 WAL 序号。开始取目标后到达的请求进入下一轮。不同表可独立等待发布，共享 WAL 会复用已同步的水位。不同库独立。状态命令的 sync_requests 和 sync_rounds 统计服务进程内的确认请求和表级确认轮数，不能直接当作硬盘刷写次数。
 
 |表类型|构造函数|Scan 取值|

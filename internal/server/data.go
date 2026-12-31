@@ -37,7 +37,11 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 	if write {
 		need = insertRows
 	}
-	h, scope, status := s.resolve(who, q.db, q.table, need)
+	h, scope, status := s.resolve(o.trace, who, q.db, q.table, need)
+	if status == 429 {
+		o.fail(429, "QUOTA")
+		return
+	}
 	if status != 0 {
 		fail(status, "ACCESS_DENIED")
 		return
@@ -82,10 +86,18 @@ func (s *Server) data(o reply, r *http.Request, hash string, data []byte, write 
 		return
 	}
 	if write {
+		if s.rejectFailedDatabase(o, q.db) {
+			return
+		}
+		if s.storageBlocked.Load() {
+			fail(507, "LOW_DISK")
+			return
+		}
 		if err = s.write(permit, h, len(q.points), func(i int) wire.Row {
 			p := q.points[i]
 			return wire.Row{Tag: p.tag, Time: p.timestamp, Bits: p.bits, Text: p.str}
 		}); err != nil {
+			s.recordWriteError(q.db, err)
 			fail(503, "WRITE_UNKNOWN")
 			return
 		}
@@ -161,7 +173,16 @@ func (s *Server) write(permit *requestPermit, h target, n int, at func(int) wire
 	}
 	s.commits.appendNS.Add(uint64(time.Since(start)))
 	permit.release()
-	return s.commits.confirm(h.db, h.table)
+	s.obs.waiting.Add(1)
+	s.obs.waitingRows.Add(int64(n))
+	err := s.commits.confirm(h.db, h.table)
+	s.obs.waiting.Add(-1)
+	s.obs.waitingRows.Add(-int64(n))
+	if err == nil {
+		s.obs.confirmed.Add(uint64(n))
+		s.obs.batches.Add(1)
+	}
+	return err
 }
 
 func (h *target) latest(tag string) (response, error) {
@@ -208,7 +229,7 @@ func (h *target) latest(tag string) (response, error) {
 	return item, nil
 }
 
-func (s *Server) resolve(who principal, name, table string, need uint8) (target, grant, int) {
+func (s *Server) resolve(trace *requestTrace, who principal, name, table string, need uint8) (target, grant, int) {
 	if !who.visible(name, table) {
 		return target{}, grant{}, 403
 	}
@@ -221,6 +242,9 @@ func (s *Server) resolve(who principal, name, table string, need uint8) (target,
 	}
 	if e != nil || who.allowed(name, table, scope)&need == 0 {
 		return target{}, grant{}, 403
+	}
+	if !trace.database(name, table) {
+		return target{}, grant{}, 429
 	}
 	db, e := s.store.Database(name)
 	if e != nil {

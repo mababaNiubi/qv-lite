@@ -10,7 +10,9 @@ import (
 // each have a listener, so a saturated data listener cannot block recovery.
 type boundedListener struct {
 	net.Listener
-	slots chan struct{}
+	slots   chan struct{}
+	change  func(int64)
+	refused func()
 }
 
 func (l *boundedListener) Accept() (net.Conn, error) {
@@ -21,8 +23,14 @@ func (l *boundedListener) Accept() (net.Conn, error) {
 		}
 		select {
 		case l.slots <- struct{}{}:
-			return &countedConn{Conn: c, slots: l.slots}, nil
+			if l.change != nil {
+				l.change(1)
+			}
+			return &countedConn{Conn: c, slots: l.slots, change: l.change}, nil
 		default:
+			if l.refused != nil {
+				l.refused()
+			}
 			_ = c.Close()
 		}
 	}
@@ -30,12 +38,18 @@ func (l *boundedListener) Accept() (net.Conn, error) {
 
 type countedConn struct {
 	net.Conn
-	once  sync.Once
-	slots chan struct{}
+	once   sync.Once
+	change func(int64)
+	slots  chan struct{}
 }
 
 func (c *countedConn) Close() error {
 	err := c.Conn.Close()
-	c.once.Do(func() { <-c.slots })
+	c.once.Do(func() {
+		<-c.slots
+		if c.change != nil {
+			c.change(-1)
+		}
+	})
 	return err
 }

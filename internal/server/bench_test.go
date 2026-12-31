@@ -33,8 +33,8 @@ func BenchmarkLocalBatch(b *testing.B) {
 					b.Fatal(e)
 				}
 				defer store.Close()
-				p := localapi.Profile{DB: "d", Table: "t", Kind: "float", Token: "bench"}
-				h, e := testHandler(store, b.TempDir(), p, true)
+				p := localapi.Profile{DB: "d", Table: "t", Kind: "float"}
+				h, e := testHandler(store, b.TempDir(), p, "bench", true)
 				if e != nil {
 					b.Fatal(e)
 				}
@@ -83,7 +83,7 @@ func BenchmarkLocalBatch(b *testing.B) {
 					if e != nil {
 						b.Fatal(e)
 					}
-					r.Header.Set("Authorization", "Bearer "+p.Token)
+					r.Header.Set("Authorization", "Bearer bench")
 					r.Header.Set("Content-Type", media)
 					resp, e := srv.Client().Do(r)
 					if e != nil {

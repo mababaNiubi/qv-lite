@@ -33,6 +33,7 @@ type policy struct {
 	Users    map[string]*account
 	Keys     map[string]*machineKey
 	Audit    []event
+	Pending  *ddlIntent `json:",omitempty"`
 }
 type account struct {
 	ID, Kind       string
@@ -83,10 +84,13 @@ const (
 )
 
 type Server struct {
+	gov                                                       governor
+	obs                                                       observation
+	access                                                    accessHistory
 	commits                                                   syncGroup
 	writeInFlight                                             chan struct{}
 	writeQueue                                                chan struct{}
-	scans                                                     chan struct{}
+	scans, shortScans                                         chan struct{}
 	ready                                                     chan struct{}
 	store                                                     *tsdb.Store
 	dir                                                       string
@@ -99,6 +103,12 @@ type Server struct {
 	attempts                                                  map[string]limit
 	hashSlots, dataSlots, latestSlots, querySlots, adminSlots chan struct{}
 	failed                                                    atomic.Bool
+	storageBlocked                                            atomic.Bool
+	recovery                                                  atomic.Pointer[[]string]
+	freeBytes                                                 atomic.Uint64
+	expires                                                   atomic.Int64
+	draining                                                  atomic.Bool
+	serving                                                   atomic.Bool
 }
 type limit struct {
 	start int64
@@ -212,6 +222,7 @@ func Open(store *tsdb.Store, dir, anchor string, initialize bool) (*Server, erro
 		return nil, errors.New("missing or invalid security.key")
 	}
 	s := &Server{
+		obs:   observation{started: time.Now(), disk: make(chan struct{}, 1)},
 		ready: make(chan struct{}), store: store, dir: dir, anchor: ids[anchor], signing: key,
 		sessions: map[string]session{}, attempts: map[string]limit{},
 		hashSlots: make(chan struct{}, 2), adminSlots: make(chan struct{}, 8),
@@ -219,7 +230,7 @@ func Open(store *tsdb.Store, dir, anchor string, initialize bool) (*Server, erro
 		writeQueue:    make(chan struct{}, queuedWrites),
 		writeInFlight: make(chan struct{}, writeProcessors+queuedWrites),
 		latestSlots:   make(chan struct{}, 4),
-		querySlots:    make(chan struct{}, 4), scans: make(chan struct{}, 2),
+		querySlots:    make(chan struct{}, 4), scans: make(chan struct{}, 2), shortScans: make(chan struct{}, 2),
 	}
 	if initialize {
 		code := rand.Text()
@@ -241,6 +252,11 @@ func Open(store *tsdb.Store, dir, anchor string, initialize bool) (*Server, erro
 		return nil, errors.New("invalid security state or store identity")
 	}
 	s.current.Store(&p)
+	if p.Pending != nil {
+		if err := s.reconcileDDL(); err != nil {
+			return nil, err
+		}
+	}
 	if p.Setup == "" {
 		close(s.ready)
 	}
@@ -378,5 +394,29 @@ func (s *Server) OfflineRecovery(name, file string) error {
 	if e := disk.SyncDir(filepath.Dir(file)); e != nil {
 		return e
 	}
+	return s.publish(n)
+}
+
+// ResetRestoredCredentials runs before publishing a restored instance.
+// A backup cannot prove which credentials were revoked after it was taken.
+func (s *Server) ResetRestoredCredentials() error {
+	n := s.clone()
+	clear(n.Keys)
+	for _, a := range n.Users {
+		a.Generation++
+		a.Enabled = a.Enabled && a.Kind == "admin"
+		a.Verifier = nil
+		a.Salt = nil
+		a.Activation = ""
+		a.Deadline = 0
+	}
+	if n.Setup != "" {
+		n.Setup = digest(rand.Text())
+		n.Deadline = 0
+	}
+	if e := os.Remove(filepath.Join(s.dir, "setup.code")); e != nil && !os.IsNotExist(e) {
+		return e
+	}
+	n.record("local", "restore-reset", "all")
 	return s.publish(n)
 }

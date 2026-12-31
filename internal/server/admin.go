@@ -39,6 +39,7 @@ func (s *Server) control(o reply, admin bool, op, hash string, b []byte) {
 	case "GET status":
 		o.send(200, response{
 			"revision": p.Revision, "resources": s.store.Resources(),
+			"free_bytes": s.freeBytes.Load(), "writes_blocked": s.storageBlocked.Load(), "recovery_required": s.unhealthyDatabases(), "certificate_expires": s.expires.Load(), "draining": s.draining.Load(),
 			"sync_requests": s.commits.requests.Load(), "sync_rounds": s.commits.rounds.Load(),
 			"sync_round_ns": s.commits.roundNS.Load(), "sync_wait_ns": s.commits.waitNS.Load(),
 			"sync_publish_ns": s.commits.publishNS.Load(),
@@ -46,7 +47,7 @@ func (s *Server) control(o reply, admin bool, op, hash string, b []byte) {
 			"accounts":        len(p.Users), "keys": len(p.Keys),
 		})
 	case "GET audit":
-		o.send(200, response{"events": p.Audit, "revision": p.Revision})
+		o.send(200, response{"events": p.Audit, "recent_access": s.access.snapshot(), "revision": p.Revision})
 	case "GET users":
 		users := []response{}
 		for name, a := range p.Users {
@@ -90,6 +91,10 @@ func (s *Server) control(o reply, admin bool, op, hash string, b []byte) {
 		}
 		switch op {
 		case "POST databases", "POST tables", "POST fields":
+			if s.storageBlocked.Load() {
+				o.fail(507, "LOW_DISK")
+				return
+			}
 			s.ddl(o, who.name, op, b)
 		default:
 			s.mutate(o, who.name, op, b)
@@ -290,6 +295,8 @@ func activate(a *account, r response) {
 
 func catalogError(o reply, err error) {
 	switch {
+	case errors.Is(err, errRetiring):
+		o.fail(429, "DATABASE_CLOSING")
 	case errors.Is(err, tsdb.ErrCatalogNotFound):
 		o.fail(404, "NOT_FOUND")
 	case errors.Is(err, tsdb.ErrCatalogExists):

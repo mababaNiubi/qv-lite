@@ -92,6 +92,10 @@ func (s *Server) credentials(o reply, admin bool, op, hash string, b []byte) {
 		valid = subtle.ConstantTimeCompare(hashPassword(password, salt), expected) == 1 && valid
 	}
 	if !valid {
+		if op == "POST login" {
+			s.obs.loginsFailed.Add(1)
+		}
+		s.access.add(o.id, name, op, 401)
 		o.fail(401, "UNAUTHORIZED")
 		return
 	}
@@ -105,6 +109,7 @@ func (s *Server) credentials(o reply, admin bool, op, hash string, b []byte) {
 			o.fail(429, "SESSION_LIMIT")
 			return
 		}
+		s.access.add(o.id, name, op, 200)
 		o.send(200, response{"token_type": "Bearer", "access_token": token, "expires_in": 900})
 		return
 	}

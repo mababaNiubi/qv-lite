@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -80,13 +81,13 @@ func sdkOptions(t *testing.T, h http.Handler) client.Options {
 	srv.EnableHTTP2 = true
 	srv.StartTLS()
 	t.Cleanup(srv.Close)
-	p := localapi.Profile{DB: "main", Table: "a", Kind: "float", Certificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))}
+	p := localapi.Profile{DB: "main", Table: "a", Kind: "float", Port: uint16(srv.Listener.Addr().(*net.TCPAddr).Port), AdminPort: 1, KeyID: localapi.NewKeyID(), Certificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))}
 	raw, _ := json.Marshal(p)
 	path := filepath.Join(t.TempDir(), "client.json")
 	if e := os.WriteFile(path, raw, 0600); e != nil {
 		t.Fatal(e)
 	}
-	return client.Options{Profile: path, Address: srv.Listener.Addr().String(), Token: "token"}
+	return client.Options{Profile: path, Token: "token"}
 }
 func TestSDKTransport(t *testing.T) {
 	f := fixtureFor(t)
@@ -262,12 +263,55 @@ func TestStreamRevocationAndStall(t *testing.T) {
 		}
 	}
 	scan := []byte(`{"db":"main","table":"a","tag":"x","start":"0","end":"12288"}`)
+	t.Run("short query while both streams are busy", func(t *testing.T) {
+		for range cap(f.s.scans) {
+			f.s.scans <- struct{}{}
+			defer func() { <-f.s.scans }()
+		}
+		short := []byte(strings.Replace(string(scan), "12288", "2048", 1))
+		check := func(body []byte, status int) {
+			t.Helper()
+			w := httptest.NewRecorder()
+			request("scan", "application/json", body, w)
+			if w.Code != status {
+				t.Fatalf("got %d want %d", w.Code, status)
+			}
+			data := w.Body.Bytes()
+			if status == 200 {
+				if len(data) < 24 || len(data) != 24+int(binary.LittleEndian.Uint32(data)) || binary.LittleEndian.Uint32(data[len(data)-12:]) != 0 || binary.LittleEndian.Uint64(data[len(data)-8:]) != 2048 {
+					t.Fatal("missing block or terminal record")
+				}
+			} else if !json.Valid(data) {
+				t.Fatal("partial response")
+			}
+		}
+		check(short, 200)
+		check([]byte(strings.Replace(string(scan), "12288", "2049", 1)), 429)
+		check(scan, 429)
+		if len(f.s.querySlots) != 0 {
+			t.Fatal("leaked query permit")
+		}
+		for range cap(f.s.querySlots) {
+			f.s.querySlots <- struct{}{}
+			defer func() { <-f.s.querySlots }()
+		}
+		check(short, 429)
+	})
 	for _, revoke := range []bool{false, true} {
 		w := &hookedRecorder{httptest.NewRecorder(), func() {
 			if revoke {
 				f.manage("DELETE grants", g, 200)
 			} else {
-				time.Sleep(2300 * time.Millisecond)
+				// The producer starts its timeout only once the next block
+				// is encoded and the queue is full. Wait for that timeout,
+				// independent of scheduling and race instrumentation.
+				deadline := time.Now().Add(10 * time.Second)
+				for f.s.obs.stalls.Load() == 0 {
+					if time.Now().After(deadline) {
+						t.Fatal("blocked scan did not time out")
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
 			}
 		}}
 		request("scan", "application/json", scan, w)
@@ -279,7 +323,7 @@ func TestStreamRevocationAndStall(t *testing.T) {
 		for len(data) > 0 {
 			size := int(binary.LittleEndian.Uint32(data))
 			if size == 0 {
-				t.Fatal("unexpected complete stream")
+				t.Fatalf("unexpected complete stream (revoke=%t, blocks=%d)", revoke, n)
 			}
 			data = data[12+size:]
 			n++
@@ -409,7 +453,7 @@ func TestSDKRecovery(t *testing.T) {
 			}
 		})
 	}
-	h, e := testHandler(store, home, localapi.Profile{DB: "d", Table: "t", Kind: "float", Token: "token"}, child)
+	h, e := testHandler(store, home, localapi.Profile{DB: "d", Table: "t", Kind: "float"}, "token", child)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -581,10 +625,18 @@ func TestSyncGroupTableIsolation(t *testing.T) {
 }
 
 func TestWriteAdmissionDuringSync(t *testing.T) {
+	for _, ioFailure := range []bool{false, true} {
+		t.Run(strconv.FormatBool(ioFailure), func(t *testing.T) { testReceiptFailure(t, ioFailure) })
+	}
+}
+func testReceiptFailure(t *testing.T, ioFailure bool) {
 	f := fixtureFor(t)
 	token := f.person("pipeline")
 	f.manage("POST grants", response{"username": "pipeline", "db": "main", "table": "a", "action": "both"}, 200)
 	s := f.s
+	if err := s.Configure(Limits{IdleSeconds: 1}); err != nil {
+		t.Fatal(err)
+	}
 	db, err := s.store.Database("main")
 	if err != nil {
 		t.Fatal(err)
@@ -626,10 +678,20 @@ func TestWriteAdmissionDuringSync(t *testing.T) {
 		t.Fatal("slot accounting")
 	}
 	f.req(false, token, "POST write", response{}, 429)
+	if err := s.ReapIdle(time.Now().Add(time.Hour)); err != nil || s.store.Resources().OpenDatabases != 1 {
+		t.Fatal("reaped outstanding WAL wait", err)
+	}
+	m := f.req(true, f.admin, "GET metrics", nil, 200)
+	if m["sync_pending_points"] != float64(2) || m["sync_pending"] != float64(2) {
+		t.Fatal(m)
+	}
 	g.mu.Lock()
 	next := head.next
 	delete(g.active, key)
 	next.err = errors.New("failed receipt")
+	if ioFailure {
+		next.err = &os.PathError{Op: "write", Path: "WAL", Err: next.err}
+	}
 	close(next.done)
 	g.mu.Unlock()
 	for range 2 {
@@ -639,6 +701,34 @@ func TestWriteAdmissionDuringSync(t *testing.T) {
 	}
 	if len(s.dataSlots)+len(s.writeInFlight)+len(s.writeQueue) != 0 {
 		t.Fatal("leaked permit")
+	}
+	if s.obs.waitingRows.Load() != 0 || s.obs.unknown.Load() != 2 {
+		t.Fatal("leaked or missing confirmation accounting")
+	}
+	s.Serving(time.Now().Add(time.Hour))
+	s.SetStorage(1<<30, false)
+	if ioFailure {
+		w := httptest.NewRecorder()
+		s.Handler(true).ServeHTTP(w, httptest.NewRequest("GET", "/readyz", nil))
+		if w.Code != 503 {
+			t.Fatalf("unhealthy WAL reported ready: %d", w.Code)
+		}
+		m := f.req(true, f.admin, "GET metrics", nil, 200)
+		dbs := m["recovery_required"].([]any)
+		if len(dbs) != 1 || dbs[0] != "main" {
+			t.Fatal(dbs)
+		}
+		f.req(false, token, "POST sql", response{"db": "main", "mode": "write", "sql": "INSERT INTO a(tag,time,value) VALUES ('x','2',1)"}, 503)
+		f.req(true, f.admin, "POST tables", response{"db": "main", "table": "unavailable", "kind": "float"}, 503)
+		send()
+		if code := <-result; code != 503 || g.requests.Load() != 2 {
+			t.Fatal(code, g.requests.Load())
+		}
+		f.req(true, f.admin, "POST databases", response{"db": "healthy"}, 200)
+		f.req(true, f.admin, "POST tables", response{"db": "healthy", "table": "a", "kind": "float"}, 200)
+		f.manage("POST grants", response{"username": "pipeline", "db": "healthy", "table": "a", "action": "both"}, 200)
+		f.req(false, token, "POST write", response{"db": "healthy", "table": "a", "points": []any{response{"tag": "x", "time": "1", "value": 1}}}, 200)
+		return
 	}
 	send()
 	if code := <-result; code != 200 {

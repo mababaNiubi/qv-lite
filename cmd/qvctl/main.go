@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
-
 	"fmt"
 	"io"
 	"net/http"
@@ -17,6 +16,11 @@ import (
 	"github.com/mababaNiubi/qv-lite/internal/localapi"
 )
 
+type connection struct {
+	localapi.Profile
+	token string
+}
+
 func main() {
 	if err := execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -24,7 +28,7 @@ func main() {
 	}
 }
 
-func call(addr string, p localapi.Profile, args []string, in io.Reader, out io.Writer) error {
+func call(addr string, p connection, args []string, in io.Reader, out io.Writer) error {
 	action := args[0]
 	payload := map[string]any{"db": p.DB, "table": p.Table}
 	count := 0
@@ -83,7 +87,11 @@ func call(addr string, p localapi.Profile, args []string, in io.Reader, out io.W
 		return uncertain(count, errors.New("invalid response"))
 	}
 	if status != 200 {
-		return fmt.Errorf("HTTP %d: %s", status, b)
+		e := fmt.Errorf("HTTP %d: %s", status, b)
+		if receipt.Outcome != "rejected" || status < 400 {
+			return uncertain(count, e)
+		}
+		return e
 	}
 	if count > 0 && (receipt.Outcome != "durable" || receipt.Written != count) {
 		return uncertain(count, errors.New("invalid receipt"))
@@ -102,7 +110,7 @@ func uncertain(count int, err error) error {
 	return err
 }
 
-func exchange(addr string, p localapi.Profile, method, path string, body []byte) ([]byte, int, error) {
+func exchange(addr string, p connection, method, path string, body []byte) ([]byte, int, error) {
 	roots := x509.NewCertPool()
 	if !roots.AppendCertsFromPEM([]byte(p.Certificate)) {
 		return nil, 0, errors.New("invalid server certificate")
@@ -115,19 +123,22 @@ func exchange(addr string, p localapi.Profile, method, path string, body []byte)
 		return nil, 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if p.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+p.Token)
+	if p.token != "" {
+		req.Header.Set("Authorization", "Bearer "+p.token)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer resp.Body.Close()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, (8<<20)+1))
 	if err != nil {
 		return nil, 0, err
 	}
 
+	if len(b) > 8<<20 {
+		return nil, 0, errors.New("response too large")
+	}
 	if resp.StatusCode != 204 {
 		var id struct {
 			ID string `json:"request_id"`

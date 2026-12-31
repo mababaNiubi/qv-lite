@@ -74,6 +74,9 @@ func busy(e error) bool {
 	return errors.As(e, &p) && p.Status == 429 && !errors.Is(e, client.ErrUnknown)
 }
 func main() {
+	if db := os.Getenv("QV_SOAK_DB"); db != "" {
+		table.DB = db
+	}
 	b, e := os.ReadFile(os.Args[1])
 	must(e)
 	opt.Token = strings.TrimSpace(string(b))
@@ -90,6 +93,7 @@ func main() {
 	offsets := make([]atomic.Int64, n)
 	var wg sync.WaitGroup
 	var write, read, allWrite, logicalWrite, latest, windows hist
+	var lateness, latestRPC, windowRPC, tailLate, tailRPC hist
 	var writeNS, busyLatest atomic.Int64
 	var busyW, busyR, miss, unknown, disconnect, scheduled atomic.Int64
 	var stopped atomic.Bool
@@ -177,6 +181,7 @@ func main() {
 						miss.Add(1)
 						return
 					}
+					sent := time.Now()
 					var err error
 					if (i/n)%2 == 0 {
 						var items []client.LatestItem
@@ -213,7 +218,19 @@ func main() {
 						fail(err)
 						return
 					}
-					d := time.Since(due)
+					done := time.Now()
+					d := done.Sub(due)
+					rpc := done.Sub(sent)
+					lateness.add(sent.Sub(due))
+					if d >= 10*time.Millisecond {
+						tailLate.add(sent.Sub(due))
+						tailRPC.add(rpc)
+					}
+					if (i/n)%2 == 0 {
+						latestRPC.add(rpc)
+					} else {
+						windowRPC.add(rpc)
+					}
 					read.add(d)
 					if (i/n)%2 == 0 {
 						latest.add(d)
@@ -265,7 +282,7 @@ func main() {
 	}
 	wg.Wait()
 	snapshot(true)
-	emit(map[string]any{"writeAll": allWrite.report(), "includingRetries": logicalWrite.report(), "latest": latest.report(), "windows": windows.report(), "busyLatest": busyLatest.Load(), "writeNS": writeNS.Load()})
+	emit(map[string]any{"late": lateness.report(), "latestRPC": latestRPC.report(), "windowRPC": windowRPC.report(), "over10Late": tailLate.report(), "over10RPC": tailRPC.report(), "writeAll": allWrite.report(), "includingRetries": logicalWrite.report(), "latest": latest.report(), "windows": windows.report(), "busyLatest": busyLatest.Load(), "writeNS": writeNS.Load()})
 }
 func verify(path string) {
 	b, e := os.ReadFile(path)

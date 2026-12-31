@@ -1,5 +1,5 @@
 """Run a disposable qv-server, interrupt writes and verify the confirmed prefix."""
-import ctypes as ct
+from win_sample import sample
 import json
 import os
 import pathlib as pl
@@ -12,11 +12,16 @@ import time
 # Windows. Run from repo root with ports 8443 and 8444 free.
 writers, seconds, rate = map(int, sys.argv[1:4])
 assert 1 <= writers <= 32 and seconds >= 10 and rate >= 0
+if "--tail" in sys.argv[4:] and seconds >= 600:
+    raise ValueError("the tail probe requires a shorter run than idle eviction")
 base = pl.Path("_audit/soak").resolve()
 base.mkdir(parents=True, exist_ok=True)
 for exe, path in [("qvctl", "./cmd/qvctl"), ("qv-server", "./cmd/qv-server"), ("driver", "./internal/server/testdata/soak")]:
     build = ["go", "build", "-o", base/(exe+".exe")]
-    if exe == "qv-server" and "--profile" in sys.argv[4:]:
+    if exe in ("qv-server", "driver") and "--tail" in sys.argv[4:]:
+        from tail_probe import build_tail
+        build_tail(build, path)
+    elif exe == "qv-server" and "--profile" in sys.argv[4:]:
         from sync_probe import build_probe
         build_probe(build, path)
     elif exe == "qv-server" and "--immediate" in sys.argv[4:]:
@@ -33,24 +38,6 @@ for exe, path in [("qvctl", "./cmd/qvctl"), ("qv-server", "./cmd/qv-server"), ("
             sp.run(build + ["-overlay", overlay, path], check=True)
     else:
         sp.run(build + [path], check=True)
-
-
-def sample(p):
-    kernel = ct.windll.kernel32
-    h = ct.c_void_p(int(p._handle))
-    # PROCESS_MEMORY_COUNTERS_EX starts with two DWORDs followed by SIZE_T.
-    if ct.sizeof(ct.c_size_t)!=8:
-        raise RuntimeError("use 64-bit Python on Windows")
-    mem = (ct.c_size_t*11)()
-    mem[0]=ct.sizeof(mem)
-    assert ct.windll.psapi.GetProcessMemoryInfo(h, ct.byref(mem), ct.sizeof(mem))
-    ticks = [ct.c_ulonglong() for _ in range(4)]
-    assert kernel.GetProcessTimes(h, *[ct.byref(t) for t in ticks])
-    handles = ct.c_uint32()
-    assert kernel.GetProcessHandleCount(h, ct.byref(handles))
-    io = (ct.c_ulonglong*6)()
-    assert kernel.GetProcessIoCounters(h, ct.byref(io))
-    return dict(rss=mem[2], private=mem[9], handles=handles.value, cpu=(ticks[2].value+ticks[3].value)/1e7, written=io[4])
 
 
 if not __debug__:
@@ -105,6 +92,8 @@ with tempfile.TemporaryDirectory(dir="_audit") as td:
                         wait = stat["sync_wait_ns"], sync=stat["sync_round_ns"],
                         append = stat["write_append_ns"], publish = stat.get("sync_publish_ns",0),
                     )
+                    if "probe" in stat:
+                        row["probe"] = stat["probe"]
                     if "pair" in stat:
                         row["pair"] = stat["pair"]
                     if "stages" in stat:

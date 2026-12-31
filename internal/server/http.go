@@ -33,9 +33,12 @@ type pending struct {
 	data   response
 }
 type reply struct {
+	trace    *requestTrace
 	buffered *pending
 	w        http.ResponseWriter
 	id       string
+	audit    *accessHistory
+	actor    string
 }
 
 func (o reply) send(status int, data response) {
@@ -43,6 +46,29 @@ func (o reply) send(status int, data response) {
 		o.buffered.status = status
 		o.buffered.data = data
 		return
+	}
+	if o.trace != nil {
+		o.trace.status = status
+		m := &o.trace.s.obs
+		if status == 401 || status == 403 {
+			m.denied.Add(1)
+		}
+		if code, ok := data["code"].(string); ok {
+			switch code {
+			case "WRITE_UNKNOWN":
+				m.unknown.Add(1)
+			case "LOGIN_LIMIT":
+				m.throttled.Add(1)
+			case "QUERY_TIMEOUT":
+				m.queryTimeouts.Add(1)
+			case "QUOTA", "QUERY_LIMIT", "QUERY_SPAN":
+				m.limited.Add(1)
+			}
+		}
+	}
+	if o.audit != nil && (status == 403 || status == 401) {
+		code, _ := data["code"].(string)
+		o.audit.add(o.id, o.actor, code, status)
 	}
 	if status == 204 {
 		o.w.WriteHeader(status)
@@ -55,7 +81,9 @@ func (o reply) send(status int, data response) {
 	}
 	o.w.Header().Set("Content-Type", media)
 	o.w.WriteHeader(status)
-	_ = json.NewEncoder(o.w).Encode(data)
+	if err := json.NewEncoder(o.w).Encode(data); err != nil && o.trace != nil {
+		o.trace.status = 0
+	}
 }
 func (o reply) fail(status int, code string) {
 	outcome := "rejected"
@@ -74,10 +102,42 @@ func (s *Server) Handler(admin bool) http.Handler {
 		prefix = "/admin/v2/"
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		o := reply{w: w, id: rand.Text()}
+		trace := requestTrace{s: s, start: time.Now()}
+		if !admin {
+			switch r.URL.Path {
+			case "/api/v2/write", "/api/v2/batches":
+				trace.kind = classWrite
+			case "/api/v2/latest":
+				trace.kind = classLatest
+			case "/api/v2/query", "/api/v2/sql":
+				trace.kind = classQuery
+			case "/api/v2/scan":
+				trace.kind = classScan
+			}
+		}
+
+		s.obs.calls[trace.kind].active.Add(1)
+		defer trace.finish()
+		o := reply{w: w, id: rand.Text(), trace: &trace}
 		w.Header().Set("X-Request-ID", o.id)
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if admin && r.Method == "GET" && (r.URL.Path == "/livez" || r.URL.Path == "/readyz") {
+			if r.URL.Path == "/readyz" && (!s.serving.Load() || s.failed.Load() || s.draining.Load() || s.recovery.Load() != nil || s.storageBlocked.Load() || s.expires.Load() <= time.Now().Unix()) {
+				o.fail(503, "NOT_READY")
+				return
+			}
+			w.WriteHeader(204)
+			return
+		}
+		if exp := s.expires.Load(); exp != 0 && time.Now().Unix() >= exp {
+			o.fail(503, "CERTIFICATE_EXPIRED")
+			return
+		}
+		if s.draining.Load() {
+			o.fail(503, "DRAINING")
+			return
+		}
 		if s.failed.Load() {
 			o.fail(503, "SECURITY_UNAVAILABLE")
 			return
@@ -94,8 +154,16 @@ func (s *Server) Handler(admin bool) http.Handler {
 			hash = digest(v[0][7:])
 		}
 		if !pub {
-			if _, ok := s.identity(hash, admin); !ok {
+			o.audit = &s.access
+			who, ok := s.identity(hash, admin)
+			if !ok {
 				o.fail(401, "UNAUTHORIZED")
+				return
+			}
+			o.actor = who.name
+			trace.subject = who.account.ID
+			if !trace.user(trace.kind) {
+				o.fail(429, "QUOTA")
 				return
 			}
 		}
@@ -127,7 +195,18 @@ func (s *Server) Handler(admin bool) http.Handler {
 				return
 			}
 		}
-		if !s.admit(r.Context(), slots) {
+		// When both long streams are occupied, borrow at most half of the
+		// ordinary query permits. A borrowed permit can never stream a
+		// second block or hold an engine snapshot across a network write.
+		singleBlock := false
+		admitted := s.admit(r.Context(), slots)
+		if !admitted && stream && s.admit(r.Context(), s.shortScans) {
+			defer func() { <-s.shortScans }()
+			singleBlock = true
+			slots = s.querySlots
+			admitted = s.admit(r.Context(), slots)
+		}
+		if !admitted {
 			if r.Context().Err() == nil {
 				o.fail(429, "BUSY")
 			}
@@ -169,7 +248,7 @@ func (s *Server) Handler(admin bool) http.Handler {
 			return
 		}
 		if stream {
-			s.scan(o, r, hash, b)
+			s.scan(o, r, hash, b, singleBlock)
 			return
 		}
 		if op == "POST sql" {
@@ -221,6 +300,9 @@ func (s *Server) Handler(admin bool) http.Handler {
 		who, ok := s.identity(hash, admin)
 		if !ok {
 			o.fail(401, "UNAUTHORIZED")
+			return
+		}
+		if admin && s.monitorAction(o, r, op, hash, b) {
 			return
 		}
 		switch op {
@@ -333,3 +415,10 @@ func (s *Server) admit(ctx context.Context, slots chan struct{}) bool {
 		return false
 	}
 }
+
+func (s *Server) SetStorage(free uint64, blocked bool) {
+	s.freeBytes.Store(free)
+	s.storageBlocked.Store(blocked)
+}
+func (s *Server) Serving(expires time.Time) { s.expires.Store(expires.Unix()); s.serving.Store(true) }
+func (s *Server) Drain()                    { s.draining.Store(true) }

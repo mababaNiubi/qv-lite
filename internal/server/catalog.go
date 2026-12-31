@@ -1,8 +1,10 @@
 package server
 
 import (
+	"errors"
 	"github.com/mababaNiubi/qv-lite/tsdb"
 	"slices"
+	"time"
 )
 
 // An exact grant and a database grant are additive. A key can only narrow them.
@@ -42,10 +44,11 @@ func (s *Server) scope(db, table string) (grant, error) {
 	}
 	g := grant{Identity: id}
 	if table != "" {
-		d, e := s.store.Database(db)
+		d, e := s.metadataDB(db)
 		if e != nil {
 			return grant{}, e
 		}
+		defer s.gov.unpin(db)
 		g.TableID, err = d.TableID(table)
 	}
 	return g, err
@@ -99,11 +102,12 @@ func (s *Server) catalog(o reply, u principal, op string, b []byte) {
 		o.fail(403, "FORBIDDEN")
 		return
 	}
-	db, err := s.store.Database(q.DB)
+	db, err := s.metadataDB(q.DB)
 	if err != nil {
 		catalogError(o, err)
 		return
 	}
+	defer s.gov.unpin(q.DB)
 	tables := []response{}
 	names := []string{q.Table}
 	if q.Table == "" {
@@ -153,7 +157,20 @@ func (s *Server) ddl(o reply, actor, op string, b []byte) {
 		return
 	}
 	var err error
+	if s.rejectFailedDatabase(o, q.DB) {
+		return
+	}
 	var revision uint32
+	intent := ddlIntent{Actor: actor, Action: op, DB: q.DB, Table: q.Table, Before: q.Revision, Started: time.Now().Unix()}
+	begin := func() bool {
+		n := s.clone()
+		n.Pending = &intent
+		if err := s.publish(n); err != nil {
+			o.fail(503, "AUDIT_UNAVAILABLE")
+			return false
+		}
+		return true
+	}
 	switch op {
 	case "POST databases":
 		var only struct{ DB string }
@@ -161,17 +178,31 @@ func (s *Server) ddl(o reply, actor, op string, b []byte) {
 			o.fail(400, "INVALID_REQUEST")
 			return
 		}
+		if _, e := s.store.DatabaseIdentity(q.DB); !errors.Is(e, tsdb.ErrCatalogNotFound) {
+			if e == nil {
+				e = tsdb.ErrCatalogExists
+			}
+			catalogError(o, e)
+			return
+		}
+		if !begin() {
+			return
+		}
 		_, err = s.store.CreateDatabase(q.DB)
+		if err == nil && s.gov.pin(q.DB) {
+			defer s.gov.unpin(q.DB)
+		}
 	default:
 		if q.Table == "" {
 			o.fail(400, "INVALID_REQUEST")
 			return
 		}
-		db, e := s.store.Database(q.DB)
+		db, e := s.metadataDB(q.DB)
 		if e != nil {
 			catalogError(o, e)
 			return
 		}
+		defer s.gov.unpin(q.DB)
 		if op == "POST fields" {
 			if q.Kind != "" || len(q.Fields) == 0 || q.Precision != 0 {
 				o.fail(400, "INVALID_REQUEST")
@@ -186,11 +217,28 @@ func (s *Server) ddl(o reply, actor, op string, b []byte) {
 				o.fail(409, "CONFLICT")
 				return
 			}
+			if !begin() {
+				return
+			}
 			err = db.AddFields(q.Table, q.Fields)
 			revision = q.Revision + 1
 		} else {
 			if q.Revision != 0 || q.Precision < 0 || q.Precision > 19 || q.Kind != "float" && q.Precision != 0 || q.Kind != "structure" && q.Fields != nil {
 				o.fail(400, "INVALID_REQUEST")
+				return
+			}
+			if !slices.Contains([]string{"float", "int", "bool", "string", "unknown", "structure"}, q.Kind) {
+				o.fail(422, "INVALID_KIND")
+				return
+			}
+			if _, e := db.TableID(q.Table); !errors.Is(e, tsdb.ErrCatalogNotFound) {
+				if e == nil {
+					e = tsdb.ErrCatalogExists
+				}
+				catalogError(o, e)
+				return
+			}
+			if !begin() {
 				return
 			}
 			switch q.Kind {
@@ -200,23 +248,80 @@ func (s *Server) ddl(o reply, actor, op string, b []byte) {
 				err = db.CreateTable(q.Table, tsdb.TableKind(q.Kind))
 			case "structure":
 				err = db.CreateStructureTable(q.Table, q.Fields)
-			default:
-				o.fail(422, "INVALID_KIND")
-				return
 			}
 			revision = 1
 		}
 	}
 	if err != nil {
-		catalogError(o, err)
-		return
-	}
-	// Engine DDL commits first. A failed audit commit cannot roll it back.
-	n := s.clone()
-	n.record(actor, op, q.DB+"/"+q.Table)
-	if s.publish(n) != nil {
+		if errors.Is(err, tsdb.ErrFieldDefinition) || errors.Is(err, tsdb.ErrCatalogName) {
+			if s.finishDDL("rejected ") == nil {
+				catalogError(o, err)
+				return
+			}
+		}
+		// A storage error may have followed a successful catalog append.
+		// Leave the intent on disk and refuse new work until exclusive reopen.
+		s.failed.Store(true)
 		o.fail(503, "COMMIT_UNKNOWN")
 		return
 	}
-	o.send(200, response{"db": q.DB, "table": q.Table, "schema_revision": revision, "revision": n.Revision})
+	if s.finishDDL("") != nil {
+		s.failed.Store(true)
+		o.fail(503, "COMMIT_UNKNOWN")
+		return
+	}
+	o.send(200, response{"db": q.DB, "table": q.Table, "schema_revision": revision, "revision": s.current.Load().Revision})
+}
+
+type ddlIntent struct {
+	Actor, Action, DB, Table string
+	Before                   uint32
+	Started                  int64
+}
+
+func (s *Server) finishDDL(prefix string) error {
+	n := s.clone()
+	d := n.Pending
+	n.record(d.Actor, prefix+d.Action, d.DB+"/"+d.Table)
+	n.Pending = nil
+	return s.publish(n)
+}
+
+// Called only under exclusive store ownership, before either listener opens.
+// Creates were checked absent under edit; field additions advance one revision.
+func (s *Server) reconcileDDL() error {
+	d := s.current.Load().Pending
+	var err error
+	switch d.Action {
+	case "POST databases":
+		_, err = s.store.DatabaseIdentity(d.DB)
+	case "POST tables", "POST fields":
+		db, e := s.store.Database(d.DB)
+		if e != nil {
+			return e
+		}
+		if d.Action == "POST tables" {
+			_, err = db.TableID(d.Table)
+		} else {
+			def, e := db.DescribeTable(d.Table)
+			if e != nil {
+				return e
+			}
+			if def.Revision == d.Before {
+				return s.finishDDL("not applied ")
+			}
+			if def.Revision != d.Before+1 {
+				return errors.New("ambiguous schema revision")
+			}
+		}
+	default:
+		return errors.New("unknown pending catalog action")
+	}
+	if errors.Is(err, tsdb.ErrCatalogNotFound) {
+		return s.finishDDL("not applied ")
+	}
+	if err != nil {
+		return err
+	}
+	return s.finishDDL("recovered ")
 }

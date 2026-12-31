@@ -1,0 +1,95 @@
+=== RUN   TestReviewRevokeAtSlot
+    handoff_boundaries_test.go:53: err=<nil> present=true confirmed=1 dbErr=<nil> quotas=[]
+--- FAIL: TestReviewRevokeAtSlot (0.28s)
+=== RUN   TestReviewBadRejectionID
+    handoff_boundaries_test.go:76: mismatched error ID: frames=2 confirmed=1 err=<nil>
+--- FAIL: TestReviewBadRejectionID (0.04s)
+=== RUN   TestReviewPipelineControl
+--- PASS: TestReviewPipelineControl (0.03s)
+=== RUN   TestReviewEmptyWriters
+    handoff_boundaries_test.go:149: empty streams=16 held=16/16 real writer streams=1 fallback POSTs=1
+--- FAIL: TestReviewEmptyWriters (0.50s)
+=== RUN   TestReviewRevokeDuringQuota
+    handoff_review_test.go:60: close=<nil> confirmed=1 present=true dbErr=<nil>
+--- FAIL: TestReviewRevokeDuringQuota (0.28s)
+=== RUN   TestReviewImpossibleAck
+    handoff_review_test.go:111: sent 1 frame, ack=11; close=<nil> confirmed=1
+--- FAIL: TestReviewImpossibleAck (0.03s)
+=== RUN   TestReviewCrossTable
+    handoff_review_test.go:145: rejected only a; a=qv: HTTP 403 ACCESS_DENIED (req) b=qv: HTTP 403 ACCESS_DENIED (req) b.Confirmed=0
+--- FAIL: TestReviewCrossTable (0.03s)
+=== RUN   TestReviewLiveStreamExpiration
+    handoff_review_test.go:182: password session expired, writer close=qv: HTTP 401 UNAUTHORIZED (request-id) confirmed=1, same client synchronous Write=<nil>
+--- FAIL: TestReviewLiveStreamExpiration (0.53s)
+=== RUN   TestReviewProtocolSwitch
+    handoff_review_test.go:241: later write overtook=true; err=<nil> confirmed=2 latest=7 (want 9), dbErr=<nil>
+--- FAIL: TestReviewProtocolSwitch (1.43s)
+=== RUN   TestReviewCount
+=== RUN   TestReviewCount/bool
+    handoff_review_test.go:264: count=[] err=qv: incomplete or invalid stream
+=== RUN   TestReviewCount/string
+    handoff_review_test.go:264: count=[{Tag:x Found:true Points:[{Start:0 Count:2 Null:false Bits:0 Text:}]}] err=<nil>
+=== RUN   TestReviewCount/int
+    handoff_review_test.go:264: count=[{Tag:x Found:true Points:[{Start:0 Count:2 Null:false Bits:2 Text:}]}] err=<nil>
+--- FAIL: TestReviewCount (0.83s)
+    --- FAIL: TestReviewCount/bool (0.28s)
+    --- FAIL: TestReviewCount/string (0.29s)
+    --- PASS: TestReviewCount/int (0.27s)
+=== RUN   TestReviewSyncFault
+=== RUN   TestReviewSyncFault/post
+    handoff_review_test.go:332: err=qv: write outcome unknown: qv: HTTP 503 WRITE_UNKNOWN (request-id) unknown=true recoveryRequired=true
+=== RUN   TestReviewSyncFault/stream
+    handoff_review_test.go:332: err=qv: write outcome unknown unknown=true recoveryRequired=false
+--- FAIL: TestReviewSyncFault (0.50s)
+    --- PASS: TestReviewSyncFault/post (0.24s)
+    --- FAIL: TestReviewSyncFault/stream (0.26s)
+FAIL
+FAIL	github.com/mababaNiubi/qv-lite/internal/server	6.945s
+=== RUN   TestReviewSendLifetime
+==================
+WARNING: DATA RACE
+Write at 0x00c000126220 by goroutine 8:
+  github.com/mababaNiubi/qv-lite/client.(*tableLane).recycleBatch()
+      client/lane.go:347 +0x124
+  github.com/mababaNiubi/qv-lite/client.(*tableLane).retireIfDone()
+      client/lane.go:331 +0x8e
+  github.com/mababaNiubi/qv-lite/client.TestReviewSendLifetime()
+      client/handoff_lifetime_test.go:37 +0x9d6
+  testing.tRunner()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2036 +0x1ca
+  testing.(*T).Run.gowrap1()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2101 +0x38
+
+Previous read at 0x00c000126220 by goroutine 9:
+  github.com/mababaNiubi/qv-lite/client.(*writeStream).sendLoop()
+      client/stream.go:268 +0x905
+  github.com/mababaNiubi/qv-lite/client.TestReviewSendLifetime.func2()
+      client/handoff_lifetime_test.go:22 +0x7b
+
+Goroutine 8 (running) created at:
+  testing.(*T).Run()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2101 +0xb2a
+  testing.runTests.func1()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2585 +0x84
+  testing.tRunner()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2036 +0x1ca
+  testing.runTests()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2583 +0x9f7
+  testing.(*M).Run()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2443 +0xf4b
+  main.main()
+      _testmain.go:48 +0x164
+
+Goroutine 9 (finished) created at:
+  github.com/mababaNiubi/qv-lite/client.TestReviewSendLifetime()
+      client/handoff_lifetime_test.go:22 +0x6dc
+  testing.tRunner()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2036 +0x1ca
+  testing.(*T).Run.gowrap1()
+      C:/Program Files/golang/go1.26.5/src/testing/testing.go:2101 +0x38
+==================
+    testing.go:1712: race detected during execution of test
+--- FAIL: TestReviewSendLifetime (0.00s)
+FAIL
+FAIL	github.com/mababaNiubi/qv-lite/client	1.020s
+FAIL

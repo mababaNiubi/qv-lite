@@ -1,0 +1,102 @@
+--- a/client/lane.go
++++ b/client/lane.go
+@@ -349,0 +350,9 @@
++// Finish the current POST cohort before moving this table back to QVS1.
++// The normal HTTP 102 window still applies within the cohort.
++func (l *tableLane) transportStream() *writeStream {
++	if len(l.postIn) != 0 {
++		return nil
++	}
++	return l.c.getStream(l)
++}
++
+@@ -351 +360 @@
+-	st := l.c.getStream(l)
++	st := l.transportStream()
+@@ -454 +463 @@
+-	st := l.c.getStream(l)
++	st := l.transportStream()
+@@ -548,6 +556,0 @@
+-				// When transport is stalled and nothing is staged yet, leave
+-				// the job in w.jobs so the source's 4-job admission bound is
+-				// respected (matches serial POST behavior).
+-				if len(l.stageRows) == 0 && !l.canSendNow() {
+-					break
+-				}
+@@ -555,0 +559,6 @@
++					break
++				}
++				// An empty Flush/Close never needs a connection. Retain the
++				// job's admission slot until staging has succeeded.
++				if len(j.rows) > 0 && len(l.stageRows) == 0 && !l.canSendNow() {
++					l.pushFrontJob(w, j)
+@@ -609 +618 @@
+-	st := l.c.getStream(l)
++	st := l.transportStream()
+--- a/client/stream.go
++++ b/client/stream.go
+@@ -296,3 +296,5 @@
+-			if seq > s.acks {
+-				s.acks = seq
+-			}
++			if seq < s.acks || seq > s.seq {
++				s.mu.Unlock()
++				return
++			}
++			s.acks = seq
+@@ -321,0 +324,6 @@
++			s.mu.Lock()
++			contiguous := seq > 0 && seq == s.acks+1 && seq <= s.seq
++			s.mu.Unlock()
++			if !contiguous {
++				return
++			}
+@@ -339 +347,3 @@
+-	if err := json.Unmarshal(b, &p); err == nil && p.Code != "" {
++	if err := json.Unmarshal(b, &p); err == nil && reqID != "" && p.ID == reqID &&
++		p.Status >= 400 && p.Status <= 599 && p.Code != "" && p.Code != "WRITE_UNKNOWN" && p.Code != "COMMIT_UNKNOWN" &&
++		(p.Status != 429 || p.Code == "QUOTA" || p.Code == "BUSY") && (p.Status != 401 || p.Code == "UNAUTHORIZED") {
+@@ -341,4 +351 @@
+-		if f.status == 0 {
+-			f.status = 503
+-		}
+-		f.rejected = p.Outcome == "rejected" && p.Status >= 400
++		f.rejected = p.Outcome == "rejected"
+--- a/internal/server/stream.go
++++ b/internal/server/stream.go
+@@ -383 +383 @@
+-		h, _, status, code := s.resolve(nil, u, b.DB, b.Table, insertRows, "ACCESS_DENIED")
++		h, scope, status, code := s.resolve(nil, u, b.DB, b.Table, insertRows, "ACCESS_DENIED")
+@@ -420,0 +421,26 @@
++		// Recheck after BOTH waits, using the resolved identity and table ID.
++		// No engine call or second quota acquisition on rejection.
++		actor, valid := s.identity(hash, false)
++		switch {
++		case !valid || actor.account.ID != u.account.ID:
++			status, code = 401, "UNAUTHORIZED"
++		case actor.allowed(b.DB, b.Table, scope)&insertRows == 0:
++			status, code = 403, "ACCESS_DENIED"
++		case s.draining.Load():
++			status, code = 503, "DRAINING"
++		case s.storageBlocked.Load():
++			status, code = 507, "LOW_DISK"
++		case s.failed.Load() || s.recoveryRequired(b.DB):
++			status, code = 503, "RECOVERY_REQUIRED"
++		}
++		if status != 0 || ctx.Err() != nil {
++			if s.dataSlots != nil {
++				<-s.dataSlots
++			}
++			ticket.release()
++			if ctx.Err() == nil {
++				s.obs.streamRejected.Add(1)
++				faultCh <- streamFault{status: status, code: code, seq: seq}
++			}
++			return
++		}
+@@ -436,0 +463 @@
++		dbName := b.DB
+@@ -437,0 +465,3 @@
++			if syncErr != nil {
++				s.recordWriteError(dbName, syncErr)
++			}

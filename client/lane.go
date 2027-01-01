@@ -89,6 +89,7 @@ type tableLane struct {
 	pending       []*laneBatch // single ordered logical queue (in-flight + retry)
 	postIn        []*postSlot
 	usePOST       bool
+	lastStream    *writeStream // lane-owned, last successful QVS submission
 	timer         *time.Timer
 	nextAttemptID uint64
 	retryGen      atomic.Uint64 // incremented on EVERY transition into stUnwritten
@@ -360,6 +361,9 @@ func (l *tableLane) reapPending() {
 		l.pending[i] = nil
 	}
 	l.pending = keep
+	if len(keep) == 0 {
+		l.lastStream = nil
+	}
 	if len(l.pending) == 0 && cap(l.pending) > 128 {
 		l.pending = nil
 	}
@@ -496,6 +500,12 @@ func (l *tableLane) dispatchPending() {
 		if st != stUnwritten {
 			continue
 		}
+		// A failed handoff sets nextAt without going through scheduleUnwritten
+		// again. Enforce the budget even when no transport accepts the retry.
+		if !pb.nextAt.IsZero() && !pb.retryStart.IsZero() && now.Sub(pb.retryStart) >= retryBudgetWindow {
+			l.markUnknown(pb, ErrUnknown)
+			continue
+		}
 		if !pb.nextAt.IsZero() && now.Before(pb.nextAt) {
 			return // earlier retry still backing off: block all later dispatches
 		}
@@ -540,8 +550,29 @@ func (l *tableLane) canTransportNow() bool {
 	return true // allow getStream attempt on demand; trySend handles failures
 }
 
-// trySend submits pb as a NEW transport attempt on current epoch. Caller
-// (lane) transitions state to stQueued on success; on failure pb stays stUnwritten.
+// At a transport boundary recheck the prefix AFTER getting the new stream.
+// An earlier queued attempt can still publish a refusal (including a sender
+// between dequeue and registration). Terminal results cannot become retryable.
+// Only this lane submits batches. A concurrent close on the same stream is
+// serialized with submitAttempt by the stream mutex.
+// Check the suffix too: a sender may have taken an item from the old
+// queue without registering it yet. Until that item is classified we must
+// not start a new epoch, even at the head of the retry queue.
+func (l *tableLane) canStartEpoch(target *laneBatch) bool {
+	before := true
+	for _, pb := range l.pending {
+		if pb == target {
+			before = false
+			continue
+		}
+		st := pb.state.Load()
+		if st == stQueued || (before && st == stUnwritten) {
+			return false
+		}
+	}
+	return !before
+}
+
 func (l *tableLane) trySend(pb *laneBatch) bool {
 	// Assign new attempt generation under resMu so stale old-attempt callbacks
 	// (already queued or arriving later) cannot mutate this attempt's result.
@@ -561,16 +592,18 @@ func (l *tableLane) trySend(pb *laneBatch) bool {
 		}
 	} else {
 		st := l.c.getStream()
-		if st != nil {
+		if st != nil && (st == l.lastStream || l.canStartEpoch(pb)) {
 			pb.token = st.token
 			if st.submitAttempt(pb, attID) {
+				l.lastStream = st
 				return true
 			}
 		}
 		// Stream unavailable or queue full. Only fall back to POST for this
 		// batch if there are NO in-flight stream batches anywhere on this lane
 		// (never cross POST and stream with unconfirmed earlier batches).
-		if l.countActiveBatches() <= 1 && len(l.postIn) == 0 {
+		if len(l.postIn) == 0 && l.canStartEpoch(pb) {
+			l.lastStream = nil
 			l.usePOST = true
 			if l.sendHTTPAttempt(pb, attID) {
 				return true
@@ -580,6 +613,9 @@ func (l *tableLane) trySend(pb *laneBatch) bool {
 	// Restore stUnwritten for retry if attempt could not be submitted.
 	pb.resMu.Lock()
 	if pb.state.Load() == stQueued && pb.attemptID == attID {
+		if pb.retryStart.IsZero() {
+			pb.retryStart = time.Now()
+		}
 		pb.state.Store(stUnwritten)
 		l.retryGen.Add(1)
 	}

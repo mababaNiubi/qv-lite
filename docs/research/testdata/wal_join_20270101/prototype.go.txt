@@ -1,0 +1,76 @@
+
+// Prototype only. The frozen head cannot change until this sole consumer
+// removes it. Never take ownership of a producer's active block.
+var mode = os.Getenv("QV_PROTO")
+
+func (tbl *Table) nextFrozen() *ingestBlock {
+	in := &tbl.ingest
+	if tbl.write.budget != nil || tbl.kind != columncodec.Float64 || tbl.write.precMul != 0 || !in.mu.TryLock() {
+		return nil
+	}
+	defer in.mu.Unlock()
+	if in.abort || in.closing || in.err != nil || len(in.queue) != 1 {
+		return nil
+	}
+	b := in.queue[0]
+	if len(b.frameEnds) != 1 || len(b.pts) > 4096 || len(b.pts) == 0 {
+		return nil
+	}
+	return b
+}
+func (tbl *Table) prepareNext() chan struct{} {
+	if mode != "pipe" {
+		return nil
+	}
+	b := tbl.nextFrozen()
+	if b == nil {
+		return nil
+	}
+	done := make(chan struct{})
+	go func() {
+		f := &tbl.write.frame
+		f.reset(b.pts[0].TS, len(b.pts))
+		for i := range b.pts {
+			p := &b.pts[i]
+			f.add(p.s.ID, p.TS, false, 0, math.Float64frombits(p.Word))
+		}
+		tbl.write.prepared = b
+		os.Cost[22].Add(1)
+		close(done)
+	}()
+	return done
+}
+func (tbl *Table) joinFrozen(m *tableBuffer, first *ingestBlock) {
+	if mode != "join" || len(first.pts) > 4096 || len(first.frameEnds) != 1 {
+		return
+	}
+	b := tbl.nextFrozen()
+	if b == nil {
+		return
+	}
+	// Avoid combining new-series declarations or large unbounded payloads.
+	for i := range b.pts {
+		if b.pts[i].s.ID >= tbl.nextDeclared {
+			return
+		}
+	}
+	for i := range first.pts {
+		if first.pts[i].s.ID >= tbl.nextDeclared {
+			return
+		}
+	}
+	tbl.appendBatch(m, b.pts)
+	first.joined = len(b.pts)
+	first.batches += b.batches
+	in := &tbl.ingest
+	in.mu.Lock()
+	if in.queue[0] != b {
+		panic("frozen head changed")
+	}
+	in.queue[0] = nil
+	in.queue = in.queue[1:]
+	tbl.recycleLocked(b)
+	in.cond.Broadcast()
+	in.mu.Unlock()
+	os.Cost[21].Add(1)
+}

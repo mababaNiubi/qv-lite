@@ -1,0 +1,108 @@
+	rate, _ := strconv.Atoi(os.Getenv("RATE"))
+	qc, e := client.Open(ctx, opt)
+	must(e)
+	defer qc.Close()
+	tbl := client.Table{DB: "plant", Name: "temperature", Kind: "float"}
+	start := time.Now().Add(300 * time.Millisecond)
+	total := seconds * rate / batchRows
+	due := func(i int) time.Time {
+		return start.Add(time.Duration(i) * time.Second * time.Duration(batchRows) / time.Duration(rate))
+	}
+	us := func() int64 { return time.Since(start).Microseconds() }
+	sent, entered, ack, prev := make([]int64, total), make([]int64, total), make([]int64, total), make([]int64, total)
+	var wg, read sync.WaitGroup
+	read.Add(1)
+	queries := make([][4]int64, (seconds-1)*readRate)
+	reasons := make([]string, len(queries))
+	go func() {
+		defer read.Done()
+		for i := range queries {
+			t := start.Add(time.Second + time.Duration(i)*time.Second/time.Duration(readRate))
+			time.Sleep(time.Until(t))
+			read.Add(1)
+			go func() {
+				defer read.Done()
+				c, cancel := context.WithDeadline(ctx, t.Add(3*time.Second))
+				defer cancel()
+				a := us()
+				var err error
+				if i%2 == 0 {
+					_, err = qc.Latest(c, tbl, []string{"live-long-00"})
+				} else {
+					_, err = qc.Query(c, tbl, client.Query{Tag: "live-long-00", Start: 0, End: 1 << 62, Op: "range", Paging: client.Paging{Size: 64}})
+				}
+				b := us()
+				var fail int64
+				if err != nil {
+					fail = 1
+					var remote *client.Error
+					if errors.As(err, &remote) {
+						reasons[i] = fmt.Sprintf("%d %s", remote.Status, remote.Code)
+					} else if errors.Is(err, context.DeadlineExceeded) {
+						reasons[i] = "timeout"
+					} else {
+						reasons[i] = fmt.Sprintf("%T", err)
+					}
+				}
+				queries[i] = [4]int64{t.Sub(start).Microseconds(), a, b, fail}
+			}()
+		}
+	}()
+	for k, w := range writers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			tags := writerTagList(k)
+			rows := make([]client.Point, batchRows)
+			pos := int64(0)
+			for i := k; i < total; i += nWriters {
+				time.Sleep(time.Until(due(i)))
+				entered[i] = us()
+				for j := range rows {
+					rows[j] = pointAt(k, pos, tags)
+					pos++
+				}
+				must(w.Append(ctx, rows))
+				sent[i] = us()
+				offsets[k].Store(pos)
+			}
+			must(w.Close(ctx))
+		}()
+	}
+	time.Sleep(time.Until(start))
+	next := make([]int, nWriters)
+	last := make([]int64, nWriters)
+	for k := range next {
+		next[k] = k
+	}
+	tick := time.NewTicker(time.Millisecond)
+	defer tick.Stop()
+	for remaining := total; remaining > 0; {
+		<-tick.C
+		for k, w := range writers {
+			a := us()
+			limit := int(w.Confirmed())/batchRows*nWriters + k
+			b := us()
+			for next[k] < limit {
+				i := next[k]
+				ack[i] = b
+				prev[i] = last[k]
+				remaining--
+				next[k] += nWriters
+			}
+			last[k] = a
+		}
+	}
+	end := us()
+	wg.Wait()
+	read.Wait()
+	conf := make([]uint64, nWriters)
+	sub := make([]int64, nWriters)
+	for k, w := range writers {
+		conf[k] = w.Confirmed()
+		sub[k] = offsets[k].Load()
+	}
+	v, _ := json.Marshal(map[string]any{"confirmed": conf, "submitted": sub})
+	must(os.WriteFile(os.Getenv("QV_CONFIRMED_OUT"), v, 0600))
+	must(json.NewEncoder(os.Stdout).Encode(map[string]any{"type": "final", "clean_close": true, "confirmed": sumU(conf), "submitted": sumI(sub), "start": start.UnixMicro(), "end": end, "reasons": reasons, "queries": queries, "entered": entered, "sent": sent, "prev": prev, "ack": ack}))
+}

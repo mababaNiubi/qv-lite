@@ -1,0 +1,25 @@
+    def edited(name):
+        path=Path("tsdb/engine/"+name+".go")
+        return path,Path(repl[str(path.resolve())]).read_text(encoding="utf8")
+    path,s=edited("table_ingest")
+    s=patch(s,"type ingestBlock struct {","type ingestBlock struct {\n joined int")
+    s=patch(s,"failed = tbl.ingestBlock(blk)","failed = tbl.ingestBlock(blk);points+=blk.joined;blk.joined=0")
+    overlay(path,s)
+    path,s=edited("table_write")
+    s=patch(s,"type tableWrite struct {","type tableWrite struct {\n prepared *ingestBlock")
+    s=patch(s,"tbl.appendBatch(m, blk.pts[start:end])","""if tbl.write.prepared==blk {
+        for i:=range blk.pts {p:=&blk.pts[i];m.Append(&p.s.Series,floatRow(p.TS,math.Float64frombits(p.Word)),true)}
+        tbl.write.walBuf=tbl.write.frame.finishBlockFrame(tbl.write.walBuf,tbl.opts.FloatPrecision)
+        m.Rows+=len(blk.pts);m.Bytes+=int64(len(blk.pts))*16
+        tbl.write.prepared=nil
+    }else{tbl.appendBatch(m, blk.pts[start:end])}""")
+    s=patch(s,"os.Cost[8].Add","tbl.joinFrozen(m,blk);os.Cost[8].Add")
+    s=s.replace("uint64(len(blk.pts))","uint64(len(blk.pts)+blk.joined)")
+    overlay(path,s+(here/"prototype.go.txt").read_text(encoding="utf8"))
+    path=Path("tsdb/engine/table_wal.go")
+    s=path.read_text(encoding='utf8')
+    s=patch(s,"lsn, err := tbl.owner.journal.appendFramed(tbl.id, revision, buf)","""done:=tbl.prepareNext()
+    lsn, err := tbl.owner.journal.appendFramed(tbl.id, revision, buf)
+    if done!=nil {<-done}""")
+    overlay(path,s)
+    ov=work/"overlay.json"
